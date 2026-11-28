@@ -42,7 +42,7 @@ const sea=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.ShaderMateri
 sea.rotation.x=-Math.PI/2;sea.position.y=-.33;scene.add(sea);
 function SHADER_SEA(){return `
 uniform float uTime;uniform vec3 uSun;varying vec3 vP;
-void main(){vec2 p=vP.xz;float a=sin(p.x*4.+p.y*1.7-uTime*2.),b=sin(p.z*5.2-p.x*2.1+uTime*1.3),c=sin(p.x*12.+p.z*8.+uTime*.6);vec3 n=normalize(vec3(.18*a+.05*c,1.,.15*b+.04*c));vec3 v=normalize(cameraPosition-vP);float f=.04+.96*pow(1.-max(dot(n,v),0.),5.);float s=pow(max(dot(n,normalize(v+uSun)),0.),110.);vec3 col=mix(vec3(.025,.066,.080),vec3(.53,.58,.64),f)+s*.65;gl_FragColor=vec4(col,1.);
+void main(){vec2 p=vP.xz;float a=sin(p.x*4.+p.y*1.7-uTime*2.),b=sin(p.y*5.2-p.x*2.1+uTime*1.3),c=sin(p.x*12.+p.y*8.+uTime*.6);vec3 n=normalize(vec3(.18*a+.05*c,1.,.15*b+.04*c));vec3 v=normalize(cameraPosition-vP);float f=.04+.96*pow(1.-max(dot(n,v),0.),5.);float s=pow(max(dot(n,normalize(v+uSun)),0.),110.);vec3 col=mix(vec3(.025,.066,.080),vec3(.53,.58,.64),f)+s*.65;gl_FragColor=vec4(col,1.);
 #include <colorspace_fragment>
 }
 `;}
@@ -54,12 +54,12 @@ const positions=new Float32Array(cap*3),foam=new Float32Array(cap),sprayPos=new 
 function attr(g,n,a,size){g.setAttribute(n,new THREE.BufferAttribute(a,size).setUsage(THREE.DynamicDrawUsage));}
 attr(particleGeo,"position",positions,3);attr(particleGeo,"aFoam",foam,1);particleGeo.setDrawRange(0,0);
 attr(sprayGeo,"position",sprayPos,3);attr(sprayGeo,"aSize",spraySize,1);attr(sprayGeo,"aAlpha",sprayAlpha,1);sprayGeo.setDrawRange(0,0);
-const depthMat=new THREE.ShaderMaterial({uniforms:{uScale:pixelScale,uRadius:particleRadius},vertexShader:`
+const depthMat=new THREE.ShaderMaterial({uniforms:{uScale:pixelScale,uRadius:particleRadius,uProj:{value:camera.projectionMatrix}},vertexShader:`
 attribute float aFoam;uniform float uScale,uRadius;varying vec3 vView;varying float vFoam;
 void main(){vec4 p=modelViewMatrix*vec4(position,1.);vView=p.xyz;vFoam=aFoam;gl_PointSize=clamp(2.*uRadius*uScale/max(.1,-p.z),1.,100.);gl_Position=projectionMatrix*p;}
 `,fragmentShader:`
-uniform float uRadius;varying vec3 vView;varying float vFoam;
-void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;float z=sqrt(1.-r)*uRadius;vec4 clip=projectionMatrix*vec4(vView+vec3(p.x*uRadius,-p.y*uRadius,z),1.);gl_FragDepth=clip.z/clip.w*.5+.5;gl_FragColor=vec4(-vView.z-z,vFoam,0.,1.);}
+uniform float uRadius;uniform mat4 uProj;varying vec3 vView;varying float vFoam;
+void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;float z=sqrt(1.-r)*uRadius;vec4 clip=uProj*vec4(vView+vec3(p.x*uRadius,-p.y*uRadius,z),1.);gl_FragDepth=clip.z/clip.w*.5+.5;gl_FragColor=vec4(-vView.z-z,vFoam,0.,1.);}
 `});
 const liquid=new THREE.Points(particleGeo,depthMat);liquid.frustumCulled=false;liquidScene.add(liquid);
 const spray=new THREE.Points(sprayGeo,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uScale:pixelScale},vertexShader:`
@@ -84,9 +84,9 @@ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 void main(){
  vec4 bg=texture2D(colorTex,vUv);vec2 d=1./res;vec4 w=texture2D(water,vUv);float z=w.r;
- if(z<.01){gl_FragColor=bg;return;}
+ if(z<.01){gl_FragColor=linearToOutputTexel(bg);return;}
  float sd=texture2D(sceneDepth,vUv).r;vec4 s=inverseProjection*vec4(vUv*2.-1.,sd*2.-1.,1.);float rock=-s.z/s.w;
- if(z>rock+.03){gl_FragColor=bg;return;}
+ if(z>rock+.03){gl_FragColor=linearToOutputTexel(bg);return;}
  float a=texture2D(water,vUv+vec2(d.x,0)).r,b=texture2D(water,vUv-vec2(d.x,0)).r,c=texture2D(water,vUv+vec2(0,d.y)).r,e=texture2D(water,vUv-vec2(0,d.y)).r;
  if(a<.01||abs(a-z)>.45)a=z;if(b<.01||abs(b-z)>.45)b=z;if(c<.01||abs(c-z)>.45)c=z;if(e<.01||abs(e-z)>.45)e=z;
  vec3 p=point(vUv,z),dx=point(vUv+vec2(d.x,0),a)-point(vUv-vec2(d.x,0),b),dy=point(vUv+vec2(0,d.y),c)-point(vUv-vec2(0,d.y),e);
