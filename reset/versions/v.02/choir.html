@@ -1,0 +1,104 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RESET — 026–028</title><style>html,body{margin:0;width:100%;height:100%;background:#10110f;overflow:hidden}canvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}a{position:fixed;top:12px;left:12px;color:#eee;background:#111;padding:8px;font:11px Arial;text-decoration:none;opacity:0}body:hover a,a:focus{opacity:1}</style></head><body><canvas id="art"></canvas><a href="./index.html#round-10">← RESET</a><script>
+'use strict';
+// RESET: a discrete connected instrument. All marks are directly rendered
+// from mutable local states. No image advection or imported artwork.
+const q=new URLSearchParams(location.search);for(const [k,v] of new URLSearchParams(location.hash.slice(1)))q.set(k,v);
+const study=Math.min(28,Math.max(26,Number(q.get('study'))||26)),mode=study-26,seed=q.has('seed')?Number(q.get('seed'))>>>0:crypto.getRandomValues(new Uint32Array(1))[0],preview=q.has('preview');
+if(preview)document.querySelector('a').remove();document.title='RESET / '+study;
+let rng=seed||271828;function R(){rng^=rng<<13;rng^=rng>>>17;rng^=rng<<5;return(rng>>>0)/4294967296}
+const I=(a,b)=>Math.floor(a+R()*(b-a+1)),F=(a,b)=>a+R()*(b-a),pick=a=>a[I(0,a.length-1)],cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+function hash(x,y,k=0){let n=Math.imul(x^seed,0x45d9f3b)^Math.imul(y+k,0x27d4eb2d);n=Math.imul(n^(n>>>16),0x85ebca6b);return((n^(n>>>13))>>>0)/4294967296}
+const layouts=['columns','strata','territories','continuous','woven','archipelago','faultline','monolith','register','crossroads','constellation','interlace'];
+const layout=layouts.includes(q.get('layout'))?q.get('layout'):pick(layouts),unified=['continuous','woven','interlace'].includes(layout);
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+const unit=preview?6:7, C=pick([148,168,184]),D=Math.round(C/pick([1,1.16,1.33,1.5,1.78])),W=C*unit,H=D*unit;canvas.width=W;canvas.height=H;
+const paper=pick(['#0a0b0a','#121310','#0d0e11']),ink=pick(['#f1efe4','#e7e9e2','#dddcd1']);
+const palette=pick([['#e9b74e','#dc623c','#9dcbb7'],['#86b2eb','#ad92e5','#e0d78d'],['#ee7060','#ed9faa','#f4d578'],['#68c9ad','#b0d568','#d9dfa7'],['#78b4dc','#b4d6db','#d8a878'],['#d0a46f','#d8d2bd','#bb6b65']]),colour=q.get('colour')==='1'||(q.get('colour')!=='0'&&R()<.77);
+const N=C*D,owner=new Int16Array(N).fill(-1),shape=new Uint8Array(N),level=new Uint8Array(N),occupied=new Uint8Array(N),alive=new Uint8Array(N),pig=new Float32Array(N),hue=new Uint8Array(N),hold=new Float32Array(N),scar=new Float32Array(N),borrow=new Int8Array(N).fill(-1),lease=new Float32Array(N),strength=new Float32Array(N);
+const regions=[],dirty=new Set(),pigSites=new Set(),borrowSites=new Set(),moving=new Set(),signals=[],stats={frames:0,events:0,transfers:0,adoptions:0,crossCell:0,contactPushes:0,geometryChanges:0,infections:0,clears:0,mutations:0};
+const vocab=['ratchet','hinge','loom','relay','valve','exchange','counter','repair','contact','growth','vacancy','shedding','register','lattice','migration','reservoir','zipper','fork','assembly','gate'];
+const orders=[[0,2,4,16,8,3,1,7,6,18,5,12,19,9,13,15,17,10,14,11],[8,9,10,14,11,7,17,2,15,3,4,12,16,0,5,18,13,19,1,6],[2,8,18,9,4,7,16,3,10,1,12,17,11,5,6,13,14,15,0,19]];
+const material=k=>k===8||k===10||k===14;
+function add(x,y,w,h,group,axis){if(w<2||h<2)return;regions.push({x,y,w,h,group,axis,id:regions.length,links:[],ports:[]})}
+function split(x,y,w,h,d,g,axis){if(d<=0||Math.min(w,h)<9){add(x,y,w,h,g,axis);return}let v=w>h*1.8||!(h>w*1.8)&&R()<.52,s=v?w:h,p=cl(Math.round(s*F(.22,.78)),4,s-4);if(v){split(x,y,p,h,d-1,g,0);split(x+p,y,w-p,h,d-1,g,1)}else{split(x,y,w,p,d-1,g,1);split(x,y+p,w,h-p,d-1,g,0)}}
+function bands(x,y,w,h,n,v,odds){let weights=Array.from({length:n},()=>F(.5,1.65)),sum=weights.reduce((a,b)=>a+b,0),pos=0;for(let i=0;i<n;i++){let end=i===n-1?(v?w:h):Math.round(pos+(v?w:h)*weights[i]/sum),s=end-pos,xx=v?x+pos:x,yy=v?y:y+pos,ww=v?s:w,hh=v?h:s;if(R()<odds)split(xx,yy,ww,hh,I(1,3),i,v?1:0);else add(xx,yy,ww,hh,i,v?1:0);pos=end}}
+function architecture(){let m=unified?0:pick([0,1,2,3]),x=m,y=m,w=C-m*2,h=D-m*2;
+ if(['columns','strata','register'].includes(layout))bands(x,y,w,h,I(8,13),layout!=='strata',layout==='register'?.8:.45);
+ else if(layout==='territories')split(x,y,w,h,6,0,0);
+ else if(layout==='monolith'||layout==='faultline'){let v=R()<.65,s=v?w:h,a=Math.round(s*F(.16,.30)),b=Math.round(s*F(.36,.51));let p=0;for(const [i,n] of [[0,a],[1,b],[2,s-a-b]]){let xx=v?x+p:x,yy=v?y:y+p,ww=v?n:w,hh=v?h:n;if(i===1&&layout==='monolith')bands(xx,yy,ww,hh,4,!v,.3);else split(xx,yy,ww,hh,i===1?3:4,i,v?1:0);p+=n}}
+ else if(layout==='crossroads'){let a=Math.round(w*.4),b=Math.round(h*.47),s=Math.round(w*.08),t=Math.round(h*.09);split(x,y,a,b,4,0,0);split(x+a+s,y,w-a-s,b,4,1,1);split(x,y+b+t,a,h-b-t,4,2,1);split(x+a+s,y+b+t,w-a-s,h-b-t,4,3,0);bands(x+a,y,s,h,5,false,.2);add(x,y+b,a,t,4,0);add(x+a+s,y+b,w-a-s,t,4,0)}
+ else {let nx=I(5,8),ny=I(4,6);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){let xx=x+Math.round(i*w/nx),yy=y+Math.round(j*h/ny),ww=x+Math.round((i+1)*w/nx)-xx,hh=y+Math.round((j+1)*h/ny)-yy;add(xx,yy,ww,hh,(i+j)%4,(i+j)%2)}}
+ for(const r of regions)for(let yy=r.y;yy<r.y+r.h;yy++)owner.fill(r.id,yy*C+r.x,yy*C+r.x+r.w);
+ for(let j=0;j<N;j++){if(owner[j]<0)continue;for(const n of [j%C<C-1?j+1:-1,j+C<N?j+C:-1]){if(n<0||owner[n]<0||owner[n]===owner[j])continue;const a=regions[owner[j]],b=regions[owner[n]];a.ports.push([j,n]);b.ports.push([n,j]);if(!a.links.includes(b.id))a.links.push(b.id);if(!b.links.includes(a.id))b.links.push(a.id)}}
+ const sorted=regions.slice().sort((a,b)=>b.w*b.h-a.w*a.h);
+ for(let i=0;i<sorted.length;i++){let r=sorted[i];r.rule=i<20?orders[mode][i]:pick(orders[mode]);r.base=r.rule;r.rate=F(.45,2.1);r.energy=F(.05,.25);r.memory=0;r.phase=F(0,1);r.dir=I(0,3);r.counter=0;r.next=F(0,.3);r.cells=[];r.active=[];r.density=F(.43,.92);if(['archipelago','constellation'].includes(layout)&&R()<.42)r.density=F(.08,.28);r.style=unified?(r.group%4):I(0,8);r.cursor=0;r.pig=I(0,2);
+ for(let yy=r.y;yy<r.y+r.h;yy++)for(let xx=r.x;xx<r.x+r.w;xx++){let k=yy*C+xx,coarse=hash(xx>>3,yy>>3,r.group+9);r.cells.push(k);alive[k]=hash(xx,yy,r.group)<r.density*(coarse>.8?.5:1)?1:0;shape[k]=(r.style+Math.floor(hash(xx>>2,yy>>2,r.group+2)*4))%10;level[k]=I(2,7);occupied[k]=R()<r.density*.46?I(1,3):0;if(R()<(r.rule===12?.08:.48))r.active.push(k)}
+ if(!r.active.length)r.active.push(r.cells[0]);r.cursor=pick(r.cells)}
+}
+function near(k,d){let x=k%C;return d===0?(x<C-1?k+1:-1):d===1?(x?k-1:-1):d===2?(k+C<N?k+C:-1):(k>=C?k-C:-1)}
+function mark(k){if(k>=0)dirty.add(k)}
+function infect(k,c,v){if(!colour||k<0||owner[k]<0)return;if(pig[k]<.035){stats.infections++;hold[k]=R()<.055?F(70,220):F(2,15);hue[k]=c;pigSites.add(k)}pig[k]=Math.max(pig[k],v);mark(k)}
+function adopt(k,rule,duration,power){if(k<0||owner[k]<0)return;borrow[k]=rule;lease[k]=Math.max(lease[k],duration);strength[k]=Math.max(strength[k],power);borrowSites.add(k);mark(k)}
+function handoff(r,k,rule,power){if(!r.ports.length)return;let port=pick(r.ports),a=port[0],b=port[1];let target=regions[owner[b]];
+ // The neighbouring section inherits a *rule*, not a rendered image.
+ // It begins at the shared boundary, then spreads as a local process.
+ const inherited=R()<.14?pick([rule,target.base,(rule+1)%20]):rule;
+ adopt(a,rule,F(4,12),power);adopt(b,inherited,F(7,23),power*.9);target.energy=Math.max(target.energy,power*.7);target.memory=Math.max(target.memory,power*.4);
+ signals.push({k:b,rule:inherited,dir:port[1]-port[0]===1?0:port[1]-port[0]===-1?1:port[1]-port[0]===C?2:3,life:I(12,32),power:power*.9,next:0,colour:r.pig});
+ stats.transfers++;stats.adoptions++;if(colour&&R()<.62){infect(a,r.pig,power);infect(b,r.pig,power*.8)}
+}
+function move(k,d,push){if(!occupied[k])return;let a=[k],n=near(k,d);while(push&&n>=0&&owner[n]>=0&&occupied[n]&&a.length<7){a.push(n);n=near(n,d)}if(n<0||owner[n]<0||occupied[n])return;let crossed=false;for(let i=a.length-1;i>=0;i--){let from=a[i],to=i===a.length-1?n:a[i+1];if(owner[to]!==owner[from])crossed=true;occupied[to]=occupied[from];occupied[from]=0;adopt(to,8,F(2,5),.6);mark(from);mark(to)}if(a.length>1)stats.contactPushes++;if(crossed){stats.crossCell++;adopt(n,8,F(4,10),.9)}stats.geometryChanges+=a.length}
+function operate(r,k,rule,dir=r.dir){let n=near(k,dir),v=level[k],s=shape[k];r.counter++;
+ if(rule===0){level[k]=v%7+1;if(v===7)shape[k]=(s+1)%3}
+ else if(rule===1){shape[k]=(s+1)%4;level[k]=7}
+ else if(rule===2){shape[k]=s===0?2:0;level[k]=7;if(n>=0&&owner[n]>=0){shape[n]=shape[k]===0?2:0;mark(n)}}
+ else if(rule===3||rule===17){alive[k]=1;level[k]=7;shape[k]=dir<2?5:4;if(n>=0&&owner[n]>=0){alive[n]=1;level[n]=5;mark(n);if(owner[n]!==owner[k]){adopt(n,rule,F(4,11),.75);stats.crossCell++}}}
+ else if(rule===4){shape[k]=7;level[k]=v>3?1:7}
+ else if(rule===5&&n>=0&&owner[n]>=0){let t=shape[n];shape[n]=s;shape[k]=t;mark(n)}
+ else if(rule===6){shape[k]=5;level[k]=(r.counter%7)+1}
+ else if(rule===7){if(scar[k]>.05){alive[k]=1;level[k]=Math.min(7,v+1);scar[k]*=.62}else{level[k]=Math.max(1,v-1);scar[k]=1}}
+ else if(material(rule)){if(!occupied[k]&&R()<.025)occupied[k]=I(1,3);move(k,dir,rule!==10)}
+ else if(rule===9){alive[k]=1;level[k]=Math.min(7,v+1);if(n>=0&&owner[n]>=0){alive[n]=1;shape[n]=s;mark(n);if(owner[n]!==owner[k]){adopt(n,9,F(4,8),.65);stats.crossCell++}}}
+ else if(rule===11){if(v>1)level[k]=v-1;else{alive[k]=0;scar[k]=1;if(R()<.2){alive[k]=1;level[k]=7}}}
+ else if(rule===12){if(R()<.16){shape[k]=(s+1)%10;level[k]=I(2,7)}}
+ else if(rule===13){shape[k]=(s+2)%10;level[k]=7}
+ else if(rule===15){if(R()<.35)infect(k,r.pig,F(.5,1));level[k]=I(2,7)}
+ else if(rule===16){shape[k]=r.counter%2?0:2;level[k]=7;if(n>=0&&owner[n]>=0){shape[n]=(shape[k]+1)%4;mark(n)}}
+ else if(rule===18){alive[k]=1;level[k]=v%7+1;shape[k]=v<4?0:7}
+ else if(rule===19){alive[k]=v>4?0:1;level[k]=v%7+1;shape[k]=3}
+ mark(k);stats.geometryChanges++;
+}
+function glyph(k){let x=(k%C)*unit,y=((k/C)|0)*unit,r=regions[owner[k]];ctx.fillStyle=paper;ctx.fillRect(x,y,unit,unit);if(!r)return;
+ let rule=borrow[k]>=0?borrow[k]:r.base,p=unit-1,m=Math.floor(p/2),v=level[k],l=Math.max(1,Math.floor(v*p/7)),s=shape[k],a=alive[k];
+ ctx.fillStyle=pig[k]>.035&&hash(k,71)<pig[k]?palette[hue[k]]:ink;
+ const box=(dx,dy,w,h)=>{if(w>0&&h>0)ctx.fillRect(x+dx,y+dy,w,h)};
+ if(material(rule)){let o=occupied[k];if(!o){if(hash(k,19)>.97)box(0,0,p,1);return}if(o===1)box(m,m,1,1);else if(o===2){box(m-1,m,3,1);box(m,m-1,1,3)}else{box(0,0,p,1);box(0,0,1,p)}return}
+ if(!a)return;
+ switch(s){case 0:box(0,0,l,1);box(0,0,1,p);break;case 1:box(0,0,p,1);box(p-1,0,1,l);break;case 2:box(0,0,1,l);box(0,p-1,p,1);break;case 3:box(0,m,l,1);if(v>3)box(m,0,1,p);break;case 4:for(let j=0;j<l;j+=2)box(j,0,1,p-j);break;case 5:for(let j=0;j<p;j+=2)box(0,j,l,1);break;case 6:box(Math.floor((p-l)/2),m,l,1);box(m,Math.floor((p-l)/2),1,l);break;case 7:box(0,0,p,1);box(0,0,1,p);if(v>2)box(p-1,0,1,p);if(v>4)box(0,p-1,p,1);break;case 8:for(let j=0;j<l;j+=2)box(j,j,1,1);break;case 9:box(0,0,l,1);box(m,0,1,p);box(m,p-1,p-m,1);break}
+}
+let time=0,nextRelay=.2,acc=0,last=0,paint=0,visible=true,full=false;
+function tick(dt){time+=dt;
+ // Local autonomous mechanisms have independent cadence; neighbours can change that cadence.
+ for(const r of regions){r.energy*=Math.exp(-dt*.19);r.memory*=Math.exp(-dt*.065);r.next-=dt;if(r.next>0)continue;r.next=F(.06,.27)/r.rate;const count=Math.max(1,Math.round(r.active.length*(r.base===12?.005:.019)*(1+r.energy*2)));
+ for(let j=0;j<count;j++){let k=pick(r.active),rule=borrow[k]>=0?borrow[k]:r.base;operate(r,k,rule);if(R()<.0025&&r.links.length)handoff(r,k,rule,F(.55,.85))}
+ if(R()<.025)r.dir=I(0,3);
+ }
+ // A continuous circulating network of transferable behavioural packets.
+ if(time>=nextRelay){let candidates=regions.filter(r=>r.ports.length);if(candidates.length){let r=pick(candidates);handoff(r,r.cursor,r.base,F(.66,1));stats.events++}nextRelay=time+F(.45,1.15)}
+ const additions=[];for(const f of signals){f.next-=dt;if(f.next>0)continue;f.next=F(.07,.19);if(f.life--<=0||f.power<.11)continue;const k=f.k,r=regions[owner[k]];if(!r){f.life=0;continue}
+ adopt(k,f.rule,F(5,16),f.power);operate(r,k,f.rule,f.dir);if(colour&&R()<.43)infect(k,f.colour,f.power);
+ // Fill a connected, branching wake. A receiving region retains the rule
+ // for several seconds and runs it on its own geometry.
+ for(let d=0;d<4;d++){let n=near(k,d);if(n<0||owner[n]<0)continue;let across=owner[n]!==owner[k];if(R()<(across?.7:.32)){adopt(n,f.rule,F(3,12),f.power*.82);if(across){stats.crossCell++;stats.adoptions++;regions[owner[n]].energy=Math.max(regions[owner[n]].energy,.6)}if(colour&&pig[k]>.2&&R()<.44)infect(n,hue[k],pig[k]*.82)}}
+ let d=R()<.24?I(0,3):f.dir,n=near(k,d);if(n<0||owner[n]<0){d=I(0,3);n=near(k,d)}if(n>=0&&owner[n]>=0){if(owner[n]!==owner[k]){stats.crossCell++;stats.adoptions++;if(R()<.17){f.rule=regions[owner[n]].base;stats.mutations++}}f.k=n;f.dir=d;f.power*=.978;if(R()<.085&&signals.length+additions.length<24)additions.push({...f,dir:I(0,3),life:I(6,16),power:f.power*.7})}
+ }
+ for(let i=signals.length-1;i>=0;i--)if(signals[i].life<=0||signals[i].power<.11)signals.splice(i,1);signals.push(...additions);
+ for(const k of borrowSites){lease[k]-=dt;if(lease[k]<=0){borrow[k]=-1;strength[k]=0;borrowSites.delete(k);mark(k)}else if(R()<dt*.7){let r=regions[owner[k]];operate(r,k,borrow[k]);}}
+ for(const k of pigSites){hold[k]-=dt;if(hold[k]<0){let old=pig[k];pig[k]*=Math.exp(-dt*.46);if(pig[k]<.035){pig[k]=0;pigSites.delete(k);stats.clears++}if(Math.floor(old*16)!==Math.floor(pig[k]*16)||pig[k]===0)mark(k)}if(pig[k]>.28&&R()<dt*.09){let n=near(k,I(0,3));if(n>=0&&owner[n]>=0&&pig[n]<.15)infect(n,hue[k],pig[k]*.75)}}
+}
+architecture();ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);for(let k=0;k<N;k++)if(owner[k]>=0)glyph(k);
+for(let i=0;i<4;i++){let r=pick(regions);handoff(r,r.cursor,r.base,.9)}
+function frame(now){requestAnimationFrame(frame);let dt=last?Math.min(.1,(now-last)/1000):.016;last=now;if(!visible||document.hidden)return;acc+=dt;while(acc>=.05){tick(.05);acc-=.05}if(now-paint<(preview&&!full?40:25))return;paint=now;for(const k of dirty)glyph(k);dirty.clear();stats.frames++}
+window.__resetDiagnostics=()=>({study,seed,layout,W,H,modules:regions.length,behaviours:new Set(regions.map(r=>r.base)).size,borrowedCells:borrowSites.size,activeSignals:signals.length,colour,...stats});
+window.addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data?.type==='study-visibility')visible=!!e.data.visible;if(e.data?.type==='study-quality')full=!!e.data.fullscreen});requestAnimationFrame(frame);
+</script></body></html>

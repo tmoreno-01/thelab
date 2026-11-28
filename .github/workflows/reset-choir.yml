@@ -1,0 +1,53 @@
+name: Validate RESET 026–028
+on:
+  push:
+    paths:
+      - 'reset/versions/v.02/choir.html'
+      - '.github/workflows/reset-choir.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+          python3 -m http.server 8765 &
+          node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const b=await chromium.launch({args:['--no-sandbox']});
+            try{
+              const root='http://127.0.0.1:8765/reset/versions/v.02/';
+              for(const [study,layout] of [[26,'columns'],[27,'territories'],[28,'continuous'],[28,'crossroads'],[27,'monolith'],[26,'interlace']]){
+                const p=await b.newPage({viewport:{width:900,height:650}}),errors=[];
+                p.on('pageerror',e=>errors.push(e.message));
+                await p.goto(root+'choir.html#study='+study+'&seed=4291&layout='+layout+'&colour=1&preview=1');
+                await p.waitForFunction(()=>window.__resetDiagnostics?.().frames>10);
+                const first=await p.screenshot();
+                await p.waitForTimeout(2500);
+                const d=await p.evaluate(()=>window.__resetDiagnostics());
+                assert.equal(d.study,study);assert.equal(d.layout,layout);
+                assert.ok(d.transfers>4&&d.adoptions>4&&d.borrowedCells>0&&d.geometryChanges>0,JSON.stringify(d));
+                assert.notDeepEqual(first,await p.screenshot({path:'/tmp/choir-'+study+'-'+layout+'.png'}));
+                assert.deepEqual(errors,[]);console.log(d);await p.close();
+              }
+              const p=await b.newPage({viewport:{width:1200,height:800}});
+              await p.goto(root+'index.html#round-10');
+              assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['26','27','28']);
+              await p.locator('[data-round="8"]').click();
+              assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['23','24','25']);
+              await p.locator('[data-round="9"]').click();
+              assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['26','27','28']);
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reset-choir-previews
+          path: /tmp/choir-*.png
