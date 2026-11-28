@@ -1,0 +1,4 @@
+# RESET 032–034 — Dynamics
+New implementation on the preserved 029–031 rendering scaffold. No external code dependencies. Three coupled systems are active in all studies with different emphases: regional phase oscillators with delayed coupling; an excitable/refractory lattice; and conservative pressure transport through local and regional ports. Sixteen added visual operators translate these states into geometric patterns rather than displaying the simulation directly.
+
+Conceptual research: Bert Chan, Lenia and Expanded Universe (https://arxiv.org/abs/2005.03742); Frisch, Hasslacher and Pomeau, Lattice-Gas Automata for the Navier-Stokes Equation (https://doi.org/10.1103/PhysRevLett.56.1505); Kuramoto-type oscillator coupling. These are inspirations, not imported implementations, and this is not a physically calibrated simulation. The previous RESET renderer has not been independently audited for third-party code or legal clearance.
