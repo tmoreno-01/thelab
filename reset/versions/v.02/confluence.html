@@ -357,7 +357,7 @@ function createGPU(){const gl=canvas.getContext('webgl2',{alpha:false,antialias:
  function draw(){
  relay.fill(0);
  for(const p of passages){
-  const advance=cl(p.age/p.duration),fade=cl((p.duration+p.hold+3.5-p.age)/3.5),front=advance*p.span*1.12;
+  const advance=cl(p.age/p.duration),fade=cl((p.duration+p.hold+3.5-p.age)/3.5),front=advance*p.span*1.12*Math.min(1,fade*1.5);
   relay.set([p.rule+1,p.axis,p.vertical?1:0,p.sign],p.to*4);
   relay.set([p.boundary,p.center,p.width,front],M*4+p.to*4);
   relay.set([p.rate,p.offset,p.period,fade*p.power],M*8+p.to*4);
@@ -373,7 +373,8 @@ function drawCPU(){
  for(let y=m.y;y<m.y+m.h;y++)for(let x=m.x;x<m.x+m.w;x++){
   const xx=x-m.x,yy=y-m.y,along=ax===0?xx:yy,across=ax===0?yy:xx,slot=Math.floor(along/pitch),row=Math.floor(across/pitch),gx=along%pitch,gy=across%pitch;
   const i=(y*W+x)*4,cell=Math.floor(y/cellSize)*CW+Math.floor(x/cellSize),pulse=charge[cell],memory=scar[cell],pattern=hashPixel(slot,row,m.id+1);
-  const family=hashPixel(Math.floor(across/(pitch*3)),Math.floor(along/(pitch*20)),m.id+29)<m.splitMotion?m.secondaryFamily:m.motionFamily;
+  let family=hashPixel(Math.floor(across/(pitch*3)),Math.floor(along/(pitch*20)),m.id+29)<m.splitMotion?m.secondaryFamily:m.motionFamily;
+  const passage=passages.find(p=>p.to===m.id);if(passage){let inward=((passage.vertical?x:y)-passage.boundary)*passage.sign,lateral=Math.abs((passage.vertical?y:x)-passage.center);if(inward>=0&&inward<cl(passage.age/passage.duration)*passage.span&&lateral<passage.width*.5+inward*.16){let f=familyOf(passage.rule);if(f>=0)family=f;}}
   let tone=base[i]>128;const e=cl(m.energy*.55+pulse*.85+(cycle<m.localDuty?.36:0));
   if(family===0||family===1){
    let shift=Math.round(((clock*.31+Math.floor(across/4)*.137)%1-.5)*pitch*3*(.4+e*.6));
@@ -388,7 +389,8 @@ function drawCPU(){
   else if(family===8){if(pattern>.4){const sx=cl(m.x+Math.floor(xx/pitch)*pitch+Math.floor(gy),m.x,m.x+m.w-1),sy=cl(m.y+Math.floor(yy/pitch)*pitch+Math.floor(gx),m.y,m.y+m.h-1);tone=cycle>.5?base[(sy*W+sx)*4]>128:tone;}}
   else if(family===9){if(pulse+memory>.35&&(gx===0||gy===0))tone=true;}
   else if(cycle>.92&&pattern>.93)tone=alt[i]>128;
-  const p=Math.max(stain[cell],m.pig*.42),color=tone&&p>.04&&hashPixel(x,y,23)<p*.9?palette[stain[cell]>.07?stainKind[cell]:m.color]:tone?[245,244,239]:[5,5,5];
+  if(anchorData[i]>128)tone=true;
+  const p=Math.max(stain[cell],m.pig*.31)*(anchorData[i]>128?.2:1),color=tone&&p>.04&&hashPixel(x,y,23)<p*.9?palette[stain[cell]>.07?stainKind[cell]:m.color]:tone?[245,244,239]:[5,5,5];
   data[i]=color[0];data[i+1]=color[1];data[i+2]=color[2];
  }}
  ctx.putImageData(frame,0,0)
@@ -396,7 +398,7 @@ function drawCPU(){
 init();try{if(!q.has('cpu'))gpu=createGPU();if(gpu)gpu.reset()}catch(e){console.warn(e);gpu=null}
 if(!gpu){ctx=canvas.getContext('2d',{alpha:false});if(!ctx){const replacement=document.createElement('canvas');replacement.width=W;replacement.height=H;replacement.id='art';canvas.replaceWith(replacement);canvas=replacement;ctx=replacement.getContext('2d',{alpha:false});}ctx.imageSmoothingEnabled=false}
 function frame(now){requestAnimationFrame(frame);const dt=last?Math.min(.08,(now-last)/1000):.016;last=now;if(hidden||document.hidden)return;update(dt);if(now-lastPaint<(preview&&!full?50:25))return;lastPaint=now;if(gpu)gpu.draw();else drawCPU();stats.frames++}
-window.__resetDiagnostics=()=>({seed,study,layout,unified,W,H,behaviours:counts.filter(n=>n>0).length,behaviourCounts:counts,motionFamilies:[...new Set(regions.map(m=>m.motionFamily))],handoffs:relayStats.handoffs,relayChains:relayStats.chains,receiving:passages.length,peakReceiving:relayStats.peakReceiving,protectedPixels:anchorData?anchorData.length/4:0,motionArea:regions.reduce((a,m)=>(a[m.motionFamily]+=m.w*m.h,a),Array(10).fill(0)),matterCount,matterLive:matter.reduce((n,k)=>n+(k>0?1:0),0),contactZones:regions.filter(m=>m.motionFamily===2||m.secondaryFamily===2).length,motionRegions:regions.map(m=>({x:m.x,y:m.y,w:m.w,h:m.h,family:m.motionFamily,behaviour:m.signature})),feedbackSections:regions.filter(m=>m.signature>=16&&m.signature<=21||m.splitMotion>0&&m.secondary>=16&&m.secondary<=21).length,particleSections:regions.filter(m=>[2,8,14,22].includes(m.signature)||m.splitMotion>0&&[2,8,14,22].includes(m.secondary)).length,layeredSections:regions.filter(m=>m.splitMotion>0).length,cellGrid:[CW,CH],cellTransfers:stats.cellTransfers||0,modules:regions.length,edges:regions.reduce((a,m)=>a+m.edges.length,0),colour:colorOn,active:regions.filter(m=>m.energy>.2).length,pigment:regions.filter(m=>m.pig>.1).length,gpu:!!gpu,...stats});
+window.__resetDiagnostics=()=>({seed,study,layout,unified,W,H,behaviours:counts.filter(n=>n>0).length,behaviourCounts:counts,motionFamilies:[...new Set(regions.map(m=>m.motionFamily))],handoffs:relayStats.handoffs,relayChains:relayStats.chains,receiving:passages.length,peakReceiving:relayStats.peakReceiving,protectedPixels:anchorData?anchorData.reduce((n,v,i)=>n+(i%4===0&&v>128?1:0),0):0,motionArea:regions.reduce((a,m)=>(a[m.motionFamily]+=m.w*m.h,a),Array(10).fill(0)),matterCount,matterLive:matter.reduce((n,k)=>n+(k>0?1:0),0),contactZones:regions.filter(m=>m.motionFamily===2||m.secondaryFamily===2).length,motionRegions:regions.map(m=>({x:m.x,y:m.y,w:m.w,h:m.h,family:m.motionFamily,behaviour:m.signature})),feedbackSections:regions.filter(m=>m.signature>=16&&m.signature<=21||m.splitMotion>0&&m.secondary>=16&&m.secondary<=21).length,particleSections:regions.filter(m=>[2,8,14,22].includes(m.signature)||m.splitMotion>0&&[2,8,14,22].includes(m.secondary)).length,layeredSections:regions.filter(m=>m.splitMotion>0).length,cellGrid:[CW,CH],cellTransfers:stats.cellTransfers||0,modules:regions.length,edges:regions.reduce((a,m)=>a+m.edges.length,0),colour:colorOn,active:regions.filter(m=>m.energy>.2).length,pigment:regions.filter(m=>m.pig>.1).length,gpu:!!gpu,...stats});
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data?.type==='study-visibility')hidden=!e.data.visible;if(e.data?.type==='study-quality'){const f=!!e.data.fullscreen;if(f!==full){full=f;}}});
 requestAnimationFrame(frame);
 </script></body></html>
