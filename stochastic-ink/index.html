@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex,nofollow">
-<title>Stochastic Ink v.11 — LifeAfterLogic Lab</title>
+<title>Stochastic Ink v.12 — LifeAfterLogic Lab</title>
 <link rel="icon" type="image/svg+xml" href="../media/lifeafterlogic-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -100,14 +100,14 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 <img class="mark" src="../media/lifeafterlogic-mark.svg" width="30" height="30" alt="">
 <span class="brand-name">lab</span><span class="brand-sub">Stochastic Ink / 007</span>
 </a>
-<div class="top-meta">WebGL2 / spectral material currents · v.11</div>
+<div class="top-meta">WebGL2 / eight-band spectral currents · v.12</div>
 </header>
 <main>
 <aside class="panel">
 <div>
 <div class="eyebrow">Experiment 007 / Audiovisual systems</div>
 <h1>Stochastic<br>Ink</h1>
-<p class="intro">Asymmetric ink currents, fine isolated threads, translucent mist and a dense central nucleus. Local spectral forces travel through persistent particle trajectories, with separate scales of curl and shear. The field waits for audible playback.</p>
+<p class="intro">A dense granular nucleus and independently moving ink streams, fine threads and translucent sheets. Eight frequency bands and local transient envelopes drive persistent particle velocities, shearing, bending and counter-rotating eddies. Waits for sound.</p>
 </div>
 <section class="section">
 <div class="section-head"><span class="section-title">01 / Audio input</span><span class="small-note" id="audioState">No track</span></div>
@@ -121,7 +121,7 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
  <div class="audio-meter"><span>MID</span><div class="meter-track"><span id="midBar"></span></div><output id="midValue">0.00</output></div>
  <div class="audio-meter"><span>HIGH</span><div class="meter-track"><span id="highBar"></span></div><output id="highValue">0.00</output></div>
 </div>
-<div class="audio-readout" id="audioReadout">WAITING FOR AUDIO SIGNAL</div>
+<div id="spectralBars" style="display:grid;grid-template-columns:repeat(8,1fr);gap:3px;height:28px;align-items:end" aria-label="Eight spectral drive bands"><span id="spectral0" title="25–65 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral1" title="65–140 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral2" title="140–300 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral3" title="300–650 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral4" title="650–1500 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral5" title="1500–3500 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral6" title="3500–7500 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral7" title="7500–16000 Hz" style="height:2px;background:#252525;display:block"></span></div><div class="audio-readout" id="audioReadout">WAITING FOR AUDIO SIGNAL</div>
 <div class="statusline"><span class="dot" id="audioDot"></span><span id="audioStatus">Choose a track, then press play</span></div>
 </section>
 <section class="section">
@@ -129,15 +129,15 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 <div class="presets" id="presets"><button class="active" data-preset="smoke">Smoke</button><button data-preset="filament">Filament</button><button data-preset="turbulent">Turbulent</button></div>
 </section>
 <section class="section">
-<div class="section-head"><span class="section-title">03 / Ink + particle field</span><span class="small-note" id="particleReadout">524,288</span></div>
-<div class="control"><label class="control-label" for="particles"><span>Particle amount</span><output id="particlesOut">524,288</output></label><input id="particles" type="range" min="65536" max="524288" step="16384" value="524288"></div>
+<div class="section-head"><span class="section-title">03 / Ink + particle field</span><span class="small-note" id="particleReadout">1,048,576</span></div>
+<div class="control"><label class="control-label" for="particles"><span>Particle amount</span><output id="particlesOut">1,048,576</output></label><input id="particles" type="range" min="65536" max="2097152" step="65536" value="1048576"></div>
 <div class="control"><label class="control-label" for="turbulence"><span>Fluid turbulence</span><output id="turbulenceOut">1.35</output></label><input id="turbulence" type="range" min="0.2" max="3.0" step=".01" value="1.35"></div>
 <div class="control"><label class="control-label" for="vortex"><span>Vortex strength</span><output id="vortexOut">1.20</output></label><input id="vortex" type="range" min="0" max="2.5" step=".01" value="1.20"></div>
 <div class="control"><label class="control-label" for="spread"><span>Cloud spread</span><output id="spreadOut">1.25</output></label><input id="spread" type="range" min="0.55" max="1.8" step=".01" value="1.25"></div>
 <div class="control"><label class="control-label" for="ink"><span>Ink density</span><output id="inkOut">1.60</output></label><input id="ink" type="range" min="0.35" max="2.5" step=".01" value="1.60"></div>
 <div class="control"><label class="control-label" for="trail"><span>Motion echo</span><output id="trailOut">0.78</output></label><input id="trail" type="range" min="0" max="0.92" step=".01" value="0.78"
 <div class="control"><label class="control-label" for="size"><span>Particle scale</span><output id="sizeOut">1.00</output></label><input id="size" type="range" min="0.45" max="2.5" step=".01" value="1.00"></div>
-<div class="control"><label class="control-label" for="audioInfluence"><span>Audio sensitivity</span><output id="audioInfluenceOut">2.80</output></label><input id="audioInfluence" type="range" min="0" max="5" step=".05" value="2.80"></div>
+<div class="control"><label class="control-label" for="audioInfluence"><span>Audio sensitivity</span><output id="audioInfluenceOut">3.60</output></label><input id="audioInfluence" type="range" min="0" max="5" step=".05" value="3.6"></div>
 <div class="control"><label class="control-label" for="drift"><span>Temporal drift</span><output id="driftOut">1.00</output></label><input id="drift" type="range" min="0.1" max="2.5" step=".01" value="1.00"></div>
 </section>
 <section class="section">
@@ -155,7 +155,8 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 <section class="section">
 <div class="section-head"><span class="section-title">06 / Version history</span><span class="small-note">Preserved builds</span></div>
 <div class="version-list">
-<div class="version-item current"><span class="version-no">v.11</span><strong>Spectral material currents</strong><em>Current</em></div>
+<div class="version-item current"><span class="version-no">v.12</span><strong>Eight-band spectral currents</strong><em>Current</em></div>
+<a class="version-item" href="versions/v.11/"><span class="version-no">v.11</span><strong>Spectral material currents</strong><em>Archived</em></a>
 <a class="version-item" href="versions/v.10/"><span class="version-no">v.10</span><strong>Persistent spectral particle advection</strong><em>Archived</em></a>
 <a class="version-item" href="versions/v.09/"><span class="version-no">v.09</span><strong>Spectral particle sheets and tendrils</strong><em>Archived</em></a>
 <a class="version-item" href="versions/v.08/"><span class="version-no">v.08</span><strong>Audio-gated bounded filament field</strong><em>Archived</em></a>
@@ -167,7 +168,7 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 <a class="version-item" href="versions/v.02/"><span class="version-no">v.02</span><strong>3D particle system + shader fix</strong><em>Archived</em></a>
 <a class="version-item" href="versions/v.01/"><span class="version-no">v.01</span><strong>Initial WebGPU build</strong><em>Archived</em></a>
 </div>
-<p class="version-note">v.11 uses 48 source lanes in six asymmetric families, seven spatial eddies, multi-scale curl, local onset envelopes and four particle populations. Edge fading replaces hard wall collisions.</p>
+<p class="version-note">v.12 doubles the default particle count and introduces 96 source lanes, eight independently analysed spectral bands, eight local onset envelopes and higher-frequency shear. All previous versions remain archived.</p>
 </section>
 <footer>LifeAfterLogic / Stochastic Ink<br>GPU particle simulation and audio analysis run locally in your browser. Audio files are never uploaded.</footer>
 </aside>
@@ -205,39 +206,47 @@ void main(){
 precision highp float;precision highp int;
 layout(location=0) in vec4 state;layout(location=1) in vec4 info;
 uniform float uDt,uTime,uSeed,uAspect,uBass,uMid,uHigh,uBeat,uAudio,uTurbulence,uVortex,uSpread;
+uniform vec4 uBandsA,uBandsB,uHitsA,uHitsB;
 out vec4 nextState;out vec4 nextInfo;
+float band(int i){return i<4?uBandsA[i]:uBandsB[i-4];}
+float hit(int i){return i<4?uHitsA[i]:uHitsB[i-4];}
 float h(uint x){x^=x>>16u;x*=0x7feb352du;x^=x>>15u;x*=0x846ca68bu;x^=x>>16u;return float(x&0xffffffu)/16777216.;}
 float r(uint i,uint k){return h(i*1664525u+k*1013904223u+uint(uSeed*1000.));}
 vec2 perp(vec2 p){return vec2(-p.y,p.x);}
 vec2 rot(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
 vec2 centre(float t){return vec2(.10*sin(t*.29)+.035*sin(t*.73),.16*cos(t*.21+.6));}
 void main(){
- uint id=uint(gl_VertexID),g=uint(r(id,1u)*48.);float j=float(g),kind=r(id,2u),a=r(id,3u),b=r(id,4u);
- float t=uTime,dt=uDt,sens=uAudio*.38,lo=uBass*sens,mi=uMid*sens,hi=uHigh*sens,beat=uBeat*sens;
+ uint id=uint(gl_VertexID),g=uint(r(id,1u)*96.);float j=float(g),kind=r(id,2u),a=r(id,3u),b=r(id,4u);
+ float t=uTime,dt=uDt,sens=uAudio*.52,lo=uBass*sens,mi=uMid*sens,hi=uHigh*sens,beat=uBeat*sens;
  vec2 ctr=centre(t),p=state.xy,v=state.zw;float age=info.x+dt,life=info.y,cycle=info.z,impulse=info.w;
- bool core=kind<.19,thread=kind>.87;float family=floor(j/8.),lane=mod(j,8.);
- float mainA=.7+1.4*sin(t*.16)+.45*sin(t*.39)+6.283*r(9u,29u);float angle=mainA+family*2.39996+(lane-3.5)*.055+.25*sin(t*.48+family*1.7);
- if(family<3.)angle=mainA+(family-1.)*.47+(lane-3.5)*.075+.30*sin(t*.37+family);
- vec2 axis=vec2(cos(angle),sin(angle));vec2 source=ctr+rot(vec2(.065*sin(family*2.4+t*.3),.035*cos(lane*.9+t*.43)),mainA);
+ bool core=kind<.19,thread=kind>.87;float family=floor(j/16.),lane=mod(j,16.);
+ float mainA=.7+1.4*sin(t*.16)+.45*sin(t*.39)+6.283*r(9u,29u);float angle=mainA+family*2.39996+(lane-7.5)*.027+.25*sin(t*.48+family*1.7);
+ if(family<3.)angle=mainA+(family-1.)*.47+(lane-7.5)*.036+.30*sin(t*.37+family);
+ int bin=int(g%8u);float localBand=band(bin)*sens,localHit=hit(bin)*sens;float adjacent=band((bin+2)%8)*sens;float sign0=mod(family,2.)<.5?1.:-1.;
+ angle+=sign0*(.12*localBand+.19*localHit);vec2 axis=vec2(cos(angle),sin(angle));vec2 source=ctr+rot(vec2(.065*sin(family*2.4+t*.3),.035*cos(lane*.9+t*.43)),mainA);
  vec2 lim=vec2(.89,.89)*vec2(max(1.,uAspect),max(1.,1./uAspect));
  float edge=length(p/lim);
  if(age>=life||life<=0.||edge>1.07){cycle+=1.;uint k=uint(cycle);float th=6.283*r(id,k+71u);float rr=pow(r(id,k+93u),1.5)*(core?.07:thread?.006:.018);p=source+vec2(cos(th),sin(th))*rr;v=axis*(.12+.15*a);age=0.;life=core?5.+6.*b:thread?4.+5.*b:2.8+5.5*b;impulse=0.;}
  vec2 q=p-ctr;float dist=length(q);float across=dot(q,perp(axis)),along=dot(q,axis);
- float delayed=beat*(.52+.48*cos(dist*9.-t*3.1+family*1.2));impulse=mix(impulse,delayed,1.-exp(-dt*(delayed>impulse?7.:2.7)));
- float width=.075+.14*max(along,0.);float z=across/width;float jet=exp(-z*z)*exp(-max(0.,-along)*5.);
- float power=(family<3.?1.:.52)*(.22+.17*r(g,13u)+.23*lo+.45*impulse);
- vec2 desired=axis*power*jet+perp(axis)*(.16*sin(along*5.+family*1.8-t*.63)+.05*sin(along*13.-t*.8+lane*.1))*jet*(.7+mi);
- for(int k=0;k<7;k++){float f=float(k),a0=f*2.39996+mainA*.5+.45*sin(t*.29+f);vec2 vc=ctr+vec2(cos(a0),sin(a0))*(.11+.46*r(uint(k),33u))*uSpread;vec2 d=p-vc;float rad=.12+.20*r(uint(k),42u);float spin=k%2==0?1.:-1.;float w=exp(-dot(d,d)/(rad*rad));desired+=perp(d)*spin*w*(1.0+uVortex*.85+lo*.9+impulse*1.5);}
+ float delayed=.20*beat+.90*localHit;impulse=mix(impulse,delayed,1.-exp(-dt*(delayed>impulse?22.:5.5)));
+ float width=(thread?.029:.056)+(.10+.035*sin(lane*1.7))*max(along,0.);float z=across/width;float jet=exp(-z*z)*exp(-max(0.,-along)*5.);
+ float power=(family<3.?1.:.52)*(.095+.10*r(g,13u)+.32*lo+.42*localBand+.65*impulse);
+ vec2 desired=axis*power*jet+perp(axis)*(.07*sin(along*5.+family*1.8-t*.63)+.045*sin(along*13.-t*.8+lane*.1))*jet*(.7+mi);
+ // Signed local shearing and bending rather than global radial pulses.
+ float patch=sin(along*12.0+family*1.8+lane*.31)*cos(across*17.0-lane*.21);
+ desired+=perp(axis)*sign0*(localBand*.30+impulse*.62)*jet*(.25+.75*patch);
+ desired-=axis*adjacent*.16*jet*patch;
+ for(int k=0;k<7;k++){float f=float(k),a0=f*2.39996+mainA*.5+.45*sin(t*.29+f);vec2 vc=ctr+vec2(cos(a0),sin(a0))*(.11+.46*r(uint(k),33u))*uSpread;vec2 d=p-vc;float rad=.12+.20*r(uint(k),42u);float spin=k%2==0?1.:-1.;float w=exp(-dot(d,d)/(rad*rad));desired+=perp(d)*spin*w*(.42+uVortex*.55+lo*1.15+localBand*.85+impulse*2.65);}
  vec2 x=q/max(.5,uSpread);float A=x.x*3.8+x.y*2.7+t*.58,B=x.x*2.1-x.y*5.4-t*.39,C=x.x*10.2+x.y*7.3+t*.81,D=x.x*13.5-x.y*9.6-t*.53;
  vec2 curl=vec2(2.7*cos(A)-5.4*cos(B),-3.8*cos(A)-2.1*cos(B))*.030;
  curl+=vec2(7.3*cos(C)-9.6*cos(D),-10.2*cos(C)-13.5*cos(D))*.0065;
- desired+=curl*(.65+.35*uTurbulence+.75*mi);
+ desired+=curl*(.25+.23*uTurbulence+1.65*mi+.95*localBand+.80*impulse);
  float E=x.x*31.+x.y*23.+t*1.4,F=x.x*24.-x.y*37.-t*.9;
- desired+=vec2(23.*cos(E)-37.*cos(F),-31.*cos(E)-24.*cos(F))*(.00045+.0008*hi);
- if(core){desired=desired*.36+perp(q)*(.7+lo*.9)-q*(1.8+.65*a);}
- else{desired-=q*(.055+.22*smoothstep(.45,1.2,dist/max(.5,uSpread)));desired+=axis*(thread?.11:.045)*(1.+lo*.3);}
+ desired+=vec2(23.*cos(E)-37.*cos(F),-31.*cos(E)-24.*cos(F))*(.00022+.0028*hi+.0018*localHit);
+ if(core){desired=desired*.38+perp(q)*(.40+lo*1.6+localBand*.85)-q*(1.9+.65*a);}
+ else{desired-=q*(.055+.22*smoothstep(.45,1.2,dist/max(.5,uSpread)));desired+=axis*(thread?.045:.018)*(1.+lo*.65+localBand);}
  edge=length(p/lim);desired-=p*(1.9*smoothstep(.63,1.,edge));
- float speed=length(desired);desired*=min(1.,.83/max(.0001,speed));v=mix(v,desired,1.-exp(-dt*(core?5.:3.2)));p+=v*dt;
+ float speed=length(desired);desired*=1.35/(1.35+speed*.45);desired*=min(1.,1.45/max(.0001,length(desired)));v=mix(v,desired,1.-exp(-dt*(core?8.:thread?10.:6.5)));p+=v*dt;
  nextState=vec4(p,v);nextInfo=vec4(age,life,cycle,impulse);gl_Position=vec4(0.,0.,0.,1.);
 }
 </script>
@@ -253,7 +262,7 @@ uniform float uAspect,uSeed,uParticleScale,uInk,uPopulation,uGate,uTime,uResolut
 out float vAlpha;out float vTone;
 float h(uint x){x^=x>>16u;x*=0x7feb352du;x^=x>>15u;x*=0x846ca68bu;x^=x>>16u;return float(x&0xffffffu)/16777216.;}
 float r(uint i,uint k){return h(i*1664525u+k*1013904223u+uint(uSeed*1000.));}
-void main(){uint id=uint(gl_VertexID);float k=r(id,2u),a=r(id,4u),b=r(id,5u);float age=info.x/max(.01,info.y);float life=smoothstep(0.,.055,age)*(1.-smoothstep(.60,1.,age));bool core=k<.19,thread=k>.87,fog=k>.49&&k<.87;vec2 ctr=vec2(.10*sin(uTime*.29)+.035*sin(uTime*.73),.16*cos(uTime*.21+.6));float dist=length(state.xy-ctr);float edge=length(state.xy/(vec2(.89)*vec2(max(1.,uAspect),max(1.,1./uAspect))));float opacity=core?.095:thread?.16:fog?.012:.058;opacity*=exp(-dist*(fog?.85:.55))*(.5+.8*a);opacity*=1.-smoothstep(.65,1.,edge);float size=core?.85+.7*b:thread?.75+.35*b:fog?2.2+3.4*b:1.+.7*b;vAlpha=opacity*life*uGate*uInk*sqrt(clamp(524288./max(uPopulation,65536.),1.,4.));vTone=fog?.39:.025;vec2 clip=state.xy*min(uAspect,1.)/vec2(uAspect,1.);gl_Position=vec4(clip,0.,1.);gl_PointSize=clamp(size*uParticleScale*uResolution/720.,1.,9.);}
+void main(){uint id=uint(gl_VertexID);float k=r(id,2u),a=r(id,4u),b=r(id,5u);float age=info.x/max(.01,info.y);float life=smoothstep(0.,.055,age)*(1.-smoothstep(.60,1.,age));bool core=k<.19,thread=k>.87,fog=k>.49&&k<.87;vec2 ctr=vec2(.10*sin(uTime*.29)+.035*sin(uTime*.73),.16*cos(uTime*.21+.6));float dist=length(state.xy-ctr);float edge=length(state.xy/(vec2(.89)*vec2(max(1.,uAspect),max(1.,1./uAspect))));float opacity=core?.095:thread?.16:fog?.012:.058;opacity*=exp(-dist*(fog?.85:.55))*(.5+.8*a);opacity*=1.-smoothstep(.65,1.,edge);float size=core?.74+.55*b:thread?.58+.32*b:fog?1.65+2.8*b:.77+.56*b;vAlpha=opacity*life*uGate*uInk*clamp(pow(524288./max(uPopulation,65536.),.78),.30,3.);vTone=fog?.39:.025;vec2 clip=state.xy*min(uAspect,1.)/vec2(uAspect,1.);gl_Position=vec4(clip,0.,1.);gl_PointSize=clamp(size*uParticleScale*uResolution/720.,1.,9.);}
 </script>
 
 <script id="particle-fragment" type="x-shader/x-fragment">
@@ -290,24 +299,24 @@ void main(){fragColor=vec4(texture(uTrail,vUv).rgb,1.0);}
 "use strict";
 const $=id=>document.getElementById(id);
 const canvas=$("art"),overlay=$("overlay"),audioEl=$("audio");
-const SIM_W=1024,SIM_H=512,SIM_COUNT=SIM_W*SIM_H,FLOW_W=256,FLOW_H=256;
+const SIM_W=2048,SIM_H=1024,SIM_COUNT=SIM_W*SIM_H,FLOW_W=256,FLOW_H=256;
 const ratioMap={portrait:{w:720,h:1280},square:{w:720,h:720},landscape:{w:1280,h:720}};
 const presets={
- smoke:{turbulence:1.35,vortex:1.20,spread:1.25,ink:1.60,trail:.78,size:1.0,audio:2.8,drift:1.0},
- filament:{turbulence:.92,vortex:1.65,spread:1.10,ink:1.75,trail:.85,size:.72,audio:2.3,drift:.78},
- turbulent:{turbulence:2.35,vortex:.72,spread:1.35,ink:1.50,trail:.55,size:1.25,audio:3.8,drift:1.55}
+ smoke:{turbulence:1.35,vortex:1.20,spread:1.25,ink:1.60,trail:.78,size:1.0,audio:3.6,drift:1.0},
+ filament:{turbulence:.92,vortex:1.65,spread:1.10,ink:1.75,trail:.85,size:.72,audio:3.1,drift:.78},
+ turbulent:{turbulence:2.35,vortex:.72,spread:1.35,ink:1.50,trail:.55,size:1.25,audio:4.3,drift:1.55}
 };
 let ratioMode="portrait",resolutionScale=720;
 let gl=null,flowProgram=null,inkProgram=null,simProgram=null,particleProgram=null,fadeProgram=null,presentProgram=null,vao=null;
 let flowUniforms={},inkUniforms={},simUniforms={},particleUniforms={},fadeUniforms={},presentUniforms={};
 let stateA=null,stateB=null,flowTarget=null,trailA=null,trailB=null,rendererReady=false;
 let fallbackCanvas=null,fallbackCtx=null,renderCanvas=canvas,fallbackParticles=null;
-let particleCount=SIM_COUNT,seedValue=41;
+let particleCount=1048576,seedValue=41;
 let audioContext=null,audioSource=null,analyser=null,mediaDestination=null,frequencyData=null,timeData=null;
 let audioSmooth={bass:0,mid:0,high:0,rms:0,pulse:0},lastBass=0,lastRms=0;
 let audioUrl=null,recorder=null,recordingChunks=[];
 let frameTime=0,lastFrame=0,running=false,fallbackMode=false,frameCounter=0;
-const settings={turbulence:1.35,vortex:1.20,spread:1.25,ink:1.60,trail:.78,size:1.0,audio:2.8,drift:1.0};
+const settings={turbulence:1.35,vortex:1.20,spread:1.25,ink:1.60,trail:.78,size:1.0,audio:3.6,drift:1.0};
 const fmt=n=>Number(n).toLocaleString("en-GB");
 function status(message,ok){
   $("gpuStatus").textContent=message;
@@ -335,21 +344,22 @@ function resizeRenderer(){const s=outputSize();if(canvas.width===s.w&&canvas.hei
 let particleBuffers=[],particleVAOs=[],stateIndex=0,tf=null,accumulator=0,forces={bass:0,mid:0,high:0,beat:0};
 function initialiseParticles(){
  const rand=(()=>{let x=(seedValue*1000)>>>0;return()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};})();
- const data=new Float32Array(SIM_COUNT*8);
- for(let i=0;i<SIM_COUNT;i++){const k=i*8,a=rand()*Math.PI*2,rr=Math.sqrt(rand())*.075,life=3.5+7*rand();data[k]=Math.cos(a)*rr;data[k+1]=.15*Math.cos(.6)+Math.sin(a)*rr;data[k+2]=0;data[k+3]=0;data[k+4]=rand()*life;data[k+5]=life;}
+ const data=new Float32Array(particleCount*8);
+ for(let i=0;i<particleCount;i++){const k=i*8,a=rand()*Math.PI*2,rr=Math.sqrt(rand())*.075,life=3.5+7*rand();data[k]=Math.cos(a)*rr;data[k+1]=.15*Math.cos(.6)+Math.sin(a)*rr;data[k+2]=0;data[k+3]=0;data[k+4]=rand()*life;data[k+5]=life;}
  for(let i=0;i<2;i++){gl.bindVertexArray(particleVAOs[i]);gl.bindBuffer(gl.ARRAY_BUFFER,particleBuffers[i]);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_COPY);for(let k=0;k<2;k++){gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,4,gl.FLOAT,false,32,k*16);}}
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,null);stateIndex=0;accumulator=0;
 }
 function initialiseAdvection(){
  const a=compileShader(gl.VERTEX_SHADER,"advect-vertex"),b=compileShader(gl.FRAGMENT_SHADER,"advect-fragment");
  simProgram=gl.createProgram();gl.attachShader(simProgram,a);gl.attachShader(simProgram,b);gl.transformFeedbackVaryings(simProgram,["nextState","nextInfo"],gl.INTERLEAVED_ATTRIBS);gl.linkProgram(simProgram);gl.deleteShader(a);gl.deleteShader(b);if(!gl.getProgramParameter(simProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(simProgram));
- simUniforms=cacheUniforms(simProgram,["uDt","uTime","uSeed","uAspect","uBass","uMid","uHigh","uBeat","uAudio","uTurbulence","uVortex","uSpread"]);
+ simUniforms=cacheUniforms(simProgram,["uDt","uTime","uSeed","uAspect","uBass","uMid","uHigh","uBeat","uAudio","uTurbulence","uVortex","uSpread","uBandsA","uBandsB","uHitsA","uHitsB"]);
  particleBuffers=[gl.createBuffer(),gl.createBuffer()];particleVAOs=[gl.createVertexArray(),gl.createVertexArray()];tf=gl.createTransformFeedback();initialiseParticles();
 }
 function advect(dt){
  gl.useProgram(simProgram);
  const values={uDt:dt,uTime:frameTime,uSeed:seedValue,uAspect:canvas.width/canvas.height,uBass:forces.bass,uMid:forces.mid,uHigh:forces.high,uBeat:forces.beat,uAudio:settings.audio,uTurbulence:settings.turbulence,uVortex:settings.vortex,uSpread:settings.spread};
  for(const [k,v] of Object.entries(values))set1(simUniforms[k],v);
+ gl.uniform4fv(simUniforms.uBandsA,spectral.levels.subarray(0,4));gl.uniform4fv(simUniforms.uBandsB,spectral.levels.subarray(4,8));gl.uniform4fv(simUniforms.uHitsA,spectral.hits.subarray(0,4));gl.uniform4fv(simUniforms.uHitsB,spectral.hits.subarray(4,8));
  gl.bindVertexArray(particleVAOs[stateIndex]);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,tf);gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,particleBuffers[1-stateIndex]);gl.enable(gl.RASTERIZER_DISCARD);
  gl.beginTransformFeedback(gl.POINTS);gl.drawArrays(gl.POINTS,0,particleCount);gl.endTransformFeedback();gl.disable(gl.RASTERIZER_DISCARD);gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,null);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,null);gl.bindVertexArray(vao);stateIndex=1-stateIndex;
 }
@@ -367,27 +377,44 @@ function initRenderer(){
 }
 let clocks=[0,0,0];let started=false,fieldPaused=false,rawRms=0,signalHold=0,gate=0,bandPeak=[.05,.05,.05],lastBand=[0,0,0],lastEnergy=0;
 const clamp01=x=>Math.max(0,Math.min(1,x));
+const edges=[25,65,140,300,650,1500,3500,7500,16000];
+const spectral={levels:new Float32Array(8),hits:new Float32Array(8),fast:new Float32Array(8),floor:new Float32Array(8),peak:new Float32Array(8),previous:new Float32Array(8)};
+function resetSpectrum(){for(const v of Object.values(spectral))v.fill(0);}
+function analyseSpectrum(data,hz,dt){
+ const s=spectral;
+ for(let j=0;j<8;j++){
+  let sum=0,max=0,n=0;
+  for(let i=Math.max(1,Math.ceil(edges[j]/hz));i<Math.min(data.length,Math.ceil(edges[j+1]/hz));i++){const x=Math.pow(10,Math.max(-120,data[i])/20);sum+=x*x;max=Math.max(max,x);n++;}
+  const raw=.72*Math.sqrt(sum/Math.max(1,n))+.28*max;
+  s.fast[j]+=(raw-s.fast[j])*(1-Math.exp(-dt*(raw>s.fast[j]?45:18)));
+  s.peak[j]=Math.max(.0015,s.fast[j],s.peak[j]*Math.exp(-dt/5.5));
+  s.floor[j]+=(s.fast[j]-s.floor[j])*(1-Math.exp(-dt*(s.fast[j]>s.floor[j]?.65:4.5)));
+  const span=Math.max(.001,s.peak[j]-s.floor[j]*.52);
+  const dynamic=clamp01((s.fast[j]-s.floor[j]*.52)/span);
+  const absolute=clamp01(s.fast[j]/.024);
+  const level=dynamic*(.26+.74*absolute);
+  const onset=clamp01(Math.max(0,raw-s.previous[j])/Math.max(.0018,s.peak[j]) * 3.1 + Math.max(0,s.fast[j]-s.floor[j]*1.45)/Math.max(.002,s.peak[j])*.26);
+  s.previous[j]=raw;
+  s.levels[j]+=(level-s.levels[j])*(1-Math.exp(-dt*(level>s.levels[j]?28:12)));
+  s.hits[j]=Math.max(onset,s.hits[j]*Math.exp(-dt*9));
+ }
+}
 function readAudio(dt){
  const playing=!!(analyser&&audioContext&&audioContext.state==="running"&&!audioEl.paused&&!audioEl.ended&&audioEl.readyState>=2);
- if(!playing){rawRms=0;signalHold=0;for(const k in audioSmooth)audioSmooth[k]*=.85;updateAudioMeters(false);return false;}
+ if(!playing){rawRms=0;signalHold=0;for(const k in audioSmooth)audioSmooth[k]*=.85;for(const v of [spectral.levels,spectral.hits])for(let j=0;j<8;j++)v[j]*=.75;updateAudioMeters(false);return false;}
  analyser.getFloatFrequencyData(frequencyData);analyser.getFloatTimeDomainData(timeData);
  let sum=0;for(const v of timeData)sum+=v*v;rawRms=Math.sqrt(sum/timeData.length);
- const hz=audioContext.sampleRate/analyser.fftSize;
- const bounds=[[30,180],[180,2500],[2500,12000]];
- let flux=0;const values=bounds.map(([lo,hi],j)=>{
-  let sum=0,peak=0,n=0;for(let i=Math.max(1,Math.ceil(lo/hz));i<Math.min(frequencyData.length,Math.ceil(hi/hz));i++){const a=Math.pow(10,Math.max(-120,frequencyData[i])/20);sum+=a*a;peak=Math.max(peak,a);n++;}
-  const energy=.65*Math.sqrt(sum/Math.max(1,n))+.35*peak;
-  bandPeak[j]=Math.max(.002,energy,bandPeak[j]*Math.exp(-dt/3));
-  const value=clamp01(Math.sqrt(Math.max(0,energy-.0003)/bandPeak[j])*.85);
-  flux+=Math.max(0,value-lastBand[j])*(j===0?1.2:.6);lastBand[j]=value;return value;
- });
- const energy=clamp01(Math.sqrt(rawRms*3));const pulse=clamp01(flux*2+Math.max(0,energy-lastEnergy)*4);lastEnergy=energy;
- const smooth=(a,b)=>a+(b-a)*(1-Math.exp(-dt*(b>a?20:7)));
- ["bass","mid","high"].forEach((k,i)=>audioSmooth[k]=smooth(audioSmooth[k],values[i]));audioSmooth.rms=smooth(audioSmooth.rms,energy);audioSmooth.pulse=Math.max(pulse,audioSmooth.pulse*Math.exp(-dt*6));
- if(rawRms>.0012)signalHold=.18;else signalHold=Math.max(0,signalHold-dt);
+ analyseSpectrum(frequencyData,audioContext.sampleRate/analyser.fftSize,dt);
+ const s=spectral.levels,h=spectral.hits;
+ const vals=[Math.max(s[0],s[1]),(s[2]+s[3]+s[4]+s[5])/4,Math.max(s[6],s[7])];
+ const energy=clamp01(rawRms*5);const pulse=Math.max(h[0],h[1],h[2]*.85,h[3]*.7,h[4]*.6,h[5]*.6,h[6]*.6,h[7]*.6);
+ const smooth=(x,y)=>x+(y-x)*(1-Math.exp(-dt*(y>x?28:12)));
+ ["bass","mid","high"].forEach((k,i)=>audioSmooth[k]=smooth(audioSmooth[k],vals[i]));audioSmooth.rms=smooth(audioSmooth.rms,energy);audioSmooth.pulse=pulse;
+ if(rawRms>.0012)signalHold=.16;else signalHold=Math.max(0,signalHold-dt);
  const active=signalHold>0;updateAudioMeters(active);return active;
 }
 function updateAudioMeters(active){
+ for(let j=0;j<8;j++){const el=$("spectral"+j);if(el){el.style.height=(2+26*spectral.levels[j]).toFixed(1)+"px";el.style.background=spectral.hits[j]>.45?"#43835e":"#252525";}}
  for(const [k,v] of [["bass",audioSmooth.bass],["mid",audioSmooth.mid],["high",audioSmooth.high]]){$(k+"Bar").style.width=(clamp01(v)*100).toFixed(1)+"%";$(k+"Value").textContent=v.toFixed(2);}
  $("audioReadout").textContent=active?"SIGNAL "+Math.round(audioSmooth.rms*100)+"% / BEAT "+Math.round(audioSmooth.pulse*100)+"%":audioEl.paused?"WAITING FOR AUDIO":"SILENCE · FIELD HELD";
  $("audioDot").classList.toggle("live",active);
@@ -408,7 +435,7 @@ function renderFrame(ms){
  const active=readAudio(dt);
  if(active&&!fieldPaused){
   started=true;gate=Math.min(1,gate+dt*3);
-  for(const k of ["bass","mid","high","beat"]){const target=k==="beat"?audioSmooth.pulse:audioSmooth[k];const rate=k==="beat"?(target>forces[k]?19:4.5):(target>forces[k]?12:5.5);forces[k]+=(target-forces[k])*(1-Math.exp(-dt*rate));}
+  for(const k of ["bass","mid","high","beat"]){const target=k==="beat"?audioSmooth.pulse:audioSmooth[k];const rate=k==="beat"?(target>forces[k]?30:8):(target>forces[k]?24:10);forces[k]+=(target-forces[k])*(1-Math.exp(-dt*rate));}
   accumulator+=dt*Math.max(.1,settings.drift);const step=1/60;let count=0;
   while(accumulator>=step&&count<4){frameTime+=step;advect(step);accumulator-=step;count++;}
   if(count===4)accumulator=Math.min(accumulator,step);
@@ -418,12 +445,12 @@ function renderFrame(ms){
  }else{accumulator=0;status(fieldPaused?"Field paused":started?"Field held · waiting for sound":"Ready · waiting for audio",true);}
  requestAnimationFrame(renderFrame);
 }
-function resetField(newSeed){if(newSeed)seedValue=Math.random()*1000;started=false;gate=0;frameTime=0;signalHold=0;rawRms=0;lastEnergy=0;lastBand=[0,0,0];bandPeak=[.05,.05,.05];for(const k in audioSmooth)audioSmooth[k]=0;for(const k in forces)forces[k]=0;if(rendererReady)initialiseParticles();clearWhite();}
+function resetField(newSeed){if(newSeed)seedValue=Math.random()*1000;started=false;gate=0;frameTime=0;signalHold=0;rawRms=0;lastEnergy=0;lastBand=[0,0,0];bandPeak=[.05,.05,.05];resetSpectrum();for(const k in audioSmooth)audioSmooth[k]=0;for(const k in forces)forces[k]=0;if(rendererReady)initialiseParticles();clearWhite();}
 async function ensureAudio(){
   if(!audioContext){
     audioContext=new(window.AudioContext||window.webkitAudioContext)();
     analyser=audioContext.createAnalyser();analyser.fftSize=4096;
-    analyser.minDecibels=-92;analyser.maxDecibels=-18;analyser.smoothingTimeConstant=.24;
+    analyser.minDecibels=-92;analyser.maxDecibels=-18;analyser.smoothingTimeConstant=.06;
     frequencyData=new Float32Array(analyser.frequencyBinCount);timeData=new Float32Array(analyser.fftSize);
     audioSource=audioContext.createMediaElementSource(audioEl);
     mediaDestination=audioContext.createMediaStreamDestination();
@@ -483,7 +510,7 @@ function saveStill(){
   renderCanvas.toBlob(blob=>{
     if(!blob)return;
     const url=URL.createObjectURL(blob),a=document.createElement("a");
-    a.href=url;a.download="lifeafterlogic-stochastic-ink-v11.png";a.click();
+    a.href=url;a.download="lifeafterlogic-stochastic-ink-v12.png";a.click();
     setTimeout(()=>URL.revokeObjectURL(url),20000);
   },"image/png");
 }
@@ -501,7 +528,7 @@ async function startRecording(){
     recorder.onstop=()=>{
       const type=recorder.mimeType||"video/webm",blob=new Blob(recordingChunks,{type});
       const url=URL.createObjectURL(blob),a=document.createElement("a");
-      a.href=url;a.download="lifeafterlogic-stochastic-ink-v11."+(type.includes("mp4")?"mp4":"webm");a.click();
+      a.href=url;a.download="lifeafterlogic-stochastic-ink-v12."+(type.includes("mp4")?"mp4":"webm");a.click();
       setTimeout(()=>URL.revokeObjectURL(url),30000);
       $("recordBtn").textContent="Start recording";$("recordBtn").classList.add("primary");
       $("audioStatus").textContent="Capture downloaded · "+(type.includes("mp4")?"MP4":"WebM");recorder=null;
