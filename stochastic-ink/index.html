@@ -233,9 +233,9 @@ void main(){
  float power=(family<3.?1.:.52)*(.095+.10*r(g,13u)+.32*lo+.42*localBand+.65*impulse);
  vec2 desired=axis*power*jet+perp(axis)*(.07*sin(along*5.+family*1.8-t*.63)+.045*sin(along*13.-t*.8+lane*.1))*jet*(.7+mi);
  // Signed local shearing and bending rather than global radial pulses.
- float patch=sin(along*12.0+family*1.8+lane*.31)*cos(across*17.0-lane*.21);
- desired+=perp(axis)*sign0*(localBand*.30+impulse*.62)*jet*(.25+.75*patch);
- desired-=axis*adjacent*.16*jet*patch;
+ float localShear=sin(along*12.0+family*1.8+lane*.31)*cos(across*17.0-lane*.21);
+ desired+=perp(axis)*sign0*(localBand*.30+impulse*.62)*jet*(.25+.75*localShear);
+ desired-=axis*adjacent*.16*jet*localShear;
  for(int k=0;k<7;k++){float f=float(k),a0=f*2.39996+mainA*.5+.45*sin(t*.29+f);vec2 vc=ctr+vec2(cos(a0),sin(a0))*(.11+.46*r(uint(k),33u))*uSpread;vec2 d=p-vc;float rad=.12+.20*r(uint(k),42u);float spin=k%2==0?1.:-1.;float w=exp(-dot(d,d)/(rad*rad));desired+=perp(d)*spin*w*(.42+uVortex*.55+lo*1.15+localBand*.85+impulse*2.65);}
  vec2 x=q/max(.5,uSpread);float A=x.x*3.8+x.y*2.7+t*.58,B=x.x*2.1-x.y*5.4-t*.39,C=x.x*10.2+x.y*7.3+t*.81,D=x.x*13.5-x.y*9.6-t*.53;
  vec2 curl=vec2(2.7*cos(A)-5.4*cos(B),-3.8*cos(A)-2.1*cos(B))*.030;
