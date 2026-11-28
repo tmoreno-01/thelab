@@ -1,0 +1,48 @@
+name: Affective Flux browser test
+on:
+  workflow_dispatch:
+  push:
+    paths: ['affective-flux/**','.github/workflows/affective-flux-test.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test real pigment rendering
+        run: |
+          npm install --no-save playwright-core
+          python3 -m http.server 8000 >/tmp/affective-http.log 2>&1 &
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core';
+          const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+          try{
+            const page=await browser.newPage({viewport:{width:800,height:700},deviceScaleFactor:1,hasTouch:true});
+            const errors=[];
+            page.on('pageerror',e=>errors.push(e.message));
+            page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('favicon'))errors.push(m.text())});
+            await page.goto('http://127.0.0.1:8000/affective-flux/');
+            await page.waitForFunction(()=>window.__affective?.frame>2||document.querySelector('#err').textContent,{},{timeout:60000});
+            if(errors.length)throw Error(errors.join('; '));
+            if(!await page.evaluate(()=>window.__affective?.frame>2))throw Error(await page.locator('#err').textContent());
+            await page.keyboard.press('3');
+            await page.waitForFunction(()=>window.__affective.mood===2);
+            const pixel=await page.locator('#art').evaluate(c=>[...c.getContext('2d').getImageData(400,250,1,1).data]);
+            console.log('Rendered pixel',pixel,'state',await page.evaluate(()=>window.__affective));
+            await page.screenshot({path:'affective-flux.png',timeout:60000});
+            await page.keyboard.press('r');
+            await page.keyboard.press('m');
+            await page.keyboard.press('m');
+            if(errors.length)throw Error(errors.join('; '));
+          }finally{await browser.close()}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: affective-flux-preview
+          path: affective-flux.png
