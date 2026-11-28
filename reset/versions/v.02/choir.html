@@ -31,7 +31,7 @@ function architecture(){let m=unified?0:pick([0,1,2,3]),x=m,y=m,w=C-m*2,h=D-m*2;
  for(const r of regions)for(let yy=r.y;yy<r.y+r.h;yy++)owner.fill(r.id,yy*C+r.x,yy*C+r.x+r.w);
  for(let j=0;j<N;j++){if(owner[j]<0)continue;for(const n of [j%C<C-1?j+1:-1,j+C<N?j+C:-1]){if(n<0||owner[n]<0||owner[n]===owner[j])continue;const a=regions[owner[j]],b=regions[owner[n]];a.ports.push([j,n]);b.ports.push([n,j]);if(!a.links.includes(b.id))a.links.push(b.id);if(!b.links.includes(a.id))b.links.push(a.id)}}
  const sorted=regions.slice().sort((a,b)=>b.w*b.h-a.w*a.h);
- for(let i=0;i<sorted.length;i++){let r=sorted[i];r.rule=i<20?orders[mode][i]:pick(orders[mode]);r.base=r.rule;r.rate=F(.45,2.1);r.energy=F(.05,.25);r.memory=0;r.phase=F(0,1);r.dir=I(0,3);r.counter=0;r.next=F(0,.3);r.cells=[];r.active=[];r.density=F(.43,.92);if(['archipelago','constellation'].includes(layout)&&R()<.42)r.density=F(.08,.28);r.style=unified?(r.group%4):I(0,8);r.cursor=0;r.pig=I(0,2);
+ for(let i=0;i<sorted.length;i++){let r=sorted[i];r.rule=i<20?orders[mode][i]:pick(orders[mode]);r.base=r.rule;r.rate=F(.45,2.1);r.energy=F(.05,.25);r.memory=0;r.phase=F(0,1);r.dir=I(0,3);r.counter=0;r.incoming=[];r.next=F(0,.3);r.cells=[];r.active=[];r.density=F(.43,.92);if(['archipelago','constellation'].includes(layout)&&R()<.42)r.density=F(.08,.28);r.style=unified?(r.group%4):I(0,8);r.cursor=0;r.pig=I(0,2);
  for(let yy=r.y;yy<r.y+r.h;yy++)for(let xx=r.x;xx<r.x+r.w;xx++){let k=yy*C+xx,coarse=hash(xx>>3,yy>>3,r.group+9);r.cells.push(k);alive[k]=hash(xx,yy,r.group)<r.density*(coarse>.8?.5:1)?1:0;shape[k]=(r.style+Math.floor(hash(xx>>2,yy>>2,r.group+2)*4))%10;level[k]=I(2,7);occupied[k]=R()<r.density*.46?I(1,3):0;if(R()<(r.rule===12?.08:.48))r.active.push(k)}
  if(!r.active.length)r.active.push(r.cells[0]);r.cursor=pick(r.cells)}
 }
@@ -43,7 +43,7 @@ function handoff(r,k,rule,power){if(!r.ports.length)return;let port=pick(r.ports
  // The neighbouring section inherits a *rule*, not a rendered image.
  // It begins at the shared boundary, then spreads as a local process.
  const inherited=R()<.14?pick([rule,target.base,(rule+1)%20]):rule;
- adopt(a,rule,F(4,12),power);adopt(b,inherited,F(7,23),power*.9);target.energy=Math.max(target.energy,power*.7);target.memory=Math.max(target.memory,power*.4);
+ adopt(a,rule,F(4,12),power);adopt(b,inherited,F(7,23),power*.9);target.energy=Math.max(target.energy,power*.7);target.memory=Math.max(target.memory,power*.4);target.incoming.push({rule:inherited,front:[b],seen:new Set([b]),life:I(9,20),power,next:0});if(target.incoming.length>3)target.incoming.shift();
  signals.push({k:b,rule:inherited,dir:port[1]-port[0]===1?0:port[1]-port[0]===-1?1:port[1]-port[0]===C?2:3,life:I(12,32),power:power*.9,next:0,colour:r.pig});
  stats.transfers++;stats.adoptions++;if(colour&&R()<.62){infect(a,r.pig,power);infect(b,r.pig,power*.8)}
 }
@@ -83,6 +83,9 @@ function tick(dt){time+=dt;
  for(let j=0;j<count;j++){let k=pick(r.active),rule=borrow[k]>=0?borrow[k]:r.base;operate(r,k,rule);if(R()<.0025&&r.links.length)handoff(r,k,rule,F(.55,.85))}
  if(R()<.025)r.dir=I(0,3);
  }
+ // A borrowed grammar advances through a receiving region as an irregular
+ // connected territory. It never replaces a whole rectangle at once.
+ for(const r of regions){for(const wave of r.incoming){wave.next-=dt;if(wave.next>0||wave.life<=0)continue;wave.next=F(.18,.43);wave.life--;const next=[];for(const k of wave.front){adopt(k,wave.rule,F(7,19),wave.power);operate(r,k,wave.rule);for(let d=0;d<4;d++){const n=near(k,d);if(n<0||owner[n]!==r.id||wave.seen.has(n))continue;if(R()<((d<2)===(r.axis===0)?.78:.52)){wave.seen.add(n);next.push(n);if(colour&&pig[k]>.2&&R()<.35)infect(n,hue[k],pig[k]*.8)}}}wave.front=next.slice(0,90);if(!wave.front.length)wave.life=0;}r.incoming=r.incoming.filter(w=>w.life>0);}
  // A continuous circulating network of transferable behavioural packets.
  if(time>=nextRelay){let candidates=regions.filter(r=>r.ports.length);if(candidates.length){let r=pick(candidates);handoff(r,r.cursor,r.base,F(.66,1));stats.events++}nextRelay=time+F(.45,1.15)}
  const additions=[];for(const f of signals){f.next-=dt;if(f.next>0)continue;f.next=F(.07,.19);if(f.life--<=0||f.power<.11)continue;const k=f.k,r=regions[owner[k]];if(!r){f.life=0;continue}
@@ -99,6 +102,6 @@ function tick(dt){time+=dt;
 architecture();ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);for(let k=0;k<N;k++)if(owner[k]>=0)glyph(k);
 for(let i=0;i<4;i++){let r=pick(regions);handoff(r,r.cursor,r.base,.9)}
 function frame(now){requestAnimationFrame(frame);let dt=last?Math.min(.1,(now-last)/1000):.016;last=now;if(!visible||document.hidden)return;acc+=dt;while(acc>=.05){tick(.05);acc-=.05}if(now-paint<(preview&&!full?40:25))return;paint=now;for(const k of dirty)glyph(k);dirty.clear();stats.frames++}
-window.__resetDiagnostics=()=>({study,seed,layout,W,H,modules:regions.length,behaviours:new Set(regions.map(r=>r.base)).size,borrowedCells:borrowSites.size,activeSignals:signals.length,colour,...stats});
+window.__resetDiagnostics=()=>({study,seed,layout,W,H,modules:regions.length,behaviours:new Set(regions.map(r=>r.base)).size,borrowedCells:borrowSites.size,receivingRegions:regions.filter(r=>r.incoming.length).length,activeSignals:signals.length,colour,...stats});
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data?.type==='study-visibility')visible=!!e.data.visible;if(e.data?.type==='study-quality')full=!!e.data.fullscreen});requestAnimationFrame(frame);
 </script></body></html>
