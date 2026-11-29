@@ -332,7 +332,7 @@ function seedPassage(initial=false){
  if(!pool.length)return;
  const m=pick(pool),p=pick(m.ports),d=p.a===m.id?0:1,pair=pick(p.pairs),boundary=pair[d];
  let k=boundary;const inward=(d===0?pair[2]:pair[2]^1)^1;for(let j=0;j<I(4,18);j++){const z=neighbourMatter(k,inward);if(z<0||owners[z]!==m.id)break;k=z;}
- let c={tag:++routeSerial,k,prev:-1,dir:d===0?pair[2]:pair[2]^1,rule:m.signature,origin:m.id,power:F(.82,1),width:I(...routing.width),hops:0,visited:new Set([m.id]),goal:{p,inside:boundary,outside:pair[1-d],dir:d===0?pair[2]:pair[2]^1},steps:0,budget:I(200,490),tempo:F(.55,1.45),assimilation:0,pendingRule:-1,life:F(...routing.life),stuck:0,hue:colorOn&&R()<.36?m.color:-1};
+ let c={tag:++routeSerial,k,prev:-1,dir:d===0?pair[2]:pair[2]^1,rule:m.signature,origin:m.id,power:F(.82,1),width:I(...routing.width),hops:0,visited:new Set([m.id]),goal:{p,inside:boundary,outside:pair[1-d],dir:d===0?pair[2]:pair[2]^1},steps:0,budget:I(200,490),tempo:F(.55,1.45),assimilation:0,pendingRule:-1,life:F(...routing.life),arrivalSteps:0,stuck:0,hue:colorOn&&R()<.36?m.color:-1};
  passages.push(c);
 }
 function imprint(k,c,power,dir){
@@ -382,16 +382,17 @@ function advancePassages(dt){
  for(const c of passages){
   const pace=Math.max(1,Math.round(routing.speed*c.tempo*(.7+.3*Math.sin(c.steps*.035+c.tag))));
   for(let j=0;j<pace;j++){
-   if(c.power<.23||c.steps++>c.budget||c.hops>=routing.hops){c.power=0;break;}
+   if(c.power<.23||c.steps++>c.budget||(c.hops>=routing.hops&&c.arrivalSteps<=0)){c.power=0;break;}
    const id=owners[c.k],m=regions[id];if(!m){c.power=0;break;}
    if(c.assimilation>0&&--c.assimilation===0&&c.pendingRule>=0){if(c.rule!==c.pendingRule){c.rule=c.pendingRule;routeStats.adoptions++;}c.pendingRule=-1;}
    imprint(c.k,c,c.power,c.dir);
+   if(c.hops>=routing.hops){c.arrivalSteps--;const z=neighbourMatter(c.k,c.dir);if(z>=0&&owners[z]===id)c.k=z;else c.arrivalSteps=0;continue;}
    // Lateral lanes retain coherent long strands; no noisy area masks.
    for(const side of (c.dir<2?[2,3]:[0,1])){let z=c.k;for(let w=1;w<=c.width;w++){z=neighbourMatter(z,side);if(z<0||owners[z]!==id)break;imprint(z,c,c.power*(1-w/(c.width+1)*.43),c.dir);}}
    if(!c.goal)c.goal=selectPort(c,m);if(!c.goal){c.power=0;break;}
    if(c.k===c.goal.inside){
     const z=c.goal.outside,n=regions[owners[z]];if(!n){c.power=0;break;}
-    const prev=id;c.k=z;c.dir=c.goal.dir;c.prev=prev;c.origin=id;c.hops++;c.visited.add(n.id);c.power*=.95;c.goal.p.last=elapsed;
+    const prev=id;c.k=z;c.dir=c.goal.dir;c.prev=prev;c.origin=id;c.hops++;if(c.hops===routing.hops)c.arrivalSteps=I(5,14);c.visited.add(n.id);c.power*=.95;c.goal.p.last=elapsed;
     const donorRule=c.rule;
     // Retain the incoming behaviour through the shared boundary, then
     // progressively assimilate the receiving region before the next handoff.
