@@ -120,28 +120,28 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 .stage{background:#fff}.tool-btn[hidden]{display:none!important}@media(min-width:681px){.app{grid-template-rows:0 minmax(0,1fr)}.topbar{display:none}.stage{height:100dvh}.panel{height:100dvh}}@media(max-width:680px){main{padding:0;gap:0}.stage{height:100svh;min-height:100svh}.app{grid-template-rows:0 auto}.topbar{display:none}}.stage:fullscreen,.stage.focus-view{height:100dvh!important;min-height:0!important}
 
 /* Fullscreen belongs to the entire workspace, not the canvas stage. */
-#workspace:fullscreen,#workspace:-webkit-full-screen,#workspace.workspace-focus{
+#workspace:is(:fullscreen,:-webkit-full-screen,.workspace-focus){
  width:100vw;height:100vh;height:100dvh;min-height:0;max-width:none;max-height:none;
  margin:0;padding:0;background:#fff;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr);
 }
 #workspace.workspace-focus{position:fixed;inset:0;z-index:99999}
 #workspace::backdrop{background:#fff}
-#workspace:fullscreen .topbar,#workspace:-webkit-full-screen .topbar,#workspace.workspace-focus .topbar{display:none}
-#workspace:fullscreen main,#workspace:-webkit-full-screen main,#workspace.workspace-focus main{
+#workspace:is(:fullscreen,:-webkit-full-screen,.workspace-focus) .topbar{display:none}
+#workspace:is(:fullscreen,:-webkit-full-screen,.workspace-focus) main{
  display:grid;grid-template-columns:clamp(190px,25vw,290px) minmax(0,1fr);
  grid-template-rows:minmax(0,1fr);width:100%;height:100%;min-height:0;gap:0;padding:0;overflow:hidden;
 }
-#workspace:fullscreen .panel,#workspace:-webkit-full-screen .panel,#workspace.workspace-focus .panel{
+#workspace:is(:fullscreen,:-webkit-full-screen,.workspace-focus) .panel{
  order:0;width:100%;height:100%;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
  padding:15px;border-width:0 1px 0 0;
 }
-#workspace:fullscreen .stage,#workspace:-webkit-full-screen .stage,#workspace.workspace-focus .stage{
+#workspace:is(:fullscreen,:-webkit-full-screen,.workspace-focus) .stage{
  order:1;width:100%;height:100%;min-width:0;min-height:0;max-height:none;border:0;padding:0;
 }
 @media(max-width:680px){
- #workspace:fullscreen main,#workspace:-webkit-full-screen main,#workspace.workspace-focus main{grid-template-columns:min(46vw,260px) minmax(0,1fr)}
- #workspace:fullscreen .panel,#workspace:-webkit-full-screen .panel,#workspace.workspace-focus .panel{padding:9px}
- #workspace:fullscreen .panel .transport,#workspace:-webkit-full-screen .panel .transport,#workspace.workspace-focus .panel .transport{grid-template-columns:1fr}
+ #workspace:is(:fullscreen,:-webkit-full-screen,.workspace-focus) main{grid-template-columns:min(46vw,260px) minmax(0,1fr)}
+ #workspace:is(:fullscreen,:-webkit-full-screen,.workspace-focus) .panel{padding:9px}
+ #workspace:is(:fullscreen,:-webkit-full-screen,.workspace-focus) .panel .transport{grid-template-columns:1fr}
 }
 </style>
 </head>
