@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex,nofollow">
+<title>STRATA v.02 — LifeAfterLogic Lab</title>
+<link rel="icon" type="image/svg+xml" href="../../../media/lifeafterlogic-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--paper:#f6f6f4;--white:#fff;--ink:#151515;--muted:#777873;--line:#e4e4e0;--soft:#f0f0ed}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:"Poppins",Helvetica,Arial,sans-serif}
+body{min-height:100svh}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{min-height:100svh;display:grid;grid-template-rows:82px minmax(0,1fr)}
+.topbar{height:82px;padding:0 25px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:20px;background:rgba(255,255,255,.84)}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:inherit}
+.mark{width:30px;height:30px;display:block}
+.brand-name{font-size:21px;font-weight:700;letter-spacing:-.065em}
+.brand-sub{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-left:4px}
+.top-meta{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+main{min-height:0;display:grid;grid-template-columns:320px minmax(0,1fr);gap:13px;padding:13px}
+.panel{min-height:0;overflow:auto;background:var(--white);border:1px solid var(--line);padding:20px 19px 16px;display:flex;flex-direction:column;gap:17px}
+.eyebrow{font-size:9px;letter-spacing:.17em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:35px;line-height:.94;letter-spacing:-2px;font-weight:500;margin:8px 0 0}
+.intro{font-size:11px;line-height:1.6;color:#777970;margin:10px 0 0;max-width:270px}
+.section{border-top:1px solid var(--line);padding-top:13px;display:flex;flex-direction:column;gap:11px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.section-title{font-size:9px;text-transform:uppercase;letter-spacing:.15em;color:#6d6e68}
+.small-note{font-size:9px;color:#999a94;font-variant-numeric:tabular-nums}
+.dropzone{position:relative;border:1px dashed #c6c7c0;background:#fbfbfa;padding:12px;display:flex;align-items:center;gap:11px;min-height:63px;transition:background .18s,border-color .18s}
+.dropzone.drag{background:#f0f0eb;border-color:#555}
+.drop-icon{width:29px;height:29px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;font-size:16px;flex:0 0 auto}
+.drop-copy{min-width:0;display:flex;flex-direction:column;gap:4px}
+.drop-copy strong{font-size:11px;font-weight:500}
+.drop-copy span{font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:205px}
+.file-input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.transport{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.btn{min-height:34px;border:1px solid #d6d7d1;background:#fff;color:#222;padding:0 9px;font-size:9px;letter-spacing:.09em;text-transform:uppercase;transition:background .16s,border .16s}
+.btn:hover{background:#f1f1ed;border-color:#aaa}
+.btn.primary{background:#191919;border-color:#191919;color:#fff}
+.btn.primary:hover{background:#383838}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.wide{width:100%}
+.control{display:flex;flex-direction:column;gap:5px}
+.control-label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10px}
+.control-label output{font-variant-numeric:tabular-nums;color:#777970}
+input[type=range]{width:100%;height:3px;appearance:none;background:#deded9;outline:none;margin:5px 0 3px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;background:#202020;border:0}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#202020;border:0}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.presets button,.segmented button{height:31px;background:#fff;border:1px solid var(--line);font-size:9px;color:#666;letter-spacing:.02em}
+.presets button.active,.segmented button.active{background:#1b1b1b;color:#fff;border-color:#1b1b1b}
+.segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.select{width:100%;height:33px;border:1px solid var(--line);background:#fff;padding:0 9px;font-size:10px;color:#222}
+.statusline{display:flex;align-items:center;gap:7px;font-size:9px;color:#777970;min-height:14px}
+.dot{width:6px;height:6px;border-radius:50%;background:#aaa;display:inline-block;flex:0 0 auto}
+.dot.live{background:#3a9a67;box-shadow:0 0 0 3px #e2f2e8}
+.audio-meters{display:grid;gap:6px}
+.audio-meter{display:grid;grid-template-columns:32px 1fr 27px;align-items:center;gap:7px;font-size:8px;color:#777}
+.meter-track{height:4px;background:#eeefeb;overflow:hidden}
+.meter-track span{display:block;height:100%;width:0;background:#242424;transition:width .08s linear}
+.audio-readout{font-size:8px;letter-spacing:.11em;color:#898a84;font-variant-numeric:tabular-nums}
+.capture-note{font-size:9px;line-height:1.5;color:#898a84}
+.version-list{display:grid;gap:6px}
+.version-item{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);text-decoration:none;color:inherit;background:#fff}
+.version-item:hover{background:#f8f8f6;border-color:#c7c7c0}
+.version-item.current{background:#f7f7f4;border-color:#c8c8c0}
+.version-no{font-size:9px;letter-spacing:.08em;color:#777}
+.version-item strong{font-size:10px;font-weight:500}
+.version-item em{font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:#888;font-style:normal}
+.version-item.current em{color:#28754f}
+.version-note{font-size:9px;line-height:1.5;color:#888;margin:0}
+.stage{min-width:0;min-height:0;position:relative;overflow:hidden;background:#eeeae0;border:1px solid #deded9;display:grid;place-items:center;padding:12px}
+.canvas-wrap{height:100%;width:100%;display:grid;place-items:center;min-height:0}
+#art,#fallbackArt{display:block;height:min(79vh,930px);width:auto;max-width:100%;max-height:100%;aspect-ratio:9 / 16;background:#fff;box-shadow:0 8px 34px rgba(0,0,0,.07)}
+.stage-tools{position:absolute;top:13px;right:13px;display:flex;gap:5px;z-index:2}
+.tool-btn{width:34px;height:34px;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.88);color:#222;font-size:14px}
+.tool-btn:hover{background:#fff}
+.stage-caption{position:absolute;left:16px;bottom:13px;font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:#85867f;pointer-events:none}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none;padding:25px}
+.overlay-card{max-width:275px;background:rgba(255,255,255,.9);padding:14px 17px;border:1px solid rgba(0,0,0,.08);font-size:10px;line-height:1.55;color:#666}
+.overlay-card strong{display:block;font-size:12px;color:#222;font-weight:500;margin-bottom:4px}
+.hidden{display:none!important}
+footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
+@media(max-width:900px){main{grid-template-columns:285px minmax(0,1fr);padding:9px;gap:9px}.panel{padding:17px 15px}#art,#fallbackArt{height:min(76vh,850px)}}
+@media(max-width:680px){.app{grid-template-rows:72px auto}.topbar{height:72px;padding:0 20px}.top-meta{font-size:8px}main{display:flex;flex-direction:column;padding:8px;gap:8px}.stage{order:0;min-height:58svh;padding:8px}.panel{order:1;overflow:visible}.canvas-wrap{min-height:56svh}#art,#fallbackArt{height:56svh;max-height:660px;max-width:100%}.stage-caption{font-size:8px;left:10px;bottom:9px}.stage-tools{top:8px;right:8px}.tool-btn{width:32px;height:32px}.panel{gap:15px}.intro{max-width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Single viewport-sized workspace; no hidden-header grid row. */
+html,body{width:100%;height:100%;min-height:0;overflow:hidden;margin:0;background:#fff}
+#workspace{position:fixed;inset:0;width:100%;height:100%;min-height:0;max-width:none;max-height:none;display:block;overflow:hidden;background:#fff}
+#workspace .topbar{display:none}
+#workspace main{position:absolute;inset:0;display:grid;grid-template-columns:290px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0;padding:0;margin:0;min-width:0;min-height:0;overflow:hidden}
+#workspace .panel{position:relative;z-index:2;grid-column:1;grid-row:1;order:0;width:100%;height:100%;min-width:0;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:#fff;border-width:0 1px 0 0;padding:15px 15px 22px}
+#workspace .panel>*{flex-shrink:0}
+#workspace .stage{position:relative;grid-column:2;grid-row:1;order:1;width:100%;height:100%;min-width:0;min-height:0;max-height:none;overflow:hidden;background:#fff;border:0;padding:0;isolation:isolate}
+.canvas-wrap{position:absolute;inset:0;width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#art,#fallbackArt{display:block;flex:none;width:auto;height:auto;max-width:none;max-height:none;box-shadow:none}
+.stage-tools{top:9px;right:9px;z-index:4}
+.tool-btn{width:auto;min-width:34px;padding:0 10px;font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+.tool-btn[hidden]{display:none!important}
+.stage-caption{background:rgba(255,255,255,.85);padding:4px 7px;bottom:8px;left:8px;z-index:3}
+#workspace:fullscreen{width:100vw;height:100vh;height:100dvh}
+#workspace:-webkit-full-screen{width:100vw;height:100vh;height:100dvh}
+#workspace::backdrop{background:#fff}
+#workspace.workspace-focus{z-index:99999}
+@media(max-width:680px){
+ #workspace main{grid-template-columns:min(46vw,250px) minmax(0,1fr)}
+ #workspace .panel{padding:9px;gap:13px}
+ #workspace .panel .transport{grid-template-columns:1fr}
+ #workspace .panel h1{font-size:26px}
+ #workspace .panel .presets,#workspace .panel .segmented{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #workspace .stage-tools{top:6px;right:6px;flex-wrap:wrap;justify-content:flex-end}
+}
+
+#workspace .stage,#art,#fallbackArt{background:#02050c}
+.stage-caption{background:rgba(3,9,18,.65);color:#a8bac9}
+.stage-tools .tool-btn{background:rgba(8,18,28,.85);color:#d4e7ed;border-color:#3b4e5d}
+.overlay-card{background:#09121d;color:#a8bac9;border-color:#2c4350}
+.overlay-card strong{color:#d4e7ed}
+
+#workspace .stage,#art{background:#e8e6df}.stage-caption{background:rgba(255,255,255,.82);color:#555}.stage-tools .tool-btn{background:#fff;color:#222;border-color:#ccc}.overlay-card{background:#fff;color:#333;border-color:#ddd}.overlay-card strong{color:#111}
+</style>
+</head>
+<body>
+<div class="app" id="workspace">
+<header class="topbar">
+<a class="brand" href="../../../" aria-label="LifeAfterLogic lab home">
+<img class="mark" src="../../../media/lifeafterlogic-mark.svg" width="30" height="30" alt="">
+<span class="brand-name">lab</span><span class="brand-sub">STRATA / 012</span>
+</a>
+<div class="top-meta">WebGL2 / spectral sculpture · v.01</div>
+</header>
+<main>
+<aside class="panel">
+<div>
+<div class="eyebrow">Experiment 013 / Audio</div>
+<h1>STRATA</h1>
+<p class="intro">A continuously reconstructed acoustic body. Interpenetrating minimal surfaces, cutaway membranes and a folded inner skeleton form a porous three-dimensional object. Rhythm alters the cavities, curvature and internal structure itself.</p>
+</div>
+<section class="section">
+<div class="section-head"><span class="section-title">01 / Audio input</span><span class="small-note" id="audioState">No track</span></div>
+<div class="dropzone" id="dropzone">
+<div class="drop-icon">↥</div><div class="drop-copy"><strong>Drop audio or an MP4 with sound</strong><span id="trackName">MP3 · WAV · M4A · OGG · MP4</span></div>
+<input class="file-input" id="audioFile" type="file" accept="audio/*,video/mp4,video/quicktime,.mp3,.wav,.m4a,.ogg,.aac,.flac,.mp4,.mov">
+</div>
+<div class="transport"><button class="btn primary" id="playBtn" disabled>Play audio</button><button class="btn" id="pauseBtn">Pause field</button><button class="btn" id="seedBtn">New form</button></div>
+<div class="audio-meters">
+ <div class="audio-meter"><span>LOW</span><div class="meter-track"><span id="bassBar"></span></div><output id="bassValue">0.00</output></div>
+ <div class="audio-meter"><span>MID</span><div class="meter-track"><span id="midBar"></span></div><output id="midValue">0.00</output></div>
+ <div class="audio-meter"><span>HIGH</span><div class="meter-track"><span id="highBar"></span></div><output id="highValue">0.00</output></div>
+</div>
+<div id="spectralBars" style="display:grid;grid-template-columns:repeat(8,1fr);gap:3px;height:28px;align-items:end" aria-label="Eight spectral drive bands"><span id="spectral0" title="25–65 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral1" title="65–140 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral2" title="140–300 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral3" title="300–650 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral4" title="650–1500 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral5" title="1500–3500 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral6" title="3500–7500 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral7" title="7500–16000 Hz" style="height:2px;background:#252525;display:block"></span></div><div class="section-head"><span class="section-title">Percussion</span><span class="small-note" id="drumMode">Live onset estimates</span></div><div class="audio-meters"><div class="audio-meter" style="grid-template-columns:45px 1fr"><span>KICK</span><div class="meter-track"><span id="drum0"></span></div></div><div class="audio-meter" style="grid-template-columns:45px 1fr"><span>SNARE</span><div class="meter-track"><span id="drum1"></span></div></div><div class="audio-meter" style="grid-template-columns:45px 1fr"><span>HAT</span><div class="meter-track"><span id="drum2"></span></div></div></div><div class="audio-readout" id="audioReadout">WAITING FOR AUDIO SIGNAL</div>
+<div class="statusline"><span class="dot" id="audioDot"></span><span id="audioStatus">Choose a track, then press play</span></div>
+</section>
+<section class="section">
+<div class="section-head"><span class="section-title">02 / Material</span><span class="small-note">Starting points</span></div>
+<div class="presets" id="presets"><button class="active" data-preset="smoke">Graphite</button><button data-preset="filament">Porcelain</button><button data-preset="turbulent">Bronze</button></div>
+</section>
+<section class="section">
+<div class="section-head"><span class="section-title">03 / Implicit geometry</span><span class="small-note" id="particleReadout">96</span></div>
+<div class="control"><label class="control-label" for="particles"><span>Lattice density</span><output id="particlesOut">96</output></label><input id="particles" type="range" min="24" max="144" step="8" value="96"></div>
+<div class="control"><label class="control-label" for="turbulence"><span>Domain deformation</span><output id="turbulenceOut">1.15</output></label><input id="turbulence" type="range" min="0.2" max="3.0" step=".01" value="1.15"></div>
+<div class="control"><label class="control-label" for="vortex"><span>Structural twist</span><output id="vortexOut">1.00</output></label><input id="vortex" type="range" min="0" max="2.5" step=".01" value="1"></div>
+<div class="control"><label class="control-label" for="spread"><span>Object scale</span><output id="spreadOut">1.00</output></label><input id="spread" type="range" min="0.55" max="1.8" step=".01" value="1"></div>
+<div class="control"><label class="control-label" for="ink"><span>Studio lighting</span><output id="inkOut">1.00</output></label><input id="ink" type="range" min="0.35" max="2.5" step=".01" value="1"></div>
+
+<div class="control"><label class="control-label" for="blur"><span>Surface engraving</span><output id="blurOut">0.80</output></label><input id="blur" type="range" min="0" max="2" step=".01" value="0.8"></div>
+<div class="control"><label class="control-label" for="size"><span>Wall thickness</span><output id="sizeOut">1.00</output></label><input id="size" type="range" min="0.45" max="2.5" step=".01" value="1"></div>
+<div class="control"><label class="control-label" for="audioInfluence"><span>Audio sensitivity</span><output id="audioInfluenceOut">8.00</output></label><input id="audioInfluence" type="range" min="0" max="20" step=".05" value="8"></div>
+<div class="control"><label class="control-label" for="percussion"><span>Drum force</span><output id="percussionOut">1.40</output></label><input id="percussion" type="range" min="0" max="5" step=".05" value="1.4"></div>
+<div class="control"><label class="control-label" for="drift"><span>Motion tempo</span><output id="driftOut">1.00</output></label><input id="drift" type="range" min="0.1" max="2.5" step=".01" value="1"></div>
+</section>
+<section class="section">
+<div class="section-head"><span class="section-title">04 / Composition</span><span class="small-note">Display / export ratio</span></div>
+<div class="segmented" id="ratioButtons" style="grid-template-columns:repeat(4,1fr)"><button type="button" class="active" data-ratio="viewport">Full</button><button type="button" data-ratio="portrait">9:16</button><button type="button" data-ratio="square">1:1</button><button type="button" data-ratio="landscape">16:9</button></div>
+<div class="control"><label class="control-label" for="framing"><span>Artwork framing</span><output id="framingOut">1.13</output></label><input id="framing" type="range" min=".65" max="1.8" step=".01" value="1.13"></div>
+<label class="control-label" for="resolution"><span>Render resolution</span></label>
+<select class="select" id="resolution"><option value="720" selected>720 / Preview</option><option value="1080">1080 / High resolution</option><option value="1440">1440 / Ultra</option></select>
+</section>
+<section class="section">
+<div class="section-head"><span class="section-title">05 / Capture</span><span class="small-note">Live output</span></div>
+<div class="transport"><button class="btn primary" id="recordBtn">Start recording</button><button class="btn" id="stillBtn">Save still</button><button class="btn" id="resetBtn">Reset</button></div>
+<div class="capture-note">Records the acoustic sculpture at up to 60fps. Audio is included when a track is playing. Export format depends on browser support.</div>
+<div class="statusline"><span class="dot live" id="gpuDot"></span><span id="gpuStatus">Waiting for audio…</span></div>
+</section>
+<section class="section">
+<div class="section-head"><span class="section-title">06 / Version history</span><span class="small-note">Preserved builds</span></div>
+<div class="version-list"><div class="version-item current"><span class="version-no">v.02</span><strong>Acoustic topology</strong><em>Archived</em></div><a class="version-item" href="../v.01/"><span class="version-no">v.01</span><strong>Acoustic stratigraphy</strong><em>Archived</em></a></div><p class="version-note">v.02 replaces all sectional plates with a raymarched, volumetric implicit surface. v.01 preserved with its shader dependency.</p>
+</section>
+<footer>LifeAfterLogic / STRATA<br>GPU microstructure rendering and audio analysis run locally in your browser. Audio files are never uploaded.</footer>
+</aside>
+<section class="stage" id="stage">
+<div class="stage-tools"><a class="tool-btn" style="display:grid;place-items:center;text-decoration:none" href="../../../" aria-label="Back to lab">Lab</a><button class="tool-btn" id="fillBtn" hidden title="Fill preview (crops preview only)" aria-pressed="false">Fill</button><button class="tool-btn" id="fullscreenBtn" title="Fullscreen with controls" aria-label="Fullscreen with controls" aria-pressed="false">Fullscreen</button></div>
+<div class="canvas-wrap"><canvas id="art" width="720" height="1280"></canvas></div>
+<div class="stage-caption">STRATA / <span id="stageResolution">720 × 1280</span></div>
+<div class="overlay" id="overlay"><div class="overlay-card"><strong>Preparing the acoustic material</strong>Initialising implicit geometry…</div></div>
+</section>
+</main>
+</div>
+<audio id="audio" preload="auto"></audio>
+
+<script id="screen-vertex" type="x-shader/x-vertex">
+#version 300 es
+precision highp float;
+out vec2 vUv;
+void main(){
+  vec2 p;
+  if(gl_VertexID==0)p=vec2(-1.0,-1.0);
+  else if(gl_VertexID==1)p=vec2(3.0,-1.0);
+  else p=vec2(-1.0,3.0);
+  gl_Position=vec4(p,0.0,1.0);
+  vUv=p*0.5+0.5;
+}
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script src="strata-field-v02.js"></script><script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const canvas=$("art"),overlay=$("overlay"),audioEl=$("audio");
+const SIM_COUNT=144;
+const ratioMap={portrait:{w:720,h:1280},square:{w:720,h:720},landscape:{w:1280,h:720}};
+const presets={smoke:{turbulence:1.15,vortex:1.0,spread:1.0,ink:1.0,size:1.0,audio:8,percussion:1.4,drift:1,blur:.8,material:0},filament:{turbulence:.8,vortex:.65,spread:1.05,ink:1.05,size:1.1,audio:7,percussion:1.15,drift:1,blur:.45,material:1},turbulent:{turbulence:1.75,vortex:1.35,spread:1.0,ink:1.0,size:.85,audio:12,percussion:2.0,drift:1,blur:1.2,material:2}};
+let ratioMode="viewport",resolutionScale=720;
+let gl=null,flowProgram=null,inkProgram=null,simProgram=null,particleProgram=null,fadeProgram=null,presentProgram=null,vao=null;
+let flowUniforms={},inkUniforms={},simUniforms={},particleUniforms={},fadeUniforms={},presentUniforms={};
+let stateA=null,stateB=null,flowTarget=null,trailA=null,trailB=null,rendererReady=false;
+let fallbackCanvas=null,fallbackCtx=null,renderCanvas=canvas,fallbackParticles=null;
+let particleCount=96,seedValue=41;
+let audioContext=null,audioSource=null,analyser=null,mediaDestination=null,frequencyData=null,timeData=null;
+let audioSmooth={bass:0,mid:0,high:0,rms:0,pulse:0},lastBass=0,lastRms=0;
+let audioUrl=null,recorder=null,recordingChunks=[];
+let frameTime=0,lastFrame=0,running=false,fallbackMode=false,frameCounter=0;
+const settings={framing:1.13,percussion:1.4,turbulence:1.15,vortex:1,spread:1,ink:1,size:1,audio:8,drift:1,blur:.8,material:0};
+const fmt=n=>Number(n).toLocaleString("en-GB");
+function status(message,ok){
+  $("gpuStatus").textContent=message;
+  $("gpuStatus").style.color=ok?"#43835e":"#8b795f";
+  $("gpuDot").classList.toggle("live",!!ok);
+}
+function outputSize(){
+  if(ratioMode==="viewport"){const wrap=canvas.parentElement;const w=Math.max(1,wrap.clientWidth),h=Math.max(1,wrap.clientHeight);const s=Math.min(resolutionScale/Math.min(w,h),3840/Math.max(w,h));return{w:Math.max(2,Math.round(w*s/2)*2),h:Math.max(2,Math.round(h*s/2)*2)};}
+  const base=ratioMap[ratioMode];
+  if(ratioMode==="portrait")return{w:resolutionScale,h:Math.round(resolutionScale*16/9)};
+  if(ratioMode==="landscape")return{w:Math.round(resolutionScale*16/9),h:resolutionScale};
+  return{w:resolutionScale,h:resolutionScale};
+}
+function compileShader(type,id){const s=gl.createShader(type),src={"screen-vertex":window.StrataFieldV2.vertex,"present-fragment":window.StrataFieldV2.fragment}[id];gl.shaderSource(s,src||$(id).textContent.trim());gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(id+": "+gl.getShaderInfoLog(s));return s;}
+function makeProgram(v,f){const a=compileShader(gl.VERTEX_SHADER,v),b=compileShader(gl.FRAGMENT_SHADER,f),p=gl.createProgram();gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);gl.deleteShader(a);gl.deleteShader(b);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p;}
+function cacheUniforms(program,names){return Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(program,n)]));}
+function set1(loc,v){if(loc!==null&&loc!==undefined)gl.uniform1f(loc,v);}
+function bindTexture(loc,texture){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);if(loc!==null)gl.uniform1i(loc,0);}
+let previewFill=false;
+function fitPreview(size=outputSize()){
+ const wrap=canvas.parentElement;
+ const w=wrap.clientWidth,h=wrap.clientHeight;
+ if(w<1||h<1)return;
+ if(ratioMode==="viewport"){canvas.style.width=w+"px";canvas.style.height=h+"px";return;}
+ const scale=(previewFill?Math.max:Math.min)(w/size.w,h/size.h);
+ canvas.style.width=Math.round(size.w*scale)+"px";
+ canvas.style.height=Math.round(size.h*scale)+"px";
+}
+function togglePreviewFill(){if(ratioMode==="viewport"){setRatio("portrait");}previewFill=!previewFill;$("fillBtn").textContent=previewFill?"Fit":"Fill";$("fillBtn").setAttribute("aria-pressed",String(previewFill));fitPreview();}
+function workspaceFullscreen(){
+ const el=$("workspace");
+ return document.fullscreenElement===el||document.webkitFullscreenElement===el||el.classList.contains("workspace-focus");
+}
+function syncFullscreen(){
+ const active=workspaceFullscreen(),btn=$("fullscreenBtn");
+ btn.textContent=active?"Exit fullscreen":"Fullscreen";
+ btn.setAttribute("aria-pressed",String(active));
+ btn.title=btn.getAttribute("aria-label");
+ resizeRenderer();
+}
+async function toggleFullscreen(){
+ const el=$("workspace");
+ if(el.classList.contains("workspace-focus")){el.classList.remove("workspace-focus");syncFullscreen();return;}
+ if(document.fullscreenElement||document.webkitFullscreenElement){
+  try{if(document.exitFullscreen)await document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen();}catch(e){}
+  syncFullscreen();return;
+ }
+ try{
+  if(el.requestFullscreen){await el.requestFullscreen();syncFullscreen();return;}
+  if(el.webkitRequestFullscreen){await el.webkitRequestFullscreen();syncFullscreen();return;}
+ }catch(e){}
+ el.classList.add("workspace-focus");syncFullscreen();
+}
+
+
+function resizeRenderer(){const s=outputSize();fitPreview(s);if(recorder&&recorder.state!=="inactive")return;if(canvas.width!==s.w||canvas.height!==s.h){canvas.width=s.w;canvas.height=s.h;}canvas.style.aspectRatio=s.w+" / "+s.h;$("stageResolution").textContent=s.w+" × "+s.h;if(rendererReady)drawFrame(0);}
+const pointer=new Float32Array(2),orbit=new Float32Array(2),scoreRow=new Uint8Array(256),scoreData=new Uint8Array(64*192*4),scoreEnvelope=new Float32Array(64),scorePeak=new Float32Array(64);
+let pointerOn=0,scoreTexture=null,scoreHead=191,scoreClock=0,historyTime=-1,sectionCount=96;
+function resetScore(){
+ scoreHead=191;scoreClock=0;historyTime=-1;scoreEnvelope.fill(0);scorePeak.fill(.003);scoreData.fill(0);
+ if(gl&&scoreTexture){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,scoreTexture);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,64,192,gl.RGBA,gl.UNSIGNED_BYTE,scoreData);}
+}
+function writeScore(dt,playing){
+ if(!playing||!frequencyData||!audioContext)return;
+ const now=audioEl.currentTime;
+ if(historyTime>=0&&(now<historyTime-.025||now-historyTime>.5))resetScore();
+ historyTime=now;scoreClock+=dt*Math.max(.5,settings.drift);
+ if(scoreClock<1/48)return;
+ const rows=Math.min(8,Math.floor(scoreClock*48));scoreClock-=rows/48;
+ const hz=audioContext.sampleRate/analyser.fftSize;
+ for(let j=0;j<64;j++){
+  const low=35*Math.pow(16000/35,j/64),hi=35*Math.pow(16000/35,(j+1)/64);
+  const lo=Math.max(1,Math.min(frequencyData.length-1,Math.floor(low/hz))),end=Math.min(frequencyData.length,Math.max(lo+1,Math.ceil(hi/hz)));
+  let max=0,sum=0;for(let k=lo;k<end;k++){const x=Math.pow(10,Math.max(-120,frequencyData[k])/20);sum+=x*x;max=Math.max(max,x);}
+  const raw=.70*Math.sqrt(sum/Math.max(1,end-lo))+.30*max;
+  scorePeak[j]=Math.max(.003,raw,scorePeak[j]*Math.exp(-dt/9));
+  const energy=Math.min(1,Math.sqrt(raw/.09)*.70+raw/scorePeak[j]*.30);
+  scoreEnvelope[j]+=(energy-scoreEnvelope[j])*(1-Math.exp(-dt*(energy>scoreEnvelope[j]?35:16)));
+  scoreRow[j*4]=Math.round(255*scoreEnvelope[j]);
+ }
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,scoreTexture);
+ for(let r=0;r<rows;r++){
+  const t=now-(rows-1-r)/48;let drums=drumDrive;
+  if(drumTrack){const n=Math.max(0,Math.min(drumTrack.data.length/3-1,Math.round(t*drumTrack.rate)));drums=drumTrack.data.subarray(n*3,n*3+3);}
+  for(let j=0;j<64;j++)for(let k=0;k<3;k++)scoreRow[j*4+k+1]=Math.round(255*Math.max(0,Math.min(1,drums[k])));
+  scoreHead=(scoreHead+1)%192;scoreData.set(scoreRow,scoreHead*256);gl.texSubImage2D(gl.TEXTURE_2D,0,0,scoreHead,64,1,gl.RGBA,gl.UNSIGNED_BYTE,scoreRow);
+ }
+}
+function initRenderer(){
+ try{
+ gl=canvas.getContext("webgl2",{alpha:false,antialias:true,depth:true,preserveDrawingBuffer:true,powerPreference:"high-performance"});if(!gl)throw Error("WebGL2 unavailable");
+ vao=gl.createVertexArray();gl.bindVertexArray(vao);presentProgram=makeProgram("screen-vertex","present-fragment");
+ presentUniforms=cacheUniforms(presentProgram,["resolution","orbit","drums","bands","time","seed","framing","spread","flow","spin","size","gain","percussion","material","light","etch","sections"]);
+ scoreTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,scoreTexture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,64,192,0,gl.RGBA,gl.UNSIGNED_BYTE,scoreData);
+ resizeRenderer();resetScore();rendererReady=true;drawFrame(0);overlay.classList.add("hidden");status("Ready · upload audio to deform the structure",true);requestAnimationFrame(renderFrame);
+ canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();rendererReady=false;overlay.classList.remove("hidden");overlay.querySelector(".overlay-card").textContent="GPU context lost — reload";});
+ }catch(e){console.error(e);status("Renderer error: "+e.message,false);overlay.classList.remove("hidden");overlay.querySelector(".overlay-card").textContent="GPU renderer could not start: "+e.message;}
+}
+let clocks=[0,0,0];let started=false,fieldPaused=false,rawRms=0,signalHold=0,gate=0,bandPeak=[.05,.05,.05],lastBand=[0,0,0],lastEnergy=0;
+const clamp01=x=>Math.max(0,Math.min(1,x));
+const edges=[25,65,140,300,650,1500,3500,7500,16000];
+const spectral={levels:new Float32Array(8),hits:new Float32Array(8),fast:new Float32Array(8),floor:new Float32Array(8),peak:new Float32Array(8),previous:new Float32Array(8)};
+function resetSpectrum(){for(const v of Object.values(spectral))v.fill(0);}
+function analyseSpectrum(data,hz,dt){
+ const s=spectral;
+ for(let j=0;j<8;j++){
+  let sum=0,max=0,n=0;
+  for(let i=Math.max(1,Math.ceil(edges[j]/hz));i<Math.min(data.length,Math.ceil(edges[j+1]/hz));i++){const x=Math.pow(10,Math.max(-120,data[i])/20);sum+=x*x;max=Math.max(max,x);n++;}
+  const raw=.72*Math.sqrt(sum/Math.max(1,n))+.28*max;
+  s.fast[j]+=(raw-s.fast[j])*(1-Math.exp(-dt*(raw>s.fast[j]?45:18)));
+  s.peak[j]=Math.max(.0015,s.fast[j],s.peak[j]*Math.exp(-dt/5.5));
+  s.floor[j]+=(s.fast[j]-s.floor[j])*(1-Math.exp(-dt*(s.fast[j]>s.floor[j]?.65:4.5)));
+  const span=Math.max(.001,s.peak[j]-s.floor[j]*.52);
+  const dynamic=clamp01((s.fast[j]-s.floor[j]*.52)/span);
+  const absolute=clamp01(s.fast[j]/.024);
+  const level=dynamic*(.26+.74*absolute);
+  const onset=clamp01(Math.max(0,raw-s.previous[j])/Math.max(.0018,s.peak[j]) * 3.1 + Math.max(0,s.fast[j]-s.floor[j]*1.45)/Math.max(.002,s.peak[j])*.26);
+  s.previous[j]=raw;
+  s.levels[j]+=(level-s.levels[j])*(1-Math.exp(-dt*(level>s.levels[j]?28:12)));
+  s.hits[j]=Math.max(onset,s.hits[j]*Math.exp(-dt*9));
+ }
+}
+
+// Pre-analysis at 200 Hz in audio time, independent of graphics frame rate.
+// Percussion estimates, not source separation: frequency-selective onset envelopes.
+let drumTrack=null,drumGeneration=0,drumDrive=new Float32Array(3),drumMode="live",lastDrumTime=-1;
+function percussionAnalysis(buffer){
+ const sr=buffer.sampleRate,hop=Math.max(1,Math.round(sr*.005)),frames=Math.ceil(buffer.length/hop);
+ const left=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):null;
+ function bp(freq,Q){const w=2*Math.PI*freq/sr,c=Math.cos(w),a=Math.sin(w)/(2*Q),d=1+a;let z1=0,z2=0;return x=>{const y=a/d*x+z1;z1=z2+2*c/d*y;z2=-a/d*x-(1-a)/d*y;return y;};}
+ const cascade=(f,Q)=>{const a=bp(f,Q),b=bp(f,Q);return x=>b(a(x));};
+ const filters=[cascade(78,.95),cascade(230,1.25),cascade(2400,.85),cascade(Math.min(9500,sr*.39),.95)];
+ const out=new Float32Array(frames*3),prev=new Float64Array(3),slow=new Float64Array(3),peak=new Float64Array(3),env=new Float64Array(3),last=new Float64Array([-100,-100,-100]),counts=[0,0,0];
+ const decays=[.105,.085,.055],refractory=[.16,.13,.045],floor=[.0012,.0025,.0008];
+ for(let frame=0;frame<frames;frame++){
+  const sums=[0,0,0,0],end=Math.min(buffer.length,(frame+1)*hop);
+  for(let i=frame*hop;i<end;i++){const x=right?(left[i]+right[i])*.5:left[i];for(let j=0;j<4;j++){const v=filters[j](x);sums[j]+=v*v;}}
+  const e=sums.map(x=>Math.sqrt(x/Math.max(1,end-frame*hop)));
+  const values=[Math.max(0,e[0]-.65*e[1]-.35*e[2]),Math.max(0,Math.sqrt(e[1]*e[2])*.9+e[1]*.18-.24*e[0]-.42*e[3]),Math.max(0,e[3]-1.0*e[2]-.35*e[1])];
+  const time=frame*hop/sr;
+  for(let j=0;j<3;j++){
+   const v=values[j],base=Math.max(floor[j],slow[j]),rise=Math.max(0,v-prev[j]),contrast=Math.max(0,v-base*1.22);
+   peak[j]=Math.max(floor[j]*6,v,peak[j]*.9991);
+   const score=clamp01((rise*1.9+contrast*.35)/Math.max(floor[j]*2,peak[j]*.34));
+   const distinct=j===0?e[0]>e[1]*1.1&&e[0]>e[2]*1.35:j===1?e[1]>e[0]*.72&&e[1]>e[3]*.14&&e[2]>e[0]*.10:e[3]>e[1]*4.6&&e[3]>e[2]*1.65&&e[3]>e[0]*2.2;
+   const onset=distinct&&v>floor[j]*1.4&&rise>Math.max(floor[j]*.16,base*.26)&&v>base*1.48&&score>.38;
+   if(onset&&time-last[j]>refractory[j]){env[j]=Math.max(env[j],Math.min(1,.38+score*.78));last[j]=time;counts[j]++;}
+   else env[j]*=Math.exp(-hop/sr/decays[j]);
+   out[frame*3+j]=env[j];
+   slow[j]+=(v-slow[j])*(v>slow[j]?.022:.055);
+   prev[j]=v;
+  }
+ }
+ return{data:out,rate:sr/hop,counts};
+}
+async function prepareDrums(file){
+ const generation=++drumGeneration;drumTrack=null;drumMode="live";lastDrumTime=-1;drumDrive.fill(0);
+ try{
+  const Decoder=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Decoder)throw Error("Offline audio unavailable");
+  const context=new Decoder(1,1,44100);
+  const decoded=await context.decodeAudioData(await file.arrayBuffer());
+  if(generation!==drumGeneration)return;
+  const analysis=percussionAnalysis(decoded);
+  if(generation!==drumGeneration)return;
+  drumTrack=analysis;drumMode="indexed";
+ }catch(e){if(generation===drumGeneration){drumMode="live";console.warn("Percussion pre-analysis unavailable",e);}}
+}
+const drumHistory=new Float32Array(48);
+const liveHistory=new Float32Array(48);
+let liveHistoryTime=-1;
+function fillDrumHistory(){
+ const time=audioEl.currentTime,scale=settings.percussion;
+ if(drumTrack){
+  const end=drumTrack.data.length/3-1;
+  for(let j=0;j<16;j++){
+   const t=time+.015-j*.03;
+   const pos=Math.min(end,Math.max(0,t*drumTrack.rate)),i=Math.floor(pos),next=Math.min(end,i+1),f=pos-i;
+   for(let k=0;k<3;k++)drumHistory[j*3+k]=t<0?0:scale*(drumTrack.data[i*3+k]*(1-f)+drumTrack.data[next*3+k]*f);
+  }
+ }else{
+  if(liveHistoryTime<0||time<liveHistoryTime||time-liveHistoryTime>.6){liveHistory.fill(0);liveHistoryTime=time;}
+  const steps=Math.min(16,Math.floor((time-liveHistoryTime)/.03));
+  if(steps>0){liveHistory.copyWithin(steps*3,0,(16-steps)*3);for(let j=0;j<steps;j++)liveHistory.set(drumDrive,j*3);liveHistoryTime+=steps*.03;}
+  liveHistory.set(drumDrive,0);
+  for(let i=0;i<48;i++)drumHistory[i]=liveHistory[i]*scale;
+ }
+}
+
+function sampleDrums(){
+ if(drumTrack){
+  const pos=Math.max(0,(audioEl.currentTime+.015)*drumTrack.rate),end=Math.floor(drumTrack.data.length/3)-1;
+  const i=Math.min(end,Math.floor(pos)),j=Math.min(end,i+1),f=Math.min(1,pos-i);
+  const from=lastDrumTime>=0&&pos>=lastDrumTime&&pos-lastDrumTime<drumTrack.rate*.3?Math.max(0,Math.floor(lastDrumTime)):i;for(let k=0;k<3;k++){let peak=drumTrack.data[i*3+k]*(1-f)+drumTrack.data[j*3+k]*f;for(let n=from;n<i;n++)peak=Math.max(peak,drumTrack.data[n*3+k]*Math.exp(-(i-n)/drumTrack.rate/.15));drumDrive[k]=peak;}lastDrumTime=pos;
+ }else{
+  const h=spectral.hits;drumDrive[0]=Math.max(h[0],h[1]);drumDrive[1]=Math.max(h[2]*.8,h[4],h[5]);drumDrive[2]=Math.max(h[6],h[7]);
+ }
+}
+
+function readAudio(dt){
+ const playing=!!(analyser&&audioContext&&audioContext.state==="running"&&!audioEl.paused&&!audioEl.ended&&audioEl.readyState>=2);
+ if(!playing){rawRms=0;signalHold=0;for(const k in audioSmooth)audioSmooth[k]*=.85;drumDrive.fill(0);sculptureDrive.fill(0);drumHistory.fill(0);liveHistory.fill(0);liveHistoryTime=-1;for(const v of [spectral.levels,spectral.hits])for(let j=0;j<8;j++)v[j]*=.75;updateAudioMeters(false);return false;}
+ analyser.getFloatFrequencyData(frequencyData);analyser.getFloatTimeDomainData(timeData);
+ let sum=0;for(const v of timeData)sum+=v*v;rawRms=Math.sqrt(sum/timeData.length);
+ analyseSpectrum(frequencyData,audioContext.sampleRate/analyser.fftSize,dt);
+ sampleDrums();fillDrumHistory();const s=spectral.levels,h=spectral.hits;
+ const vals=[Math.max(s[0],s[1]),(s[2]+s[3]+s[4]+s[5])/4,Math.max(s[6],s[7])];
+ const energy=clamp01(rawRms*5);const pulse=Math.max(h[0],h[1],h[2]*.85,h[3]*.7,h[4]*.6,h[5]*.6,h[6]*.6,h[7]*.6);
+ const smooth=(x,y)=>x+(y-x)*(1-Math.exp(-dt*(y>x?28:12)));
+ ["bass","mid","high"].forEach((k,i)=>audioSmooth[k]=smooth(audioSmooth[k],vals[i]));audioSmooth.rms=smooth(audioSmooth.rms,energy);audioSmooth.pulse=pulse;
+ if(rawRms>.0012)signalHold=.16;else signalHold=Math.max(0,signalHold-dt);
+ const active=signalHold>0;updateAudioMeters(active);return active;
+}
+function updateAudioMeters(active){
+ for(let k=0;k<3;k++){const el=$("drum"+k);if(el){el.style.width=(drumDrive[k]*100).toFixed(1)+"%";}}const d=$("drumMode");if(d)d.textContent=drumMode==="indexed"?"Track-indexed onset estimates":"Live onset estimates";
+ for(let j=0;j<8;j++){const el=$("spectral"+j);if(el){el.style.height=(2+26*spectral.levels[j]).toFixed(1)+"px";el.style.background=spectral.hits[j]>.45?"#43835e":"#252525";}}
+ for(const [k,v] of [["bass",audioSmooth.bass],["mid",audioSmooth.mid],["high",audioSmooth.high]]){$(k+"Bar").style.width=(clamp01(v)*100).toFixed(1)+"%";$(k+"Value").textContent=v.toFixed(2);}
+ $("audioReadout").textContent=active?"SIGNAL "+Math.round(audioSmooth.rms*100)+"% / BEAT "+Math.round(audioSmooth.pulse*100)+"%":audioEl.paused?"WAITING FOR AUDIO":"SILENCE · FIELD HELD";
+ $("audioDot").classList.toggle("live",active);
+}
+
+
+const sculptureDrive=new Float32Array(3);
+function drawFrame(dt){
+ if(!rendererReady)return;
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindVertexArray(vao);gl.viewport(0,0,canvas.width,canvas.height);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(presentProgram);
+ const u=presentUniforms;
+ for(let i=0;i<3;i++){const target=Math.max(0,Math.min(1,drumDrive[i]||0));if(dt>0)sculptureDrive[i]+=(target-sculptureDrive[i])*(1-Math.exp(-dt*(target>sculptureDrive[i]?38:9)));else if(!audioEl.src)sculptureDrive[i]=0;}
+ const values={time:frameTime,seed:seedValue,framing:settings.framing,spread:settings.spread,flow:settings.turbulence,spin:settings.vortex,size:settings.size,gain:settings.audio/(settings.audio+5)*1.65,percussion:Math.min(2.4,settings.percussion),sections:sectionCount,material:settings.material,light:settings.ink,etch:settings.blur};
+ for(const [k,v] of Object.entries(values))set1(u[k],v);
+ gl.uniform2f(u.resolution,canvas.width,canvas.height);gl.uniform2fv(u.orbit,orbit);gl.uniform3fv(u.drums,sculptureDrive);gl.uniform3f(u.bands,audioSmooth.bass,audioSmooth.mid,audioSmooth.high);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function renderFrame(ms){
+ if(!rendererReady)return;
+ const dt=Math.min(.16,Math.max(.001,lastFrame?ms/1000-lastFrame:1/60));lastFrame=ms/1000;
+ readAudio(dt);const playing=!!audioEl.src&&!audioEl.paused&&!audioEl.ended&&audioEl.readyState>=2;
+ if(!fieldPaused){if(playing)frameTime=audioEl.currentTime*settings.drift;else if(!audioEl.src)frameTime+=dt*.45*settings.drift;const targetX=pointerOn?pointer[0]*.45:0,targetY=pointerOn?pointer[1]*.35:0;orbit[0]+=(targetX-orbit[0])*(1-Math.exp(-dt*3));orbit[1]+=(targetY-orbit[1])*(1-Math.exp(-dt*3));drawFrame(dt);}
+ if(frameCounter++%30===0){const err=gl.getError();status(err?"GPU error "+err:(playing?"Sculpting sound":"Resting material")+" · lattice density "+sectionCount+" · "+Math.round(1/dt)+" fps",!err);}
+ requestAnimationFrame(renderFrame);
+}
+function resetField(newSeed){if(newSeed)seedValue=Math.random()*1000;started=false;frameTime=0;signalHold=0;rawRms=0;resetSpectrum();drumDrive.fill(0);drumHistory.fill(0);liveHistory.fill(0);liveHistoryTime=-1;lastDrumTime=-1;for(const k in audioSmooth)audioSmooth[k]=0;if(rendererReady){resetScore();drawFrame(0);}}
+async function ensureAudio(){
+  if(!audioContext){
+    audioContext=new(window.AudioContext||window.webkitAudioContext)();
+    analyser=audioContext.createAnalyser();analyser.fftSize=4096;
+    analyser.minDecibels=-92;analyser.maxDecibels=-18;analyser.smoothingTimeConstant=.06;
+    frequencyData=new Float32Array(analyser.frequencyBinCount);timeData=new Float32Array(analyser.fftSize);
+    audioSource=audioContext.createMediaElementSource(audioEl);
+    mediaDestination=audioContext.createMediaStreamDestination();
+    audioSource.connect(analyser);analyser.connect(audioContext.destination);analyser.connect(mediaDestination);
+  }
+  if(audioContext.state==="suspended")await audioContext.resume();
+}
+async function toggleAudio(){
+  if(!audioEl.src){$("audioStatus").textContent="Choose an audio file first";return;}
+  try{
+    await ensureAudio();
+    if(audioEl.paused){
+      await audioEl.play();$("playBtn").textContent="Pause audio";
+      $("audioState").textContent="Playing";$("audioStatus").textContent="Listening to low, mid and high frequency bands";
+      $("audioDot").classList.add("live");
+    }else{
+      audioEl.pause();$("playBtn").textContent="Play audio";$("audioState").textContent="Paused";
+      $("audioDot").classList.remove("live");$("audioStatus").textContent="Track paused · field held until audio returns";
+    }
+  }catch(e){$("audioStatus").textContent="Audio could not start: "+e.message;}
+}
+function loadAudio(file){
+  if(!file)return;
+  const valid=file.type.startsWith("audio/")||file.type.startsWith("video/")||/\.(mp3|wav|m4a|ogg|aac|flac|mp4|mov)$/i.test(file.name);
+  if(!valid){$("audioStatus").textContent="Choose an audio file or an MP4 with an audio track";return;}
+  if(audioUrl)URL.revokeObjectURL(audioUrl);
+  audioUrl=URL.createObjectURL(file);audioEl.pause();resetField(false);audioEl.src=audioUrl;audioEl.load();prepareDrums(file);
+  $("trackName").textContent=file.name;$("audioState").textContent="Ready";
+  $("audioStatus").textContent="Track loaded · press Play audio";
+  $("playBtn").disabled=false;$("playBtn").textContent="Play audio";$("audioDot").classList.remove("live");
+}
+function setRatio(mode){
+  if(recorder&&recorder.state!=="inactive")return;
+  ratioMode=mode;previewFill=false;$("fillBtn").textContent="Fill";$("fillBtn").setAttribute("aria-pressed","false");$("fillBtn").hidden=mode==="viewport";
+  document.querySelectorAll("#ratioButtons button").forEach(b=>b.classList.toggle("active",b.dataset.ratio===mode));
+  resizeRenderer();
+}
+function setResolution(value){if(recorder&&recorder.state!=="inactive"){$("resolution").value=resolutionScale;return;}resolutionScale=Number(value);resizeRenderer();}
+function setSetting(id,value){
+  const name=id==="audioInfluence"?"audio":id;settings[name]=Number(value);
+  const out=$(id+"Out");if(out)out.textContent=Number(value).toFixed(2);
+  if(rendererReady&&(audioEl.paused||fieldPaused||signalHold<=0))drawFrame(0);
+}
+function applyPreset(name){
+  const preset=presets[name];if(!preset)return;
+  Object.keys(preset).forEach(key=>{
+    settings[key]=preset[key];
+    const input=$(key==="audio"?"audioInfluence":key);
+    if(input)input.value=preset[key];
+    const out=$(key==="audio"?"audioInfluenceOut":key+"Out");
+    if(out)out.textContent=Number(preset[key]).toFixed(2);
+  });
+  document.querySelectorAll("#presets button").forEach(b=>b.classList.toggle("active",b.dataset.preset===name));
+  if(rendererReady)drawFrame(0);
+}
+function pauseField(){fieldPaused=!fieldPaused;$("pauseBtn").textContent=fieldPaused?"Resume field":"Pause field";}
+function saveStill(){
+  if(!renderCanvas.toBlob){$("audioStatus").textContent="Still export is unavailable";return;}
+  renderCanvas.toBlob(blob=>{
+    if(!blob)return;
+    const url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="lifeafterlogic-strata-v02.png";a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),20000);
+  },"image/png");
+}
+async function startRecording(){
+  if(audioEl.src){try{await ensureAudio();}catch(e){$("audioStatus").textContent=e.message;return;}}
+  if(!renderCanvas.captureStream||!window.MediaRecorder){$("audioStatus").textContent="Recording is not supported in this browser";return;}
+  try{
+    const stream=renderCanvas.captureStream(60);
+    if(mediaDestination){const track=mediaDestination.stream.getAudioTracks()[0];if(track)stream.addTrack(track);}
+    const types=["video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+    const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||"";
+    recorder=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:24000000}:{videoBitsPerSecond:24000000});
+    recordingChunks=[];
+    recorder.ondataavailable=e=>{if(e.data&&e.data.size)recordingChunks.push(e.data);};
+    recorder.onstop=()=>{
+      const type=recorder.mimeType||"video/webm",blob=new Blob(recordingChunks,{type});
+      const url=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=url;a.download="lifeafterlogic-strata-v02."+(type.includes("mp4")?"mp4":"webm");a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      $("recordBtn").textContent="Start recording";$("recordBtn").classList.add("primary");
+      $("audioStatus").textContent="Capture downloaded · "+(type.includes("mp4")?"MP4":"WebM");recorder=null;
+    };
+    recorder.start(1000);$("recordBtn").textContent="Stop & download";$("recordBtn").classList.remove("primary");
+    $("audioStatus").textContent="Recording acoustic sculpture at up to 60fps";
+  }catch(e){$("audioStatus").textContent="Could not start recording: "+e.message;}
+}
+function stopRecording(){if(recorder&&recorder.state!=="inactive")recorder.stop();}
+$("audioFile").addEventListener("change",e=>loadAudio(e.target.files[0]));
+$("playBtn").addEventListener("click",toggleAudio);$("pauseBtn").addEventListener("click",pauseField);
+$("seedBtn").addEventListener("click",()=>resetField(true));$("resetBtn").addEventListener("click",()=>resetField(false));
+$("recordBtn").addEventListener("click",()=>recorder?stopRecording():startRecording());
+$("stillBtn").addEventListener("click",saveStill);
+$("particles").addEventListener("input",e=>{$("particlesOut").textContent=fmt(e.target.value);$("particleReadout").textContent=fmt(e.target.value);});
+$("particles").addEventListener("change",e=>{
+  const previousCount=particleCount;particleCount=Math.max(1,Math.min(SIM_COUNT,Number(e.target.value)));if(rendererReady){sectionCount=particleCount;drawFrame(0);}
+  $("particlesOut").textContent=fmt(particleCount);$("particleReadout").textContent=fmt(particleCount);
+  status("Lattice density · "+fmt(particleCount),true);
+});
+["turbulence","vortex","spread","ink","size","audioInfluence","drift","percussion","framing","blur"].forEach(id=>{
+  $(id).addEventListener("input",e=>setSetting(id,e.target.value));
+});
+$("presets").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-preset]");if(b)applyPreset(b.dataset.preset);
+});
+$("ratioButtons").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-ratio]");if(b)setRatio(b.dataset.ratio);
+});
+$("resolution").addEventListener("change",e=>setResolution(e.target.value));
+$("fullscreenBtn").addEventListener("click",toggleFullscreen);
+$("fillBtn").addEventListener("click",togglePreviewFill);
+canvas.addEventListener("dblclick",toggleFullscreen);canvas.addEventListener("pointermove",e=>{const r=canvas.getBoundingClientRect();pointer[0]=(e.clientX-r.left)/r.width*2-1;pointer[1]=1-(e.clientY-r.top)/r.height*2;pointerOn=1;if(rendererReady&&(audioEl.paused||fieldPaused))drawFrame(0);});canvas.addEventListener("pointerleave",()=>{pointerOn=0;if(rendererReady&&(audioEl.paused||fieldPaused))drawFrame(0);});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("workspace").classList.contains("workspace-focus")){$("workspace").classList.remove("workspace-focus");syncFullscreen();}});
+document.addEventListener("fullscreenchange",syncFullscreen);
+document.addEventListener("webkitfullscreenchange",syncFullscreen);
+let resizeTimer; if(window.ResizeObserver)new ResizeObserver(()=>{fitPreview();clearTimeout(resizeTimer);resizeTimer=setTimeout(resizeRenderer,100);}).observe(canvas.parentElement);
+const dropzone=$("dropzone");
+dropzone.addEventListener("dragover",e=>{e.preventDefault();dropzone.classList.add("drag");});
+dropzone.addEventListener("dragleave",()=>dropzone.classList.remove("drag"));
+dropzone.addEventListener("drop",e=>{
+  e.preventDefault();dropzone.classList.remove("drag");
+  const f=Array.from(e.dataTransfer.files).find(x=>x.type.startsWith("audio/")||x.type.startsWith("video/")||/\.(mp3|wav|m4a|ogg|aac|flac|mp4|mov)$/i.test(x.name));
+  loadAudio(f);
+});
+audioEl.addEventListener("ended",()=>{
+  $("playBtn").textContent="Play audio";$("audioState").textContent="Ended";
+  $("audioDot").classList.remove("live");$("audioStatus").textContent="Track ended · field held until audio returns";
+});
+audioEl.addEventListener("error",()=>{$("audioStatus").textContent="This file could not be decoded by the browser";});
+document.addEventListener("visibilitychange",()=>{lastFrame=performance.now()/1000;});
+window.addEventListener("resize",resizeRenderer);
+window.addEventListener("beforeunload",()=>{if(audioUrl)URL.revokeObjectURL(audioUrl);});
+initRenderer();
+})();
+</script>
+</body>
+</html>
