@@ -9,7 +9,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const $=s=>document.querySelector(s);
 function fail(e){$('#load').classList.add('done');$('#err').style.display='grid';$('#err').textContent='Affective Flux could not render:\n'+(e?.message||e);console.error(e)}
 try{
-const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<650,testMode=new URLSearchParams(location.search).has('test'),R=testMode?64:mobile?80:112,S=16,A=R*4;
+const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<650,testMode=new URLSearchParams(location.search).has('test'),R=testMode?48:mobile?72:112,S=16,A=R*4;
 const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NoToneMapping;document.body.prepend(renderer.domElement);
 const scene=new T.Scene(),backScene=new T.Scene();scene.background=new T.Color('#e7e4dc');const camera=new T.OrthographicCamera(-5,5,5,-5,.1,100);
 const cap=renderer.extensions.has('EXT_color_buffer_float'),type=cap?T.HalfFloatType:T.UnsignedByteType;
@@ -18,7 +18,7 @@ let front=0;const atlas=[rt(A,A),rt(A,A)],back=rt(1,1,true,T.HalfFloatType);if(!
 const emotions=[{name:'Calm',s:[.22,.12,.15,.08],e:[.06,.02,.04,0]},{name:'Tense',s:[.79,.87,.48,.10],e:[.63,.45,-.12,.05]},{name:'Angry',s:[1,.92,.94,.16],e:[.91,.72,-.30,.08]},{name:'Sad',s:[.10,.32,.09,.83],e:[-.38,.48,-.50,.03]},{name:'Surprised',s:[.83,.28,.33,1],e:[-.82,-.55,.18,.75]}];
 let mood=0,auto=true,ink=true,clock=0,seed=22.57,last=performance.now(),nextMood=10,blinkAt=4,blinkStart=-99,frame=0,drag=null,pressure=0,yaw=.57,pitch=.12,yawGoal=.57,pitchGoal=.12,zoom=1,reset=true,dirty=true;const cur=new T.Vector4(...emotions[0].s),expr=new T.Vector4(...emotions[0].e),pointer=new T.Vector3(.5,.65,.68),gaze=new T.Vector2();
 const shared={uTime:{value:0},uExpr:{value:expr},uBlink:{value:0},uGaze:{value:gaze}};
-const simUniform={uOld:{value:atlas[0].texture},uTime:{value:0},uDt:{value:0},uSeed:{value:seed},uReset:{value:1},uState:{value:cur},uPointer:{value:pointer},uPressure:{value:0}};
+const simUniform={uOld:{value:atlas[0].texture},uTime:{value:0},uDt:{value:0},uSeed:{value:seed},uReset:{value:1},uState:{value:cur},uExpr:{value:expr},uPointer:{value:pointer},uPressure:{value:0}};
 const atlasFns=`
 #define R ${R}.0
 #define A ${A}.0
@@ -26,13 +26,13 @@ vec2 atlasUV(vec2 p,float z){vec2 tile=vec2(mod(z,4.0),floor(z/4.0));return (til
 vec4 sampleField(sampler2D tex,vec3 p){p=clamp(p,0.0,1.0);float z=p.z*15.0;float a=floor(z);return mix(texture2D(tex,atlasUV(p.xy,a)),texture2D(tex,atlasUV(p.xy,min(15.0,a+1.0))),fract(z));}
 `;
 const simMat=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:simUniform,vertexShader:`void main(){gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:atlasFns+`
-uniform sampler2D uOld;uniform float uTime,uDt,uSeed,uReset,uPressure;uniform vec4 uState;uniform vec3 uPointer;
+uniform sampler2D uOld;uniform float uTime,uDt,uSeed,uReset,uPressure;uniform vec4 uState,uExpr;uniform vec3 uPointer;
 float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33+uSeed*.013);return fract((p.x+p.y)*p.z);}
 float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fb(vec3 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.03+vec3(8.7,3.1,5.6);a*=.5;}return s;}
 vec3 eddy(vec3 p,vec3 c,vec3 axis,float r,float strength){vec3 d=p-c;return cross(axis,d)*strength*exp(-dot(d,d)/(r*r));}
 vec3 velocity(vec3 p){
- float a=uState.x,ten=uState.y,sad=uState.w;vec3 v=vec3(.018*sin(p.y*8.+uTime*.21),-.028*sad,.016*cos(p.x*9.-uTime*.17));
+ float a=uState.x,ten=uState.y,sad=uState.w*(1.-uExpr.w);vec3 v=vec3(.018*sin(p.y*8.+uTime*.21),-.028*sad,.016*cos(p.x*9.-uTime*.17));vec3 d=p-vec3(.5,.68,.65);v+=d*exp(-dot(d,d)*14.)*uExpr.w*.36;
  for(int i=0;i<13;i++){float k=float(i);vec3 c=.5+.34*vec3(sin(k*2.399+uSeed*.07+uTime*.04),cos(k*1.73+uTime*.05),sin(k*3.31-uTime*.04));vec3 ax=normalize(vec3(sin(k*1.31+.4),cos(k*2.12),sin(k*.93+1.7)));float r=.095+.18*fract(sin(k*78.13+uSeed)*43758.54);v+=eddy(p,c,ax,r,(.55+a*1.1)*(mod(k,2.)<.5?1.:-1.));}
  v+=eddy(p,vec3(.32,.70,.68),vec3(.2,.25,1),.23,1.65*ten);v+=eddy(p,vec3(.68,.70,.68),vec3(-.2,.25,1),.23,-1.65*ten);
  v+=eddy(p,uPointer,vec3(.25,.12,1),.18,uPressure*4.0);
@@ -65,7 +65,7 @@ vec3 deform(vec3 p){
  p.y+=corner*uExpr.z*.14;
  p.y-=jaw*uExpr.w*.19;
  p.y+=lip*uExpr.w*.07*tanh((p.y-.11)*9.);
- p.z+=brow*uExpr.x*.025+lip*uExpr.y*.035;
+ p.z+=brow*uExpr.x*.025+lip*uExpr.y*.035;p.x+=eyes*uGaze.x*.018;p.y+=eyes*uGaze.y*.012;
  return p;
 }
 vec3 fieldPos(vec3 p){return clamp((p-vec3(-4.5,-4.2,-2.8))/vec3(9.,8.4,5.6),0.,1.);}
@@ -80,7 +80,7 @@ const headMat=new T.ShaderMaterial({uniforms:u,side:T.FrontSide,vertexShader:ver
 varying vec3 vPos,vNorm,vWorldNorm;varying vec2 vUv;uniform sampler2D uAtlas,uBack,uPhoto;uniform vec2 uScreen;uniform vec4 uState;uniform float uTime,uInk,uSeed;
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float aaLine(float x,float w){return 1.-smoothstep(w,w+max(fwidth(x)*.8,.01),abs(x));}
-vec3 palette(float h){vec3 green=vec3(.015,.70,.34),red=vec3(.90,.035,.09),orange=vec3(.98,.38,.08),mint=vec3(.35,.83,.55),grey=vec3(.52,.55,.48);h+=.12*uState.z-.08*uState.w;vec3 c=mix(green,red,smoothstep(.38,.49,h));c=mix(c,orange,smoothstep(.61,.73,h));c=mix(c,mint,.65*(1.-smoothstep(.25,.36,h)));return mix(c,grey,.45*smoothstep(.75,.91,h));}
+vec3 palette(float h){vec3 green=vec3(.004,.50,.12),red=vec3(.78,.008,.025),orange=vec3(.91,.16,.017),mint=vec3(.18,.64,.32),grey=vec3(.29,.32,.26);h+=.12*uState.z-.08*uState.w;vec3 c=mix(green,red,smoothstep(.38,.49,h));c=mix(c,orange,smoothstep(.61,.73,h));c=mix(c,mint,.65*(1.-smoothstep(.25,.36,h)));return mix(c,grey,.45*smoothstep(.75,.91,h));}
 vec3 marble(vec4 f){float ph=f.r;float band=.5+.5*sin(ph*22.+f.b*4.);float ribbon=smoothstep(.28,.62,band);vec3 paper=vec3(.94,.92,.85);vec3 c=mix(paper,palette(f.g),ribbon*.94);float line=1.-smoothstep(.025,.12,abs(sin(ph*31.+f.b*9.)));c=mix(c,paper,line*.64);float thread=1.-smoothstep(.018,.11,abs(sin(ph*51.-f.b*12.)));c=mix(c,palette(f.g+.06),thread*.52);return c;}
 void main(){
  vec3 n=normalize(vWorldNorm);vec3 localN=normalize(vNorm);float facing=clamp(abs(n.z),0.,1.);
@@ -90,7 +90,7 @@ void main(){
  // Integrate dye from the visible surface to the actual back of the rotated mesh.
  for(int i=0;i<18;i++){float a=(float(i)+.5)/18.;vec3 q=p+ray*a;vec4 f=sampleField(uAtlas,q);vec3 c=marble(f);float ridges=.5+.5*sin(f.r*16.+f.b*6.);float density=(.055+.13*smoothstep(.35,.83,ridges))*(.45+.55*f.a);float al=1.-exp(-density*(.65+depth*5.));al*=1.-opacity;vol+=c*al*(1.-a*.19);opacity+=al;}
  vol+=paper*(1.-opacity);vec4 surface=sampleField(uAtlas,p);vec3 surfaceCol=marble(surface);
- float cranial=smoothstep(-1.45,.0,vPos.y);float temple=smoothstep(.30,1.8,abs(vPos.x));float strength=cranial*(.70+.18*temple);
+ float cranial=smoothstep(-1.45,.0,vPos.y);float temple=smoothstep(.30,1.8,abs(vPos.x));float strength=cranial*(.83+.12*temple);
  vec3 col=mix(paper,mix(vol,surfaceCol,.33+.13*facing),strength);
  float lambert=.57+.43*max(dot(n,normalize(vec3(-.55,.75,.6))),0.);
  col*=.83+.17*lambert;
@@ -107,7 +107,7 @@ void main(){
  float hatch=aaLine(sin(h.x+h.y*.63+wob),.14)*smoothstep(.12,.36,shade);
  float hatch2=aaLine(sin(h.x*.65-h.y+wob),.11)*smoothstep(.34,.54,shade);
  float graphite=clamp((edge*.93+fold*.44+detail*.95+dark*.78+hatch*.25+hatch2*.22)*uInk,0.,.95);
- col=mix(col,vec3(.095,.115,.090),graphite);
+ col=mix(col,vec3(.020,.026,.019),graphite);
  float grain=(hash(gl_FragCoord.xy)-.5)*.038;col+=grain;gl_FragColor=vec4(clamp(col,0.,1.),1.);
  #include <colorspace_fragment>
 }`});
