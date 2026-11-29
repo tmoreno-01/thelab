@@ -2,7 +2,9 @@ name: Validate RESET v.03
 on:
   push:
     paths:
-      - 'reset/versions/v.03/**'
+      - 'reset/versions/v.03/evolution.html'
+      - 'reset/versions/v.03/ecology.js'
+      - 'reset/versions/v.03/ecology-test.cjs'
       - '.github/workflows/reset-evolution.yml'
   workflow_dispatch:
 jobs:
@@ -56,7 +58,7 @@ jobs:
                 console.log(study,JSON.stringify(after.evolution));await p.close();
               }
               const p=await b.newPage({viewport:{width:1200,height:800}});
-              await p.goto(root+'index.html');
+              await p.goto(root+'index.html#round-1');
               assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(x=>x.dataset.number)),['1','2','3']);
               await p.waitForFunction(()=>[...document.querySelectorAll('.tile iframe')].every(f=>!f.hasAttribute('data-pending')&&f.contentWindow.__resetDiagnostics?.().gpu),null,{timeout:60000});
               const before=await p.locator('.tile').first().getAttribute('data-seed');
