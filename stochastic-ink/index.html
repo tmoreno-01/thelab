@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex,nofollow">
-<title>Stochastic Ink v.13 — LifeAfterLogic Lab</title>
+<title>Stochastic Ink v.14 — LifeAfterLogic Lab</title>
 <link rel="icon" type="image/svg+xml" href="../media/lifeafterlogic-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -100,14 +100,14 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 <img class="mark" src="../media/lifeafterlogic-mark.svg" width="30" height="30" alt="">
 <span class="brand-name">lab</span><span class="brand-sub">Stochastic Ink / 007</span>
 </a>
-<div class="top-meta">WebGL2 / percussion-driven ink currents · v.13</div>
+<div class="top-meta">WebGL2 / travelling percussion currents · v.14</div>
 </header>
 <main>
 <aside class="panel">
 <div>
 <div class="eyebrow">Experiment 007 / Audiovisual systems</div>
 <h1>Stochastic<br>Ink</h1>
-<p class="intro">Over two million fine ink particles move through independently driven currents. Track-indexed kick, snare and hi-hat onset estimates push jets, fold sheets and excite microscopic shear, while the nucleus remains concentrated. Waits for audio.</p>
+<p class="intro">Millions of fine ink particles driven by travelling kick, snare and hat impulses. Each current reacts at a different point in the audio timeline, with local sheet folding, microscopic shear and narrow velocity-aligned threads. Waits for sound.</p>
 </div>
 <section class="section">
 <div class="section-head"><span class="section-title">01 / Audio input</span><span class="small-note" id="audioState">No track</span></div>
@@ -135,10 +135,10 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 <div class="control"><label class="control-label" for="vortex"><span>Vortex strength</span><output id="vortexOut">1.20</output></label><input id="vortex" type="range" min="0" max="2.5" step=".01" value="1.20"></div>
 <div class="control"><label class="control-label" for="spread"><span>Cloud spread</span><output id="spreadOut">1.25</output></label><input id="spread" type="range" min="0.55" max="1.8" step=".01" value="1.25"></div>
 <div class="control"><label class="control-label" for="ink"><span>Ink density</span><output id="inkOut">1.60</output></label><input id="ink" type="range" min="0.35" max="2.5" step=".01" value="1.60"></div>
-<div class="control"><label class="control-label" for="trail"><span>Motion echo</span><output id="trailOut">0.78</output></label><input id="trail" type="range" min="0" max="0.92" step=".01" value="0.78"
+<div class="control"><label class="control-label" for="trail"><span>Motion echo</span><output id="trailOut">0.78</output></label><input id="trail" type="range" min="0" max="0.92" step=".01" value="0.78"></div>
 <div class="control"><label class="control-label" for="size"><span>Particle scale</span><output id="sizeOut">1.00</output></label><input id="size" type="range" min="0.45" max="2.5" step=".01" value="1.00"></div>
-<div class="control"><label class="control-label" for="audioInfluence"><span>Audio sensitivity</span><output id="audioInfluenceOut">3.60</output></label><input id="audioInfluence" type="range" min="0" max="5" step=".05" value="3.6"></div>
-<div class="control"><label class="control-label" for="percussion"><span>Drum force</span><output id="percussionOut">1.35</output></label><input id="percussion" type="range" min="0" max="2.5" step=".05" value="1.35"></div>
+<div class="control"><label class="control-label" for="audioInfluence"><span>Audio sensitivity</span><output id="audioInfluenceOut">8.00</output></label><input id="audioInfluence" type="range" min="0" max="20" step=".05" value="8"></div>
+<div class="control"><label class="control-label" for="percussion"><span>Drum force</span><output id="percussionOut">1.60</output></label><input id="percussion" type="range" min="0" max="5" step=".05" value="1.6"></div>
 <div class="control"><label class="control-label" for="drift"><span>Temporal drift</span><output id="driftOut">1.00</output></label><input id="drift" type="range" min="0.1" max="2.5" step=".01" value="1.00"></div>
 </section>
 <section class="section">
@@ -156,7 +156,8 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 <section class="section">
 <div class="section-head"><span class="section-title">06 / Version history</span><span class="small-note">Preserved builds</span></div>
 <div class="version-list">
-<div class="version-item current"><span class="version-no">v.13</span><strong>Percussion-driven ink currents</strong><em>Current</em></div>
+<div class="version-item current"><span class="version-no">v.14</span><strong>Travelling percussion currents</strong><em>Current</em></div>
+<a class="version-item" href="versions/v.13/"><span class="version-no">v.13</span><strong>Percussion-driven ink currents</strong><em>Archived</em></a>
 <a class="version-item" href="versions/v.12/"><span class="version-no">v.12</span><strong>Eight-band spectral currents</strong><em>Archived</em></a>
 <a class="version-item" href="versions/v.11/"><span class="version-no">v.11</span><strong>Spectral material currents</strong><em>Archived</em></a>
 <a class="version-item" href="versions/v.10/"><span class="version-no">v.10</span><strong>Persistent spectral particle advection</strong><em>Archived</em></a>
@@ -170,7 +171,7 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 <a class="version-item" href="versions/v.02/"><span class="version-no">v.02</span><strong>3D particle system + shader fix</strong><em>Archived</em></a>
 <a class="version-item" href="versions/v.01/"><span class="version-no">v.01</span><strong>Initial WebGPU build</strong><em>Archived</em></a>
 </div>
-<p class="version-note">v.13 uses 2,097,152 default particles (up to 4,194,304), 192 source lanes, finer velocity-aligned threads and three independent percussion envelopes indexed to the audio timeline. Earlier builds remain archived.</p>
+<p class="version-note">v.14 increases sensitivity to 20, drum force to 5, and adds 384 source lanes, travelling percussion impulses with 16 timeline taps, two finer curl scales and narrow velocity-aligned strands. Earlier builds remain archived.</p>
 </section>
 <footer>LifeAfterLogic / Stochastic Ink<br>GPU particle simulation and audio analysis run locally in your browser. Audio files are never uploaded.</footer>
 </aside>
@@ -209,7 +210,7 @@ precision highp float;precision highp int;
 layout(location=0) in vec4 state;layout(location=1) in vec4 info;
 uniform float uDt,uTime,uSeed,uAspect,uBass,uMid,uHigh,uBeat,uAudio,uTurbulence,uVortex,uSpread;
 uniform vec4 uBandsA,uBandsB,uHitsA,uHitsB;
-uniform vec3 uDrums;
+uniform vec3 uDrums;uniform vec3 uDrumHistory[16];
 out vec4 nextState;out vec4 nextInfo;
 float band(int i){return i<4?uBandsA[i]:uBandsB[i-4];}
 float hit(int i){return i<4?uHitsA[i]:uHitsB[i-4];}
@@ -219,24 +220,31 @@ vec2 perp(vec2 p){return vec2(-p.y,p.x);}
 vec2 rot(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
 vec2 centre(float t){return vec2(.10*sin(t*.29)+.035*sin(t*.73),.16*cos(t*.21+.6));}
 void main(){
- uint id=uint(gl_VertexID),g=uint(r(id,1u)*192.);float j=float(g),kind=r(id,2u),a=r(id,3u),b=r(id,4u);
- float t=uTime,dt=uDt,sens=uAudio*.36,lo=uBass*sens,mi=uMid*sens,hi=uHigh*sens,beat=uBeat*sens;
- vec3 drums=uDrums*min(2.3,uAudio*.54);float kick=drums.x,snare=drums.y,hat=drums.z;
+ uint id=uint(gl_VertexID),g=uint(r(id,1u)*384.);float j=float(g),kind=r(id,2u),a=r(id,3u),b=r(id,4u);
+ float t=uTime,dt=uDt,sens=uAudio*.32/(1.+uAudio*.045),lo=uBass*sens,mi=uMid*sens,hi=uHigh*sens,beat=uBeat*sens;
+ float drumGain=uAudio*.72/(1.+uAudio*.025);
  vec2 ctr=centre(t),p=state.xy,v=state.zw;float age=info.x+dt,life=info.y,cycle=info.z,impulse=info.w;
- bool core=kind<.19,thread=kind>.87;float family=floor(j/32.),lane=mod(j,32.);
- float mainA=.7+1.4*sin(t*.16)+.45*sin(t*.39)+6.283*r(9u,29u);float angle=mainA+family*2.39996+(lane-15.5)*.014+.25*sin(t*.48+family*1.7);
- if(family<3.)angle=mainA+(family-1.)*.47+(lane-15.5)*.018+.30*sin(t*.37+family);
+ bool core=kind<.19,thread=kind>.87;float family=floor(j/64.),lane=mod(j,64.);
+ float mainA=.7+1.4*sin(t*.16)+.45*sin(t*.39)+6.283*r(9u,29u);float angle=mainA+family*2.39996+(lane-31.5)*.007+.25*sin(t*.48+family*1.7);
+ if(family<3.)angle=mainA+(family-1.)*.47+(lane-31.5)*.009+.30*sin(t*.37+family);
  int bin=int(g%8u);float localBand=band(bin)*sens,localHit=hit(bin)*sens;float adjacent=band((bin+2)%8)*sens;float sign0=mod(family,2.)<.5?1.:-1.;
  angle+=sign0*(.045*localBand+.055*localHit);vec2 axis=vec2(cos(angle),sin(angle));vec2 source=ctr+rot(vec2(.065*sin(family*2.4+t*.3),.035*cos(lane*.9+t*.43)),mainA);
  vec2 lim=vec2(.89,.89)*vec2(max(1.,uAspect),max(1.,1./uAspect));
  float edge=length(p/lim);
- if(age>=life||life<=0.||edge>1.07){cycle+=1.;uint k=uint(cycle);float th=6.283*r(id,k+71u);float rr=pow(r(id,k+93u),1.5)*(core?.07:thread?.006:.018);p=source+vec2(cos(th),sin(th))*rr;v=axis*(.12+.15*a);age=0.;life=core?5.+6.*b:thread?4.+5.*b:2.8+5.5*b;impulse=0.;}
+ if(age>=life||life<=0.||edge>1.07){cycle+=1.;uint k=uint(cycle);float th=6.283*r(id,k+71u);float rr=pow(r(id,k+93u),1.5)*(core?.058:thread?.0035:.014);p=source+vec2(cos(th),sin(th))*rr;v=axis*(.12+.15*a);age=0.;life=core?5.+6.*b:thread?6.+6.*b:3.3+5.5*b;impulse=0.;}
  vec2 q=p-ctr;float dist=length(q);float across=dot(q,perp(axis)),along=dot(q,axis);
- float delayed=.08*beat+.22*localHit+.86*snare*(.35+.65*r(g,43u));impulse=mix(impulse,delayed,1.-exp(-dt*(delayed>impulse?22.:5.5)));
- float width=(thread?.012:.041)+(.075+.025*sin(lane*1.7))*max(along,0.);float z=across/width;float jet=exp(-z*z)*exp(-max(0.,-along)*5.);
+ // A hit propagates along a current, with a different transit speed in each family.
+ float delay=clamp(dist*(.25+.16*r(uint(family),61u))+.025*r(g,66u),0.,.45);
+ float tap=delay/.03;int i0=int(floor(tap));int i1=min(15,i0+1);
+ vec3 travelling=mix(uDrumHistory[i0],uDrumHistory[i1],fract(tap));
+ vec3 drums=(travelling*.78+uDrums*.22)*drumGain;
+ drums=drums/(vec3(1.)+drums*.14);
+ float kick=drums.x,snare=drums.y,hat=drums.z;
+ float delayed=.045*beat+.10*localHit+.90*snare*(.20+.80*r(g,43u));impulse=mix(impulse,delayed,1.-exp(-dt*(delayed>impulse?22.:5.5)));
+ float width=(thread?.008:.033)+(.055+.022*sin(lane*.73))*max(along,0.);float z=across/width;float jet=exp(-z*z)*exp(-max(0.,-along)*5.);
  float power=(family<3.?1.:.48)*(.10+.13*r(g,13u)+.12*lo+.15*localBand+.10*impulse);
  float kickMask=(family<3.?1.:.32)*(.45+.55*r(g,53u))*exp(-dist*1.5);
- power+=kick*1.20*kickMask;
+ power+=kick*1.45*kickMask;
  vec2 desired=axis*power*jet+perp(axis)*(.07*sin(along*5.+family*1.8-t*.63)+.045*sin(along*13.-t*.8+lane*.1))*jet*(.7+mi);
  // Signed local shearing and bending rather than global radial pulses.
  float localShear=sin(along*12.0+family*1.8+lane*.31)*cos(across*17.0-lane*.21);
@@ -244,7 +252,11 @@ void main(){
  // Percussive acceleration: each family bends in a different direction on the snare.
  float snareMask=exp(-dist*.82)*(.28+.72*r(g,59u));
  desired+=perp(axis)*snare*sign0*snareMask*(.25+.75*sin(along*9.+family*1.6+lane*.09));
- desired+=axis*kick*.24*exp(-dist*4.)*kickMask;
+ desired+=axis*kick*.32*exp(-dist*4.)*kickMask;
+ // A snare rolls up different parts of a sheet, not just its leading edge.
+ float fold=along*18.+family*1.9+lane*.047;
+ desired+=perp(axis)*sin(fold)*snare*.32*exp(-dist*1.4);
+ desired+=axis*cos(fold)*snare*.12*exp(-dist*1.4);
  desired-=axis*adjacent*.16*jet*localShear;
  for(int k=0;k<7;k++){float f=float(k),a0=f*2.39996+mainA*.5+.45*sin(t*.29+f);vec2 vc=ctr+vec2(cos(a0),sin(a0))*(.11+.46*r(uint(k),33u))*uSpread;vec2 d=p-vc;float rad=.12+.20*r(uint(k),42u);float spin=k%2==0?1.:-1.;float w=exp(-dot(d,d)/(rad*rad));desired+=perp(d)*spin*w*(.55+uVortex*.55+lo*.55+localBand*.36+impulse*1.35+snare*(1.4+1.2*r(uint(k),54u))+kick*.45);}
  vec2 x=q/max(.5,uSpread);float A=x.x*3.8+x.y*2.7+t*.58,B=x.x*2.1-x.y*5.4-t*.39,C=x.x*10.2+x.y*7.3+t*.81,D=x.x*13.5-x.y*9.6-t*.53;
@@ -252,11 +264,16 @@ void main(){
  curl+=vec2(7.3*cos(C)-9.6*cos(D),-10.2*cos(C)-13.5*cos(D))*.0065;
  desired+=curl*(.40+.28*uTurbulence+.63*mi+.45*localBand+.38*impulse+snare*.80);
  float E=x.x*31.+x.y*23.+t*1.4,F=x.x*24.-x.y*37.-t*.9;
- desired+=vec2(23.*cos(E)-37.*cos(F),-31.*cos(E)-24.*cos(F))*(.00030+.00085*hi+.00060*localHit+.0044*hat);
+ desired+=vec2(23.*cos(E)-37.*cos(F),-31.*cos(E)-24.*cos(F))*(.00030+.00055*hi+.00045*localHit+.0021*hat);
+ // Fine divergence-free shear, shared across neighbours instead of random jitter.
+ float U=x.x*57.-x.y*43.+t*.71+family*.31,V=x.x*39.+x.y*71.-t*.83;
+ desired+=vec2(-43.*cos(U)+71.*cos(V),-57.*cos(U)-39.*cos(V))*(.00010+.00068*hat+.00021*snare)*exp(-dist*.8);
+ float W=x.x*93.+x.y*67.+t*1.33;
+ desired+=vec2(67.,-93.)*cos(W)*(.00004+.00022*hat)*exp(-dist*1.4);
  if(core){desired=desired*.31+perp(q)*(.55+lo*.65+localBand*.35+snare*2.4)-q*(2.7+.9*a+kick*1.25);}
  else{desired-=q*(.055+.22*smoothstep(.45,1.2,dist/max(.5,uSpread)));desired+=axis*(thread?.105:.032)*(1.+lo*.22+localBand*.3);}
- edge=length(p/lim);desired-=p*(1.9*smoothstep(.63,1.,edge));
- float speed=length(desired);desired*=1.7/(1.7+speed*.40);desired*=min(1.,1.6/max(.0001,length(desired)));v=mix(v,desired,1.-exp(-dt*(core?10.:thread?14.:11.)));p+=v*dt;
+ edge=length(p/lim);desired-=p*(3.8*smoothstep(.58,.98,edge));
+ float speed=length(desired);desired*=2.8/(2.8+speed*.23);desired*=min(1.,2.3/max(.0001,length(desired)));v=mix(v,desired,1.-exp(-dt*(core?10.:thread?17.:14.)));p+=v*dt;
  nextState=vec4(p,v);nextInfo=vec4(age,life,cycle,impulse);gl_Position=vec4(0.,0.,0.,1.);
 }
 </script>
@@ -272,8 +289,8 @@ uniform float uAspect,uSeed,uParticleScale,uInk,uPopulation,uGate,uTime,uResolut
 out float vAlpha;out float vTone;out vec2 vDir;out float vStretch;
 float h(uint x){x^=x>>16u;x*=0x7feb352du;x^=x>>15u;x*=0x846ca68bu;x^=x>>16u;return float(x&0xffffffu)/16777216.;}
 float r(uint i,uint k){return h(i*1664525u+k*1013904223u+uint(uSeed*1000.));}
-void main(){uint id=uint(gl_VertexID);float k=r(id,2u),a=r(id,4u),b=r(id,5u);float age=info.x/max(.01,info.y);float life=smoothstep(0.,.055,age)*(1.-smoothstep(.60,1.,age));bool core=k<.19,thread=k>.87,fog=k>.49&&k<.87;vec2 ctr=vec2(.10*sin(uTime*.29)+.035*sin(uTime*.73),.16*cos(uTime*.21+.6));float dist=length(state.xy-ctr);float edge=length(state.xy/(vec2(.89)*vec2(max(1.,uAspect),max(1.,1./uAspect))));float opacity=core?.095:thread?.16:fog?.012:.058;opacity*=exp(-dist*(fog?.85:.55))*(.5+.8*a);opacity*=1.-smoothstep(.65,1.,edge);float size=core?.70+.45*b:thread?1.2+.9*b:fog?1.55+2.2*b:.75+.55*b;
- vDir=normalize(state.zw+vec2(.000001));vStretch=thread?2.8:1.;vAlpha=opacity*life*uGate*uInk*clamp(pow(524288./max(uPopulation,65536.),.72),.15,3.);vTone=fog?.39:.025;vec2 clip=state.xy*min(uAspect,1.)/vec2(uAspect,1.);gl_Position=vec4(clip,0.,1.);gl_PointSize=clamp(size*uParticleScale*uResolution/720.,1.,9.);}
+void main(){uint id=uint(gl_VertexID);float k=r(id,2u),a=r(id,4u),b=r(id,5u);float age=info.x/max(.01,info.y);float life=smoothstep(0.,.055,age)*(1.-smoothstep(.60,1.,age));bool core=k<.19,thread=k>.87,fog=k>.49&&k<.87;vec2 ctr=vec2(.10*sin(uTime*.29)+.035*sin(uTime*.73),.16*cos(uTime*.21+.6));float dist=length(state.xy-ctr);float edge=length(state.xy/(vec2(.89)*vec2(max(1.,uAspect),max(1.,1./uAspect))));float opacity=core?.10:thread?.19:fog?.0085:.067;opacity*=exp(-dist*(fog?.85:.55))*(.5+.8*a);opacity*=1.-smoothstep(.65,1.,edge);float size=core?.62+.42*b:thread?1.6+1.4*b:fog?1.35+2.15*b:.65+.55*b;
+ vDir=normalize(state.zw+vec2(.000001));vStretch=thread?4.6:core?1.15:fog?1.25:1.85;vAlpha=opacity*life*uGate*uInk*clamp(pow(524288./max(uPopulation,65536.),.64),.16,3.);vTone=fog?.39:.025;vec2 clip=state.xy*min(uAspect,1.)/vec2(uAspect,1.);gl_Position=vec4(clip,0.,1.);gl_PointSize=clamp(size*uParticleScale*uResolution/720.,1.,9.);}
 </script>
 
 <script id="particle-fragment" type="x-shader/x-fragment">
@@ -313,9 +330,9 @@ const canvas=$("art"),overlay=$("overlay"),audioEl=$("audio");
 const SIM_W=2048,SIM_H=2048,SIM_COUNT=SIM_W*SIM_H,FLOW_W=256,FLOW_H=256;
 const ratioMap={portrait:{w:720,h:1280},square:{w:720,h:720},landscape:{w:1280,h:720}};
 const presets={
- smoke:{turbulence:1.35,vortex:1.20,spread:1.25,ink:1.60,trail:.78,size:1.0,audio:3.6,drift:1.0},
- filament:{turbulence:.92,vortex:1.65,spread:1.10,ink:1.75,trail:.85,size:.72,audio:3.1,drift:.78},
- turbulent:{turbulence:2.35,vortex:.72,spread:1.35,ink:1.50,trail:.55,size:1.25,audio:4.3,drift:1.55}
+ smoke:{turbulence:1.35,vortex:1.20,spread:1.25,ink:1.60,trail:.78,size:1.0,audio:8.0,drift:1.0},
+ filament:{turbulence:.92,vortex:1.65,spread:1.10,ink:1.75,trail:.85,size:.72,audio:7.0,drift:.78},
+ turbulent:{turbulence:2.35,vortex:.72,spread:1.35,ink:1.50,trail:.55,size:1.25,audio:11.0,drift:1.55}
 };
 let ratioMode="portrait",resolutionScale=720;
 let gl=null,flowProgram=null,inkProgram=null,simProgram=null,particleProgram=null,fadeProgram=null,presentProgram=null,vao=null;
@@ -327,7 +344,7 @@ let audioContext=null,audioSource=null,analyser=null,mediaDestination=null,frequ
 let audioSmooth={bass:0,mid:0,high:0,rms:0,pulse:0},lastBass=0,lastRms=0;
 let audioUrl=null,recorder=null,recordingChunks=[];
 let frameTime=0,lastFrame=0,running=false,fallbackMode=false,frameCounter=0;
-const settings={percussion:1.35,turbulence:1.35,vortex:1.20,spread:1.25,ink:1.60,trail:.78,size:1.0,audio:3.6,drift:1.0};
+const settings={percussion:1.6,turbulence:1.35,vortex:1.20,spread:1.25,ink:1.60,trail:.78,size:1.0,audio:8.0,drift:1.0};
 const fmt=n=>Number(n).toLocaleString("en-GB");
 function status(message,ok){
   $("gpuStatus").textContent=message;
@@ -363,14 +380,14 @@ function initialiseParticles(){
 function initialiseAdvection(){
  const a=compileShader(gl.VERTEX_SHADER,"advect-vertex"),b=compileShader(gl.FRAGMENT_SHADER,"advect-fragment");
  simProgram=gl.createProgram();gl.attachShader(simProgram,a);gl.attachShader(simProgram,b);gl.transformFeedbackVaryings(simProgram,["nextState","nextInfo"],gl.INTERLEAVED_ATTRIBS);gl.linkProgram(simProgram);gl.deleteShader(a);gl.deleteShader(b);if(!gl.getProgramParameter(simProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(simProgram));
- simUniforms=cacheUniforms(simProgram,["uDt","uTime","uSeed","uAspect","uBass","uMid","uHigh","uBeat","uAudio","uTurbulence","uVortex","uSpread","uBandsA","uBandsB","uHitsA","uHitsB","uDrums"]);
+ simUniforms=cacheUniforms(simProgram,["uDt","uTime","uSeed","uAspect","uBass","uMid","uHigh","uBeat","uAudio","uTurbulence","uVortex","uSpread","uBandsA","uBandsB","uHitsA","uHitsB","uDrums","uDrumHistory[0]"]);
  particleBuffers=[gl.createBuffer(),gl.createBuffer()];particleVAOs=[gl.createVertexArray(),gl.createVertexArray()];tf=gl.createTransformFeedback();initialiseParticles();
 }
 function advect(dt){
  gl.useProgram(simProgram);
  const values={uDt:dt,uTime:frameTime,uSeed:seedValue,uAspect:canvas.width/canvas.height,uBass:forces.bass,uMid:forces.mid,uHigh:forces.high,uBeat:forces.beat,uAudio:settings.audio,uTurbulence:settings.turbulence,uVortex:settings.vortex,uSpread:settings.spread};
  for(const [k,v] of Object.entries(values))set1(simUniforms[k],v);
- gl.uniform4fv(simUniforms.uBandsA,spectral.levels.subarray(0,4));gl.uniform4fv(simUniforms.uBandsB,spectral.levels.subarray(4,8));gl.uniform4fv(simUniforms.uHitsA,spectral.hits.subarray(0,4));gl.uniform4fv(simUniforms.uHitsB,spectral.hits.subarray(4,8));gl.uniform3f(simUniforms.uDrums,drumDrive[0]*settings.percussion,drumDrive[1]*settings.percussion,drumDrive[2]*settings.percussion);
+ gl.uniform4fv(simUniforms.uBandsA,spectral.levels.subarray(0,4));gl.uniform4fv(simUniforms.uBandsB,spectral.levels.subarray(4,8));gl.uniform4fv(simUniforms.uHitsA,spectral.hits.subarray(0,4));gl.uniform4fv(simUniforms.uHitsB,spectral.hits.subarray(4,8));gl.uniform3f(simUniforms.uDrums,drumDrive[0]*settings.percussion,drumDrive[1]*settings.percussion,drumDrive[2]*settings.percussion);gl.uniform3fv(simUniforms['uDrumHistory[0]'],drumHistory);
  gl.bindVertexArray(particleVAOs[stateIndex]);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,tf);gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,particleBuffers[1-stateIndex]);gl.enable(gl.RASTERIZER_DISCARD);
  gl.beginTransformFeedback(gl.POINTS);gl.drawArrays(gl.POINTS,0,particleCount);gl.endTransformFeedback();gl.disable(gl.RASTERIZER_DISCARD);gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,null);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,null);gl.bindVertexArray(vao);stateIndex=1-stateIndex;
 }
@@ -455,6 +472,27 @@ async function prepareDrums(file){
   drumTrack=analysis;drumMode="indexed";
  }catch(e){if(generation===drumGeneration){drumMode="live";console.warn("Percussion pre-analysis unavailable",e);}}
 }
+const drumHistory=new Float32Array(48);
+const liveHistory=new Float32Array(48);
+let liveHistoryTime=-1;
+function fillDrumHistory(){
+ const time=audioEl.currentTime,scale=settings.percussion;
+ if(drumTrack){
+  const end=drumTrack.data.length/3-1;
+  for(let j=0;j<16;j++){
+   const t=time+.015-j*.03;
+   const pos=Math.min(end,Math.max(0,t*drumTrack.rate)),i=Math.floor(pos),next=Math.min(end,i+1),f=pos-i;
+   for(let k=0;k<3;k++)drumHistory[j*3+k]=t<0?0:scale*(drumTrack.data[i*3+k]*(1-f)+drumTrack.data[next*3+k]*f);
+  }
+ }else{
+  if(liveHistoryTime<0||time<liveHistoryTime||time-liveHistoryTime>.6){liveHistory.fill(0);liveHistoryTime=time;}
+  const steps=Math.min(16,Math.floor((time-liveHistoryTime)/.03));
+  if(steps>0){liveHistory.copyWithin(steps*3,0,(16-steps)*3);for(let j=0;j<steps;j++)liveHistory.set(drumDrive,j*3);liveHistoryTime+=steps*.03;}
+  liveHistory.set(drumDrive,0);
+  for(let i=0;i<48;i++)drumHistory[i]=liveHistory[i]*scale;
+ }
+}
+
 function sampleDrums(){
  if(drumTrack){
   const pos=Math.max(0,(audioEl.currentTime+.015)*drumTrack.rate),end=Math.floor(drumTrack.data.length/3)-1;
@@ -467,11 +505,11 @@ function sampleDrums(){
 
 function readAudio(dt){
  const playing=!!(analyser&&audioContext&&audioContext.state==="running"&&!audioEl.paused&&!audioEl.ended&&audioEl.readyState>=2);
- if(!playing){rawRms=0;signalHold=0;for(const k in audioSmooth)audioSmooth[k]*=.85;drumDrive.fill(0);for(const v of [spectral.levels,spectral.hits])for(let j=0;j<8;j++)v[j]*=.75;updateAudioMeters(false);return false;}
+ if(!playing){rawRms=0;signalHold=0;for(const k in audioSmooth)audioSmooth[k]*=.85;drumDrive.fill(0);drumHistory.fill(0);liveHistory.fill(0);liveHistoryTime=-1;for(const v of [spectral.levels,spectral.hits])for(let j=0;j<8;j++)v[j]*=.75;updateAudioMeters(false);return false;}
  analyser.getFloatFrequencyData(frequencyData);analyser.getFloatTimeDomainData(timeData);
  let sum=0;for(const v of timeData)sum+=v*v;rawRms=Math.sqrt(sum/timeData.length);
  analyseSpectrum(frequencyData,audioContext.sampleRate/analyser.fftSize,dt);
- sampleDrums();const s=spectral.levels,h=spectral.hits;
+ sampleDrums();fillDrumHistory();const s=spectral.levels,h=spectral.hits;
  const vals=[Math.max(s[0],s[1]),(s[2]+s[3]+s[4]+s[5])/4,Math.max(s[6],s[7])];
  const energy=clamp01(rawRms*5);const pulse=Math.max(h[0],h[1],h[2]*.85,h[3]*.7,h[4]*.6,h[5]*.6,h[6]*.6,h[7]*.6);
  const smooth=(x,y)=>x+(y-x)*(1-Math.exp(-dt*(y>x?28:12)));
@@ -512,7 +550,7 @@ function renderFrame(ms){
  }else{accumulator=0;status(fieldPaused?"Field paused":started?"Field held · waiting for sound":"Ready · waiting for audio",true);}
  requestAnimationFrame(renderFrame);
 }
-function resetField(newSeed){if(newSeed)seedValue=Math.random()*1000;started=false;gate=0;frameTime=0;signalHold=0;rawRms=0;lastEnergy=0;lastBand=[0,0,0];bandPeak=[.05,.05,.05];resetSpectrum();drumDrive.fill(0);lastDrumTime=-1;for(const k in audioSmooth)audioSmooth[k]=0;for(const k in forces)forces[k]=0;if(rendererReady)initialiseParticles();clearWhite();}
+function resetField(newSeed){if(newSeed)seedValue=Math.random()*1000;started=false;gate=0;frameTime=0;signalHold=0;rawRms=0;lastEnergy=0;lastBand=[0,0,0];bandPeak=[.05,.05,.05];resetSpectrum();drumDrive.fill(0);drumHistory.fill(0);liveHistory.fill(0);liveHistoryTime=-1;lastDrumTime=-1;for(const k in audioSmooth)audioSmooth[k]=0;for(const k in forces)forces[k]=0;if(rendererReady)initialiseParticles();clearWhite();}
 async function ensureAudio(){
   if(!audioContext){
     audioContext=new(window.AudioContext||window.webkitAudioContext)();
@@ -577,7 +615,7 @@ function saveStill(){
   renderCanvas.toBlob(blob=>{
     if(!blob)return;
     const url=URL.createObjectURL(blob),a=document.createElement("a");
-    a.href=url;a.download="lifeafterlogic-stochastic-ink-v13.png";a.click();
+    a.href=url;a.download="lifeafterlogic-stochastic-ink-v14.png";a.click();
     setTimeout(()=>URL.revokeObjectURL(url),20000);
   },"image/png");
 }
@@ -595,7 +633,7 @@ async function startRecording(){
     recorder.onstop=()=>{
       const type=recorder.mimeType||"video/webm",blob=new Blob(recordingChunks,{type});
       const url=URL.createObjectURL(blob),a=document.createElement("a");
-      a.href=url;a.download="lifeafterlogic-stochastic-ink-v13."+(type.includes("mp4")?"mp4":"webm");a.click();
+      a.href=url;a.download="lifeafterlogic-stochastic-ink-v14."+(type.includes("mp4")?"mp4":"webm");a.click();
       setTimeout(()=>URL.revokeObjectURL(url),30000);
       $("recordBtn").textContent="Start recording";$("recordBtn").classList.add("primary");
       $("audioStatus").textContent="Capture downloaded · "+(type.includes("mp4")?"MP4":"WebM");recorder=null;
