@@ -1,0 +1,67 @@
+name: Validate RESET v.03
+on:
+  push:
+    paths:
+      - 'reset/versions/v.03/**'
+      - '.github/workflows/reset-evolution.yml'
+  workflow_dispatch:
+jobs:
+  ecology:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node reset/versions/v.03/ecology-test.cjs
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+          python3 -m http.server 8765 &
+          node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const b=await chromium.launch({args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const root='http://127.0.0.1:8765/reset/versions/v.03/';
+            try{
+              for(const [study,layout,seed] of [[1,'faulted-spines',4291],[2,'offset-atria',19373],[3,'unequal-register',73882]]){
+                const p=await b.newPage({viewport:{width:850,height:650}}),errors=[];
+                p.on('pageerror',e=>errors.push(e.message));
+                await p.goto(root+'evolution.html#study='+study+'&layout='+layout+'&seed='+seed+'&preview=1&validate=1');
+                await p.waitForFunction(()=>window.__resetDiagnostics?.().frames>3);
+                const first=await p.evaluate(()=>window.__resetDiagnostics());
+                assert.equal(first.gpu,true);assert.equal(first.study,study);
+                await p.screenshot({path:'/tmp/evolution-'+study+'-initial.png'});
+                const after=await p.evaluate(()=>window.__resetAdvance(60));
+                assert.ok(after.evolution.births>0&&after.evolution.mutatedBirths>0&&after.evolution.crossings>0);
+                assert.ok(after.evolution.expressedLanes>0&&after.evolution.maxGeneration>0);
+                assert.equal(after.evolution.invalid,0);assert.equal(after.evolution.population,after.evolution.occupied);
+                assert.notEqual(after.evolution.genomeChecksum,first.evolution.genomeChecksum);
+                const px=await p.evaluate(()=>window.__resetPixelState());assert.equal(px.glError,0);
+                assert.deepEqual(errors,[]);
+                await p.screenshot({path:'/tmp/evolution-'+study+'-later.png'});
+                console.log(study,JSON.stringify(after.evolution));await p.close();
+              }
+              const p=await b.newPage({viewport:{width:1200,height:800}});
+              await p.goto(root+'index.html');
+              assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(x=>x.dataset.number)),['1','2','3']);
+              await p.waitForFunction(()=>[...document.querySelectorAll('.tile iframe')].every(f=>!f.hasAttribute('data-pending')&&f.contentWindow.__resetDiagnostics?.().gpu),null,{timeout:60000});
+              const before=await p.locator('.tile').first().getAttribute('data-seed');
+              await p.locator('.reseed').first().click();
+              assert.notEqual(await p.locator('.tile').first().getAttribute('data-seed'),before);
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reset-v03-rendered
+          path: /tmp/evolution-*.png
