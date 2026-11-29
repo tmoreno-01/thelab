@@ -7,7 +7,8 @@ function createEcology({width,height,owners,conduct,regionCount,mode,random,init
  const food=new Float32Array(N),signal=new Float32Array(N),signalNext=new Float32Array(N),visits=new Float32Array(N),occ=new Int32Array(N);
  const profile=[{capacity:.045,mutation:.19,share:1.1,metabolism:.95},{capacity:.06,mutation:.24,share:1.35,metabolism:1},{capacity:.075,mutation:.30,share:1,metabolism:1.1}][mode];
  for(let k=0;k<N;k++)if(owners[k]>=0){valid.push(k);food[k]=.45+R()*.45;let x=k%width,y=k/width|0;for(const [d,z] of [[0,x<width-1?k+1:-1],[1,x>0?k-1:-1],[2,y<height-1?k+width:-1],[3,y>0?k-width:-1]])if(z>=0&&owners[z]>=0)neighbors[k*4+d]=z;}
- const cap=Math.max(16,Math.min(2300,Math.floor(valid.length*profile.capacity))),agents=new Map(),lineages=new Map(),regionActivity=new Float32Array(regionCount),contacts=new Float32Array(regionCount),pixelData=new Uint8Array(N*4);
+ if(!valid.length)throw Error('Ecology needs owned cells');
+ const cap=Math.min(valid.length,Math.max(16,Math.min(1600,Math.floor(valid.length*profile.capacity)))),agents=new Map(),lineages=new Map(),regionActivity=new Float32Array(regionCount),contacts=new Float32Array(regionCount),pixelData=new Uint8Array(N*4);
  let serial=0,genomeSerial=0,steps=0,clock=0,immigrationClock=0;const stats={births:0,deaths:0,mutatedBirths:0,crossBirths:0,crossings:0,shares:0,sharedEnergy:0,learningUpdates:0,immigrants:0,founders:0,peakPopulation:0,maxGeneration:0,genomesCreated:0,selectionDeaths:0,contactEvents:0,energyHarvested:0,energySpent:0,geneticDistance:0};
  function genome(parent=null){
   const g=parent?parent.g.slice():new Float32Array(24);let changed=0,dist=0;
@@ -34,7 +35,7 @@ function createEcology({width,height,owners,conduct,regionCount,mode,random,init
   for(let j=0;j<4;j++){const t=neighbors[z*4+j];if(t<0||!occ[t])continue;adjacent++;if(agents.get(occ[t])?.root===a.root)kin++;}
   return [food[z]-food[a.k],signal[z],conduct[z]||0,there!==here?1:0,d===a.dir?1:0,1-Math.min(1,visits[z]),adjacent*.25,kin*.25,same?1:0];
  }
- function score(a,z,d){const f=features(a,z,d),g=a.g;let v=.6*f[0]+.15*f[2]+a.memory[d]*.4;for(let i=0;i<f.length;i++)v+=g[i]*f[i];return v+R()*.28;}
+ function score(a,z,d){const f=features(a,z,d),g=a.g;let v=.6*f[0]+.15*f[2]+a.memory[d]*.4;for(let i=0;i<f.length;i++)v+=g[i]*f[i];return v+g[20]*f[4]*.45+g[21]*f[2]*.35+g[22]*f[3]*.32+g[23]*f[7]*.45+R()*.28;}
  function step(dt,external=null){
   steps++;clock+=dt;immigrationClock+=dt;
   // Renew finite food unevenly; chemical traces decay and diffuse through
@@ -49,7 +50,7 @@ function createEcology({width,height,owners,conduct,regionCount,mode,random,init
   for(const a of order){
    if(!agents.has(a.id))continue;const g=a.g,k=a.k,r=owners[k];a.age+=dt;a.cooldown=Math.max(0,a.cooldown-dt);
    const harvest=Math.min(food[k],dt*(.15+.065*g[9])*(.7+.3*(conduct[k]||0)));food[k]-=harvest;a.energy+=harvest*.85;stats.energyHarvested+=harvest*.85;
-   const spend=dt*profile.metabolism*(.047+.018*Math.abs(g[10])+.012*Math.abs(g[11]));a.energy-=spend;stats.energySpent+=spend;
+   const spend=dt*profile.metabolism*(.047+.018*Math.abs(g[10])+.012*Math.abs(g[11])+.006*Math.abs(g[20])+.004*Math.abs(g[21]));a.energy-=spend;stats.energySpent+=spend;
    a.phase=(a.phase+dt*(.05+.18*(g[12]+1))*(.5+a.energy*.4))%1;a.output=mix(a.output,clamp(.3+a.energy*.4+signal[k]*g[13]*.3),.18);
    if(a.energy<=.025||a.age>65+45*(g[14]+1)){die(a);continue;}
    let choices=[],peer=null;
