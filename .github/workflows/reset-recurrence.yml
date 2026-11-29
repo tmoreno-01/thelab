@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'reset/versions/v.03/reversible.html'
+      - 'reset/versions/v.03/index.html'
       - 'reset/versions/v.03/ecology-reversible.js'
       - 'reset/versions/v.03/recurrence-test.cjs'
       - '.github/workflows/reset-recurrence.yml'
