@@ -36,6 +36,7 @@ jobs:
                 await p.waitForFunction(()=>{let d=window.__resetDiagnostics();return d.inheritance.adopted>30&&d.inheritance.peakRegions>=2&&d.inheritance.crossings>4&&d.inheritance.reclaimed>0},null,{timeout:45000});
                 const after=await p.evaluate(()=>window.__resetDiagnostics());
                 assert.equal(after.matterCount,after.matterLive);
+                if(study===37){await p.waitForFunction(()=>window.__resetDiagnostics().inheritance.maxHops>=2,null,{timeout:45000});}
                 assert.notDeepEqual(first,await p.screenshot({path:'/tmp/inheritance-'+study+'-'+layout+'.png'}));
                 assert.deepEqual(errors,[]);console.log(study,layout,after.inheritance);await p.close();
               }
