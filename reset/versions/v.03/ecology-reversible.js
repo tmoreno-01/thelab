@@ -77,7 +77,7 @@ function createEcology({width,height,owners,conduct,regionCount,mode,random,init
   }
   // Explicit, rare immigration only if diversity/population collapses.
   // This is ecological support, not evidence of open-ended evolution.
-  if(immigrationClock>12){immigrationClock=0;if(agents.size<cap*.17||lineages.size<3){for(let j=0;j<Math.min(8,cap-agents.size);j++){const k=valid[Math.floor(R()*valid.length)];add(k,.65,null,true);}}}
+  if(immigrationClock>12){immigrationClock=0;if(agents.size<cap*.17||lineages.size<3){const count=Math.min(6,Math.max(1,Math.ceil(cap*.025)));if(agents.size>=cap&&lineages.size<3){const tired=[...agents.values()].filter(a=>a.age>25||a.energy<.35).sort((a,b)=>a.energy-b.energy);for(let j=0;j<Math.min(count,tired.length);j++)die(tired[j]);}for(let j=0;j<Math.min(count,cap-agents.size);j++){const k=valid[Math.floor(R()*valid.length)];add(k,.65,null,true);}}}
   stats.peakPopulation=Math.max(stats.peakPopulation,agents.size);
  }
  function sample(laneOf,laneCount){
