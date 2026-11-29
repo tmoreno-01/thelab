@@ -1,0 +1,104 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Affective Flux — LifeAfterLogic Lab</title><link rel="icon" href="../../../media/lifeafterlogic-mark.svg"><style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#d8d6d0;color:#363a37;font:12px/1.5 Arial,sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none}header{position:absolute;left:24px;right:24px;top:20px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}header a,header details{pointer-events:auto}h1{font-size:23px;font-weight:400;letter-spacing:-1.3px;margin:0}small,.caps{font-size:9px;letter-spacing:1.3px;text-transform:uppercase;color:#626762}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}#controls{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;background:#e6e4dedb;border:1px solid #88877c55;padding:5px;max-width:calc(100vw - 20px);overflow:auto;white-space:nowrap}button{background:transparent;color:#454a44;border:1px solid transparent;padding:8px 10px;font:11px Arial;cursor:pointer}button:hover,button.active{border-color:#6e7368;background:#d0d1c7}button:focus-visible{outline:1px solid #4d5449}#state{position:absolute;bottom:20px;left:24px;pointer-events:none}#state strong{display:block;font-size:16px;font-weight:400;letter-spacing:-.5px}#state span{font-size:9px;letter-spacing:1.2px;color:#74766d}details{position:absolute;right:24px;bottom:22px;font-size:10px;text-align:right}details p{max-width:210px;margin:7px 0;background:#e6e4de;padding:8px}#err{position:absolute;inset:40% 10% auto;text-align:center;white-space:pre-wrap;display:none}body.clean header,body.clean #controls,body.clean #state,body.clean details{display:none}@media(max-width:740px){header{left:13px;right:13px;top:13px}h1{font-size:20px}#controls{bottom:12px}button{padding:8px 6px;font-size:10px}#state{left:13px;bottom:72px}details{right:13px;bottom:72px}}
+</style></head><body><canvas id="art" aria-label="An animated charcoal portrait with moving marbled pigment"></canvas><header><div><h1>affective flux / v.01</h1><small>010 — emotional state as a moving material · drag to disturb · H to hide UI</small></div><a href="../../../" class="caps">LifeAfterLogic / lab</a></header><div id="state"><span>INTERNAL STATE</span><strong id="mood">Calm</strong></div><div id="controls"><button data-e="0">calm</button><button data-e="1">tense</button><button data-e="2">angry</button><button data-e="3">sad</button><button data-e="4">surprised</button><button id="auto" class="active">auto</button><button id="seed">new seed</button><button id="ink">ink</button><button id="clean">hide UI</button></div><details><summary>Version history</summary><p>v.01 — current. Animated drawn portrait, GPU pigment advection and expression coupling.</p></details><div id="err"></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), art=$('#art'), ctx=art.getContext('2d',{alpha:false}), gpu=document.createElement('canvas'), gl=gpu.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true});
+const mobile=matchMedia('(pointer:coarse)').matches, N=mobile?640:960; gpu.width=N;gpu.height=N;
+const V='#version 300 es\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}';
+const F='#version 300 es\nprecision highp float;out vec4 color;uniform sampler2D old;uniform vec2 res;uniform float t,dt,seed,init,display;uniform vec4 state;uniform vec2 pointer;uniform float press;\n'+`
+float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32+seed*.001);return fract(p.x*p.y);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=mat2(1.6,-1.2,1.2,1.6)*p+4.7;a*=.5;}return s;}
+vec2 vortex(vec2 p,vec2 c,float radius,float strength){vec2 d=p-c;float r=dot(d,d);return vec2(-d.y,d.x)*strength*exp(-r/(radius*radius));}
+vec2 velocity(vec2 p){
+ float agitation=state.x, tension=state.y;vec2 v=vec2(.013*sin(p.y*8.+t*.19),.008*cos(p.x*7.-t*.11));
+ for(int i=0;i<11;i++){float k=float(i);vec2 c=vec2(.5+.38*sin(k*2.399+seed*.03+t*(.035+.003*k)),.5+.42*cos(k*1.731+seed*.02-t*.025));float r=.11+.13*hash(vec2(k,9.));float s=(.50+agitation*1.4)*(.55+.55*sin(k*4.2+seed))*(mod(k,2.)==0.?1.:-1.);v+=vortex(p,c,r,s);}
+ v+=vortex(p,vec2(.34,.69),.21,1.4*tension);v+=vortex(p,vec2(.66,.69),.21,-1.4*tension);
+ v+=vortex(p,vec2(.5,.78),.27,state.w*.8);v+=vortex(p,pointer,.17,press*3.);
+ v+=vec2(.009*sin(p.y*23.+p.x*9.+t*.33),.009*cos(p.x*23.-p.y*6.+t*.3))*agitation;
+ return v;
+}
+vec3 pigment(vec2 p){
+ vec2 q=p*vec2(4.3,5.1);q+=vec2(fb(q*1.8+seed*.03),fb(q*1.8+41.+seed*.03))*2.3;
+ float ridge=sin(q.x*6.+q.y*2.1+3.7*sin(q.y*2.3)+2.7*fb(q*2.));
+ float fine=sin(q.x*17.+q.y*3.+6.*fb(q*1.3+11.));
+ float band=.5+.5*ridge;float w=fb(q*.85+23.);
+ vec3 paper=vec3(.90,.885,.835),red=vec3(.91,.075,.13),orange=vec3(1.,.43,.14),green=vec3(.045,.79,.43),mint=vec3(.50,.88,.69),grey=vec3(.53,.55,.51);
+ float select=w+.14*state.z-.09*state.w;
+ vec3 ink=mix(green,red,smoothstep(.39,.54,select));ink=mix(ink,orange,smoothstep(.56,.68,w+.07*state.z));ink=mix(ink,mint,.42*smoothstep(.53,.71,fb(q+13.)));
+ float mask=smoothstep(.23,.62,band);vec3 col=mix(paper,ink,mask);col=mix(col,grey,.54*smoothstep(.65,.85,fb(q*1.2+9.))*smoothstep(.45,.75,band));col=mix(col,paper,.62*smoothstep(.78,.99,.5+.5*fine));return col;
+}
+void main(){vec2 uv=gl_FragCoord.xy/res;if(display>.5){vec3 c=texture(old,uv).rgb;float paper=hash(gl_FragCoord.xy)*.026-.013;color=vec4(clamp(c+paper,0.,1.),1.);return;}if(init>.5){color=vec4(pigment(uv),1.);return;}
+ vec2 v=velocity(uv);vec2 q=clamp(uv-dt*velocity(uv-v*dt*.5),.002,.998);vec3 c=texture(old,q).rgb;
+ // Continuous replacement in very thin, wandering ribbons, not a global crossfade.
+ float seam=abs(sin(uv.x*9.+uv.y*6.+2.8*fb(uv*4.+t*.021)+t*.045));
+ float feed=(.002+.024*smoothstep(.94,.999,1.-seam))*dt*60.;
+ vec3 fresh=pigment(uv+vec2(t*.002,-t*.0013));c=mix(c,fresh,clamp(feed,0.,.12));color=vec4(c,1.);
+}`;
+function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+let program,loc,tex=[],fbos=[],front=0,seed=173.1;
+function initGPU(){if(!gl)throw Error('WebGL2 is unavailable');program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,V));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,F));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);gl.bindVertexArray(gl.createVertexArray());loc=Object.fromEntries(['old','res','t','dt','seed','init','display','state','pointer','press'].map(n=>[n,gl.getUniformLocation(program,n)]));gl.uniform2f(loc.res,N,N);gl.uniform1i(loc.old,0);for(let i=0;i<2;i++){const a=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,a);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,a,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Pigment buffer unavailable');tex.push(a);fbos.push(f)}gl.viewport(0,0,N,N);resetPigment()}
+const emotions=[{name:'Calm',v:[.18,.12,.03,.04],eye:1,brow:0,mouth:.25},{name:'Tense',v:[.83,.92,.30,.05],eye:.76,brow:-7,mouth:-.10},{name:'Angry',v:[1,.86,.95,.03],eye:.61,brow:-13,mouth:-.65},{name:'Sad',v:[.07,.15,-.37,.08],eye:.67,brow:7,mouth:-.75},{name:'Surprised',v:[.72,.22,.09,1],eye:1.54,brow:15,mouth:.10}];
+let mood=0,auto=true,ink=true,clock=0,last=performance.now(),nextMood=9,blinkAt=3.7,blinkStart=-100;const current=[...emotions[0].v];let eye=1,brow=0,mouth=.25;let mx=0,my=0,drag=false,pressure=0,px=.5,py=.5,frame=0,layout={x:0,y:0,s:1};
+function uniform(init,display,dt){gl.uniform1f(loc.t,clock);gl.uniform1f(loc.dt,dt);gl.uniform1f(loc.seed,seed);gl.uniform1f(loc.init,init);gl.uniform1f(loc.display,display);gl.uniform4fv(loc.state,current);gl.uniform2f(loc.pointer,px,py);gl.uniform1f(loc.press,pressure);}
+function resetPigment(){front=0;gl.bindFramebuffer(gl.FRAMEBUFFER,fbos[0]);gl.bindTexture(gl.TEXTURE_2D,tex[1]);uniform(1,0,0);gl.drawArrays(gl.TRIANGLES,0,3)}
+function advect(dt){gl.bindFramebuffer(gl.FRAMEBUFFER,fbos[1-front]);gl.bindTexture(gl.TEXTURE_2D,tex[front]);uniform(0,0,dt);gl.drawArrays(gl.TRIANGLES,0,3);front=1-front;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,tex[front]);uniform(0,1,0);gl.drawArrays(gl.TRIANGLES,0,3)}
+// Original anatomical contour drawing, designed in a 600 × 800 coordinate space.
+const face='M155 324 C146 289 135 246 147 190 C149 163 165 141 172 118 C182 126 196 118 211 97 C232 101 248 78 271 80 C291 65 318 72 333 79 C360 64 378 80 395 90 C420 82 439 107 454 126 C473 144 486 170 488 204 C504 248 492 292 486 324 C502 307 522 318 522 344 C522 379 504 412 481 418 C470 466 454 498 427 527 C402 555 365 580 326 586 C288 588 247 569 218 539 C188 509 170 467 162 419 C137 414 118 383 120 349 C121 325 136 315 155 324 Z';
+const neck='M223 526 C237 561 240 607 225 635 C204 663 133 675 76 708 L33 752 L568 752 C528 706 467 683 408 659 C390 636 398 581 411 548 C346 601 284 600 223 526 Z';
+const hair='M155 324 C143 283 132 222 148 185 Q154 148 172 118 Q180 134 207 98 Q235 106 269 80 Q297 65 333 79 Q356 64 395 90 Q427 83 454 126 Q487 156 488 204 Q501 248 486 324 L467 284 Q470 238 448 212 Q423 189 405 185 Q385 210 352 201 Q375 183 370 164 Q343 195 299 199 Q313 178 307 158 Q286 194 248 208 Q260 182 243 170 Q226 210 197 217 Q173 259 173 293 Z';
+const contours=[
+'M172 287 Q167 258 183 234 Q197 219 213 215','M189 202 Q209 176 203 150 Q237 165 253 121','M225 156 Q255 148 263 119 Q280 105 302 112','M274 172 Q299 155 300 128 Q321 142 343 120','M322 169 Q349 148 365 116 Q394 137 413 118','M379 183 Q415 153 433 167 Q457 190 464 221','M178 183 Q186 151 213 136','M310 89 Q331 101 348 93','M435 124 Q467 151 469 178','M159 337 Q136 319 134 348 Q129 374 153 393','M151 348 Q135 340 141 365 Q148 382 159 370','M486 339 Q511 322 509 347 Q506 379 485 393','M493 350 Q505 342 499 365 Q490 379 484 369',
+'M176 309 Q189 288 212 279 Q240 271 266 289','M351 286 Q384 268 413 280 Q442 287 460 306','M187 351 Q206 375 244 368 Q268 363 282 348','M354 347 Q374 368 403 367 Q437 367 456 348','M184 375 Q201 390 223 392','M446 379 Q434 391 411 395','M177 405 Q190 435 211 449 Q226 459 237 476','M467 405 Q452 432 432 450 Q417 461 409 477',
+'M289 315 Q287 353 270 386 Q259 404 274 412','M343 317 Q346 353 361 383 Q375 403 361 412','M278 412 Q289 401 302 415 Q319 424 334 415 Q347 401 359 412','M302 426 Q320 433 337 425','M316 437 Q312 446 310 451','M330 438 Q335 446 337 452','M269 434 Q251 451 248 475','M368 432 Q386 451 390 476','M270 498 Q290 516 319 516 Q352 518 373 501','M285 537 Q320 550 355 536','M216 466 Q227 500 249 521','M429 466 Q417 502 391 524','M246 555 Q280 577 322 578 Q364 576 398 553',
+'M240 574 Q254 626 287 647','M397 579 Q384 618 352 647','M224 640 Q261 666 300 677','M408 652 Q373 670 344 678','M142 690 Q209 699 254 729','M469 687 Q418 705 381 731','M292 595 Q318 610 345 596'];
+const fine=[
+'M186 296 Q218 279 247 288','M375 288 Q407 278 437 295','M187 359 Q207 382 240 375','M379 375 Q422 384 447 360','M204 400 Q216 411 229 411','M430 403 Q418 415 404 416','M283 340 Q279 365 274 375','M353 341 Q359 364 363 373','M267 406 Q273 418 285 421','M362 407 Q357 418 345 421','M247 481 Q253 495 264 504','M391 481 Q385 496 375 504','M263 527 Q277 543 294 548','M374 542 Q390 533 399 521','M174 264 Q180 244 187 235','M466 263 Q459 239 450 231','M239 243 Q268 226 300 236','M338 235 Q365 225 394 240','M247 253 Q275 245 291 249','M349 248 Q373 243 389 254'];
+const pathFace=new Path2D(face),pathNeck=new Path2D(neck),pathHair=new Path2D(hair);
+function line(d,w=1.6,alpha=.78){ctx.lineWidth=w;ctx.strokeStyle='rgba(42,48,43,'+alpha+')';ctx.stroke(typeof d==='string'?new Path2D(d):d)}
+function fill(d,c){ctx.fillStyle=c;ctx.fill(typeof d==='string'?new Path2D(d):d)}
+function curve(fn,w=2,a=.85){ctx.beginPath();fn(ctx);ctx.lineWidth=w;ctx.strokeStyle='rgba(38,44,39,'+a+')';ctx.stroke()}
+function drawEye(cx,cy,side,open,gazeX,gazeY){
+ const a=32,b=12*open;ctx.save();ctx.translate(cx,cy);ctx.rotate(side*.035);
+ ctx.beginPath();ctx.moveTo(-a,1);ctx.bezierCurveTo(-17,-b*1.55,15,-b*1.55,a,0);ctx.bezierCurveTo(15,b*1.04,-17,b*1.16,-a,1);ctx.closePath();
+ const outline=new Path2D();outline.moveTo(-a,1);outline.bezierCurveTo(-17,-b*1.55,15,-b*1.55,a,0);outline.bezierCurveTo(15,b*1.04,-17,b*1.16,-a,1);outline.closePath();
+ if(open>.10){fill(outline,'rgba(231,230,216,.90)');ctx.save();ctx.clip(outline);const x=gazeX*8,y=gazeY*3;ctx.beginPath();ctx.ellipse(x,y,10.8,12.3,0,0,Math.PI*2);ctx.fillStyle='#777f69';ctx.fill();ctx.strokeStyle='#363e34';ctx.lineWidth=1.2;ctx.stroke();for(let i=0;i<29;i++){let a=i*Math.PI*2/29;curve(c=>{c.moveTo(x+Math.cos(a)*4,y+Math.sin(a)*4);c.lineTo(x+Math.cos(a)*10,y+Math.sin(a)*11)},.55,.43)}ctx.beginPath();ctx.arc(x,y,4.8,0,Math.PI*2);ctx.fillStyle='#30372e';ctx.fill();ctx.beginPath();ctx.arc(x-2.9,y-3.8,2.5,0,Math.PI*2);ctx.fillStyle='#f6f4e8';ctx.fill();ctx.restore()}
+ line(outline,2.7,.94);curve(c=>{c.moveTo(-a-3,-2);c.quadraticCurveTo(-1,-b*1.8-7,a+3,-4)},1.35,.72);curve(c=>{c.moveTo(-a+4,5+b*.34);c.quadraticCurveTo(1,b*1.4+4,a-3,5+b*.34)},.9,.52);
+ for(let k=0;k<8;k++){const x=-27+k*7;const y=-b*Math.sqrt(Math.max(0,1-x*x/1000))*.9;curve(c=>{c.moveTo(x,y);c.lineTo(x+side*2.5,y-2.5-(k%3))},.85,.66)}ctx.restore()
+}
+function drawPortrait(){
+ let w=art.width,h=art.height;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#d8d6d0';ctx.fillRect(0,0,w,h);
+ const scale=Math.min(w/690,h/745)*1.08;const x=w*.5-320*scale,y=h*.48-390*scale;layout={x,y,s:scale};ctx.setTransform(scale,0,0,scale,x,y);
+ ctx.translate(320,380);ctx.rotate(mx*.018+Math.sin(clock*.31)*.012);ctx.scale(1-Math.abs(mx)*.018,1);ctx.translate(-320+mx*6,-380+my*3+Math.sin(clock*.47)*2);
+ // The neck and full face carry the same liquid field, concentrated in the cranium.
+ fill(pathNeck,'#c6c6ba');ctx.save();ctx.clip(pathNeck);ctx.globalAlpha=.38;ctx.drawImage(gpu,104,70,430,700);ctx.restore();
+ ctx.save();ctx.clip(pathFace);ctx.fillStyle='#e2dfd4';ctx.fillRect(110,65,420,540);ctx.drawImage(gpu,109,61,425,550);
+ const wash=ctx.createLinearGradient(0,150,0,590);wash.addColorStop(0,'rgba(231,228,215,.03)');wash.addColorStop(.55,'rgba(225,222,211,.14)');wash.addColorStop(1,'rgba(213,210,198,.47)');ctx.fillStyle=wash;ctx.fillRect(100,50,440,550);
+ // Charcoal-like fine paper marks follow the actual drawn facial structure.
+ ctx.restore();
+ if(ink){line(pathNeck,2.6,.82);line(pathFace,3.7,.95);line(pathHair,2.6,.88);line('M152 326 Q142 272 153 219 Q161 164 178 145 M484 325 Q499 269 482 213 M169 426 Q189 501 230 542 Q273 581 320 590',.85,.48);
+ for(let i=0;i<contours.length;i++)line(contours[i],i<10?1.65:1.85,i<10?.80:.68);for(const d of fine)line(d,.92,.45);
+ for(let i=0;i<24;i++){const yy=393+i*4.6;const xx=185+(yy-393)*.27;curve(c=>{c.moveTo(xx,yy);c.lineTo(xx+7+(i%4),yy+6)},.65,.31);curve(c=>{c.moveTo(465-(yy-393)*.27,yy);c.lineTo(457-(yy-393)*.27,yy+6)},.65,.31)}
+ // Brow anatomy is driven by the same state as the pigment simulation.
+ for(const side of [-1,1]){const cx=320+side*84;const inner=side===-1?1:-1;curve(c=>{c.moveTo(cx-37,303-brow*.52+(inner===-1?brow*.4:0));c.bezierCurveTo(cx-18,286-brow*.83,cx+12,285-brow*.75,cx+37,302-brow*.52+(inner===1?brow*.4:0))},5,.92);for(let i=0;i<14;i++){const a=i/13,xx=cx-35+a*70,yy=303-14*Math.sin(a*Math.PI)-brow*.67;curve(c=>{c.moveTo(xx,yy+2);c.lineTo(xx+side*4,yy-4)},1.1,.70)}}
+ const elapsed=clock-blinkStart;const blink=elapsed>=0&&elapsed<.19?Math.max(.025,1-Math.sin(elapsed/.19*Math.PI)*.98):1;
+ drawEye(236,332,-1,eye*blink,mx,my);drawEye(404,332,1,eye*blink,mx,my);
+ // Mouth corners and jaw tension change continuously, not between swapped portraits.
+ const surprise=current[3],corn=mouth*12,op=3+surprise*19+current[0]*1.7;
+ ctx.beginPath();ctx.moveTo(273,474-corn);ctx.bezierCurveTo(291,465,306,469,320,471);ctx.bezierCurveTo(336,467,351,466,368,474-corn);ctx.bezierCurveTo(350,482+op,337,485+op,320,484+op);ctx.bezierCurveTo(300,484+op,286,481+op,273,474-corn);ctx.closePath();ctx.fillStyle='rgba(68,49,42,'+(.22+surprise*.48)+')';ctx.fill();ctx.strokeStyle='#47443a';ctx.lineWidth=1.9;ctx.stroke();
+ curve(c=>{c.moveTo(273,474-corn);c.bezierCurveTo(291,477+op*.17,305,474+op*.25,320,476+op*.28);c.bezierCurveTo(339,473+op*.25,355,477+op*.17,368,474-corn)},1.8,.91);
+ curve(c=>{c.moveTo(295,490+op);c.quadraticCurveTo(320,499+op,347,489+op)},1.1,.59);
+ }
+ ctx.setTransform(1,0,0,1,0,0);
+}
+function choose(i,manual=true){mood=i;if(manual)auto=false;$('#mood').textContent=emotions[i].name;document.querySelectorAll('[data-e]').forEach(b=>b.classList.toggle('active',+b.dataset.e===i));$('#auto').classList.toggle('active',auto)}
+function resize(){const d=Math.min(devicePixelRatio,mobile?1.5:2);art.width=Math.round(innerWidth*d);art.height=Math.round(innerHeight*d)}
+function pointer(e){const xx=e.clientX/innerWidth,yy=e.clientY/innerHeight;mx=(xx-.5)*2;my=(yy-.5)*2;const d=art.width/innerWidth;px=Math.max(0,Math.min(1,((e.clientX*d-layout.x)/layout.s-109)/425));py=1-Math.max(0,Math.min(1,((e.clientY*d-layout.y)/layout.s-61)/550))}
+art.addEventListener('pointermove',pointer);art.addEventListener('pointerdown',e=>{pointer(e);drag=true;art.setPointerCapture(e.pointerId)});art.addEventListener('pointerup',()=>drag=false);art.addEventListener('pointercancel',()=>drag=false);
+document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>choose(+b.dataset.e));$('#auto').onclick=()=>{auto=!auto;nextMood=clock+8;$('#auto').classList.toggle('active',auto)};$('#seed').onclick=()=>{seed=Math.random()*4000;resetPigment()};$('#ink').onclick=()=>{ink=!ink;$('#ink').classList.toggle('active',ink)};$('#ink').classList.add('active');$('#clean').onclick=()=>document.body.classList.add('clean');art.addEventListener('dblclick',()=>document.body.classList.toggle('clean'));
+addEventListener('keydown',e=>{if(e.key>='1'&&e.key<='5')choose(+e.key-1);if(e.code==='Space'){e.preventDefault();$('#auto').click()}if(e.key==='r')$('#seed').click();if(e.key==='m')$('#ink').click();if(e.key==='Escape'||e.key==='h')document.body.classList.toggle('clean');if(e.key==='f')document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.()});addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>last=performance.now());
+function tick(now){try{const dt=Math.min(.035,Math.max(0,(now-last)/1000));last=now;if(document.hidden){requestAnimationFrame(tick);return}clock+=dt;if(auto&&clock>nextMood){choose((mood+1)%5,false);nextMood=clock+9+Math.random()*4}if(clock>blinkAt){blinkStart=clock;blinkAt=clock+2.8+Math.random()*4.5}const target=emotions[mood],k=1-Math.exp(-dt*1.65);for(let i=0;i<4;i++)current[i]+=(target.v[i]-current[i])*k;eye+=(target.eye-eye)*k;brow+=(target.brow-brow)*k;mouth+=(target.mouth-mouth)*k;pressure+=((drag?1:0)-pressure)*Math.min(1,dt*9);advect(dt);drawPortrait();frame++;window.__affective={frame,mood,seed,renderer:'WebGL2 pigment advection',resolution:N};requestAnimationFrame(tick)}catch(e){fail(e)}}
+function fail(e){$('#err').style.display='block';$('#err').textContent='Affective Flux could not render: '+e.message;console.error(e)}
+try{resize();initGPU();choose(0,false);requestAnimationFrame(tick)}catch(e){fail(e)}
+</script></body></html>
