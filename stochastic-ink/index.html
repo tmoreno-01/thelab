@@ -138,6 +138,7 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 <div class="control"><label class="control-label" for="trail"><span>Motion echo</span><output id="trailOut">0.78</output></label><input id="trail" type="range" min="0" max="0.92" step=".01" value="0.78"
 <div class="control"><label class="control-label" for="size"><span>Particle scale</span><output id="sizeOut">1.00</output></label><input id="size" type="range" min="0.45" max="2.5" step=".01" value="1.00"></div>
 <div class="control"><label class="control-label" for="audioInfluence"><span>Audio sensitivity</span><output id="audioInfluenceOut">3.60</output></label><input id="audioInfluence" type="range" min="0" max="5" step=".05" value="3.6"></div>
+<div class="control"><label class="control-label" for="percussion"><span>Drum force</span><output id="percussionOut">1.35</output></label><input id="percussion" type="range" min="0" max="2.5" step=".05" value="1.35"></div>
 <div class="control"><label class="control-label" for="drift"><span>Temporal drift</span><output id="driftOut">1.00</output></label><input id="drift" type="range" min="0.1" max="2.5" step=".01" value="1.00"></div>
 </section>
 <section class="section">
@@ -326,7 +327,7 @@ let audioContext=null,audioSource=null,analyser=null,mediaDestination=null,frequ
 let audioSmooth={bass:0,mid:0,high:0,rms:0,pulse:0},lastBass=0,lastRms=0;
 let audioUrl=null,recorder=null,recordingChunks=[];
 let frameTime=0,lastFrame=0,running=false,fallbackMode=false,frameCounter=0;
-const settings={turbulence:1.35,vortex:1.20,spread:1.25,ink:1.60,trail:.78,size:1.0,audio:3.6,drift:1.0};
+const settings={percussion:1.35,turbulence:1.35,vortex:1.20,spread:1.25,ink:1.60,trail:.78,size:1.0,audio:3.6,drift:1.0};
 const fmt=n=>Number(n).toLocaleString("en-GB");
 function status(message,ok){
   $("gpuStatus").textContent=message;
@@ -369,7 +370,7 @@ function advect(dt){
  gl.useProgram(simProgram);
  const values={uDt:dt,uTime:frameTime,uSeed:seedValue,uAspect:canvas.width/canvas.height,uBass:forces.bass,uMid:forces.mid,uHigh:forces.high,uBeat:forces.beat,uAudio:settings.audio,uTurbulence:settings.turbulence,uVortex:settings.vortex,uSpread:settings.spread};
  for(const [k,v] of Object.entries(values))set1(simUniforms[k],v);
- gl.uniform4fv(simUniforms.uBandsA,spectral.levels.subarray(0,4));gl.uniform4fv(simUniforms.uBandsB,spectral.levels.subarray(4,8));gl.uniform4fv(simUniforms.uHitsA,spectral.hits.subarray(0,4));gl.uniform4fv(simUniforms.uHitsB,spectral.hits.subarray(4,8));gl.uniform3fv(simUniforms.uDrums,drumDrive);
+ gl.uniform4fv(simUniforms.uBandsA,spectral.levels.subarray(0,4));gl.uniform4fv(simUniforms.uBandsB,spectral.levels.subarray(4,8));gl.uniform4fv(simUniforms.uHitsA,spectral.hits.subarray(0,4));gl.uniform4fv(simUniforms.uHitsB,spectral.hits.subarray(4,8));gl.uniform3f(simUniforms.uDrums,drumDrive[0]*settings.percussion,drumDrive[1]*settings.percussion,drumDrive[2]*settings.percussion);
  gl.bindVertexArray(particleVAOs[stateIndex]);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,tf);gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,particleBuffers[1-stateIndex]);gl.enable(gl.RASTERIZER_DISCARD);
  gl.beginTransformFeedback(gl.POINTS);gl.drawArrays(gl.POINTS,0,particleCount);gl.endTransformFeedback();gl.disable(gl.RASTERIZER_DISCARD);gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,null);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,null);gl.bindVertexArray(vao);stateIndex=1-stateIndex;
 }
@@ -420,7 +421,7 @@ function percussionAnalysis(buffer){
  const cascade=(f,Q)=>{const a=bp(f,Q),b=bp(f,Q);return x=>b(a(x));};
  const filters=[cascade(78,.95),cascade(230,1.25),cascade(2400,.85),cascade(Math.min(9500,sr*.39),.95)];
  const out=new Float32Array(frames*3),prev=new Float64Array(3),slow=new Float64Array(3),peak=new Float64Array(3),env=new Float64Array(3),last=new Float64Array([-100,-100,-100]),counts=[0,0,0];
- const decays=[.19,.13,.070],refractory=[.085,.070,.035],floor=[.0012,.0025,.0008];
+ const decays=[.105,.085,.055],refractory=[.16,.13,.045],floor=[.0012,.0025,.0008];
  for(let frame=0;frame<frames;frame++){
   const sums=[0,0,0,0],end=Math.min(buffer.length,(frame+1)*hop);
   for(let i=frame*hop;i<end;i++){const x=right?(left[i]+right[i])*.5:left[i];for(let j=0;j<4;j++){const v=filters[j](x);sums[j]+=v*v;}}
@@ -432,7 +433,7 @@ function percussionAnalysis(buffer){
    peak[j]=Math.max(floor[j]*6,v,peak[j]*.9991);
    const score=clamp01((rise*1.9+contrast*.35)/Math.max(floor[j]*2,peak[j]*.34));
    const distinct=j===0?e[0]>e[1]*1.1&&e[0]>e[2]*1.35:j===1?e[1]>e[0]*.72&&e[1]>e[3]*.14&&e[2]>e[0]*.10:e[3]>e[1]*4.6&&e[3]>e[2]*1.65&&e[3]>e[0]*2.2;
-   const onset=distinct&&v>floor[j]*1.4&&rise>Math.max(floor[j]*.16,base*.12)&&v>base*1.28&&score>.20;
+   const onset=distinct&&v>floor[j]*1.4&&rise>Math.max(floor[j]*.16,base*.26)&&v>base*1.48&&score>.38;
    if(onset&&time-last[j]>refractory[j]){env[j]=Math.max(env[j],Math.min(1,.38+score*.78));last[j]=time;counts[j]++;}
    else env[j]*=Math.exp(-hop/sr/decays[j]);
    out[frame*3+j]=env[j];
@@ -507,11 +508,11 @@ function renderFrame(ms){
   if(count===3)accumulator=Math.min(accumulator,step);
   drawFrame(dt);
   if(frameCounter++%120===0){const err=gl.getError();if(err!==gl.NO_ERROR){status("GPU error "+err,false);rendererReady=false;return;}}
-  status("Audio-driven advection · "+fmt(particleCount)+" particles",true);
+  if(frameCounter%12===1)status("Audio-driven · "+fmt(particleCount)+" particles · "+Math.round(1/dt)+" fps",true);
  }else{accumulator=0;status(fieldPaused?"Field paused":started?"Field held · waiting for sound":"Ready · waiting for audio",true);}
  requestAnimationFrame(renderFrame);
 }
-function resetField(newSeed){if(newSeed)seedValue=Math.random()*1000;started=false;gate=0;frameTime=0;signalHold=0;rawRms=0;lastEnergy=0;lastBand=[0,0,0];bandPeak=[.05,.05,.05];resetSpectrum();drumDrive.fill(0);for(const k in audioSmooth)audioSmooth[k]=0;for(const k in forces)forces[k]=0;if(rendererReady)initialiseParticles();clearWhite();}
+function resetField(newSeed){if(newSeed)seedValue=Math.random()*1000;started=false;gate=0;frameTime=0;signalHold=0;rawRms=0;lastEnergy=0;lastBand=[0,0,0];bandPeak=[.05,.05,.05];resetSpectrum();drumDrive.fill(0);lastDrumTime=-1;for(const k in audioSmooth)audioSmooth[k]=0;for(const k in forces)forces[k]=0;if(rendererReady)initialiseParticles();clearWhite();}
 async function ensureAudio(){
   if(!audioContext){
     audioContext=new(window.AudioContext||window.webkitAudioContext)();
@@ -609,12 +610,13 @@ $("playBtn").addEventListener("click",toggleAudio);$("pauseBtn").addEventListene
 $("seedBtn").addEventListener("click",()=>resetField(true));$("resetBtn").addEventListener("click",()=>resetField(false));
 $("recordBtn").addEventListener("click",()=>recorder?stopRecording():startRecording());
 $("stillBtn").addEventListener("click",saveStill);
-$("particles").addEventListener("input",e=>{
+$("particles").addEventListener("input",e=>{$("particlesOut").textContent=fmt(e.target.value);$("particleReadout").textContent=fmt(e.target.value);});
+$("particles").addEventListener("change",e=>{
   const previousCount=particleCount;particleCount=Math.max(1,Math.min(SIM_COUNT,Number(e.target.value)));if(particleCount>previousCount&&rendererReady){initialiseParticles();clearWhite();}
   $("particlesOut").textContent=fmt(particleCount);$("particleReadout").textContent=fmt(particleCount);
   status("Particle amount · "+fmt(particleCount),true);
 });
-["turbulence","vortex","spread","ink","trail","size","audioInfluence","drift"].forEach(id=>{
+["turbulence","vortex","spread","ink","trail","size","audioInfluence","drift","percussion"].forEach(id=>{
   $(id).addEventListener("input",e=>setSetting(id,e.target.value));
 });
 $("presets").addEventListener("click",e=>{
