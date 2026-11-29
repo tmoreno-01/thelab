@@ -1,0 +1,66 @@
+name: Validate RESET 056–058
+on:
+  push:
+    paths:
+      - 'reset/versions/v.02/phrases.html'
+      - '.github/workflows/reset-phrases.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+          python3 -m http.server 8765 &
+          node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const b=await chromium.launch({args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const root='http://127.0.0.1:8765/reset/versions/v.02/';
+            try{
+              for(const [study,layout,seed] of [[56,'columns',4291],[57,'territories',19373],[58,'continuous',73882],[56,'keystone',713],[57,'offset-register',529],[58,'chambers',19283]]){
+                const p=await b.newPage({viewport:{width:850,height:650}}),errors=[];
+                p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='warning')console.log(m.text())});
+                await p.goto(root+'phrases.html#study='+study+'&layout='+layout+'&seed='+seed+'&colour=1&preview=1&validate=1');
+                await p.waitForFunction(()=>window.__resetDiagnostics?.().frames>3);
+                const d=await p.evaluate(()=>window.__resetDiagnostics());
+                assert.equal(d.gpu,true,JSON.stringify(d));assert.equal(d.study,study);assert.equal(d.layout,layout);
+                assert.equal(d.layoutCount,22);assert.ok(d.routes.ports>0);assert.equal(d.score.lanes,d.modules*12);assert.ok(d.score.uniqueRules>=4);
+                const first=await p.screenshot({path:'/tmp/phrases-'+study+'-'+layout+'-initial.png'});
+                await p.waitForFunction(()=>{let d=window.__resetDiagnostics();return d.routes.crossings>2&&d.routes.adoptions>0&&d.routes.peakRegions>=2&&d.score.releaseEvents>0},null,{timeout:45000});
+                const after=await p.evaluate(()=>window.__resetDiagnostics());
+                assert.equal(after.matterCount,after.matterLive);
+                assert.ok(after.routes.activeCells<=after.cellGrid[0]*after.cellGrid[1]*.14);
+                assert.notDeepEqual(first,await p.screenshot({path:'/tmp/phrases-'+study+'-'+layout+'-motion.png'}));
+                if(layout==='columns'||layout==='continuous'||layout==='territories'){
+                  const evolved=await p.evaluate(()=>window.__resetAdvance(90));
+                  assert.ok(evolved.routes.morphCommits>0,JSON.stringify(evolved.routes));assert.ok(evolved.score.transitions>0&&evolved.score.releaseEvents>0,JSON.stringify(evolved.score));
+                  assert.ok(evolved.routes.maxHops>=2);
+                  await p.screenshot({path:'/tmp/phrases-'+study+'-'+layout+'-evolved.png'});
+                  console.log('Evolved',study,layout,evolved.routes);
+                }
+                assert.deepEqual(errors,[]);console.log(study,layout,after.routes);await p.close();
+              }
+              const p=await b.newPage({viewport:{width:1200,height:800}});
+              await p.goto(root+'index.html#round-20');
+              assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['56','57','58']);
+              await p.waitForFunction(()=>[...document.querySelectorAll('.tile iframe')].every(f=>!f.hasAttribute('data-pending')&&f.contentWindow.__resetDiagnostics?.().gpu),null,{timeout:45000});
+              await p.locator('[data-round="18"]').click();
+              assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['53','54','55']);
+              await p.locator('[data-round="19"]').click();
+              assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['56','57','58']);
+              await p.close();
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reset-phrases-previews
+          path: /tmp/phrases-*.png
