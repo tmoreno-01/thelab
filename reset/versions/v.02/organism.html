@@ -404,7 +404,7 @@ function updateMorphs(dt){
   m.coupled=Math.max(0,m.coupled-dt*.12);m.routeLoad*=.96;
   if(m.morph){const v=m.morph;v.t+=dt;if(v.t>=v.duration){
    source.drawImage(source2.canvas,m.x,m.y,m.w,m.h,m.x,m.y,m.w,m.h);base=source.getImageData(0,0,W,H).data;
-   m.lastRevision=elapsed;m.kind=v.target;m.pitch=v.pitch;m.axis=v.axis;m.archRole=v.role;m.signature=v.rule;m.grammar=v.rule;m.motionFamily=Math.max(0,familyOf(v.rule));if(m.motionFamily===7){m.resting=true;m.wakeDue=elapsed+F(3,10);}m.evolved++;m.morph=null;m.morphDue=elapsed+F(...temperament.revision)*profile.revision;routeStats.morphCommits++;
+   m.lastRevision=elapsed;m.renewDue=elapsed+F(38,72);m.kind=v.target;m.pitch=v.pitch;m.axis=v.axis;m.archRole=v.role;m.signature=v.rule;m.grammar=v.rule;m.motionFamily=Math.max(0,familyOf(v.rule));if(m.motionFamily===7){m.resting=true;m.wakeDue=elapsed+F(3,10);}m.evolved++;m.morph=null;m.morphDue=elapsed+F(...temperament.revision)*profile.revision;routeStats.morphCommits++;
    m.alt=pick([...character.library,16,17,18,19,20,21,22,23,24,25,26,27,28,29].filter(k=>k!==m.kind));
    box(source2,m.x,m.y,m.w,m.h,0);composeRegionalMotif(source2,m,m.alt,1);alt=source2.getImageData(0,0,W,H).data;formDirty=true;
   }}else if(elapsed>m.morphDue&&R()<dt*.10){if(!startMorph(m,I(0,3)))m.morphDue=elapsed+F(3,8);}
@@ -617,14 +617,17 @@ function launchRibbon(){
  // begin in a native motif, so not all motion is boundary-driven.
  let candidates=routePorts.slice();
  if(!candidates.length)return;
- let priority=p=>Math.max(elapsed-regions[p.a].lastContact,elapsed-regions[p.b].lastContact)*.045+p.memory;let p=R()<.3?pick(candidates):candidates.slice().sort((a,b)=>priority(b)-priority(a))[I(0,Math.min(candidates.length-1,4))],d=regions[p.a].lastContact<regions[p.b].lastContact?1:0,from=regions[d===0?p.a:p.b];if(from.resting){d^=1;from=regions[d===0?p.a:p.b];}
+ const receivers=regions.filter(m=>m.ports.length);const priority=m=>(elapsed-m.lastContact)*.075+(m.contactCount===0?12:0)-ribbons.filter(c=>c.targetRegion===m.id).length*9;
+ receivers.sort((a,b)=>priority(b)-priority(a));const destination=R()<.16?pick(receivers):receivers[I(0,Math.min(receivers.length-1,2))];
+ const ports=destination.ports.slice().sort((a,b)=>{const donor=p=>regions[p.a===destination.id?p.b:p.a];return (b.memory+donor(b).roleEnergy*.5)-(a.memory+donor(a).roleEnergy*.5);});
+ let p=ports[I(0,Math.min(ports.length-1,2))],d=p.a===destination.id?1:0,from=regions[d===0?p.a:p.b];
  const pair=pick(p.pairs),dir=d===0?pair[2]:pair[2]^1;let k=pair[d];
  const back=dir^1,run=I(3,17);
  for(let j=0;j<run;j++){const z=traceNeighbors[k*4+back];if(z<0||owners[z]!==from.id)break;k=z;}
  let goal=pair[d];
  if(R()<.27){let q=k;for(let j=0;j<I(4,13);j++){const z=traceNeighbors[q*4+(dir<2?2:0)+(ribbonSerial&1)];if(z<0||owners[z]!==from.id)break;q=z;}k=q;goal=-1;}
  if(traceHeads[k])return;
- let a={id:++ribbonSerial,k,prev:-1,dir,rule:from.adaptiveStyle,energy:F(.75,1),life:F(12,32),steps:0,hops:0,stall:0,pace:F(.7,1.65),clock:0,visited:new Set([k]),host:from.id,adopt:0,targetRule:from.adaptiveStyle,port:p,goal,chosen:-1,actionLeft:0,actionHost:-1,hue:colorOn&&R()<.22?from.color:-1};
+ let a={id:++ribbonSerial,k,prev:-1,dir,rule:from.adaptiveStyle,energy:F(.75,1),life:F(12,32),steps:0,hops:0,stall:0,pace:F(.7,1.65),clock:0,visited:new Set([k]),host:from.id,adopt:0,targetRule:from.adaptiveStyle,port:p,goal,targetRegion:destination.id,chosen:-1,actionLeft:0,actionHost:-1,hue:colorOn&&R()<.22?from.color:-1};
  ribbons.push(a);traceHeads[k]=a.id;from.lastDeparture=elapsed;from.departureCount++;adaptationStats.departures++;
 }
 function leaveTrace(k,c,strength){
@@ -658,7 +661,7 @@ function advanceRibbon(c){
  for(let d=0;d<4;d++){const z=traceNeighbors[k*4+d];if(z<0||owners[z]<0||traceHeads[z])continue;
   let w=actionWeights(a,c,m,z,d);
   // First leg reaches a real shared port; thereafter decisions are local.
-  if(c.goal>=0){const dist=Math.abs(c.goal%CW-z%CW)+Math.abs((c.goal/CW|0)-(z/CW|0)),before=Math.abs(c.goal%CW-k%CW)+Math.abs((c.goal/CW|0)-(k/CW|0));if(dist<before)w*=4.5;else if(k!==c.goal)w*=.18;if(k===c.goal&&owners[z]!==m.id)w*=7;}
+  if(c.goal>=0){const dist=Math.abs(c.goal%CW-z%CW)+Math.abs((c.goal/CW|0)-(z/CW|0)),before=Math.abs(c.goal%CW-k%CW)+Math.abs((c.goal/CW|0)-(k/CW|0));if(dist<before)w*=4.5;else if(k!==c.goal)w*=.18;if(k===c.goal&&owners[z]!==m.id)w*=owners[z]===c.targetRegion?16:.08;}
   if(w>0){dirs.push([d,z]);weights.push(w);total+=w;}
  }
  if(!dirs.length){c.stall++;c.actionLeft=0;adaptationStats.blocked++;rememberOutcome(m,context,a,-.8);if(c.goal>=0&&c.stall===3){c.port.failure++;c.port.memory=cl(c.port.memory-.05);adaptationStats.portFailures++;}return c.stall<9;}
@@ -675,7 +678,7 @@ function advanceRibbon(c){
   c.hops++;adaptationStats.crossings++;updatePortMemory(c,m,host);
   c.targetRule=host.adaptiveStyle;c.adopt=I(3,8);c.actionLeft=0;c.host=host.id;c.goal=-1;
   // Continue through a new host towards a different neighbour, not back and forth across a single seam.
-  const onward=host.ports.filter(p=>p.a!==m.id&&p.b!==m.id);if(onward.length&&c.hops<adaptive.depth+2){const p=onward.sort((u,v)=>{const other=w=>regions[w.a===host.id?w.b:w.a];return other(u).lastContact-other(v).lastContact;})[0],side=p.a===host.id?0:1;c.goal=pick(p.pairs)[side];c.port=p;}
+  const onward=host.ports.filter(p=>p.a!==m.id&&p.b!==m.id);if(onward.length&&c.hops<adaptive.depth+2){const p=onward.sort((u,v)=>{const other=w=>regions[w.a===host.id?w.b:w.a];return other(u).lastContact-other(v).lastContact;})[0],side=p.a===host.id?0:1;c.goal=pick(p.pairs)[side];c.port=p;c.targetRegion=p.a===host.id?p.b:p.a;}
   // The new host may alter timing as well as direction and local rule.
   c.pace=cl(c.pace*.64+host.localSpeed*.36,.55,1.8);
   host.memory=Math.max(host.memory,.28);host.localCredit=cl(host.localCredit+.035);
@@ -812,7 +815,8 @@ function stepOrganism(dt){
  const n=owners.length,keep=[];
  // Production is local and budgeted. Demand recovers slowly.
  const offset=Math.floor(renewalClock*10+.5)%5;renewalClock+=dt;
- for(let k=offset;k<n;k+=5){if(owners[k]<0)continue;let m=regions[owners[k]],made=Math.min(1-resource[k],dt*.19*(.5+m.roleEnergy));resource[k]+=made;metabolicStats.production+=made;reserveNeed[k]=cl(reserveNeed[k]+dt*.14*(.6+m.localDebt));}
+ for(let k=offset;k<n;k+=5){if(owners[k]<0)continue;let m=regions[owners[k]];const consumption=Math.min(resource[k],dt*.18*(.55+m.roleEnergy*.6+m.tissueDrive*.5)*resource[k]);resource[k]-=consumption;metabolicStats.consumption+=consumption;
+  const made=Math.min(1-resource[k],dt*.23*(.55+m.localCredit*.5)*(1-resource[k]));resource[k]+=made;metabolicStats.production+=made;reserveNeed[k]=cl(reserveNeed[k]+dt*.14*(.6+m.localDebt));}
  for(const k of linkNodes){
   linkAge[k]-=dt;linkPulse[k]*=.94;
   const fuel=Math.min(resource[k],dt*.009*(1+linkPower[k]));resource[k]-=fuel;metabolicStats.consumption+=fuel;
