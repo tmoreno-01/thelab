@@ -1,6 +1,6 @@
 <!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Uninhabitable — LifeAfterLogic Lab</title><link rel="icon" href="../media/lifeafterlogic-mark.svg"><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fff;color:#262828;font:12px Arial,sans-serif}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}header{position:absolute;top:22px;left:24px;right:24px;display:flex;justify-content:space-between;pointer-events:none}header a{pointer-events:auto;color:inherit;text-decoration:none}h1{font-weight:400;font-size:25px;letter-spacing:-1.4px;margin:0 0 5px}small,.caps{font-size:9px;letter-spacing:1.4px;text-transform:uppercase}#panel{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#e5e5e0e8;border:1px solid #7776;display:flex;align-items:center;gap:4px;padding:5px;max-width:calc(100vw - 18px);overflow:auto;white-space:nowrap}button{font:11px Arial;background:none;color:inherit;border:1px solid transparent;padding:8px;cursor:pointer}button:hover,button:focus-visible{border-color:#666}label{font-size:10px;padding:0 5px}input{width:65px;vertical-align:middle;accent-color:#444}#status{position:absolute;bottom:23px;left:24px;font-size:10px;letter-spacing:1px;pointer-events:none}details{position:absolute;bottom:23px;right:24px;font-size:10px;text-align:right}details a{color:inherit}details p{max-width:240px;padding:12px;background:#e5e5e0}#error{position:absolute;inset:44% 10% auto;text-align:center}body.clean header,body.clean #panel,body.clean #status,body.clean details{display:none}@media(max-width:760px){header{top:14px;left:14px;right:14px}h1{font-size:21px}#status{bottom:70px;left:14px}details{bottom:70px;right:14px}button{padding:7px 5px}}
-</style></head><body><canvas id="art" aria-label="An impossible rotating concrete apartment tower"></canvas><header><div><h1>uninhabitable / v.04</h1><small>011 — impossible inhabited mass</small></div><a class="caps" href="../">LifeAfterLogic / lab</a></header><div id="status">STRUCTURE / <span id="seedLabel"></span></div><div id="panel"><label>Motion <input id="speed" type="range" min="0" max="3.5" step=".05" value="1.2"></label><button id="pause">pause</button><button id="view">close view</button><button id="mutate">reform</button><label>Light <input id="light" type="range" min="-3.14" max="3.14" step=".02" value="-.9"></label><button id="seed">new structure</button><button id="full">fullscreen</button><button id="clean">hide UI</button></div><details><summary>Version history</summary><p><a href="./versions/v.01/">v.01 — original rotating tower</a><br><a href="./versions/v.02/">v.02 — first mutation study</a><br><a href="./versions/v.03/">v.03 — orbital assembly</a><br>v.04 — current. Directly stacked architectural masses, hierarchical motion, collision envelopes and continuous recomposition. Concrete photography: <a href="https://polyhaven.com/a/concrete_wall_008">Poly Haven</a>. Drag to orbit; scroll to zoom; H restores UI.</p></details><div id="error" hidden></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module">
+</style></head><body><canvas id="art" aria-label="An impossible rotating concrete apartment tower"></canvas><header><div><h1>uninhabitable / v.05</h1><small>011 — architecture in perpetual reconstruction</small></div><a class="caps" href="../">LifeAfterLogic / lab</a></header><div id="status">STRUCTURE / <span id="seedLabel"></span></div><div id="panel"><label>Motion <input id="speed" type="range" min="0" max="3.5" step=".05" value="1.35"></label><button id="pause">pause</button><button id="view">close view</button><button id="mutate">reform</button><label>Activity <input id="activity" type="range" min="1" max="12" step="1" value="7"></label><label>Light <input id="light" type="range" min="-3.14" max="3.14" step=".02" value="-.9"></label><button id="seed">new structure</button><button id="full">fullscreen</button><button id="clean">hide UI</button></div><details><summary>Version history</summary><p><a href="./versions/v.01/">v.01 — original rotating tower</a><br><a href="./versions/v.02/">v.02 — first mutation study</a><br><a href="./versions/v.03/">v.03 — orbital assembly</a><br><a href="./versions/v.04/">v.04 — stacked architecture</a><br>v.05 — current. Three-dimensional modular construction grammar, occupancy-aware routing, concurrent migrations and rotating modules. Concrete photography: <a href="https://polyhaven.com/a/concrete_wall_008">Poly Haven</a>. Drag to orbit; scroll to zoom; H restores UI.</p></details><div id="error" hidden></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module">
 import('three').then(start).catch(e=>{document.querySelector('#error').hidden=false;document.querySelector('#error').textContent='Unable to start WebGL: '+e.message;console.error(e)});
 async function start(T){
 const $=s=>document.querySelector(s),canvas=$('#art'),mobile=matchMedia('(pointer:coarse)').matches,TAU=Math.PI*2,lerp=T.MathUtils.lerp,clamp=T.MathUtils.clamp;
@@ -71,71 +71,87 @@ for(let k=0;k<Math.floor(fw/1.25);k++){let x=(k+.5)*1.25-fw/2;if(!flat&&chance(.
 if(!flat)for(let k=0;k<Math.floor(w*d/9);k++){let x=r(-w*.39,w*.39),z=r(-d*.39,d*.39),rh=r(.12,.63);b.box(x,h+.23+rh/2,z,r(.24,.72),rh,r(.25,.62),grey(r(64,141)))}
 if(!flat&&chance(.37)){let rw=w*.61,rd=d*.72,rh=r(.5,1.3),x=r(-w*.13,w*.13);for(let k=0;k<8;k++){let z=(k/8-.5)*rd,y=h+.19+rh*(1-Math.abs(k/7-.5)*2);b.box(x,y,z,rw,.13,rd/7.8,grey(wall-31))}}
 return b.mesh()}
-// Compact layered architecture: the primary occupied volumes ARE the structure.
-// No beams, shaft, supports, invisible central rig or ring of detached buildings.
-// Every vertex of each morph is bounded by an envelope; vertical intervals separate
-// independently moving tiers, lateral intervals separate adjacent rooms.
-let tower,tiers=[],clock=0,epoch=0,nextMutation=0,HEIGHT=46,RADIUS=13;const COUNT=12;
-const smooth=x=>{x=clamp(x,0,1);return x*x*x*(x*(x*6-15)+10)};
-const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
-function clear(o){if(!o)return;o.traverse(x=>{if(x.isMesh)x.geometry.dispose()});scene.remove(o)}
-function sculpt(mesh,h,flat){const g=mesh.geometry,p=g.attributes.position,base=p.array;g.morphAttributes.position=[];g.morphAttributes.normal=[];g.morphTargetsRelative=false;
-for(let k=0;k<2;k++){let a=new Float32Array(base.length);for(let i=0;i<base.length;i+=3){let x=base[i],y=base[i+1],z=base[i+2],u=clamp(y/Math.max(h,1),0,1),s=k? -1:1,ang=s*(u-.5)*.19,c=Math.cos(ang),q=Math.sin(ang);a[i]=x*c-z*q+s*(u-.5)*.9;a[i+1]=y;a[i+2]=x*q+z*c+s*.33*Math.sin(u*Math.PI*2)}let tmp=new T.BufferGeometry();tmp.setAttribute('position',new T.BufferAttribute(a,3));tmp.computeVertexNormals();g.morphAttributes.position.push(tmp.attributes.position);g.morphAttributes.normal.push(tmp.attributes.normal)}
-const min=new T.Vector3(Infinity,Infinity,Infinity),max=new T.Vector3(-Infinity,-Infinity,-Infinity),v=new T.Vector3();
-for(let at of [p,...g.morphAttributes.position])for(let i=0;i<at.count;i++){v.fromBufferAttribute(at,i);min.min(v);max.max(v)}
-const center=min.clone().add(max).multiplyScalar(.5),half=max.clone().sub(min).multiplyScalar(.5);
-for(let at of [p,...g.morphAttributes.position])for(let i=0;i<at.count;i++)at.setXYZ(i,at.getX(i)-center.x,at.getY(i)-center.y,at.getZ(i)-center.z);
-g.computeBoundingBox();g.computeBoundingSphere();mesh.updateMorphTargets();mesh.frustumCulled=false;return half}
-function module(q,w,d,h,side,flat){let mesh=building(w,h,d,pick([0,1,1,2,2,3]),flat);q.tier.add(mesh);let half=sculpt(mesh,h,flat);let v=[r(-.12,.12),1,1,1,0,0,0];return {mesh,half,side,flat,v,from:v.slice(),to:v.slice(),start:0,dur:1,phase:r(0,TAU),freq:r(.55,1.5),w,d,h}}
-function generate(s){seed=s;rand=RNG(seed);$('#seedLabel').textContent=String(seed).padStart(9,'0');clear(tower);tower=new T.Group();scene.add(tower);tiers=[];clock=0;epoch=0;nextMutation=0;
-const silhouette=[1.13,.92,1.03,1.18,.72,.83,1.16,.94,.78,1.06,.74,.61];
-for(let i=0;i<COUNT;i++){let q={tier:new T.Group(),mods:[],i,phase:r(0,TAU),freq:r(.7,1.4)};tower.add(q.tier);let wide=silhouette[i]*r(.91,1.1),a=r(-Math.PI,Math.PI),w=r(6.6,9.8)*wide,d=r(5.6,7.9)*wide,hh=r(2.3,3.65);
-if(i%4===2){w*=.85;hh*=1.25}if(i===COUNT-1){hh*=1.22}
-q.main=module(q,w,d,hh,0,true);q.mods.push(q.main);
-for(let side of (chance(.64)?[-1,1]:[chance(.5)?1:-1])){let sw=r(2.6,5.0)*wide,sd=r(2.6,4.6)*wide,sh=r(1.2,2.65);q.mods.push(module(q,sw,sd,sh,side,false))}
-let v=[a,r(-1.5,1.5),r(-1.2,1.2),0];q.v=v;q.from=v.slice();q.to=v.slice();q.start=0;q.dur=1;tiers.push(q)}
-pack();mutate()}
-const states=['HINGED CANTILEVER','COUNTER-ROTATION','SLIDING FAULT','CASCADING REBUILD','FOLDING FACADE','ACCORDION','SPIRAL GROWTH','LATERAL EXCHANGE','OFFSET STACK','DOMINO','CROSS GRAIN','VERTICAL PULSE','INVERSION','MASS TRANSFER','DISLOCATION','COILING','UNFURL','REASSEMBLY'];
-let lastState=-1;
-function mutate(){let st=epoch===0?0:Math.floor(rand()*states.length);if(st===lastState)st=(st+1)%states.length;lastState=st;epoch++;$('#status').firstChild.textContent=states[st]+' / ';let duration=r(2.2,5.8),sgn=chance(.5)?1:-1,focus=r(2,9),direction=chance(.5)?1:-1;nextMutation=clock+duration*r(.87,1.05);
-for(let q of tiers){let i=q.i,u=i/(COUNT-1),wave=Math.sin(u*TAU*1.35+epoch*.77),local=Math.exp(-Math.pow((i-focus)/3.2,2)),order=direction>0?i:COUNT-1-i;q.from=q.v.slice();q.start=clock+order*.055+r(0,.26);q.dur=duration*r(.6,1.14);
-let turn=sgn*r(.5,1.8),x=wave*1.5,z=Math.cos(u*TAU+epoch)*1.2,gap=0;
-switch(st){case 0:turn*=.65;x=sgn*local*3.2;break;case 1:turn*=i%2?1.8:-1.8;break;case 2:x=(u-.5)*6*sgn;z=wave*2;turn*=.36;break;case 3:turn=sgn*Math.PI*(.5+u*1.2);break;case 4:x=wave*2.8;z=local*1.5;break;case 5:x*=.3;z*=.3;turn*=.5;break;case 6:turn=sgn*(1+u*3);x=wave*2.2;break;case 7:turn=sgn*Math.PI*.5;x=sgn*(i%2?1:-1)*2.3;break;case 8:x=sgn*(i%3-1)*2.7;turn*=.45;break;case 9:turn=sgn*local*3.6;x=wave*2;break;case 10:turn=sgn*Math.PI*(i%2?.5:1);break;case 11:gap=.12*local;turn*=.7;break;case 12:turn=sgn*(i%2?Math.PI:Math.PI*2);break;case 13:x=sgn*local*3.3;turn*=.5;break;case 14:x=sgn*local*3.6;z=wave*1.8;break;case 15:turn=sgn*(u*3+.5);x=2.4*Math.sin(u*TAU+epoch);z=2.4*Math.cos(u*TAU+epoch);break;case 16:turn=sgn*r(2,3.5);x=wave*2.8;break;case 17:x=z=0;turn=sgn*.65;break}
-q.to=[q.v[0]+turn,x,z,gap];
-for(let m of q.mods){let side=m.side,main=!side;m.from=m.v.slice();m.start=q.start+r(0,.75);m.dur=duration*r(.55,1.03);let yaw=main?r(-.16,.16):r(-.55,.55),sx=r(.85,1.12),sy=r(.83,1.15),sz=r(.86,1.13),warp=r(-.42,.42),slide=main?0:r(-.65,.65),rise=main?0:r(-.3,.3);
-switch(st){case 0:if(side){yaw=sgn*side*r(.9,1.9);slide=r(-1.5,1.5);sz*=1.24}break;case 1:yaw=main?r(-.35,.35):sgn*side*r(.9,2.2);break;case 2:sz*=1.2;sx*=.87;slide=side*1.15;break;case 3:sy*=.87+local*.32;warp*=1.5;break;case 4:yaw=side?sgn*side*r(.65,2):r(-.25,.25);sx*=side?.8:1.17;break;case 5:sy*=.62;sx*=1.15;sz*=1.12;break;case 6:warp*=1.7;yaw=side?sgn*r(.4,1.1):0;break;case 7:slide=side*sgn*r(1.1,2);yaw=side*sgn*1.3;break;case 8:sy*=r(.77,1.3);break;case 9:yaw=side?sgn*side*local*2.4:0;break;case 10:sz*=1.4;sx*=.84;yaw=side?Math.PI*.5:0;break;case 11:sy*=.72+local*.75;rise=side*r(-.7,.7);break;case 12:yaw=side?sgn*Math.PI:0;break;case 13:sx*=1.25-local*.35;sz*=.75+local*.5;break;case 14:slide=side*sgn*r(.8,1.8);warp=sgn*local*.78;break;case 15:yaw=side?sgn*r(.7,1.6):0;break;case 16:if(side){sx*=1.3;yaw=sgn*side*r(1,2.7);rise=r(-.4,.4)}break;case 17:yaw=warp=slide=rise=0;sx=sy=sz=1;break}
-m.to=[yaw,sx,sy,sz,clamp(warp,-.9,.9),slide,rise]}}
+// Reconfigurable architecture on a three-dimensional occupancy lattice.
+// Each room has an actual rectangular construction envelope. Motion is planned
+// against both occupied rooms and swept volumes reserved by all active jobs.
+// A room can slide directly or exit the mass, rotate, travel, and dock elsewhere.
+let tower,rooms=[],jobs=[],clock=0,epoch=0,nextMutation=0,nextPlan=0,HEIGHT=40,RADIUS=12,activity=7,style=0;
+const CELL=[3.15,2.72,3.15], LEVELS=14, EPS=.012, MAXLEVEL=16;
+const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+const copy=a=>a.slice(), add=(a,b)=>a.map((x,i)=>x+b[i]), sub=(a,b)=>a.map((x,i)=>x-b[i]), dist=(a,b)=>Math.hypot(...sub(a,b)), same=(a,b)=>a.every((x,i)=>Math.abs(x-b[i])<.0001), key=(x,y,z)=>x+','+y+','+z;
+const axes=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]];
+const modes=['METAMORPHOSIS','CANTILEVER GROWTH','VERTICAL MIGRATION','FACADE EXCHANGE','SPIRAL REBUILD','HOLLOWING','DENSIFICATION','ASYMMETRIC EXPANSION','CROWN REASSEMBLY','DIAGONAL FAULT','TERRACE EROSION','CROSS-SPLICING'];
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function center(p,s){return p.map((v,i)=>v+s[i]/2)}
+function cells(p,s){let arr=[];for(let x=p[0];x<p[0]+s[0];x++)for(let y=p[1];y<p[1]+s[1];y++)for(let z=p[2];z<p[2]+s[2];z++)arr.push([x,y,z]);return arr}
+function bounds(c,s,margin=EPS){return {lo:c.map((v,i)=>v-s[i]/2+margin),hi:c.map((v,i)=>v+s[i]/2-margin)}}
+function merge(a,b){return {lo:a.lo.map((x,i)=>Math.min(x,b.lo[i])),hi:a.hi.map((x,i)=>Math.max(x,b.hi[i]))}}
+function overlap(a,b){return a.lo.every((x,i)=>x<b.hi[i]-1e-7&&a.hi[i]>b.lo[i]+1e-7)}
+function segment(a,b,s){return merge(bounds(a,s),bounds(b,s))}
+function rotateSize(s){return [s[2],s[1],s[0]]}
+function mapRooms(skip=null,includeTargets=true){const m=new Map();for(let q of rooms){if(q===skip)continue;if(q.job&&!includeTargets)continue;let p=q.job?q.job.dest:q.p,s=q.job?q.job.size:q.size;for(let c of cells(p,s))m.set(key(...c),q)}return m}
+function isFree(p,s,m){return p[1]>=0&&p[1]+s[1]<=MAXLEVEL&&p[0]>=-4&&p[0]+s[0]<=5&&p[2]>=-4&&p[2]+s[2]<=5&&cells(p,s).every(c=>!m.has(key(...c)))}
+function contacts(p,s,m){let n=0,base=0;for(let c of cells(p,s)){for(let d of axes){if(m.has(key(...add(c,d)))){n++;if(d[1]===-1)base++}}}return {n,base}}
+function connected(m){if(!m.size)return true;let root=m.keys().next().value,seen=new Set([root]),queue=[root];for(let i=0;i<queue.length;i++){let c=queue[i].split(',').map(Number);for(let d of axes){let k=key(...add(c,d));if(m.has(k)&&!seen.has(k)){seen.add(k);queue.push(k)}}}return seen.size===m.size}
+function floorSafe(q,m){for(let y=q.p[1];y<q.p[1]+q.size[1];y++){let count=0;for(let k of m.keys())if(+k.split(',')[1]===y)count++;if(count<2&&y<LEVELS-1)return false}return true}
+function clear(){if(!tower)return;tower.traverse(o=>{if(o.isMesh)o.geometry.dispose()});scene.remove(tower)}
+function makeRoom(p,s,id){let w=s[0]*CELL[0],hh=s[1]*CELL[1],d=s[2]*CELL[2],kind=pick([0,0,1,1,2,2,3]),roof=p[1]>=LEVELS-2&&chance(.58);
+let mesh=building(w*.9,hh*.94,d*.9,kind,!roof),g=mesh.geometry;g.computeBoundingBox();let box=g.boundingBox,ctr=box.getCenter(new T.Vector3()),ext=box.getSize(new T.Vector3());g.translate(-ctr.x,-ctr.y,-ctr.z);g.scale(w*.976/ext.x,hh*.991/ext.y,d*.976/ext.z);g.computeBoundingSphere();
+mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;tower.add(mesh);let q={id,p:copy(p),size:copy(s),mesh,yaw:0,job:null,cool:0};pose(q,center(p,s),0);return q}
+function pose(q,c,a){q.mesh.position.set((c[0]-.5)*CELL[0],c[1]*CELL[1],(c[2]-.5)*CELL[2]);q.mesh.rotation.y=a}
+function generate(s){seed=s;rand=RNG(seed);$('#seedLabel').textContent=String(seed).padStart(9,'0');clear();tower=new T.Group();scene.add(tower);rooms=[];jobs=[];clock=epoch=nextPlan=nextMutation=0;style=0;
+let occupied=new Set(),want=new Set();
+for(let y=0;y<LEVELS;y++){let cx=Math.round(.85*Math.sin(y*.78)),cz=Math.round(.65*Math.cos(y*.71)),wide=y<3?4:y>10?3:4,deep=y%4===1?3:4;if(y===LEVELS-1){wide=2;deep=2;cx=0;cz=0}
+for(let x=cx-Math.floor(wide/2);x<cx-Math.floor(wide/2)+wide;x++)for(let z=cz-Math.floor(deep/2);z<cz-Math.floor(deep/2)+deep;z++){
+let central=x>=-1&&x<=0&&z>=-1&&z<=0;if(central||!chance(.16+(y%3)*.045))want.add(key(x,y,z))}
+for(let x=-1;x<=0;x++)for(let z=-1;z<=0;z++)want.add(key(x,y,z));
+if(y>0&&y<LEVELS-1&&chance(.63)){let x=cx+(chance(.5)?2:-3),z=cz+Math.floor(r(-1,2));if(want.has(key(x+(x>cx?-1:1),y,z)))want.add(key(x,y,z))}}
+ // Make the initial cell set one connected architectural mass.
+let root=key(-1,0,-1),seen=new Set([root]),queue=[root];for(let i=0;i<queue.length;i++){let c=queue[i].split(',').map(Number);for(let v of axes){let k=key(...add(c,v));if(want.has(k)&&!seen.has(k)){seen.add(k);queue.push(k)}}}want=seen;
+let positions=[...want].map(k=>k.split(',').map(Number)).sort((a,b)=>a[1]-b[1]||a[0]-b[0]||a[2]-b[2]);
+for(let p of positions){if(occupied.has(key(...p)))continue;let sizes=shuffle([[2,1,2],[3,1,1],[1,1,3],[2,2,1],[1,2,2],[2,1,1],[1,1,2],[1,2,1]]);if(chance(.23))sizes.unshift([1,1,1]);sizes.push([1,1,1]);let size=sizes.find(s=>cells(p,s).every(c=>want.has(key(...c))&&!occupied.has(key(...c))));for(let c of cells(p,size))occupied.add(key(...c));rooms.push(makeRoom(p,size,rooms.length))}
+mutate();measure()}
+function obstacles(q){let a=[];for(let b of rooms){if(b===q||b.job)continue;a.push(bounds(center(b.p,b.size),b.size))}for(let j of jobs)if(j.room!==q)a.push(...j.reserved);return a}
+function clearBox(box,obs){return !obs.some(o=>overlap(box,o))}
+function validate(points,sizes,turnAt,obs){let reserve=[];for(let i=1;i<points.length;i++){
+let box;if(i===turnAt){let c=points[i],s=sizes[i-1],diam=Math.hypot(s[0],s[2])+.06;box=bounds(c,[diam,s[1],diam],0)}else box=segment(points[i-1],points[i],sizes[i]);
+if(!clearBox(box,obs))return null;reserve.push(box)}return reserve}
+function route(q,dest,sz,turn,obs,preferLocal){let a=center(q.p,q.size),b=center(dest,sz),sameSize=turn===0;
+if(sameSize&&dist(a,b)<4.3){for(let order of shuffle([[0,1,2],[2,1,0],[0,2,1],[1,0,2],[2,0,1],[1,2,0]])){let pts=[a],p=copy(a);for(let k of order){p=copy(p);p[k]=b[k];if(!same(p,pts[pts.length-1]))pts.push(p)}if(pts.length<2)continue;let sizes=pts.map(()=>q.size),res=validate(pts,sizes,-1,obs);if(res)return {pts,sizes,turnAt:-1,res}}
+}if(preferLocal)return null;
+// External transport lanes. An outgoing room slides along one clear horizontal
+// axis, rotates only after clearing the building, moves vertically and sideways,
+// then inserts at a new socket. Reservations include its full turning diameter.
+for(let axis of shuffle([0,2]))for(let sign of shuffle([-1,1])){let lane=sign>0?6.4:-5.9,side=axis===0?2:0,pa=copy(a),pb=copy(b);pa[axis]=lane;pb[axis]=lane;let pts=[a,pa],sizes=[q.size,q.size],turnAt=-1;if(turn){turnAt=pts.length;pts.push(copy(pa));sizes.push(sz)}
+let p=copy(pa);for(let k of shuffle([1,side])){p=copy(p);p[k]=pb[k];if(!same(p,pts[pts.length-1])){pts.push(p);sizes.push(sz)}}if(!same(b,pts[pts.length-1])){pts.push(b);sizes.push(sz)}
+let res=validate(pts,sizes,turnAt,obs);if(res)return {pts,sizes,turnAt,res}}
+return null}
+function modeScore(p,s,source){let c=center(p,s),a=center(source.p,source.size),u=c[1]/LEVELS,rad=Math.hypot(c[0],c[2]),move=dist(c,a),phase=epoch*.83;
+switch(style){case 1:return rad*.9+move*.22;case 2:return Math.abs(c[1]-a[1])*.75;case 3:return move*.45+Math.abs(c[0]-a[0])*.4;case 4:return -(Math.hypot(c[0]-2*Math.sin(u*7+phase),c[2]-2*Math.cos(u*7+phase)))+move*.25;case 5:return rad*.65;case 6:return -rad*.85+move*.12;case 7:return c[0]*Math.sin(phase)+c[2]*Math.cos(phase)+move*.12;case 8:return c[1]*.42+move*.2;case 9:return -(Math.abs(c[0]-((u-.5)*5*Math.sin(phase))))+move*.22;case 10:return -c[1]*.30+rad*.5;case 11:return Math.abs(c[0]-a[0])+Math.abs(c[2]-a[2]);default:return move*.32}
 }
-// Calculate conservative projection of every mesh's full morph envelope.
-// A main module is a flat-topped actual building, with upper main volumes sitting on it.
-function apply(m,isMain){let [yaw,sx,sy,sz,warp,slide,rise]=m.v;
-let activity=.5+.5*Math.sin(clock*m.freq+m.phase);yaw+=isMain?.055*Math.sin(clock*.8+m.phase):.17*Math.sin(clock*m.freq+m.phase);sx*=1+.035*Math.sin(clock*.71+m.phase);sz*=1+.04*Math.cos(clock*.63+m.phase);sy*=1+.025*Math.sin(clock*.92+m.phase);
-const c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw));m.extX=c*m.half.x*sx+s*m.half.z*sz;m.extZ=s*m.half.x*sx+c*m.half.z*sz;m.extY=m.half.y*sy;
-m.mesh.rotation.y=yaw;m.mesh.scale.set(sx,sy,sz);m.mesh.morphTargetInfluences[0]=Math.max(0,warp);m.mesh.morphTargetInfluences[1]=Math.max(0,-warp);m.slide=slide;m.rise=rise;return m}
-function pack(){let cursor=0,px=0,pz=0,previous=null;RADIUS=0;
-for(let q of tiers){let [angle,tx,tz,gap]=q.v,main=apply(q.main,true);
-let x=tx+.38*Math.sin(clock*.62+q.phase),z=tz+.32*Math.cos(clock*.51+q.phase);
-// Keep a genuine overlapping footprint between neighbouring main volumes.
-// The centred inscribed disks overlap even as their rectangular footprints rotate.
-if(previous){let dx=x-px,dz=z-pz,dist=Math.hypot(dx,dz),support=Math.max(.55,Math.min(previous.half.x*previous.mesh.scale.x,previous.half.z*previous.mesh.scale.z,main.half.x*main.mesh.scale.x,main.half.z*main.mesh.scale.z)*.93);if(dist>support){x=px+dx*support/dist;z=pz+dz*support/dist}}
-const height=main.extY*2;main.mesh.position.set(0,main.extY,0);
-for(let m of q.mods){if(m===main)continue;apply(m,false);
-// Side rooms stay inside the vertical band of the main building, and outside its
-// conservative lateral envelope. They slide tangentially along its facade.
-if(m.extY>height*.495){let scale=height*.495/m.extY;m.mesh.scale.y*=scale;m.extY*=scale}
-let roomX=m.side*(main.extX+m.extX+.025),roomY=clamp(height*.52+m.rise,m.extY,height-m.extY),roomZ=clamp(m.slide+.5*Math.sin(clock*.9+m.phase),-main.extZ*.68,main.extZ*.68);
-m.mesh.position.set(roomX,roomY,roomZ);
-RADIUS=Math.max(RADIUS,Math.hypot(x,z)+Math.hypot(roomX+m.extX*m.side,roomZ)+m.extZ)}
-q.tier.rotation.y=angle;q.tier.position.set(x,cursor,z);cursor+=height+Math.max(0,gap);px=x;pz=z;previous=main;RADIUS=Math.max(RADIUS,Math.hypot(x,z)+Math.hypot(main.extX,main.extZ))}
-HEIGHT=cursor}
-function advance(o){let u=smooth((clock-o.start)/o.dur);for(let k=0;k<o.v.length;k++)o.v[k]=lerp(o.from[k],o.to[k],u)}
-function stepMotion(){if(clock>=nextMutation)mutate();for(let q of tiers){advance(q);for(let m of q.mods)advance(m)}pack()}
+function candidates(q,sz,m){const out=[],seen=new Set();let anchors=[...m.keys()];for(let k=0;k<90;k++){let c=pick(anchors).split(',').map(Number),d=pick(axes),p=add(c,d);for(let a=0;a<3;a++){if(d[a]===-1)p[a]-=sz[a]-1;else if(d[a]===0)p[a]-=Math.floor(rand()*sz[a])}let id=key(...p);if(seen.has(id)||same(p,q.p)||!isFree(p,sz,m))continue;seen.add(id);
+let ct=contacts(p,sz,m),a=center(p,sz);if(ct.n<1||Math.hypot(a[0]-.5,a[2]-.5)>4.7||ct.base===0&&ct.n<2)continue;out.push({p,score:modeScore(p,sz,q)+Math.min(ct.n,6)*.18+rand()*2.6})}
+return out.sort((a,b)=>b.score-a.score)}
+function startJob(q,dp,sz,turn,plan){let a=q.yaw,b=a+turn*Math.PI/2,segments=[],total=0;for(let i=1;i<plan.pts.length;i++){let rotating=i===plan.turnAt,dd=dist(plan.pts[i-1],plan.pts[i]),duration=rotating?r(.42,.70):Math.max(.22,dd*r(.19,.29));segments.push({a:plan.pts[i-1],b:plan.pts[i],start:total,duration,ya:rotating?a:i>plan.turnAt&&plan.turnAt>=0?b:a,yb:rotating?b:i>plan.turnAt&&plan.turnAt>=0?b:a});total+=duration}
+let job={room:q,dest:copy(dp),size:copy(sz),yaw:b,segments,total,start:clock,reserved:plan.res};q.job=job;jobs.push(job)}
+function planOne(){let options=shuffle(rooms.filter(q=>!q.job&&q.cool<=clock&&q.p[1]>0));for(let q of options.slice(0,20)){let m=mapRooms(q);if(!floorSafe(q,m)||!connected(m))continue;let obs=obstacles(q),a=center(q.p,q.size);
+// Nearby vacancy slides give constant local rearrangement while large migrations
+// carry apartment volumes between entirely different parts of the structure.
+if(chance(.43)){for(let d of shuffle(axes.slice())){let p=add(q.p,d);if(!isFree(p,q.size,m))continue;let ct=contacts(p,q.size,m);if(ct.n<2||ct.base===0&&ct.n<3)continue;let plan=route(q,p,q.size,0,obs,true);if(plan){startJob(q,p,q.size,0,plan);return true}}}
+let turn=chance(.54)?pick([-1,1,2]):0,sz=Math.abs(turn)%2?rotateSize(q.size):copy(q.size);
+let cs=candidates(q,sz,m);for(let {p} of cs.slice(0,14)){let plan=route(q,p,sz,turn,obs,false);if(plan){startJob(q,p,sz,turn,plan);return true}}
+}return false}
+function mutate(){style=epoch===0?0:(style+1+Math.floor(rand()*(modes.length-1)))%modes.length;epoch++;nextMutation=clock+r(7,15);nextPlan=clock;$('#status').firstChild.textContent=modes[style]+' / '}
+function measure(){let top=LEVELS*CELL[1],rad=10;for(let q of rooms){let p=q.mesh.position;top=Math.max(top,p.y+q.size[1]*CELL[1]/2);rad=Math.max(rad,Math.hypot(p.x,p.z)+Math.max(q.size[0],q.size[2])*CELL[0]/2)}HEIGHT=top;RADIUS=rad}
+function stepMotion(){if(clock>=nextMutation)mutate();for(let i=jobs.length-1;i>=0;i--){let j=jobs[i],q=j.room,t=clock-j.start;if(t>=j.total){q.p=j.dest;q.size=j.size;q.yaw=j.yaw%(Math.PI*2);q.job=null;q.cool=clock+r(.6,2);pose(q,center(q.p,q.size),q.yaw);jobs.splice(i,1);continue}let seg=j.segments.find(s=>t<=s.start+s.duration)||j.segments[j.segments.length-1],u=smooth((t-seg.start)/seg.duration);pose(q,seg.a.map((x,k)=>lerp(x,seg.b[k],u)),lerp(seg.ya,seg.yb,u))}
+if(clock>=nextPlan&&jobs.length<activity){let success=planOne();nextPlan=clock+(success?r(.10,.28):.32)}
+measure();$('#seedLabel').textContent=String(seed).padStart(9,'0')+' · '+rooms.length+' MODULES · '+jobs.length+' MOVING'}
 generate(seed);
-let paused=false,street=false,az=.65,elev=.10,zoom=1,drag=false,lx=0,ly=0,manualUntil=0,now=0,last=performance.now(),speed=1.2;let streetBlend=0;function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}camera.aspect=w/h;camera.updateProjectionMatrix()}resize();addEventListener('resize',resize);
+let paused=false,street=false,az=.65,elev=.10,zoom=1,drag=false,lx=0,ly=0,manualUntil=0,now=0,last=performance.now(),speed=1.35;let streetBlend=0,cameraFit=0;function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}camera.aspect=w/h;camera.updateProjectionMatrix()}resize();addEventListener('resize',resize);
 canvas.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;az-=(e.clientX-lx)*.006;elev=clamp(elev+(e.clientY-ly)*.004,-.12,.75);lx=e.clientX;ly=e.clientY;manualUntil=now+6});for(let evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,()=>drag=false);canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(e.deltaY*.001),.62,1.8)},{passive:false});
-$('#speed').oninput=e=>speed=+e.target.value;$('#light').oninput=e=>{let a=+e.target.value;sun.position.set(Math.sin(a)*63,49,Math.cos(a)*63)};$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'play':'pause'};$('#view').onclick=()=>{street=!street;$('#view').textContent=street?'full tower':'close view'};$('#mutate').onclick=()=>{nextMutation=clock;mutate()};$('#seed').onclick=()=>generate((Math.random()*1e9)|0);$('#clean').onclick=()=>document.body.classList.toggle('clean');$('#full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>document.body.classList.toggle('clean'));else document.body.classList.toggle('clean')};addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h')document.body.classList.toggle('clean')});
-function animate(ms){requestAnimationFrame(animate);let dt=Math.min(.05,(ms-last)/1000);last=ms;now+=dt;if(document.hidden)return;if(!paused){clock+=dt*speed;if(!drag&&now>manualUntil)az+=dt*.032*speed;stepMotion()}
-streetBlend=lerp(streetBlend,street?1:0,1-Math.exp(-dt*2));let fov=Math.tan(camera.fov*Math.PI/360),fit=Math.max(HEIGHT*.59/fov,RADIUS*.94/(fov*camera.aspect)),distance=lerp(fit,fit*.65,streetBlend)*zoom;let y=HEIGHT*.39+elev*distance;sun.target.position.set(0,HEIGHT*.5,0);camera.position.set(Math.sin(az)*distance,y,Math.cos(az)*distance);camera.lookAt(0,HEIGHT*.50,0);if(composer){try{composer.render()}catch(e){console.warn('AO render fallback',e);composer=null;renderer.render(scene,camera)}}else renderer.render(scene,camera)}
+$('#speed').oninput=e=>speed=+e.target.value;$('#activity').oninput=e=>activity=+e.target.value;$('#light').oninput=e=>{let a=+e.target.value;sun.position.set(Math.sin(a)*63,49,Math.cos(a)*63)};$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'play':'pause'};$('#view').onclick=()=>{street=!street;$('#view').textContent=street?'full tower':'close view'};$('#mutate').onclick=()=>{nextMutation=clock;mutate()};$('#seed').onclick=()=>generate((Math.random()*1e9)|0);$('#clean').onclick=()=>document.body.classList.toggle('clean');$('#full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>document.body.classList.toggle('clean'));else document.body.classList.toggle('clean')};addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h')document.body.classList.toggle('clean')});
+function animate(ms){requestAnimationFrame(animate);let dt=Math.min(.05,(ms-last)/1000);last=ms;now+=dt;if(document.hidden)return;if(!paused){clock+=dt*speed;if(!drag&&now>manualUntil)az+=dt*.028*speed;stepMotion()}
+streetBlend=lerp(streetBlend,street?1:0,1-Math.exp(-dt*2));let fov=Math.tan(camera.fov*Math.PI/360),wanted=Math.max(HEIGHT*.57/fov,Math.min(RADIUS,17)*.92/(fov*camera.aspect));cameraFit=lerp(cameraFit||wanted,wanted,1-Math.exp(-dt*.7));let distance=lerp(cameraFit,cameraFit*.66,streetBlend)*zoom;let y=HEIGHT*.39+elev*distance;sun.target.position.set(0,HEIGHT*.5,0);camera.position.set(Math.sin(az)*distance,y,Math.cos(az)*distance);camera.lookAt(0,HEIGHT*.50,0);if(composer){try{composer.render()}catch(e){console.warn('AO render fallback',e);composer=null;renderer.render(scene,camera)}}else renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 }
 </script></body></html>
