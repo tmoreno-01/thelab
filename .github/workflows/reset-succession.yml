@@ -1,0 +1,57 @@
+name: Validate RESET 041–043
+on:
+  push:
+    paths:
+      - 'reset/versions/v.02/succession.html'
+      - '.github/workflows/reset-succession.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+          python3 -m http.server 8765 &
+          node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const b=await chromium.launch({args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const root='http://127.0.0.1:8765/reset/versions/v.02/';
+            try {
+              for(const [study,layout,seed] of [[41,'columns',4291],[42,'offset-register',19373],[43,'continuous',73882],[41,'nested-core',713],[42,'open-court',529],[43,'tributaries',19283]]){
+                const p=await b.newPage({viewport:{width:850,height:650}}),errors=[];
+                p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='warning')console.log(m.text())});
+                await p.goto(root+'succession.html#study='+study+'&layout='+layout+'&seed='+seed+'&colour=1&preview=1');
+                await p.waitForFunction(()=>window.__resetDiagnostics?.().frames>6);
+                const d=await p.evaluate(()=>window.__resetDiagnostics());
+                assert.equal(d.gpu,true,JSON.stringify(d));assert.equal(d.study,study);assert.equal(d.layout,layout);
+                assert.equal(d.layoutCount,18);assert.ok(d.pixelSteps>0);
+                const first=await p.screenshot();
+                await p.waitForFunction(()=>{let d=window.__resetDiagnostics();return d.pixelSteps>20&&d.episodes.crossings>2&&d.episodes.peakRegions>=2&&d.episodes.adoptions>0&&d.episodes.peakCells>40},null,{timeout:45000});
+                const after=await p.evaluate(()=>window.__resetDiagnostics());
+                assert.equal(after.matterCount,after.matterLive);
+                assert.notDeepEqual(first,await p.screenshot({path:'/tmp/succession-'+study+'-'+layout+'.png'}));
+                assert.deepEqual(errors,[]);console.log(study,layout,after.inheritance,after.pixelSteps);await p.close();
+              }
+              const p=await b.newPage({viewport:{width:1200,height:800}});
+              await p.goto(root+'index.html#round-15');
+              assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['41','42','43']);
+              await p.waitForFunction(()=>[...document.querySelectorAll('.tile iframe')].every(f=>!f.hasAttribute('data-pending')&&f.contentWindow.__resetDiagnostics?.().gpu),null,{timeout:45000});
+              await p.locator('[data-round="13"]').click();
+              assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['38','39','40']);
+              await p.locator('[data-round="14"]').click();
+              assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['41','42','43']);
+              await p.close();
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reset-succession-previews
+          path: /tmp/succession-*.png
