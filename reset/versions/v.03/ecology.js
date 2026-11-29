@@ -11,9 +11,9 @@ function createEcology({width,height,owners,conduct,regionCount,mode,random,init
  const cap=Math.min(valid.length,Math.max(16,Math.min(1600,Math.floor(valid.length*profile.capacity)))),agents=new Map(),lineages=new Map(),regionActivity=new Float32Array(regionCount),contacts=new Float32Array(regionCount),pixelData=new Uint8Array(N*4);
  let serial=0,genomeSerial=0,steps=0,clock=0,immigrationClock=0;const stats={births:0,deaths:0,mutatedBirths:0,crossBirths:0,crossings:0,shares:0,sharedEnergy:0,learningUpdates:0,immigrants:0,founders:0,peakPopulation:0,maxGeneration:0,genomesCreated:0,selectionDeaths:0,contactEvents:0,energyHarvested:0,energySpent:0,geneticDistance:0};
  function genome(parent=null){
-  const g=parent?parent.g.slice():new Float32Array(24);let changed=0,dist=0;
+  const g=parent?parent.g.slice():new Float32Array(48);let changed=0,dist=0;
   if(!parent){for(let i=0;i<g.length;i++)g[i]=R()*2-1;g[0]=.35+R()*.65;g[1]=.2+R()*.65;}
-  else for(let i=0;i<g.length;i++)if(R()<profile.mutation){let old=g[i];g[i]=clamp(old+(R()+R()-1)*.72,-1,1);if(g[i]!==old){changed++;dist+=Math.abs(g[i]-old);}}
+  else for(let i=0;i<g.length;i++)if(R()<clamp(profile.mutation*(1+parent.g[41]*.65),.04,.55)){let old=g[i];g[i]=clamp(old+(R()+R()-1)*(.72+parent.g[42]*.48),-1,1);if(g[i]!==old){changed++;dist+=Math.abs(g[i]-old);}}
   if(parent&&!changed&&R()<.3){const i=Math.floor(R()*g.length),old=g[i];g[i]=clamp(old+(R()<.5?-.12:.12),-1,1);changed=g[i]!==old?1:0;dist=Math.abs(g[i]-old);}
   const id=++genomeSerial;stats.genomesCreated++;if(parent&&changed){stats.mutatedBirths++;stats.geneticDistance+=dist;}
   return {id,g,root:parent?parent.root:id,generation:parent?parent.generation+1:0,parent:parent?parent.genomeId:0};
@@ -33,9 +33,9 @@ function createEcology({width,height,owners,conduct,regionCount,mode,random,init
  while(agents.size<Math.min(cap,Math.ceil(cap*.24))){add(valid[Math.floor(R()*valid.length)],.7);}
  function features(a,z,d){const here=owners[a.k],there=owners[z],same=occ[z]?agents.get(occ[z]):null;let adjacent=0,kin=0;
   for(let j=0;j<4;j++){const t=neighbors[z*4+j];if(t<0||!occ[t])continue;adjacent++;if(agents.get(occ[t])?.root===a.root)kin++;}
-  return [food[z]-food[a.k],signal[z],conduct[z]||0,there!==here?1:0,d===a.dir?1:0,1-Math.min(1,visits[z]),adjacent*.25,kin*.25,same?1:0];
+  return [food[z]-food[a.k],signal[z],conduct[z]||0,there!==here?1:0,d===a.dir?1:0,1-Math.min(1,visits[z]),adjacent*.25,kin*.25,Math.min(1,adjacent*.25+signal[z]*.5)];
  }
- function score(a,z,d){const f=features(a,z,d),g=a.g;let v=.6*f[0]+.15*f[2]+a.memory[d]*.4;for(let i=0;i<f.length;i++)v+=g[i]*f[i];return v+g[20]*f[4]*.45+g[21]*f[2]*.35+g[22]*f[3]*.32+g[23]*f[7]*.45+R()*.28;}
+ function score(a,z,d){const f=features(a,z,d),g=a.g;let v=.6*f[0]+.15*f[2]+a.memory[d]*.4;for(let i=0;i<f.length;i++)v+=g[i]*f[i];return v+g[20]*f[4]*.45+g[21]*f[2]*.35+g[22]*f[3]*.32+g[23]*f[7]*.45+g[24]*f[1]*.16+g[25]*f[2]*.18+g[26]*f[5]*.2+g[32]*((d<2)?1:-1)*.22+g[33]*f[1]*.3+g[34]*f[7]*.28+g[35]*f[3]*.65+g[46]*f[2]*.25+R()*(.28+.22*g[36]);}
  function step(dt,external=null){
   steps++;clock+=dt;immigrationClock+=dt;
   // Renew finite food unevenly; chemical traces decay and diffuse through
@@ -49,25 +49,25 @@ function createEcology({width,height,owners,conduct,regionCount,mode,random,init
   const order=[...agents.values()];for(let i=order.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
   for(const a of order){
    if(!agents.has(a.id))continue;const g=a.g,k=a.k,r=owners[k];a.age+=dt;a.cooldown=Math.max(0,a.cooldown-dt);
-   const harvest=Math.min(food[k],dt*(.15+.065*g[9])*(.7+.3*(conduct[k]||0)));food[k]-=harvest;a.energy+=harvest*.85;stats.energyHarvested+=harvest*.85;
-   const spend=dt*profile.metabolism*(.047+.018*Math.abs(g[10])+.012*Math.abs(g[11])+.006*Math.abs(g[20])+.004*Math.abs(g[21]));a.energy-=spend;stats.energySpent+=spend;
-   a.phase=(a.phase+dt*(.05+.18*(g[12]+1))*(.5+a.energy*.4))%1;a.output=mix(a.output,clamp(.3+a.energy*.4+signal[k]*g[13]*.3),.18);
+   const harvest=Math.min(food[k],dt*(.15+.065*g[9])*(1+.14*g[44])*(.7+.3*(conduct[k]||0)));food[k]-=harvest;a.energy+=harvest*(.85+.08*g[44]);stats.energyHarvested+=harvest*(.85+.08*g[44]);
+   const spend=dt*profile.metabolism*(.047+.018*Math.abs(g[10])+.012*Math.abs(g[11])+.006*Math.abs(g[20])+.004*Math.abs(g[21])+.004*Math.abs(g[29])+.003*Math.abs(g[31])+.004*Math.abs(g[40])+.003*Math.abs(g[47]));a.energy-=spend;stats.energySpent+=spend;
+   a.phase=(a.phase+dt*(.05+.18*(g[12]+1))*(1+.65*g[45])*(.5+a.energy*.4))%1;a.output=mix(a.output,clamp(.3+a.energy*.4+signal[k]*g[13]*.3),.18);
    if(a.energy<=.025||a.age>65+45*(g[14]+1)){die(a);continue;}
    let choices=[],peer=null;
    for(let d=0;d<4;d++){const z=neighbors[k*4+d];if(z<0)continue;if(!occ[z])choices.push({z,d,s:score(a,z,d)});else if(!peer||R()<.35)peer=agents.get(occ[z]);}
    choices.sort((a,b)=>b.s-a.s);
    // Cooperative transfer competes with individual resource acquisition.
-   if(peer&&peer.energy<a.energy-.18&&a.energy>.54&&R()<dt*.55*profile.share*clamp(.45+g[15]*.45)){
+   if(peer&&peer.energy<a.energy-.18&&a.energy>.54&&R()<dt*.55*profile.share*clamp(.45+g[15]*.3+g[38]*.25)){
     const gift=Math.min(.12,(a.energy-peer.energy)*.25);a.energy-=gift;peer.energy+=gift*.92;stats.shares++;stats.sharedEnergy+=gift;stats.energySpent+=gift*.08;signal[k]=clamp(signal[k]+gift);if(owners[peer.k]!==r){contacts[r]+=.15;contacts[owners[peer.k]]+=.15;stats.contactEvents++;}
    }
-   const candidate=choices[0],birthCost=.36,threshold=.84+.18*(g[16]+1);
-   if(candidate&&a.cooldown===0&&a.energy>threshold&&agents.size<cap&&R()<dt*(.65+.35*g[17])){
+   const candidate=choices[0],birthCost=.36,threshold=.84+.18*(g[16]+1)+.09*g[43];
+   if(candidate&&a.cooldown===0&&a.energy>threshold&&agents.size<cap&&R()<dt*(.65+.24*g[17]+.18*g[40])){
     a.energy-=birthCost;stats.energySpent+=.055;add(candidate.z,birthCost-.055,a);a.cooldown=2.5+(g[18]+1)*2;
-   }else if(candidate&&a.energy>.11&&R()<dt*(1.4+g[10]*.65)){
+   }else if(candidate&&a.energy>.11&&R()<dt*(1.4+g[10]*.45+g[27]*.42)*(.78+.20*g[28])){
     const {z,d}=candidate;const cross=owners[z]!==r;const reward=food[z]-food[k]+(cross?.16:0)-visits[z]*.08;
-    a.memory[d]=mix(a.memory[d],reward,.22);stats.learningUpdates++;a.success=mix(a.success,reward,.12);
+    a.memory[d]=mix(a.memory[d],reward,.22+.17*g[37]);stats.learningUpdates++;a.success=mix(a.success,reward,.12);
     occ[k]=0;occ[z]=a.id;a.k=z;a.dir=d;a.energy-=.012;stats.energySpent+=.012;visits[z]=clamp(visits[z]+.18);
-    signal[k]=clamp(signal[k]+.08+.05*(g[19]+1));signal[z]=clamp(signal[z]+.12);
+    signal[k]=clamp(signal[k]+ .08+.035*(g[19]+1)+.025*(g[39]+1));signal[z]=clamp(signal[z]+.12);
     regionActivity[r]+=.04;regionActivity[owners[z]]+=.04;
     if(cross){stats.crossings++;contacts[r]+=.25;contacts[owners[z]]+=.25;}
    }
@@ -79,13 +79,14 @@ function createEcology({width,height,owners,conduct,regionCount,mode,random,init
   stats.peakPopulation=Math.max(stats.peakPopulation,agents.size);
  }
  function sample(laneOf,laneCount){
-  const out=new Float32Array(regionCount*laneCount*9),pop=new Uint32Array(regionCount);
-  for(const a of agents.values()){const r=owners[a.k],j=laneOf(r,a.k),i=(r*laneCount+j)*9,g=a.g,w=.55+a.energy*.45;pop[r]++;out[i]+=w;out[i+1]+=w*g[20];out[i+2]+=w*g[21];out[i+3]+=w*g[22];out[i+4]+=w*g[23];out[i+5]+=w*a.output;out[i+6]+=w*Math.sin(a.phase*6.2831853);out[i+7]+=w*Math.cos(a.phase*6.2831853);out[i+8]+=w*a.success;}
+  const out=new Float32Array(regionCount*laneCount*33),pop=new Uint32Array(regionCount);
+  for(const a of agents.values()){const r=owners[a.k],j=laneOf(r,a.k),i=(r*laneCount+j)*33,g=a.g,w=.55+a.energy*.45;pop[r]++;out[i]+=w;out[i+1]+=w*g[20];out[i+2]+=w*g[21];out[i+3]+=w*g[22];out[i+4]+=w*g[23];out[i+5]+=w*a.output;out[i+6]+=w*Math.sin(a.phase*6.2831853);out[i+7]+=w*Math.cos(a.phase*6.2831853);out[i+8]+=w*a.success;for(let q=24;q<48;q++)out[i+9+q-24]+=w*g[q];}
   return {out,pop};
  }
  function diagnostics(){const roots=[...lineages.values()],total=agents.size,entropy=roots.reduce((n,v)=>n-(v/Math.max(total,1))*Math.log2(v/Math.max(total,1)),0);
   let checksum=2166136261,occupied=0,invalid=0;for(const a of agents.values()){if(occ[a.k]!==a.id||owners[a.k]<0)invalid++;for(const g of a.g)checksum=Math.imul(checksum^Math.round(g*10000),16777619)>>>0;}for(const k of valid)if(occ[k])occupied++;
-  return {...stats,capacity:cap,population:total,occupied,invalid,activeLineages:roots.length,diversity:entropy,genomeChecksum:checksum,meanEnergy:total?[...agents.values()].reduce((n,a)=>n+a.energy,0)/total:0,regionsOccupied:new Set([...agents.values()].map(a=>owners[a.k])).size,meanFood:valid.reduce((n,k)=>n+food[k],0)/valid.length,clock};
+  const meanGenes=Array(48).fill(0),varianceGenes=Array(48).fill(0);for(const a of agents.values())for(let i=0;i<48;i++){meanGenes[i]+=a.g[i]/Math.max(1,total);varianceGenes[i]+=a.g[i]*a.g[i]/Math.max(1,total);}for(let i=0;i<48;i++)varianceGenes[i]=Math.max(0,varianceGenes[i]-meanGenes[i]*meanGenes[i]);
+  return {...stats,geneCount:48,meanGenes,varianceGenes,capacity:cap,population:total,occupied,invalid,activeLineages:roots.length,diversity:entropy,genomeChecksum:checksum,meanEnergy:total?[...agents.values()].reduce((n,a)=>n+a.energy,0)/total:0,regionsOccupied:new Set([...agents.values()].map(a=>owners[a.k])).size,meanFood:valid.reduce((n,k)=>n+food[k],0)/valid.length,clock};
  }
  return {step,sample,diagnostics,contacts,regionActivity};
 }
