@@ -1,0 +1,507 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RESET / 053–055</title><style>html,body{margin:0;width:100%;height:100%;background:#050505;overflow:hidden}canvas{width:100%;height:100%;display:block;image-rendering:pixelated;object-fit:contain}#back{user-select:none}#back{position:fixed;z-index:3;top:12px;left:12px;color:#fff;background:#111;font:11px Arial;padding:8px;text-decoration:none;opacity:0;transition:opacity .2s}body:hover #back,#back:focus{opacity:1}</style></head><body><canvas id="art"></canvas><a id="back" href="./index.html#round-19">← RESET</a><script>
+'use strict';
+const q=new URLSearchParams(location.search);for(const [key,value] of new URLSearchParams(location.hash.slice(1)))q.set(key,value);const study=Math.max(53,Math.min(55,Number(q.get('study'))||53)),mode=study-53,preview=q.has('preview'),seed=q.has('seed')?Number(q.get('seed'))>>>0:crypto.getRandomValues(new Uint32Array(1))[0];
+document.title='RESET / '+String(study).padStart(3,'0');if(preview)document.querySelector('#back').remove();
+let rng=seed||1;function R(){rng+=0x6D2B79F5;let t=rng;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}
+const I=(a,b)=>Math.floor(a+R()*(b-a+1)),F=(a,b)=>a+R()*(b-a),pick=a=>a[I(0,a.length-1)],cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,TAU=Math.PI*2;
+let canvas=document.querySelector('#art');let W,H,regions=[],currents=[],elapsed=0,hidden=false,full=false,base,alt,ids,source,source2,mask,ctx,gpu=null,last=0,lastPaint=0,epoch=0,stats={frames:0,transfers:0,infections:0,clears:0};
+const hues=I(0,359),colorOn=q.get('colour')==='1'||(q.get('colour')!=='0'&&R()<.76);const harmony=pick([[0,32,195],[0,145,180],[0,50,230],[0,18,66],[0,120,240]]);
+function hsl(h,s,l){h=((h%360)+360)%360/60;let c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h%2-1)),m=l-c/2;return [[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][Math.floor(h)].map(v=>Math.round((v+m)*255))}
+const curated=[[[240,68,28],[244,174,49],[164,59,144]],[[47,138,244],[124,82,242],[77,212,183]],[[227,55,86],[236,137,165],[245,197,67]],[[184,221,47],[35,153,115],[215,239,159]],[[220,77,32],[244,193,109],[115,174,190]],[[171,120,255],[241,95,111],[255,177,65]],[[247,82,17],[239,225,54],[248,147,172]],[[47,172,206],[48,88,187],[180,224,232]],[[214,184,128],[178,97,66],[111,159,145]]];
+const palette=R()<.85?pick(curated):harmony.map((h,i)=>hsl(hues+h,F(.76,.99),i===0?.51:i===1?.59:.69));
+const aspect=pick(mode===0?[1,1.16,1.25,1.4]:mode===1?[1,1.25,1.4,1.6,1.78]:[1,1.16,1.4,1.78]),cellSize=I(4,6);
+let routeData,routePower,routeTTL,routeDirection,routeRule,routeOrigin,routeTag,routeUse,routePorts,routeClock=0,routeSerial=0,routeStats,formDirty=false,evolutionClock=0;let anchorData,anchorCanvas,passages=[],nextPassage=0,relayStats={handoffs:0,chains:0,peakReceiving:0},matterData,matter,matterDir,matterMoved,matterZones,matterCount=0,matterClock=0,matterEpoch=0;let CW=0,CH=0,lifeData,charge,rest,scar,stain,stainKind,stainHold,conduct,owners,fronts=[],debt=0,tick=0,counts=[];
+const vocab=['transport','stitch','budding','erosion','assembly','zipper','exchange','weaving','branch','counter','repair','latch','reversal','fold','echo','stillness','advective relay','strip conveyor','recursive fragmentation','pattern migration','granular feedback','counterflow','particle cascade','delayed reconstruction','serial assembly','edge erosion','contact cascade','glyph exchange','orthogonal loom','ratchet growth','refractory trace','quiet register','aperture','glyph pivot','serial relay','tessellation swap','telescopic comb','moving junction','cellular density','contour recovery','register count','contact procession','differential conveyor','counterphase shunt','segmented slip','jointed register','interlocking combs','reconstruction cascade','paired turnover','nested hinge','branch negotiation'];
+const families=[[1,4,5,9,11,13],[2,3,8,10,14],[0,6,7,12,15]];
+const motifBehaviors=[[4,9,13],[2,8,10],[0,5,6],[0,5,12],[7,13,1],[2,3,14],[1,9,11],[1,8,10],[5,6,12],[4,7,11],[1,4,13],[5,9,12],[2,8,14],[7,10,11],[3,8,15]];
+const layouts=['columns','strata','territories','continuous','woven','archipelago','faultline','monolith','register','crossroads','constellation','interlace','cantilever','offset-register','nested-core','tributaries','asymmetric-loom','open-court','longitudinal','chambers','split-axis','keystone'];
+const choice=pick(layouts);
+const layout=layouts.includes(q.get('layout'))?q.get('layout'):choice,unified=['continuous','woven','constellation','interlace'].includes(layout);
+const density=F(.60,1.58),tempo=F(.61,1.40),residence=F(.65,1.8),style=I(0,3),polarity=R()<.14,scaleSeed=F(.65,1.45);
+function addRegion(x,y,w,h,group,axis){if(w>0&&h>0)regions.push({x,y,w,h,group,axis,id:regions.length})}
+function layoutRegions(x,y,w,h){
+ if(['cantilever','nested-core','open-court','keystone'].includes(layout)){
+  let l=Math.round(w*F(.15,.30)),rr=Math.round(w*F(.16,.30)),m=w-l-rr,t=Math.round(h*F(.12,.23)),b=Math.round(h*F(.12,.26)),c=h-t-b;
+  split(x,y,l,h,3,0,1);split(x+l+m,y,rr,h,3,1,1);split(x+l,y,m,t,2,2,0);addRegion(x+l,y+t,m,c,3,mode%2);split(x+l,y+t+c,m,b,2,4,0);return 5;
+ }
+ if(['offset-register','tributaries','asymmetric-loom','longitudinal','chambers','split-axis'].includes(layout)){
+  const n=I(4,8),vertical=layout==='asymmetric-loom'||layout==='longitudinal'||(layout==='split-axis'&&R()<.5),span=vertical?w:h;
+  let sizes=Array.from({length:n},()=>F(.5,2.1)**1.4),sum=sizes.reduce((a,b)=>a+b,0),pos=0;
+  for(let i=0;i<n;i++){let end=i===n-1?span:Math.round(pos+span*sizes[i]/sum),len=end-pos,xx=x+(vertical?pos:0),yy=y+(vertical?0:pos),ww=vertical?len:w,hh=vertical?h:len;
+   if(i===Math.floor(n/2)&&['tributaries','longitudinal'].includes(layout))addRegion(xx,yy,ww,hh,i,vertical?1:0);else split(xx,yy,ww,hh,i%3===0?1:I(2,4),i,vertical?1:0);pos=end;
+  }return n;
+ }
+
+ if(layout==='faultline'||layout==='monolith'||layout==='crossroads'||layout==='register'){
+  const vertical=R()<.65;
+  if(layout==='register'){
+   const n=I(5,13);for(let i=0;i<n;i++){const x0=x+Math.round(w*i/n),x1=x+Math.round(w*(i+1)/n);if(i%3===0)addRegion(x0,y,x1-x0,h,i,1);else split(x0,y,x1-x0,h,I(1,4),i,1)}return n;
+  }
+  if(layout==='crossroads'){
+   const xx=Math.round(w*F(.26,.72)),yy=Math.round(h*F(.26,.72)),th=Math.max(12,Math.round(Math.min(w,h)*F(.04,.11)));
+   split(x,y,xx,yy,4,0,0);split(x+xx+th,y,w-xx-th,yy,3,1,1);
+   split(x,y+yy+th,xx,h-yy-th,3,2,1);split(x+xx+th,y+yy+th,w-xx-th,h-yy-th,4,3,0);
+   addRegion(x+xx,y,th,h,4,1);addRegion(x,y+yy,xx,th,5,0);addRegion(x+xx+th,y+yy,w-xx-th,th,5,0);return 6;
+  }
+  const span=vertical?w:h,cut=Math.round(span*F(.24,.69)),main=Math.round(span*F(.13,.26)),last=Math.min(span-20,cut+main);
+  const pieces=[cut,last-cut,span-last];let pos=0;
+  for(let i=0;i<3;i++){let ww=vertical?pieces[i]:w,hh=vertical?h:pieces[i],xx=x+(vertical?pos:0),yy=y+(vertical?0:pos);
+   if(i===1&&layout==='monolith')addRegion(xx,yy,ww,hh,i,vertical?1:0);
+   else split(xx,yy,ww,hh,i===1?I(2,3):I(3,5),i,vertical?1:0);pos+=pieces[i];}
+  return 3;
+ }
+
+ if(unified){const cols=I(5,9),rows=I(4,7);for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const xx=x+Math.round(i*w/cols),yy=y+Math.round(j*h/rows);addRegion(xx,yy,x+Math.round((i+1)*w/cols)-xx,y+Math.round((j+1)*h/rows)-yy,0,layout==='woven'?(i+j)%2:style%2)}return 1}
+ if(layout==='territories'){split(x,y,w,h,I(4,6),0,I(0,1));for(const m of regions)m.group=Math.min(5,Math.floor((m.x-x+m.w*.5)/w*3)+3*Math.floor((m.y-y+m.h*.5)/h*2));return 6}
+ const vertical=layout==='columns'||(layout==='archipelago'&&R()<.5),count=layout==='archipelago'?I(4,8):I(5,13),weights=Array.from({length:count},()=>F(.38,1.8)**1.5),sum=weights.reduce((a,b)=>a+b,0);let pos=0;
+ for(let i=0;i<count;i++){const next=i===count-1?(vertical?w:h):Math.round(pos+weights[i]/sum*(vertical?w:h)),len=next-pos;
+ if(len>0){let xx=x+(vertical?pos:0),yy=y+(vertical?0:pos),ww=vertical?len:w,hh=vertical?h:len;if(layout!=='archipelago'&&R()<.72)addRegion(xx,yy,ww,hh,i,vertical?1:0);else split(xx,yy,ww,hh,layout==='archipelago'?I(1,3):I(1,2),i,vertical?1:0)}pos=next}
+ return count;
+}
+function hashPixel(x,y,k){let n=Math.imul(x+((seed&65535)^k),374761393)+Math.imul(y+((seed>>>16)^k),668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296}
+function globalPattern(c,variant){
+ // A single unbroken rectilinear substrate, not a mosaic of panels.
+ const unit=Math.max(1,Math.round(W/700)),pitch=Math.max(4,Math.round((layout==='interlace'?11:layout==='constellation'?6:8)*unit/density)),image=c.createImageData(W,H),d=image.data;
+ const band=I(5,11)*pitch,block=I(3,7)*pitch;
+ const rowOffsets=Array.from({length:Math.ceil(H/band)+2},()=>I(-3,3)*pitch);
+ const colOffsets=Array.from({length:Math.ceil(W/block)+2},()=>I(-3,3)*pitch);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+ const ry=Math.floor(y/band),cx=Math.floor(x/block),xx=x+rowOffsets[ry]+pitch*4,yy=y+colOffsets[cx]+pitch*4,gx=xx%pitch,gy=yy%pitch;
+ const cellX=Math.floor(xx/pitch),cellY=Math.floor(yy/pitch),z=hashPixel(Math.floor(x/(pitch*5)),Math.floor(y/(pitch*6)),19);
+ const h=hashPixel(cellX,cellY,variant+31),cross=layout==='woven'||layout==='interlace'?((cellX+cellY)&1)===0:((ry+cx+style)%3)!==0;
+ let ink=false;
+ if(z<.18)ink=hashPixel(x,y,17)<.09;
+ else if(z<.40)ink=cross?gx<unit&&gy<pitch-unit:gy<unit&&gx<pitch-unit;
+ else if(z<.63)ink=(gx<unit||gx===pitch-unit)&&(gy>0&&gy<pitch-unit)||(gy<unit||gy===pitch-unit)&&(gx>0&&gx<pitch-unit);
+ else if(z<.83)ink=cross?gy<unit*2&&h>.20:gx<unit*2&&h>.20;
+ else ink=(gx<unit*2&&gy<unit*2)||(gy<unit&&cellY%4===0);
+ // Staircase junctions are expressed in integer rows and columns only.
+ if((cellY+ry*2)%11===0&&gx<pitch&&gy<unit&&hashPixel(Math.floor(cellX/12),ry,8)>.4)ink=true;
+ if((cellX+cx)%13===0&&gx<unit&&hashPixel(cx,Math.floor(cellY/10),9)>.55)ink=true;
+ if(layout==='interlace'){if((cellX+cellY)%8===0)ink=(gx<unit*2||gy<unit*2);else if((ry+cx)%5===0)ink=ink&&h>.48;}if(layout==='constellation'&&z<.26)ink=ink&&h>.75;if(style===3&&z>.85)ink=!ink;
+ const i=(y*W+x)*4;d[i]=ink?245:5;d[i+1]=ink?244:5;d[i+2]=ink?239:5;d[i+3]=255}
+ c.putImageData(image,0,0);
+ // Connected long paths with only right-angle turns, different lengths and weights.
+ for(let j=0;j<(layout==='woven'?19:13);j++){let x=I(0,W-1),y=I(0,H-1),axis=I(0,1),th=I(1,3)*unit;for(let k=0;k<I(5,12);k++){let len=I(pitch*2,pitch*12)*(R()<.5?-1:1);let nx=cl(x+(axis===0?len:0),0,W-1),ny=cl(y+(axis===1?len:0),0,H-1);box(c,Math.min(x,nx),Math.min(y,ny),Math.abs(nx-x)+th,Math.abs(ny-y)+th,j%5!==0);x=nx;y=ny;axis=1-axis;}}
+}
+function surface(){const c=document.createElement('canvas');c.width=W;c.height=H;return c.getContext('2d',{willReadFrequently:true,alpha:false})}
+function box(c,x,y,w,h,v=1){if(w<=0||h<=0)return;c.fillStyle=v?'#f5f4ef':'#050505';c.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))}
+function outline(c,x,y,w,h,t=1){box(c,x,y,w,t);box(c,x,y+h-t,w,t);box(c,x,y,t,h);box(c,x+w-t,y,t,h)}
+function split(x,y,w,h,depth,group,axis){if(depth<=0||Math.min(w,h)<22||regions.length>=125){regions.push({x,y,w,h,group,axis,id:regions.length});return}
+ let horizontal=axis===0?R()<.68:R()<.32;if(w>h*3.6)horizontal=false;if(h>w*3.6)horizontal=true;
+ const size=horizontal?h:w;if(size<36){regions.push({x,y,w,h,group,axis,id:regions.length});return}
+ const at=cl(Math.round(size*F(.22,.78)),15,size-15);
+ if(horizontal){split(x,y,w,at,depth-1,group,axis);split(x,y+at,w,h-at,depth-1,group,R()<.76?axis:1-axis)}
+ else{split(x,y,at,h,depth-1,group,axis);split(x+at,y,w-at,h,depth-1,group,R()<.76?axis:1-axis)}
+}
+function motif(c,m,kind,variant){let {x,y,w,h}=m;const pad=m.pad;x+=pad;y+=pad;w-=pad*2;h-=pad*2;if(w<3||h<3)return;
+ c.save();c.beginPath();c.rect(x,y,w,h);c.clip();const p=m.pitch,t=m.weight;
+ if(kind===0||kind===1){const xx=p+(kind===1?2:0),yy=p+I(0,3);for(let j=0;j<h;j+=yy)for(let i=0;i<w;i+=xx){if(R()<m.fill) {let ww=Math.max(2,xx-2),hh=Math.max(2,yy-2);if(kind===0)outline(c,x+i,y+j,ww,hh,t);else box(c,x+i,y+j,Math.max(1,t),Math.max(1,t));}}}
+ else if(kind===2||kind===3){const horizontal=kind===2;const n=horizontal?h:w,span=horizontal?w:h;let k=0;while(k<n){const b=I(1,Math.max(2,p-1)),gap=I(2,p+4);let l=R()<.58?span:I(Math.max(2,Math.floor(span*.17)),span),start=R()<.65?0:I(0,Math.max(0,span-l));if(horizontal)box(c,x+start,y+k,l,b);else box(c,x+k,y+start,b,l);k+=b+gap}}
+ else if(kind===4){for(let j=0;j<h;j+=p)for(let i=0;i<w;i+=p){if(R()<.88){for(let k=0;k<Math.min(p-1,6);k++)box(c,x+i+k,y+j+p-1-k,t,1)}}}
+ else if(kind===5){const count=Math.floor(w*h*F(.08,.24));for(let i=0;i<count;i++){const xx=I(0,w-1),yy=I(0,h-1);if(Math.sin(xx*.06+m.phase)+Math.cos(yy*.08)>-.8||R()<.25)box(c,x+xx,y+yy,R()<.04?2:1,1)}}
+ else if(kind===6){const step=Math.max(3,p);for(let j=0;j<h;j+=step){let pos=0;while(pos<w){const l=I(2,Math.max(3,p*4));if(R()<.77)box(c,x+pos,y+j,Math.min(l,w-pos),t);pos+=l+I(2,p*2)}}}
+ else if(kind===7){for(let j=0;j<h;j+=p+2){for(let i=0;i<w;i+=p*2){if(R()<.72){const l=I(2,p*2-1);box(c,x+i,y+j,l,t);box(c,x+i+l-1,y+j,t,Math.min(p,h-j));}}}}
+ else if(kind===8){const vertical=m.axis===1;const n=vertical?w:h,span=vertical?h:w;let k=0;while(k<n){const thickness=I(2,Math.max(3,p*2));const l=I(Math.max(2,Math.floor(span*.4)),span);if(vertical)box(c,x+k,y+I(0,span-l),thickness,l);else box(c,x+I(0,span-l),y+k,l,thickness);k+=thickness+I(3,p*2)}}
+ else if(kind===10){const pitch=Math.max(7,p*2);for(let j=0;j<h;j+=pitch)for(let i=0;i<w;i+=pitch){if(R()<m.fill){let size=I(Math.floor(pitch*.48),pitch-1),turn=I(0,3);for(let k=0;k<3;k++){const len=size-k*2;if(len<3)break;let xx=x+i+k,yy=y+j+k;if(turn!==0)box(c,xx,yy,len,t);if(turn!==1)box(c,xx+len-1,yy,t,len);if(turn!==2)box(c,xx,yy+len-1,len,t);if(turn!==3)box(c,xx,yy,t,len);turn=(turn+1)%4;}}}}
+ else if(kind===11){const step=Math.max(4,p);for(let j=0;j<h;j+=step*2){let start=I(0,step);for(let i=start;i<w;i+=step){let n=I(1,4);for(let k=0;k<n;k++)box(c,x+i+k*t,y+j,1,Math.max(2,step-1));if((i/step|0)%5===0)box(c,x+i,y+j+step,step,1);}}}
+ else if(kind===12){const step=Math.max(5,p);let x0=I(0,step-1);for(let j=0;j<h;j+=step){for(let i=x0;i<w;i+=step*2){if(R()<.8){box(c,x+i,y+j,step,t);box(c,x+i+step-1,y+j,t,step);if(R()<.62)box(c,x+i+step,y+j+step-1,step,t);}}x0=(x0+step)%Math.max(1,step*2);}}
+ else if(kind===13){const step=Math.max(5,p);for(let j=0;j<h;j+=step){for(let i=0;i<w;i+=step*3){let len=I(step,step*3-1);if((j/step|0)%2===0){box(c,x+i,y+j,len,t);box(c,x+i,y+j,t,step);}else{box(c,x+i+step,y+j,len,t);box(c,x+i+step+len-1,y+j,t,step);}}}}
+ else if(kind===14){let n=Math.floor(w*h*F(.08,.20));for(let i=0;i<n;i++){let xx=I(0,w-1),yy=I(0,h-1);const a=(xx/Math.max(5,p*3)|0),b=(yy/Math.max(5,p*3)|0);if(hashPixel(a,b,72)>.34){box(c,x+xx,y+yy,1,1);if(R()<.055)box(c,x+xx,y+yy,I(2,6),1);}}}
+ else{const s=Math.max(3,p);for(let j=0;j<h;j+=s)for(let i=0;i<w;i+=s){if((Math.floor(i/s)+Math.floor(j/s)+variant)%3!==0&&R()<.9){box(c,x+i,y+j,Math.max(1,s-2),t);if(R()<.38)box(c,x+i,y+j,t,s-1)}}}
+ if(m.frame)outline(c,x,y,w,h,1);
+ if(m.anchor){const hh=Math.max(2,Math.round(h*.1));if(m.axis===0){box(c,x,y+Math.floor(h*.32),w,hh);for(let k=0;k<w;k+=p*2)box(c,x+k,y+Math.floor(h*.32),1,hh,0)}else{const ww=Math.max(2,Math.round(w*.1));box(c,x+Math.floor(w*.32),y,ww,h);for(let k=0;k<h;k+=p*2)box(c,x+Math.floor(w*.32),y+k,ww,1,0)}}
+ c.restore();
+}
+function init(){
+ rng=seed||1;regions=[];currents=[];elapsed=0;epoch++;lastPaint=0;
+ const target=q.has('cpu')?650:preview?850:(navigator.maxTouchPoints>0&&screen.width<800?850:1200);W=target;H=Math.round(W/aspect);
+ canvas.width=W;canvas.height=H;source=surface();source2=surface();mask=surface();anchorCanvas=surface();
+ const margin=unified?0:Math.round(Math.min(W,H)*F(.005,.045)),iw=W-2*margin,ih=H-2*margin;
+ const bands=layoutRegions(margin,margin,iw,ih);passages=[];nextPassage=.25;relayStats={handoffs:0,chains:0,peakReceiving:0};
+ // Density hierarchy and shared visual grammar per architectural band.
+ const grammars=Array.from({length:bands},()=>pick([[0,1,6,7,8,10,11],[2,3,4,5,8,12,14],[0,3,5,6,9,10,13],[1,2,4,7,9,11,13,14]]));
+ for(const c of [source,source2,mask,anchorCanvas])box(c,0,0,W,H,0);
+ for(const m of regions){m.phase=F(0,TAU);m.axis=m.w>m.h*1.4?0:m.h>m.w*1.4?1:m.axis;m.pitch=Math.max(3,Math.round(I(4,Math.max(5,Math.round(W/90)))/density));if(R()<.23)m.pitch+=I(2,7);m.weight=R()<.18?2:1;m.pad=I(1,Math.max(1,Math.min(4,Math.floor(Math.min(m.w,m.h)*.06))));m.fill=F(.67,.98);m.frame=R()<.15;m.anchor=R()<.17&&Math.min(m.w,m.h)>24;m.kind=pick(grammars[m.group]);if(m.kind===5||m.kind===14)m.kind=pick([0,1,6,7,11,12,13]);m.alt=pick(grammars[m.group].filter(k=>k!==m.kind&&k!==5&&k!==14));m.speed=F(.45,1.45);m.resist=F(.34,1.0);m.memory=0;m.energy=0;m.phaseNow=m.phase;m.pig=0;m.pigTarget=0;m.hold=0;m.color=I(0,2);m.refractory=0;m.edges=[];m.grammar=pick(motifBehaviors[m.kind]);m.signature=m.grammar;m.pigPhase=F(0,TAU);m.idle=R()<.38?F(.07,.19):F(.008,.05);
+ if(R()<(layout==='archipelago'?.26:.065)){m.kind=1;m.fill=layout==='archipelago'?F(.03,.20):.25;m.frame=false;m.anchor=false}
+ if(['cantilever','nested-core','open-court','keystone'].includes(layout)&&m.group===3){m.kind=layout==='open-court'?1:pick([2,3,7,8,10,12]);m.fill=layout==='open-court'?.11:F(.55,.92);m.pitch=I(8,20);m.frame=false;m.anchor=false;}
+ if(layout==='monolith'&&m.group===1){m.kind=pick([1,2,3,8]);m.fill=F(.36,.85);m.pitch=I(5,16);m.frame=false;m.pad=1;}if(!unified){motif(source,m,m.kind,0);motif(source2,m,m.alt,1);}
+ const id=m.id+1;mask.fillStyle='rgb('+id+',0,0)';mask.fillRect(m.x,m.y,m.w,m.h);}
+ if(unified){globalPattern(source,0);globalPattern(source2,1);}
+ composeRoutes();composeHierarchy();
+ for(let i=0;i<regions.length;i++)for(let j=i+1;j<regions.length;j++){let a=regions[i],b=regions[j],overlap=0,axis=-1;
+ if(a.x+a.w===b.x||b.x+b.w===a.x){overlap=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);axis=0}
+ if(a.y+a.h===b.y||b.y+b.h===a.y){let o=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x);if(o>overlap){overlap=o;axis=1}}
+ if(overlap>2){const w=cl(overlap/Math.min(axis===0?a.h:a.w,axis===0?b.h:b.w),.1,1);a.edges.push({id:j,w,axis});b.edges.push({id:i,w,axis})}}
+ base=source.getImageData(0,0,W,H).data;alt=source2.getImageData(0,0,W,H).data;ids=mask.getImageData(0,0,W,H).data;anchorData=anchorCanvas.getImageData(0,0,W,H).data;
+ assignBehaviors();initCells();initMatter();initRoutes();seedPassage(true);seedPassage(true);for(let i=0;i<4;i++)spawn(i===0);
+ if(gpu)gpu.reset();else if(ctx)ctx.imageSmoothingEnabled=false;
+}
+function spawn(primary=false){const m=pick(regions);if(!m)return;currents.push({id:m.id,prev:-1,age:F(0,.3),duration:F(.75,2.1),power:primary?.95:F(.55,.83),colour:colorOn&&(primary||R()<.65)?I(0,2):-1,grammar:I(0,15),primary,steps:0});}
+function inject(m,c,power){if(!colorOn||c<0||m.refractory>0)return;if(m.pigTarget<.1)stats.infections++;m.color=c;m.pigTarget=Math.max(m.pigTarget,power);m.hold=Math.max(m.hold,F(1.5,14)*residence*(mode===1?1.35:1));}
+function update(dt){elapsed+=dt;debt+=dt;while(debt>=.1){stepCells();advancePassages(.1);debt-=.1;}
+ let en=new Float32Array(regions.length),prev=regions.map(m=>m.energy);
+ for(const c of currents){const m=regions[c.id];c.age+=dt;const p=cl(c.age/c.duration);en[c.id]+=c.power*(.38+.62*Math.sin(Math.PI*p));m.lastSignal=c.grammar;
+ if(c.colour>=0&&c.age<dt*1.7)inject(m,c.colour,c.power);
+ if(c.age>=c.duration){const wx=Math.sin(elapsed*.13+m.y/H*4),wy=Math.cos(elapsed*.11+m.x/W*4),choices=m.edges.map(e=>{const n=regions[e.id],dx=(n.x+n.w*.5-m.x-m.w*.5)/W,dy=(n.y+n.h*.5-m.y-m.h*.5)/H;return {e,s:Math.max(.05,.23+e.w*.65+(n.group===m.group?.28:0)+(e.axis===m.axis?.23:0)+(dx*wx+dy*wy)*1.8+(1-prev[e.id])*.42+(e.id===c.prev?-.8:0)+R()*.45)}});if(choices.length){let total=choices.reduce((s,v)=>s+v.s,0),r=R()*total,chosen=choices[0].e;for(const v of choices){r-=v.s;if(r<=0){chosen=v.e;break}}c.prev=c.id;c.id=chosen.id;c.steps++;stats.transfers++;c.age=0;c.duration=F(.65,2.3)*(mode===2?1.5:1);if(R()<.38)c.grammar=(c.grammar+I(1,15))%16;if(c.colour>=0){if(R()<.16)c.colour=-1;else if(R()<.18)c.colour=(c.colour+1)%3}else if(colorOn&&R()<.23)c.colour=I(0,2);inject(regions[c.id],c.colour,c.power);if(currents.length<5&&R()<(mode===1?.33:.15)){const e=pick(m.edges);currents.push({id:e.id,prev:m.id,age:0,duration:F(1,2.8),power:c.power*.55,colour:c.colour,grammar:(c.grammar+1)%16,primary:false,steps:0})}}else c.age=0;}
+ if(!c.primary)c.power-=dt*.010;}
+ currents=currents.filter(c=>c.primary||c.power>.19);while(currents.length<4)spawn(false);
+ for(const m of regions){let neighbour=0,weight=0;for(const e of m.edges){neighbour+=prev[e.id]*e.w;weight+=e.w}
+ const weather=.5+.5*Math.sin(elapsed*.18+(m.x+m.w*.5)/W*5.1+(m.y+m.h*.5)/H*2.9+Math.sin(elapsed*.071+m.group*.18));
+ const drive=cl(en[m.id]+neighbour/Math.max(1,weight)*(unified?.35:.20)+weather*.045+m.idle+m.routeLoad*.065);
+ m.memory=Math.max(m.memory*Math.exp(-dt*.43),drive*.6);
+ m.energy=mix(m.energy,cl(drive+m.memory*.25),1-Math.exp(-dt*(drive>m.energy?3.0:.87)));
+ m.phaseNow+=dt*(.25+m.speed*.45)*tempo;m.pigPhase+=dt*(.35+m.pig*.7);
+ m.refractory=Math.max(0,m.refractory-dt);m.hold-=dt;
+ if(m.pigTarget>0&&m.hold<=0){if(R()<dt*.18){m.pigTarget=0;m.refractory=F(3,9);stats.clears++}else if(R()<dt*.11){m.hold=F(7,22);m.pigTarget*=F(.6,1)}}
+ if(m.pigTarget>.3&&m.energy>.17&&R()<dt*(mode===1?.65:.32)){const e=pick(m.edges);if(e){let n=regions[e.id];if(n.pigTarget<.22&&R()<e.w*.78)inject(n,m.color,m.pigTarget*F(.53,.84))}}
+ m.pig=mix(m.pig,m.pigTarget,1-Math.exp(-dt*(m.pigTarget>m.pig?1.3:.52)));
+ }
+}
+
+// A limited number of heavy forms, shared alignments and larger negative spaces
+// supply a stable graphic hierarchy above the fine-grained pattern language.
+function composeHierarchy(){
+ const ranked=regions.slice().sort((a,b)=>b.w*b.h-a.w*a.h),n=Math.min(ranked.length,mode===1?5:4);
+ const A=anchorCanvas;
+ for(let i=0;i<n;i++){
+  const r=ranked[i],vertical=r.h>r.w*1.2||r.axis===1,span=vertical?r.h:r.w,wide=vertical?r.w:r.h;
+  if(wide<15||span<28)continue;
+  const thick=Math.max(3,Math.round(wide*F(.07,.15))),run=Math.round(span*F(.49,.89)),offset=Math.round((span-run)*F(.12,.88));
+  const cross=Math.round(wide*F(.18,.73));let x=vertical?r.x+cross:r.x+offset,y=vertical?r.y+offset:r.y+cross;
+  const gap=Math.max(2,Math.round(thick*.52)),count=I(2,4);
+  for(let j=0;j<count;j++){
+   let xx=x+(vertical?j*(thick+gap):0),yy=y+(vertical?0:j*(thick+gap));
+   let ww=vertical?Math.min(thick,r.x+r.w-xx):Math.min(run,r.x+r.w-xx),hh=vertical?Math.min(run,r.y+r.h-yy):Math.min(thick,r.y+r.h-yy);
+   if(ww<2||hh<2)break;
+   for(const c of [source,source2]){box(c,Math.max(r.x,xx-2),Math.max(r.y,yy-2),Math.min(ww+4,r.x+r.w-Math.max(r.x,xx-2)),Math.min(hh+4,r.y+r.h-Math.max(r.y,yy-2)),0);box(c,xx,yy,ww,hh,1)}
+   // Keep a spine and endcaps, not the entire graphic, protected.
+   if(j===0)box(A,xx,yy,vertical?Math.max(1,Math.floor(ww*.5)):ww,vertical?hh:Math.max(1,Math.floor(hh*.5)),1);
+  }
+ }
+ // A long, restrained datum crosses modules; it establishes a common coordinate system.
+ if(mode!==1||R()<.6){
+  const vertical=layout==='columns'||layout==='register'||(layout!=='strata'&&R()<.45);
+  const span=vertical?H:W,wide=vertical?W:H,at=Math.round(wide*F(.26,.74)),a=Math.round(span*.07),b=Math.round(span*.87);
+  for(const c of [source,source2,A]){if(vertical)box(c,at,a,1,b-a,1);else box(c,a,at,b-a,1,1);}
+ }
+}
+// RESET: independently authored graph of directed, connected transport routes.
+// Distinct local movements remain the base score. Only selected corridors
+// carry material and timing between sections; the rest retain local identity.
+const routeProfiles=[{max:3,interval:[2.5,5.5],width:[1,1],life:[3,6],hops:3,coverage:.13,speed:3},{max:4,interval:[1.8,4.2],width:[1,2],life:[4,7],hops:4,coverage:.17,speed:4},{max:5,interval:[1.5,3.6],width:[1,2],life:[3,8],hops:5,coverage:.20,speed:5}];
+const routing=routeProfiles[mode];
+function initRoutes(){
+ const n=CW*CH;routeData=new Uint8Array(n*4);routePower=new Float32Array(n);routeTTL=new Float32Array(n);routeDirection=new Uint8Array(n);routeRule=new Uint8Array(n);routeOrigin=new Uint8Array(n);routeTag=new Uint32Array(n);routeUse=new Int32Array(regions.length);routePorts=[];
+ routeClock=0;routeSerial=0;evolutionClock=0;formDirty=false;passages=[];nextPassage=.15;relayStats={handoffs:0,chains:0,peakReceiving:0};
+ routeStats={crossings:0,adoptions:0,overlaps:0,hybrids:0,completed:0,peakCells:0,peakRegions:0,maxHops:0,morphStarts:0,morphCommits:0,coordination:0,activeCells:0};
+ let map=new Map();for(const m of regions){m.ports=[];m.pop=0;m.routeLoad=0;m.morph=null;m.evolved=0;m.morphDue=F(9,35);m.coupled=0;m.coupledPhase=0;}
+ for(let k=0;k<n;k++){const id=owners[k];if(id<0)continue;regions[id].pop++;for(const d of [0,2]){const z=neighbourMatter(k,d);if(z<0||owners[z]<0||owners[z]===id)continue;const other=owners[z],lo=Math.min(id,other),hi=Math.max(id,other),key=lo+':'+hi;let p=map.get(key);if(!p){p={a:lo,b:hi,pairs:[],last:-10};map.set(key,p)}p.pairs.push(id===lo?[k,z,d]:[z,k,d^1]);}}
+ routePorts=[...map.values()];for(const p of routePorts){regions[p.a].ports.push(p);regions[p.b].ports.push(p);}
+}
+function selectPort(c,m){
+ let choices=m.ports.filter(p=>(p.a===m.id?p.b:p.a)!==c.prev);
+ if(!choices.length)choices=m.ports;
+ if(!choices.length)return null;
+ let rank=choices.map(p=>{const id=p.a===m.id?p.b:p.a,n=regions[id];return {p,score:(.3+Math.min(1,p.pairs.length*.018)+R()*.9+(1-n.routeLoad)*.6)*(c.visited.has(id)?.38:1)*(n.motionFamily===7?.4:1)*(elapsed-p.last<2?.5:1)}});
+ rank.sort((a,b)=>b.score-a.score);let p=rank[0].p,d=p.a===m.id?0:1;
+ // Avoid always selecting the middle of a port: adjacent lanes have their own entry points.
+ let pair=p.pairs[I(0,p.pairs.length-1)];return {p,inside:pair[d],outside:pair[1-d],dir:d===0?pair[2]:pair[2]^1};
+}
+function seedPassage(initial=false){
+ if(passages.length>=routing.max)return;
+ const pool=regions.filter(m=>m.ports.length&&m.pop>5&&m.motionFamily!==7);
+ if(!pool.length)return;
+ const m=pick(pool),p=pick(m.ports),d=p.a===m.id?0:1,pair=pick(p.pairs),boundary=pair[d];
+ let k=boundary;const inward=(d===0?pair[2]:pair[2]^1)^1;for(let j=0;j<I(4,18);j++){const z=neighbourMatter(k,inward);if(z<0||owners[z]!==m.id)break;k=z;}
+ let c={tag:++routeSerial,k,prev:-1,dir:d===0?pair[2]:pair[2]^1,rule:m.signature,origin:m.id,power:F(.82,1),width:I(...routing.width),hops:0,visited:new Set([m.id]),goal:{p,inside:boundary,outside:pair[1-d],dir:d===0?pair[2]:pair[2]^1},steps:0,budget:I(200,490),tempo:F(.55,1.45),assimilation:0,pendingRule:-1,life:F(...routing.life),stuck:0,hue:colorOn&&R()<.36?m.color:-1};
+ passages.push(c);
+}
+function imprint(k,c,power,dir){
+ if(k<0||owners[k]<0)return;
+ const id=owners[k],m=regions[id],cap=Math.max(3,Math.floor(m.pop*(m.motionFamily===7?.045:routing.coverage)));
+ if(routePower[k]<.1&&routeUse[id]>=cap)return;
+ if(routePower[k]<.1&&routeStats.activeCells>owners.length*.12)return;
+ if(routeTag[k]!==c.tag&&routePower[k]>.1){
+  if(routePower[k]>power*1.12)return;routeStats.overlaps++;
+  // An encountering pair of routes negotiates a local grammar. This persists
+  // with the receiving motif instead of producing a transient glitch mask.
+  if(routeRule[k]!==c.rule&&Math.abs(routePower[k]-power)<.21&&R()<.18){
+   const local=motionFamilies[m.motionFamily].filter(v=>v!==12&&v!==26&&v!==41&&v!==32);
+   if(local.length){c.rule=pick(local);c.life=Math.min(14,c.life+F(.2,.8));routeStats.hybrids++;}
+  }
+ }
+ if(routePower[k]<.1)routeUse[id]++;
+ routePower[k]=Math.max(power,routePower[k]*.88);routeTTL[k]=c.life;routeDirection[k]=dir;routeRule[k]=c.rule;routeOrigin[k]=c.origin+1;routeTag[k]=c.tag;m.routeLoad=Math.max(m.routeLoad,power*.75);
+ if(c.hue>=0&&R()<.08&&stain[k]<.08){stain[k]=power*.72;stainKind[k]=c.hue;stainHold[k]=F(3,20);}
+}
+function startMorph(m,dir,donor=null){
+ if(m.morph||m.motionFamily===7||regions.filter(n=>n.morph).length>=Math.max(2,Math.ceil(regions.length*.12)))return false;
+ // New motif is designed from a small, related vocabulary, not random pixel mixing.
+ let options=donor?[donor.kind,donor.alt,0,2,6,7,8,10,11,12,13]:[0,1,2,3,6,7,8,10,11,12,13];
+ options=options.filter(k=>k!==m.kind&&k!==5&&k!==14&&Number.isInteger(k));if(!options.length)return false;
+ const target=pick(options),nextPitch=cl(Math.round(m.pitch*pick([.75,1,1.25,1.5])),4,23);
+ box(source2,m.x,m.y,m.w,m.h,0);motif(source2,{...m,pitch:nextPitch,anchor:false},target,1);
+ alt=source2.getImageData(0,0,W,H).data;formDirty=true;
+ m.morph={t:0,duration:F(12,29)*(mode===2?.8:mode===1?1.25:1),dir,target,pitch:nextPitch,rule:donor?donor.signature:pick(motionFamilies[pick([0,1,3,4,6,8,9])])};
+ routeStats.morphStarts++;return true;
+}
+function updateMorphs(dt){
+ for(const m of regions){
+  m.coupled=Math.max(0,m.coupled-dt*.12);m.routeLoad*=.96;
+  if(m.morph){const v=m.morph;v.t+=dt;if(v.t>=v.duration){
+   source.drawImage(source2.canvas,m.x,m.y,m.w,m.h,m.x,m.y,m.w,m.h);base=source.getImageData(0,0,W,H).data;
+   m.kind=v.target;m.pitch=v.pitch;m.signature=v.rule;m.grammar=v.rule;m.motionFamily=Math.max(0,familyOf(v.rule));m.evolved++;m.morph=null;m.morphDue=elapsed+F(18,60);routeStats.morphCommits++;
+   m.alt=pick([0,1,2,3,6,7,8,10,11,12,13].filter(k=>k!==m.kind));
+   box(source2,m.x,m.y,m.w,m.h,0);motif(source2,m,m.alt,1);alt=source2.getImageData(0,0,W,H).data;formDirty=true;
+  }}else if(elapsed>m.morphDue&&R()<dt*.10){if(!startMorph(m,I(0,3)))m.morphDue=elapsed+F(3,8);}
+ }
+}
+function advancePassages(dt){
+ routeClock+=dt;nextPassage-=dt;
+ if(nextPassage<=0){seedPassage();nextPassage=F(...routing.interval);}
+ const next=[];
+ for(const c of passages){
+  const pace=Math.max(1,Math.round(routing.speed*c.tempo*(.7+.3*Math.sin(c.steps*.035+c.tag))));
+  for(let j=0;j<pace;j++){
+   if(c.power<.23||c.steps++>c.budget||c.hops>=routing.hops){c.power=0;break;}
+   const id=owners[c.k],m=regions[id];if(!m){c.power=0;break;}
+   if(c.assimilation>0&&--c.assimilation===0&&c.pendingRule>=0){if(c.rule!==c.pendingRule){c.rule=c.pendingRule;routeStats.adoptions++;}c.pendingRule=-1;}
+   imprint(c.k,c,c.power,c.dir);
+   // Lateral lanes retain coherent long strands; no noisy area masks.
+   for(const side of (c.dir<2?[2,3]:[0,1])){let z=c.k;for(let w=1;w<=c.width;w++){z=neighbourMatter(z,side);if(z<0||owners[z]!==id)break;imprint(z,c,c.power*(1-w/(c.width+1)*.43),c.dir);}}
+   if(!c.goal)c.goal=selectPort(c,m);if(!c.goal){c.power=0;break;}
+   if(c.k===c.goal.inside){
+    const z=c.goal.outside,n=regions[owners[z]];if(!n){c.power=0;break;}
+    const prev=id;c.k=z;c.dir=c.goal.dir;c.prev=prev;c.origin=id;c.hops++;c.visited.add(n.id);c.power*=.95;c.goal.p.last=elapsed;
+    const donorRule=c.rule;
+    // Retain the incoming behaviour through the shared boundary, then
+    // progressively assimilate the receiving region before the next handoff.
+    c.pendingRule=R()<.78?n.signature:pick(motionFamilies[Math.max(0,familyOf(donorRule))]);c.assimilation=I(3,12);
+    c.tempo=cl(c.tempo*.58+n.motionRate*.42,.45,1.65);
+    routeStats.crossings++;routeStats.maxHops=Math.max(routeStats.maxHops,c.hops);relayStats.handoffs++;if(c.hops>1)relayStats.chains++;
+    n.coupled=Math.max(n.coupled,F(.22,.52));n.coupledPhase=m.motionOffset;n.routeLoad=Math.max(n.routeLoad,.7);routeStats.coordination++;
+    if(c.hops>1&&R()<(mode===2?.19:mode===1?.14:.09))startMorph(n,c.dir,m);
+    if(c.hue>=0&&R()<.25)inject(n,c.hue,.38);
+    c.goal=null;continue;
+   }
+   const dx=c.goal.inside%CW-c.k%CW,dy=((c.goal.inside/CW)|0)-((c.k/CW)|0),dirs=[];
+   if(dx)dirs.push(dx>0?0:1);if(dy)dirs.push(dy>0?2:3);
+   // Long rectilinear runs, with occasional articulated turns.
+   if(dirs.length===2&&dirs[1]===c.dir)dirs.reverse();
+   if(dirs.length===2&&R()<.035)dirs.reverse();
+   let moved=false;for(const d of dirs){const z=neighbourMatter(c.k,d);if(z>=0&&owners[z]===id){c.k=z;c.dir=d;moved=true;break;}}
+   if(!moved){c.goal=null;if(++c.stuck>5){c.power=0;break;}}else c.stuck=0;
+   c.power*=.9992;
+  }
+  if(c.power>.23)next.push(c);else routeStats.completed++;
+ }
+ passages=next;let active=0;
+ for(let k=0;k<routePower.length;k++){let i=k*4;if(routePower[k]<.1){routeData[i]=0;continue;}
+  routeTTL[k]-=dt;if(routeTTL[k]<2.4)routePower[k]*=.89;
+  if(routeTTL[k]<=0||routePower[k]<.1){routePower[k]=0;routeUse[owners[k]]--;routeData[i]=0;continue;}
+  routeData[i]=Math.round(routePower[k]*255);routeData[i+1]=routeRule[k]+1;routeData[i+2]=routeDirection[k]*85;routeData[i+3]=routeOrigin[k];active++;
+ }
+ routeStats.activeCells=active;routeStats.peakCells=Math.max(routeStats.peakCells,active);routeStats.peakRegions=Math.max(routeStats.peakRegions,routeUse.filter(n=>n>0).length);relayStats.peakReceiving=routeStats.peakRegions;
+ updateMorphs(dt);
+}
+function composeRoutes(){
+ const n=unified?I(3,6):I(2,4);
+ for(let j=0;j<n;j++){let x=I(0,W-1),y=I(0,H-1),axis=I(0,1),th=I(1,3),segments=I(3,9);
+ for(let i=0;i<segments;i++){
+ const len=I(24,Math.floor(Math.min(W,H)*.26))*(R()<.5?-1:1),nx=cl(x+(axis===0?len:0),0,W-1),ny=cl(y+(axis===1?len:0),0,H-1);
+ for(const c of [source,source2])box(c,Math.min(x,nx),Math.min(y,ny),Math.abs(nx-x)+th,Math.abs(ny-y)+th,j%5!==0);
+ x=nx;y=ny;axis=1-axis;
+ }}
+ // Negative space and long structural registers alter the silhouette, not just the texture.
+ if(layout==='faultline'||layout==='register'||layout==='interlace'){
+ const vertical=layout==='register'||R()<.5,span=vertical?W:H;
+ for(let i=0;i<I(2,5);i++){let at=I(0,span-1),th=I(2,Math.max(4,Math.round(span*.024)));
+ for(const c of [source,source2]){if(vertical)box(c,at,0,th,H,0);else box(c,0,at,W,th,0);}}
+ }
+ if(layout==='constellation'){
+ for(let i=0;i<8;i++){let x=I(0,W-1),y=I(0,H-1),w=I(30,Math.floor(W*.16)),h=I(25,Math.floor(H*.16));for(const c of [source,source2]){box(c,x,y,w,h,0);if(i%3===0)outline(c,x,y,w,h,1)}}}
+}
+
+const motionFamilies=[
+ [16,17,19,21,42,43], [18,20,11,44], [26,41], [4,13,24,29,36,45],
+ [1,5,7,28,37,46], [3,10,23,25,30,39,47], [6,9,27,35,48],
+ [14,15,31], [32,33,40,49], [2,8,34,38,50]
+];
+const schedules=[[0,2,4,8,3,5,9,6,1,7],[4,3,2,9,0,8,6,5,1,7],[9,0,8,5,2,4,3,6,1,7]];
+function familyOf(k){return motionFamilies.findIndex(a=>a.includes(k))}
+function assignBehaviors(){
+ const byArea=regions.slice().sort((a,b)=>b.w*b.h-a.w*a.h);
+ const familyArea=Array(10).fill(0),all=Array(10).fill(0),order=schedules[mode];
+ // Largest regions receive genuinely different mechanisms, not alternative versions of transport.
+ const heroes=[[42,18,26,45,37,39,48,31,33,50],[19,44,41,24,46,47,27,31,49,38],[43,20,26,36,46,47,48,14,49,50]][mode];
+ for(let i=0;i<byArea.length;i++){
+  const m=byArea[i];let f;
+  if(i<10)f=order[i];
+  else{
+   const targets=mode===0?[.18,.08,.09,.12,.13,.10,.08,.07,.08,.07]:mode===1?[.10,.06,.10,.15,.16,.11,.08,.07,.08,.09]:[.13,.07,.08,.12,.12,.12,.09,.07,.10,.10];
+   const candidates=targets.map((weight,k)=>({k,score:familyArea[k]/weight+R()*W*H*.006}));
+   candidates.sort((a,b)=>a.score-b.score);f=candidates[0].k;
+  }
+  const options=motionFamilies[f],prefer=options.filter(k=>(motifBehaviors[m.kind]||[]).includes(k));
+  m.signature=i<10?heroes[f]:pick(prefer.length&&R()<.50?prefer:options);m.motionFamily=f;familyArea[f]+=m.w*m.h;all[f]++;
+  m.grammar=m.signature;
+  const sf=order.find(k=>k!==f&&all[k]===0)??pick(order.filter(k=>k!==f));
+  m.secondary=sf===2?26:pick(motionFamilies[sf]);m.secondaryFamily=sf;
+  // Secondary behaviour occupies coherent runs rather than rapidly changing masks.
+  m.splitMotion=Math.min(m.w,m.h)>38?F(.09,.28):0;
+  const rates=[[.45,1.3],[.35,1.05],[.6,1.6],[.11,.48],[.55,2.3],[.08,.32],[.22,.85],[.05,.24],[.25,1.2],[.16,.85]][f];
+  m.motionRate=F(...rates)*F(.65,1.55);m.motionOffset=F(0,60);
+  const periods=[[3,12],[4,16],[3,10],[8,24],[2,9],[14,38],[5,17],[22,50],[3,14],[5,22]][f];
+  m.localPeriod=F(...periods)*F(.72,1.45);m.localDuty=f===0?F(.78,.98):f===7?F(.08,.23):F(.24,.76);
+  m.localPhase=F(0,1);m.idle=f===0?F(.15,.28):f===7?F(.008,.03):F(.035,.12);
+  m.contactDirection=I(0,3);m.contactCadence=I(1,4);m.contactPhase=I(0,11);m.contactRun=F(9,23);m.contactBias=F(.4,.85);
+ }
+ counts=Array(51).fill(0);for(const m of regions)counts[m.signature]++;
+}
+function initCells(){
+ CW=Math.ceil(W/cellSize);CH=Math.ceil(H/cellSize);const n=CW*CH;
+ lifeData=new Uint8Array(n*4);charge=new Float32Array(n);scar=new Float32Array(n);rest=new Uint8Array(n);stain=new Float32Array(n);stainKind=new Uint8Array(n);stainHold=new Float32Array(n);conduct=new Float32Array(n);owners=new Int16Array(n);fronts=[];debt=0;tick=0;
+ for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){let k=y*CW+x,px=Math.min(W-1,x*cellSize+(cellSize>>1)),py=Math.min(H-1,y*cellSize+(cellSize>>1));owners[k]=ids[(py*W+px)*4]-1;let n=0,sum=0;
+ for(let j=0;j<cellSize;j+=2)for(let i=0;i<cellSize;i+=2){let xx=x*cellSize+i,yy=y*cellSize+j;if(xx<W&&yy<H){sum+=base[(yy*W+xx)*4]>128?1:0;n++}}conduct[k]=sum/Math.max(1,n);}
+ for(let i=0;i<22;i++)seedFront(true);pack();
+}
+function seedFront(initial=false){
+ const particlePool=regions.filter(m=>m.motionFamily===2);const m=particlePool.length&&R()<.13?pick(particlePool):initial||!currents.length?pick(regions):regions[pick(currents).id];if(!m)return;
+ let best=-1,score=-1;for(let j=0;j<36;j++){let x=I(Math.floor(m.x/cellSize),Math.floor((m.x+m.w-1)/cellSize)),y=I(Math.floor(m.y/cellSize),Math.floor((m.y+m.h-1)/cellSize)),k=y*CW+x;if(owners[k]!==m.id||rest[k]||charge[k]>.1)continue;let v=(m.motionFamily===2?(.85-conduct[k]*.65):conduct[k]*.8)+R()*.7;if(v>score){score=v;best=k}}
+ if(best<0)return;charge[best]=1;fronts.push(best);
+ if(colorOn&&(initial?R()<.6:R()<.38)){stain[best]=F(.7,1);stainKind[best]=m.color;stainHold[best]=R()<.07?F(90,240):F(1.5,14);stats.infections++}
+}
+function stepCells(){
+ tick++;const next=[],old=fronts;fronts=[];let cap=Math.ceil(charge.length*.09);
+ for(const k of old){if(charge[k]<.14||owners[k]<0)continue;
+ let m=regions[owners[k]],x=k%CW,y=(k/CW)|0,adj=[x?k-1:-1,x<CW-1?k+1:-1,y?k-CW:-1,y<CH-1?k+CW:-1];
+ if(charge[k]>.43)for(let d=0;d<4;d++){let n=adj[d];if(n<0||owners[n]<0||rest[n]||charge[n]>.10)continue;
+ let nn=regions[owners[n]],along=(d<2?0:1)===m.axis,prob=(.075+conduct[n]*.26+m.energy*.20)*(along?1.25:.65)*(nn.id===m.id?1:.75);
+ if(m.motionFamily===2)prob*=.62;else if(m.motionFamily===5)prob*=.62;else if(m.motionFamily===7)prob*=.32;if(m.signature===15)prob*=.35;
+ if(R()<prob&&next.length<cap){charge[n]=Math.max(.58,charge[k]*.91);next.push(n);stats.cellTransfers=(stats.cellTransfers||0)+1;
+ if(colorOn&&stain[k]>.23&&stain[n]<.09&&R()<.75){stain[n]=stain[k]*F(.72,.98);stainKind[n]=stainKind[k];stainHold[n]=R()<.045?F(60,180):F(1.5,18)*residence;stats.infections++}}
+ }
+ scar[k]=Math.max(scar[k],charge[k]*.64);charge[k]*=.72;
+ if(charge[k]>.14)fronts.push(k);else{charge[k]=0;rest[k]=I(12,40)}
+ }
+ fronts.push(...next);
+ for(let k=0;k<charge.length;k++){
+ if(rest[k])rest[k]--;scar[k]*=.983;
+ if(stain[k]>.002){stainHold[k]-=.1;if(stainHold[k]<0){if(R()<.008)stainHold[k]=F(2,10);else{stain[k]*=.956;if(stain[k]<.023){stain[k]=0;stats.clears++}}}}
+ }
+ if(tick%4===0&&fronts.length<cap){seedFront();seedFront();}if(tick%9===0&&fronts.length<cap)seedFront();stepMatter();pack();
+}
+// Conservative contact automaton: a driven particle can move only into a vacancy
+// or by pushing a contiguous chain of occupants into a vacancy. No radial emitters.
+function initMatter(){
+ const n=CW*CH;matter=new Uint8Array(n);matterDir=new Uint8Array(n);matterMoved=new Uint8Array(n);matterData=new Uint8Array(n*4);matterZones=new Uint8Array(n);
+ matterCount=0;matterClock=0;matterEpoch=0;stats.contactMoves=0;stats.contactPushes=0;stats.longestPush=0;
+ for(let k=0;k<n;k++){
+  const id=owners[k];if(id<0)continue;const m=regions[id];if(m.motionFamily!==2&&m.secondaryFamily!==2)continue;
+  matterZones[k]=1;
+  const x=k%CW,y=(k/CW)|0,cluster=hashPixel(Math.floor(x/5),Math.floor(y/4),m.id+733);
+  const density=cluster>.78?.62:cluster>.40?.29:.10;
+  if(R()<density){matter[k]=R()<.14?3:R()<.35?2:1;matterCount++;}
+ }
+ packMatter();
+}
+function neighbourMatter(k,d){
+ const x=k%CW,y=(k/CW)|0;
+ return d===0?(x+1<CW?k+1:-1):d===1?(x>0?k-1:-1):d===2?(y+1<CH?k+CW:-1):(y>0?k-CW:-1);
+}
+function pushMatter(k,d){
+ if(!matter[k]||matterMoved[k])return false;
+ const chain=[k];let n=neighbourMatter(k,d);
+ while(n>=0&&matterZones[n]&&matter[n]&&chain.length<7&&!matterMoved[n]){chain.push(n);n=neighbourMatter(n,d);}
+ if(n<0||!matterZones[n]||matter[n]||matterMoved[n])return false;
+ // Keep transfers inside the active material; linked neighbouring regions can exchange particles.
+ for(let j=chain.length-1;j>=0;j--){
+  const from=chain[j],to=j===chain.length-1?n:chain[j+1];
+  matter[to]=matter[from];matterDir[to]=d;matterMoved[to]=1;
+  matter[from]=0;matterMoved[from]=1;
+ }
+ stats.contactMoves+=chain.length;
+ if(chain.length>1){stats.contactPushes++;stats.longestPush=Math.max(stats.longestPush,chain.length);
+  const id=owners[n];if(id>=0){const m=regions[id];m.memory=Math.max(m.memory,.35);if(colorOn&&R()<.08){stain[n]=Math.max(stain[n],.72);stainKind[n]=m.color;stainHold[n]=F(2,12);stats.infections++;}}}
+ return true;
+}
+function stepMatter(){
+ matterEpoch++;matterMoved.fill(0);
+ const n=matter.length,offset=I(0,n-1),sign=R()<.5?1:-1;
+ for(let j=0;j<n;j++){
+  const k=(offset+j*sign+n)%n;if(!matter[k]||matterMoved[k])continue;
+  const m=regions[owners[k]];if(!m)continue;
+  const local=Math.floor(matterEpoch/m.contactCadence)+m.contactPhase;
+  const stripe=Math.floor((m.axis===0?((k/CW)|0):k%CW)/5);
+  let d=m.contactDirection;
+  if(m.signature===41)d=(d+Math.floor(local/7)+stripe%2)%4;
+  else if(Math.floor(local/13)%2)d=d^1;
+  const drive=.09+m.energy*.10+(mode===0?.035:mode===1?.02:.045);
+  const along=m.axis===0?k%CW:((k/CW)|0),span=Math.max(4,Math.floor((m.axis===0?m.w:m.h)/cellSize));
+  const rel=along-Math.floor((m.axis===0?m.x:m.y)/cellSize),leader=(Math.floor(local*m.contactBias)+m.contactPhase)%span;
+  const near=Math.abs(rel-leader)<Math.max(2,Math.floor(m.contactRun/cellSize));
+  const rate=near?drive*2.9:(local+stripe)%5===0?drive*1.45:drive*.25;
+  if(R()<rate)pushMatter(k,d);
+ }
+ packMatter();
+}
+function packMatter(){for(let k=0;k<matter.length;k++){let i=k*4;matterData[i]=matter[k]*85;matterData[i+1]=matterDir[k]*85;matterData[i+2]=matterMoved[k]&&matter[k]?255:0;matterData[i+3]=matterZones[k]?255:0;}}
+function pack(){for(let k=0;k<charge.length;k++){let i=k*4;lifeData[i]=Math.round(cl(charge[k])*255);lifeData[i+1]=Math.round(cl(scar[k])*255);lifeData[i+2]=Math.round(cl(stain[k])*255);lifeData[i+3]=stainKind[k]*85}}
+
+function createGPU(){const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true});if(!gl)return null;
+ const vs='#version 300 es\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}';
+ const fs="#version 300 es\nprecision highp float;precision highp int;\nuniform sampler2D a,b,im,prev,meta,state,traits,life,motion,timing,matterTex,anchorTex,relayTex,evoTex,coordTex;\nuniform ivec2 dim,cellDim;uniform float t,unitSize,interpolation;uniform int ready,mode,unified;\nuniform vec3 pal[3];out vec4 frag;\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat ink(vec4 c){return step(.5,c.r);}\nfloat tri(float x){return 1.-abs(fract(x)*2.-1.);}\nfloat src(ivec2 p){\n p=clamp(p,ivec2(0),dim-1);int rid=int(round(texelFetch(im,p,0).r*255.))-1;\n if(rid<0)return 0.;\n vec4 ev=texelFetch(evoTex,ivec2(rid,0),0);\n if(ev.z>.5){\n  vec4 bounds=texelFetch(meta,ivec2(rid,0),0);vec2 uv=(vec2(p)-bounds.xy)/max(bounds.zw,vec2(1.));\n  int dir=int(ev.y+.5);float across=dir<2?uv.y:uv.x,along=dir==0?uv.x:dir==1?1.-uv.x:dir==2?uv.y:1.-uv.y;\n  // Narrow staggered construction fronts, not rectangular moving holes.\n  float margin=hash(vec2(floor(across*14.),float(rid)))*.12;\n  if(along+margin<ev.x*1.12)return ink(texelFetch(b,p,0));\n }\n return ink(texelFetch(a,p,0));\n}\nvec2 movementDir(int d){return d==0?vec2(1,0):d==1?vec2(-1,0):d==2?vec2(0,1):vec2(0,-1);}\nfloat contactMark(ivec2 p,ivec2 cp){\n float mark=0.;\n for(int j=0;j<5;j++){\n  ivec2 c=cp+(j==0?ivec2(0):ivec2(movementDir(j-1)));\n  if(any(lessThan(c,ivec2(0)))||any(greaterThanEqual(c,cellDim)))continue;\n  vec4 m=texelFetch(matterTex,c,0);int kind=int(round(m.r*3.));if(kind==0)continue;\n  vec2 centre=(vec2(c)+.5)*unitSize-movementDir(int(round(m.g*3.)))*unitSize*(1.-interpolation)*m.b;\n  vec2 d=abs(vec2(p)-floor(centre));float w=kind==3?1.:0.;\n  float point=step(d.x,w)*step(d.y,w);\n  if(kind==3)point=max(step(d.x,1.)*step(d.y,0.),step(d.x,0.)*step(d.y,1.));\n  mark=max(mark,point);\n }return mark;\n}\nvoid main(){\n ivec2 p=ivec2(gl_FragCoord.xy);float original=src(p);\n int id=int(round(texelFetch(im,p,0).r*255.))-1;\n if(id<0){frag=vec4(vec3(.02),0.);return;}\n vec4 r=texelFetch(meta,ivec2(id,0),0),s=texelFetch(state,ivec2(id,0),0),v=texelFetch(traits,ivec2(id,0),0);\n vec2 xy=vec2(p)-r.xy,axis=v.x<.5?vec2(1.,0.):vec2(0.,1.),normal=axis.yx;\n float pitch=max(4.,v.w),along=dot(xy,axis),across=dot(xy,normal),clock=s.y*.48;\n float row=floor(across/pitch),slot=floor(along/pitch),gx=mod(along,pitch),gy=mod(across,pitch);\n vec4 m=texelFetch(motion,ivec2(id,0),0);\n int primary=int(v.y+.5),k=primary;\n // Stable narrow subfields of an existing motif, not an animated overlay mask.\n float band=floor(across/(pitch*3.)),block=floor(along/(pitch*10.));\n float section=hash(vec2(band,floor(block*.5))+v.z*29.);\n if(section<m.y)k=int(m.x+.5);\n vec4 times=texelFetch(timing,ivec2(id,0),0);\n // Secondary grammar has its own independent temporal scale. No shared pulse.\n if(k!=primary){\n  float tempoKey=hash(vec2(float(k),v.z+floor(block*.5)));\n  times.x*=mix(.55,2.3,tempoKey);times.y=clamp(times.y*mix(.65,1.3,tempoKey),.08,.98);\n  times.z=fract(times.z+tempoKey*.73);\n  m.z*=mix(.48,1.8,tempoKey);m.w+=tempoKey*27.;\n }\n // Local grammar remains primary. A coherent connected corridor inherits\n // a neighbour's timing and motion, without erasing the underlying structure.\n ivec2 routeCell=clamp(ivec2(floor(vec2(p)/unitSize)),ivec2(0),cellDim-1);\n vec4 route=texelFetch(relayTex,routeCell,0),co=texelFetch(coordTex,ivec2(id,0),0);\n float borrowed=0.;\n int donor=int(round(route.a*255.))-1;\n int routeDir=int(round(route.b*3.));\n vec2 routeAxis=movementDir(routeDir),routeNormal=routeAxis.yx;\n float runAlong=dot(vec2(p),routeAxis),runAcross=dot(vec2(p),routeNormal);\n float track=floor(runAcross/max(1.,floor(pitch*.35)));\n float stripe=hash(vec2(track,floor(runAlong/(pitch*26.)))+v.z*.13);\n if(route.r>.15&&donor>=0&&stripe<route.r*.78){\n  borrowed=route.r;\n  int rule=int(round(route.g*255.))-1;\n  vec4 dm=texelFetch(motion,ivec2(donor,0),0);\n  // Keep particle-only and destructive inverse modes out of inherited corridors.\n  if(rule!=12&&rule!=26&&rule!=41&&rule!=32)k=rule;\n  m.z=mix(m.z,dm.z,.64);m.w=mix(m.w,dm.w,.66);\n }\n if(co.x>.15)m.w=mix(m.w,co.y,co.x*.42);\n float localTime=t+times.z*times.x;float cycle=fract(localTime/times.x);float localBurst=step(cycle,times.y);clock=(t*m.z+m.w)*.48;\n float scale=max(1.,floor(float(dim.x)/700.));\n ivec2 cp=clamp(ivec2(floor(vec2(p)/unitSize)),ivec2(0),cellDim-1);\n vec4 ls=texelFetch(life,cp,0);float pulse=ls.r,memory=ls.g,stain=ls.b;\n float energy=clamp(s.x*.39+pulse*.61+memory*.19+localBurst*.31+borrowed*.19,0.,1.);float flowClock=t*m.z+m.w;\n float edge=min(min(xy.x,xy.y),min(r.z-xy.x-1.,r.w-xy.y-1.));\n float guard=step(1.,edge),pattern=hash(vec2(slot,row)+v.z*17.);\n float cadence=fract(clock*(.18+pattern*.30)+pattern+slot*.041);\n float activityGate=step(pattern,clamp(energy*1.15,0.,1.)),beat=step(cadence,clamp(energy*1.2,0.,1.));\n float nL=src(p-ivec2(axis)),nR=src(p+ivec2(axis)),nU=src(p-ivec2(normal)),nD=src(p+ivec2(normal));\n float nearInk=max(max(nL,nR),max(nU,nD)),perim=step(.5,abs(original-nL)+abs(original-nR)+abs(original-nU)+abs(original-nD));\n float tone=original,gate=activityGate*beat;\n ivec2 lo=unified==1?ivec2(0):ivec2(r.xy),hi=unified==1?dim-1:ivec2(r.xy+r.zw-1.);\n if(k==0){float shift=(fract(clock*.16+row*.071)-.5)*pitch*3.;tone=mix(original,src(clamp(p+ivec2(axis*round(shift*energy)),lo,hi)),step(.13,energy)*guard);}\n else if(k==1){float bridge=src(p-ivec2(axis*2.))*src(p+ivec2(axis*2.));float seam=step(gy,scale)*step(fract(slot*.12-clock*.25),energy);tone=max(tone,bridge*seam*activityGate);}\n else if(k==2){float bud=step(.24,pulse+memory*.35)*step(gy,scale)*step(gx,pitch*.68);tone=max(tone,bud*nearInk);}\n else if(k==3){tone*=1.-step(.29,pulse+memory*.28)*step(hash(vec2(p)*.3),.52)*perim;}\n else if(k==4){float progress=clamp(energy*.7+tri(clock*.16+pattern)*.3,0.,1.);float glyph=max(step(gx,scale)*step(gy,pitch*progress),step(gy,scale)*step(gx,pitch*progress));tone=mix(tone,max(glyph,original*step(.3,pattern)),gate);}\n else if(k==5){float zipper=step(abs(gx-pitch*.5),scale)*step(fract(row*.17-clock*.3),energy);tone=max(tone,zipper*src(p+ivec2(normal*2.)));tone*=1.-gate*step(gy,scale)*step(.5,fract(slot*.5));}\n else if(k==6){float flip=step(.5,fract(slot*.5+floor(clock*.6)*.5));ivec2 z=clamp(p+ivec2(normal*(flip*2.-1.)*round(pitch*energy)),lo,hi);tone=mix(tone,src(z),gate);}\n else if(k==7){float over=step(.5,fract((slot+row)*.5+floor(clock*.4)*.5));float weft=step(gy,scale)*step(gx,pitch-scale);float warp=step(gx,scale)*step(gy,pitch-scale);tone=mix(tone,mix(weft,warp,over),gate);}\n else if(k==8){float branch=step(.33,pulse)*max(step(gx,scale),step(gy,scale))*step(.15,nearInk+memory);tone=max(tone,branch);}\n else if(k==9){float count=floor(tri(clock*.12+pattern)*5.);float segment=step(gx,pitch*.72)*step(gy,scale)*step(mod(row,5.),count);tone=mix(tone,segment,gate);}\n else if(k==10){float old=ready==0?original:texelFetch(prev,p,0).a;float repair=step(fract(clock*.12+slot*.063),energy);tone=mix(old,original,repair);tone=max(tone,nearInk*step(.48,pulse)*step(gx,scale)*step(gy,pitch*.7));}\n else if(k==11){float latched=ready==0?original:texelFetch(prev,p,0).a;float altTone=ink(texelFetch(b,p,0));tone=mix(latched,altTone,step(.30,pulse)*activityGate);if(memory<.035&&energy<.12)tone=original;}\n else if(k==12){float inside=step(scale,gx)*step(gx,pitch-scale)*step(scale,gy)*step(gy,pitch-scale);tone=max(tone,inside*perim*gate*step(.28,pulse));}\n else if(k==13){float length=tri(clock*.18+row*.06)*pitch;float fold=max(step(gx,scale)*step(gy,length),step(abs(gy-length),scale)*step(gx,pitch*.75));tone=mix(tone,max(fold,original*step(.5,pattern)),gate);}\n else if(k==14){float residue=step(.18,memory)*step(gy,scale)*src(p-ivec2(axis*2.));tone=max(tone,residue*step(pattern,.67));}\n else if(k==15){tone=mix(original,ink(texelFetch(b,p,0)),step(.6,pulse)*gate);}\n else if(k>=16&&k<=21){\n  // Reintroduce Round 005's temporal feedback and transport, with angular,\n  // quantised flow rather than curved warps. Each mode has its own cadence.\n  float grain=max(2.,floor(pitch*.45)),strip=floor(across/grain),run=floor(along/(pitch*2.));\n  float phase=flowClock*.55,shift=0.,cross=0.;\n  if(k==16){shift=(floor(mod(strip+floor(phase*2.),9.))-4.)*1.8;cross=0.;}\n  else if(k==17){shift=(fract(phase*.18+hash(vec2(strip,17.)))-.5)*pitch*3.4;}\n  else if(k==18){shift=(hash(vec2(floor(strip/2.),floor(phase*1.3)))-.5)*pitch*2.4;cross=step(.6,hash(vec2(run,floor(phase*.7))))*grain;}\n  else if(k==19){float travel=fract(phase*.12+floor(strip/3.)*.09);shift=(tri(travel)*2.-1.)*pitch*2.4;cross=step(.5,fract(run*.19-phase*.1))*grain;}\n  else if(k==20){shift=(floor(mod(strip+floor(phase*3.),9.))-4.)*grain;cross=(floor(mod(run+floor(phase*.8),3.))-1.)*grain;}\n  else{shift=(fract(phase*.23+strip*.067)-.5)*pitch*3.;shift*=mod(strip,2.)<1.?1.:-1.;}\n  float flow=clamp(.38+energy*.75,0.,1.);\n  // Avoid bending solid bars. Movement is expressed in discrete pixel strips.\n  float edgeGuard=unified==1?1.:step(1.,edge);\n  ivec2 z=clamp(p+ivec2(round((axis*shift+normal*cross)*flow*edgeGuard)),lo,hi);\n  float moved=src(z),alternate=ink(texelFetch(b,z,0));\n  if(k==18||k==20){float mutate=step(.68-energy*.4,hash(vec2(run,strip)+floor(phase*.5)));moved=mix(moved,alternate,mutate*step(.27,energy));}\n  float historyTone=ready==0?moved:texelFetch(prev,z,0).a;\n  float historyGate=step(fract(strip*.173+run*.031),min(.72,.38+energy*.34));\n  float recovery=step(.88,fract(along/(pitch*12.)-phase*.10));\n  float permission=step(.22,hash(vec2(floor(strip/2.),floor(run/2.))+v.z));\n  tone=mix(original,mix(moved,historyTone,historyGate*(1.-recovery)),permission*edgeGuard);\n }\n else if(k==22){\n  // Small angular particle packets follow the existing excitable cell front.\n  float ageMark=step(.27,pulse)+step(.25,memory)*.5;\n  float dotMask=step(mod(along,3.*scale),scale-0.5)*step(mod(across,3.*scale),scale-0.5);\n  float packet=step(.47,hash(vec2(floor(along/3.),floor(across/3.))+v.z))*step(.15,ageMark);\n  float plusMark=max(step(gx,scale)*step(gy,pitch*.52),step(gy,scale)*step(gx,pitch*.52));\n  tone=max(tone,max(dotMask*packet,plusMark*step(.58,pulse)*step(.55,pattern)));\n }\n else if(k==23){\n  float old=ready==0?original:texelFetch(prev,p,0).a;\n  float rebuild=step(fract(slot*.07-flowClock*.11),clamp(memory*.9+energy*.38,0.,1.));\n  float chain=step(gx,scale)*step(gy,pitch*tri(flowClock*.09+row*.04));\n  tone=mix(old,original,rebuild);tone=max(tone,chain*step(.24,pulse));\n  if(memory<.025&&energy<.08)tone=original;\n }\n \n else if(k==24){\n  // Serial assembly: strokes are constructed in a fixed order, then held.\n  float cellPhase=fract(localTime/(times.x*1.4)+floor(slot/4.)*.09+floor(row/3.)*.13);\n  float stage=clamp(cellPhase*2.1,0.,1.);\n  if(cellPhase>.78)stage=clamp((1.-cellPhase)/.22,0.,1.);\n  float stroke=max(step(gx,scale)*step(gy,pitch*stage),step(abs(gy-(pitch-scale)),scale)*step(gx,pitch*clamp(stage*2.-1.,0.,1.)));\n  float aperture=step(.30,pattern)*step(.13,nearInk+original+memory);\n  tone=mix(original,stroke,aperture*step(.12,stage));\n }\n else if(k==25){\n  // Directional erosion, no displacement: edges detach and reform in sequence.\n  float age=fract(localTime/times.x+floor(slot/3.)*.07);\n  float erosion=step(.15,age)*step(age,.73)*step(hash(vec2(p)+v.z*37.),.35+memory*.4);\n  tone=original*(1.-perim*erosion);\n  if(age>.73)tone=max(tone,src(p-ivec2(axis))*step(hash(vec2(p)),(age-.73)*2.));\n }\n else if(k==26||k==41){\n  float grain=contactMark(p,cp);\n  // Existing rails remain anchored; loose elements actually exchange positions.\n  float anchor=step(.92,hash(vec2(floor(along/(pitch*3.)),floor(across/(pitch*2.)))+v.z));\n  tone=max(original*anchor,grain);\n }\n else if(k==27){\n  // Discrete glyph exchange. Entire motifs alternate identity, without sliding.\n  float stamp=fract(localTime/times.x+floor(slot/2.)*.14+floor(row/3.)*.08);\n  float altTone=ink(texelFetch(b,p,0));float select=step(.38,stamp)*step(stamp,.82);\n  tone=mix(original,altTone,select*step(.22,pattern));\n }\n else if(k==28){\n  // Mechanical loom: alternating horizontal and vertical strands pass through\n  // each other one junction at a time, in a repeating ordered sequence.\n  float knot=mod(slot+row,4.);\n  float pass=floor(mod(localTime*m.z*2.+row*.33,4.));\n  float h=step(gy,scale)*step(gx,pitch-scale),w=step(gx,scale)*step(gy,pitch-scale);\n  float woven=mix(h,w,step(.5,mod(knot+pass,2.)));\n  tone=mix(original,woven,step(.28,pattern)*step(abs(knot-pass),1.2));\n }\n else if(k==29){\n  // Ratchet growth: length changes in discrete increments, never warps.\n  float phase=fract(localTime/times.x+floor(row/2.)*.09);\n  float extent=floor(tri(phase)*7.)/7.;\n  float arm=step(gy,scale)*step(gx,pitch*extent);\n  float cap=step(abs(gx-pitch*extent),scale)*step(gy,pitch*.62);\n  tone=mix(original,max(arm,cap),step(.48,pattern)*step(.12,extent));\n }\n else if(k==30){\n  // Persistent refractory traces: burn a path through the original, then recover.\n  float old=ready==0?original:texelFetch(prev,p,0).a;\n  float burn=step(.42,pulse)*perim;\n  float repair=step(.82,cycle)*step(hash(vec2(p)+v.z),cycle);\n  tone=mix(old*(1.-burn),original,repair);\n  if(ready==0)tone=original;\n }\n else if(k==31){\n  // A deliberate near-still register, punctuated by isolated small changes.\n  float quiet=step(.92,cycle)*step(.93,pattern);\n  tone=mix(original,ink(texelFetch(b,p,0)),quiet);\n }\n else if(k==32){\n // Apertures open and close in independent cells; fixed outlines never move.\n float open=tri(localTime/times.x+row*.09+slot*.07);\n float aperture=step(abs(gx-pitch*.5),pitch*open*.42)*step(abs(gy-pitch*.5),pitch*.32);\n float border=max(step(gx,scale),step(gy,scale));\n tone=max(original,border*aperture*step(.46,pattern));\n }\n else if(k==33){\n // Square microglyphs pivot in quarter turns, not via image warping.\n vec2 c=floor(xy/pitch)*pitch;vec2 uv=mod(xy,pitch);\n int turn=int(mod(floor(localTime*m.z*.65+pattern*4.),4.));\n vec2 z=turn==0?uv:turn==1?vec2(pitch-1.-uv.y,uv.x):turn==2?vec2(pitch-1.-uv.x,pitch-1.-uv.y):vec2(uv.y,pitch-1.-uv.x);\n tone=mix(original,src(clamp(ivec2(r.xy+c+z),lo,hi)),step(.36,pattern));\n }\n else if(k==34){\n // A single state passes along a sequence of glyphs, turning branches on and off.\n float chain=mod(slot+floor(row/3.)*3.,19.);\n float head=mod(floor(localTime*m.z*5.),19.);\n float wake=mod(head-chain+19.,19.);\n float path=step(gy,scale)*step(gx,pitch*.8);\n float terminal=step(gx,scale)*step(gy,pitch*.7);\n tone=max(original,max(path*step(wake,3.),terminal*step(wake,1.))*step(.31,pattern));\n }\n else if(k==35){\n // Paired microglyphs exchange addresses, with long holds between changes.\n vec2 origin=floor(xy/pitch)*pitch,uv=mod(xy,pitch);\n float parity=mod(floor(origin.x/pitch),2.);\n float when=fract(localTime/times.x+floor(origin.y/(pitch*3.))*.17);\n float delta=(parity<.5?pitch:-pitch)*step(.48,when);\n ivec2 z=clamp(ivec2(r.xy+origin+uv+vec2(delta,0)),lo,hi);\n tone=mix(original,src(z),step(.35,pattern));\n }\n else if(k==36){\n // Telescopic comb: each tooth extends at a different rate, rests, then retracts.\n float stage=tri(localTime/(times.x*1.3)+floor(row/2.)*.077+pattern*.13);\n float reach=floor(stage*7.)/7.;\n float tooth=step(gy,scale)*step(gx,pitch*reach);\n float spine=step(gx,scale);\n tone=mix(original,max(tooth,spine),step(.37,pattern));\n }\n else if(k==37){\n // Moving junctions: only joints translate; connected bars change length.\n float lanePhase=fract(localTime*m.z*.22+row*.13);\n float joint=floor(tri(lanePhase)*(pitch-2.))+1.;\n float horizontal=step(gy,scale)*step(gx,joint);\n float vertical=step(abs(gx-joint),scale)*step(gy,pitch*.7);\n tone=mix(original,max(horizontal,vertical),step(.36,pattern));\n }\n else if(k==38){\n // Real cellular activation grows a motif from its extant edges.\n float growth=step(.24,pulse+memory*.5)*step(.3,nearInk+memory);\n float lattice=max(step(gx,scale),step(gy,scale));\n tone=max(original,lattice*growth);\n if(memory>.31&&pulse<.08&&pattern>.63)tone*=1.-perim*.65;\n }\n else if(k==39){\n // Persistent edge repair differs from transport: no displacement coordinates.\n float old=ready==0?original:texelFetch(prev,p,0).a;\n float wear=perim*step(.28,pulse+memory*.4)*step(hash(vec2(p)+v.z),.44);\n float repair=step(.77,cycle)*step(fract(slot*.17+row*.08),cycle);\n tone=mix(old*(1.-wear),original,repair);\n }\n else if(k==40){\n // Independent digit-like counters advance at staggered rates.\n float value=floor(mod(localTime*m.z+floor(row/2.)*3.+pattern*6.,10.));\n float stroke=step(gy,scale)*step(gx,pitch*.78)*step(mod(slot,10.),value);\n float divider=step(gx,scale)*step(gy,pitch*.72)*step(.85,pattern);\n tone=mix(original,max(stroke,divider),step(.4,pattern));\n }\n else if(k==42||k==43||k==44){\n // Independent narrow lanes take turns transmitting coherent runs of the\n // existing motif. Different lane groups have different phrases and speeds.\n float laneWidth=max(1.,floor(pitch*.28)),laneId=floor(across/laneWidth);\n float groupId=floor(laneId/3.),phrase=fract(localTime/(times.x*.75)+hash(vec2(groupId,v.z))*.83);\n float breath=tri(phrase),direction=mod(groupId,2.)<1.?1.:-1.;\n float dist=0.,sideStep=0.;\n if(k==42)dist=floor(phrase*pitch*5.)*direction;\n if(k==43){dist=floor(tri(phrase)*pitch*4.)*direction;sideStep=phrase>.74?laneWidth:0.;}\n if(k==44){float latch=fract(phrase*3.);dist=floor(latch*pitch*2.)*direction;sideStep=mod(groupId,3.)<1.?floor(breath*laneWidth):0.;}\n ivec2 sampleAt=clamp(p-ivec2(round(axis*dist+normal*sideStep)),lo,hi);\n float live=src(sampleAt),echoTone=ready==1?texelFetch(prev,clamp(p-ivec2(axis*direction),lo,hi),0).a:live;\n float select=step(hash(vec2(groupId,floor(along/(pitch*18.)))+v.z),.57+energy*.16);\n float release=step(.16,phrase)*step(phrase,.87);\n tone=mix(original,mix(live,echoTone,step(.39,phrase)*.72),select*release);\n }\n else if(k==45){\n // Articulated register: two endpoints grow at independent rates.\n float phaseA=tri(localTime/(times.x*.81)+floor(row/2.)*.12),phaseB=tri(localTime/(times.x*1.37)+floor(slot/3.)*.11);\n float joint=floor(mix(1.,pitch-1.,phaseA)),height=floor(pitch*phaseB);\n float rail=step(gy,scale)*step(gx,joint),hinge=step(abs(gx-joint),scale)*step(gy,height);\n float tail=step(abs(gy-height),scale)*step(joint,gx)*step(gx,pitch*.9);\n tone=mix(original,max(max(rail,hinge),tail),step(.42,pattern));\n }\n else if(k==46){\n // Interlocking combs alternate precedence rather than sliding whole blocks.\n float latch=fract(localTime/times.x+floor(slot/4.)*.11),tooth=floor(tri(latch)*pitch*.8);\n float rail=step(gy,scale)*step(gx,tooth),other=step(abs(gy-pitch+1.),scale)*step(pitch-tooth,gx);\n float connector=step(abs(gx-tooth),scale)*step(gy,pitch*.65);\n tone=mix(original,max(max(rail,other),connector*step(.42,energy+memory)),step(.37,pattern));\n }\n else if(k==47){\n // Repair runs along connected rows; the material's memory affects release.\n float age=fract(localTime/(times.x*1.2)+floor(row/3.)*.14+floor(slot/8.)*.08);\n float oldTone=ready==1?texelFetch(prev,p,0).a:original;\n float wear=perim*step(.22,age)*step(age,.55)*step(.28,pulse+memory);\n float restore=step(.58,age)*step(fract(slot*.09+row*.04),age);\n tone=mix(oldTone*(1.-wear),original,restore);if(age<.14)tone=original;\n }\n else if(k==48){\n // Paired fine glyphs exchange in an asymmetric sequence with long holds.\n float stage=fract(localTime/times.x+floor(row/3.)*.19);\n float offset=(mod(slot,2.)<1.?pitch:-pitch)*step(.32,stage)*step(stage,.68);\n ivec2 z=clamp(p+ivec2(axis*offset),lo,hi);\n tone=mix(original,src(z),step(.42,pattern)*step(.1,energy+memory));\n }\n else if(k==49){\n // Nested hinge changes the orientation of small existing motifs in order.\n vec2 localOrigin=floor(xy/pitch)*pitch,uv2=mod(xy,pitch);\n float age=fract(localTime/times.x+floor(row/4.)*.11+floor(slot/3.)*.07);\n vec2 rotated=age<.28?uv2:age<.57?vec2(pitch-1.-uv2.y,uv2.x):age<.78?vec2(pitch-1.-uv2.x,pitch-1.-uv2.y):uv2;\n tone=mix(original,src(clamp(ivec2(r.xy+localOrigin+rotated),lo,hi)),step(.48,pattern));\n }\n else if(k==50){\n // Local growth can bridge neighbouring branches after excitation.\n float connect=step(.25,pulse+memory*.62)*step(.4,nearInk);\n float length=floor(tri(localTime/times.x+row*.12)*pitch);\n float arm=step(gy,scale)*step(gx,length);\n float stem=step(abs(gx-length),scale)*step(gy,pitch*.8);\n tone=max(original,max(arm,stem)*connect*step(.36,pattern));\n }\n if(k<16&&k!=10&&k!=11&&energy<.055)tone=original;\n if(unified==0&&edge<1.&&borrowed<.5&&k!=26&&k!=41)tone=original;\n // Preserve readable architecture: native motifs dominate outside active\n // lanes. Movement inside a lane samples real preceding material across\n // boundaries; the receiver's local rule changes its transport cadence.\n float structural=ink(texelFetch(anchorTex,p,0));\n float denseCore=original*src(p+ivec2(2,0))*src(p-ivec2(2,0))*src(p+ivec2(0,2))*src(p-ivec2(0,2));\n if(borrowed<.15&&hash(vec2(floor(across/max(3.,pitch*2.)),v.z))<.27)tone=original;\n vec4 carried=vec4(0.);\n float carriedInk=0.;\n if(borrowed>.15&&ready==1){\n  int styleRoute=int(round(route.g*255.))%6;\n  float phrase=fract(t*.21+track*.039),speed=styleRoute==0?1.:styleRoute==1?2.:styleRoute==2?3.:1.;\n  vec2 delta=routeAxis*speed;\n  if(styleRoute==3&&mod(track,3.)<1.)delta=routeNormal;\n  if(styleRoute==4&&phrase>.82)delta=-routeAxis;\n  if(styleRoute==5&&mod(track,4.)<1.)delta=routeNormal*2.;\n  ivec2 upstream=clamp(p-ivec2(delta),ivec2(0),dim-1);\n  carried=texelFetch(prev,upstream,0);\n  float renew=step(fract(runAlong/(pitch*8.)-t*.07+track*.13),.13);\n  float transport=step(stripe,borrowed*.78)*(1.-renew);\n  // Never drag a large empty rectangle over the native graphic.\n  if(carried.a>.5){tone=max(tone,transport);carriedInk=transport;}\n  else if(original<.5||perim>.5)tone=mix(tone,carried.a,transport*.65);\n }\n tone=step(.5,max(tone,max(structural,denseCore)));\n // Discrete pigment infection: local fronts spread, hold, decay or leave islands.\n float pigment=max(stain,s.z*.23)*(1.-structural*.85);float filament=fract(floor(across/(2.*scale))*.171+t*.035+floor(along/(5.*scale))*.093);\n float pore=hash(vec2(floor(across/max(2.,pitch*.45)),floor(along/(pitch*3.)))+v.z*5.);\n float colourGate=stain>.07?step(pore,stain*.94):step(1.-pigment*1.7,filament*.38+pore*.62);\n int col=stain>.09?int(round(ls.a*3.)):int(s.w+.5);\n vec3 outc=mix(vec3(.018),vec3(.965,.957,.939),tone);\n if(tone>.5&&pigment>.045&&colourGate>.5)outc=pal[clamp(col,0,2)];\n if(carriedInk>.5&&tone>.5&&max(carried.r,max(carried.g,carried.b))-min(carried.r,min(carried.g,carried.b))>.25&&structural<.5)outc=carried.rgb;\n frag=vec4(outc,tone);\n}";
+ const show='#version 300 es\nprecision highp float;uniform sampler2D tex;uniform ivec2 dim;out vec4 frag;void main(){ivec2 p=ivec2(gl_FragCoord.xy);frag=vec4(texelFetch(tex,ivec2(p.x,dim.y-1-p.y),0).rgb,1.);}';
+ function prog(f){let pr=gl.createProgram();for(const [typ,code] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,f]]){let sh=gl.createShader(typ);gl.shaderSource(sh,code);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(pr,sh);gl.deleteShader(sh)}gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));return pr}
+ const sim=prog(fs),display=prog(show);gl.bindVertexArray(gl.createVertexArray());let textures=[],fb=[],read=0,ready=0;
+ function tex(w,h,data,float=false){const o=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,o);for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.texImage2D(gl.TEXTURE_2D,0,float?gl.RGBA32F:gl.RGBA8,w,h,0,gl.RGBA,float?gl.FLOAT:gl.UNSIGNED_BYTE,data);return o}
+ const M=256,md=new Float32Array(M*4),st=new Float32Array(M*4),tr=new Float32Array(M*4),motion=new Float32Array(M*4),timing=new Float32Array(M*4),evo=new Float32Array(M*4),coordination=new Float32Array(M*4);
+ function reset(){for(const t of textures)gl.deleteTexture(t);for(const f of fb)gl.deleteFramebuffer(f);textures=[tex(W,H,base),tex(W,H,alt),tex(W,H,ids),tex(W,H,null),tex(W,H,null)];md.fill(0);tr.fill(0);for(const m of regions){md.set([m.x,m.y,m.w,m.h],m.id*4);tr.set([m.axis,m.signature,m.phase,m.pitch],m.id*4);motion.set([m.secondary,m.splitMotion,m.motionRate,m.motionOffset],m.id*4);timing.set([m.localPeriod,m.localDuty,m.localPhase,m.motionFamily],m.id*4)}textures.push(tex(M,1,md,true),tex(M,1,st,true),tex(M,1,tr,true),tex(CW,CH,lifeData),tex(M,1,motion,true),tex(M,1,timing,true),tex(CW,CH,matterData),tex(W,H,anchorData),tex(CW,CH,routeData),tex(M,1,evo,true),tex(M,1,coordination,true));fb=[3,4].map(i=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,textures[i],0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('framebuffer');return f});read=0;ready=0;}
+ function bind(p,name,i,unit){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,textures[i]);gl.uniform1i(gl.getUniformLocation(p,name),unit)}
+ function draw(){
+ if(formDirty){for(const [i,data] of [[0,base],[1,alt]]){gl.bindTexture(gl.TEXTURE_2D,textures[i]);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,data);}formDirty=false;}
+ for(const m of regions){const v=m.morph;evo.set(v?[cl(v.t/v.duration),v.dir,1,v.pitch]:[0,0,0,m.pitch],m.id*4);coordination.set([m.coupled,m.coupledPhase,m.routeLoad,m.evolved],m.id*4);tr[m.id*4+3]=m.pitch;timing[m.id*4+3]=m.motionFamily;}
+ for(const [i,data] of [[14,evo],[15,coordination],[10,timing]]){gl.bindTexture(gl.TEXTURE_2D,textures[i]);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,M,1,gl.RGBA,gl.FLOAT,data);}
+ gl.bindTexture(gl.TEXTURE_2D,textures[13]);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,CW,CH,gl.RGBA,gl.UNSIGNED_BYTE,routeData);
+ gl.bindTexture(gl.TEXTURE_2D,textures[11]);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,CW,CH,gl.RGBA,gl.UNSIGNED_BYTE,matterData);gl.bindTexture(gl.TEXTURE_2D,textures[8]);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,CW,CH,gl.RGBA,gl.UNSIGNED_BYTE,lifeData);for(const m of regions){st.set([m.energy,m.phaseNow,m.pig,m.color],m.id*4);tr[m.id*4+1]=m.grammar}for(const [i,data] of [[6,st],[7,tr]]){gl.bindTexture(gl.TEXTURE_2D,textures[i]);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,M,1,gl.RGBA,gl.FLOAT,data)}
+ gl.viewport(0,0,W,H);gl.useProgram(sim);gl.bindFramebuffer(gl.FRAMEBUFFER,fb[1-read]);[['a',0],['b',1],['im',2],['prev',3+read],['meta',5],['state',6],['traits',7],['life',8],['motion',9],['timing',10],['matterTex',11],['anchorTex',12],['relayTex',13],['evoTex',14],['coordTex',15]].forEach(([n,i],j)=>bind(sim,n,i,j));gl.uniform2i(gl.getUniformLocation(sim,'dim'),W,H);gl.uniform2i(gl.getUniformLocation(sim,'cellDim'),CW,CH);gl.uniform1f(gl.getUniformLocation(sim,'unitSize'),cellSize);gl.uniform1f(gl.getUniformLocation(sim,'interpolation'),cl(debt/.1));gl.uniform1f(gl.getUniformLocation(sim,'t'),elapsed);gl.uniform1i(gl.getUniformLocation(sim,'ready'),ready);gl.uniform1i(gl.getUniformLocation(sim,'mode'),mode);gl.uniform1i(gl.getUniformLocation(sim,'unified'),unified?1:0);gl.uniform3fv(gl.getUniformLocation(sim,'pal[0]'),palette.flat().map(x=>x/255));gl.drawArrays(gl.TRIANGLES,0,3);read=1-read;ready=1;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(display);bind(display,'tex',3+read,0);gl.uniform2i(gl.getUniformLocation(display,'dim'),W,H);gl.drawArrays(gl.TRIANGLES,0,3);}
+ return {reset,draw};
+}
+function drawCPU(){
+ const frame=ctx.createImageData(W,H),data=frame.data;data.set(base);
+ for(const m of regions){const ax=m.axis,pitch=Math.max(4,m.pitch),period=m.localPeriod,clock=elapsed*m.motionRate+m.motionOffset,local=elapsed/period+m.localPhase,cycle=local-Math.floor(local),burst=Math.floor(local),cx=hashPixel(burst,m.id,7)*m.w,cy=hashPixel(m.id,burst,11)*m.h;
+ for(let y=m.y;y<m.y+m.h;y++)for(let x=m.x;x<m.x+m.w;x++){
+  const xx=x-m.x,yy=y-m.y,along=ax===0?xx:yy,across=ax===0?yy:xx,slot=Math.floor(along/pitch),row=Math.floor(across/pitch),gx=along%pitch,gy=across%pitch;
+  const i=(y*W+x)*4,cell=Math.floor(y/cellSize)*CW+Math.floor(x/cellSize),pulse=charge[cell],memory=scar[cell],pattern=hashPixel(slot,row,m.id+1);
+  let family=hashPixel(Math.floor(across/(pitch*3)),Math.floor(along/(pitch*20)),m.id+29)<m.splitMotion?m.secondaryFamily:m.motionFamily;
+  if(routePower[cell]>.35){let f=familyOf(routeRule[cell]);if(f>=0&&f!==2)family=f;}
+  let tone=base[i]>128;const e=cl(m.energy*.55+pulse*.85+(cycle<m.localDuty?.36:0));
+  if(family===0||family===1){
+   let shift=Math.round(((clock*.31+Math.floor(across/4)*.137)%1-.5)*pitch*3*(.4+e*.6));
+   if(family===1)shift=Math.round((hashPixel(Math.floor(across/4),Math.floor(clock),m.id)-.5)*pitch*2);
+   const sx=cl(x+(ax===0?shift:0),m.x,m.x+m.w-1),sy=cl(y+(ax===1?shift:0),m.y,m.y+m.h-1),j=(sy*W+sx)*4;
+   if(pattern>.2)tone=(family===1&&pattern>.72?alt[j]:base[j])>128;
+  }else if(family===2){const kind=matter[cell],gx0=x%cellSize,gy0=y%cellSize,mid=Math.floor(cellSize/2);const mark=kind&&(kind===3?(Math.abs(gx0-mid)<=1&&gy0===mid||gx0===mid&&Math.abs(gy0-mid)<=1):(gx0===mid&&gy0===mid));tone=!!mark||(tone&&pattern>.94);}
+  else if(family===3){const p=(local+slot*.071+row*.11)%1,extent=p<.75?cl(p*2):cl((1-p)*4);if(pattern>.3)tone=(gx===0&&gy<pitch*extent)||(gy===pitch-1&&gx<pitch*cl(extent*2-1));}
+  else if(family===4){if(pattern>.28&&(slot+row)%4===Math.floor(clock*2)%4)tone=(slot+row+Math.floor(clock))%2===0?gx===0:gy===0;}
+  else if(family===5){if((pulse>.3||cycle>.15&&cycle<.65)&&hashPixel(x,y,m.id)<.28)tone=false;}
+  else if(family===6){const phase=(local+Math.floor(slot/2)*.14+row*.08)%1;if(pattern>.22&&phase>.38&&phase<.82)tone=alt[i]>128;}
+  else if(family===8){if(pattern>.4){const sx=cl(m.x+Math.floor(xx/pitch)*pitch+Math.floor(gy),m.x,m.x+m.w-1),sy=cl(m.y+Math.floor(yy/pitch)*pitch+Math.floor(gx),m.y,m.y+m.h-1);tone=cycle>.5?base[(sy*W+sx)*4]>128:tone;}}
+  else if(family===9){if(pulse+memory>.35&&(gx===0||gy===0))tone=true;}
+  else if(cycle>.92&&pattern>.93)tone=alt[i]>128;
+  if(m.morph){let uv=m.morph.dir===0?xx/m.w:m.morph.dir===1?1-xx/m.w:m.morph.dir===2?yy/m.h:1-yy/m.h;if(uv<m.morph.t/m.morph.duration)tone=alt[i]>128;}
+  if(anchorData[i]>128)tone=true;
+  const p=Math.max(stain[cell],m.pig*.31)*(anchorData[i]>128?.2:1),color=tone&&p>.04&&hashPixel(x,y,23)<p*.9?palette[stain[cell]>.07?stainKind[cell]:m.color]:tone?[245,244,239]:[5,5,5];
+  data[i]=color[0];data[i+1]=color[1];data[i+2]=color[2];
+ }}
+ ctx.putImageData(frame,0,0)
+}
+init();try{if(!q.has('cpu'))gpu=createGPU();if(gpu)gpu.reset()}catch(e){console.warn(e);gpu=null}
+if(!gpu){ctx=canvas.getContext('2d',{alpha:false});if(!ctx){const replacement=document.createElement('canvas');replacement.width=W;replacement.height=H;replacement.id='art';canvas.replaceWith(replacement);canvas=replacement;ctx=replacement.getContext('2d',{alpha:false});}ctx.imageSmoothingEnabled=false}
+function frame(now){requestAnimationFrame(frame);const dt=last?Math.min(.08,(now-last)/1000):.016;last=now;if(hidden||document.hidden)return;update(dt);if(now-lastPaint<(preview&&!full?50:25))return;lastPaint=now;if(gpu)gpu.draw();else drawCPU();stats.frames++}
+window.__resetDiagnostics=()=>({seed,study,layout,unified,W,H,behaviours:counts.filter(n=>n>0).length,behaviourCounts:counts,motionFamilies:[...new Set(regions.map(m=>m.motionFamily))],routes:{...routeStats,actors:passages.length,ports:routePorts.length},layoutCount:layouts.length,handoffs:relayStats.handoffs,relayChains:relayStats.chains,receiving:passages.length,peakReceiving:relayStats.peakReceiving,protectedPixels:anchorData?anchorData.reduce((n,v,i)=>n+(i%4===0&&v>128?1:0),0):0,motionArea:regions.reduce((a,m)=>(a[m.motionFamily]+=m.w*m.h,a),Array(10).fill(0)),matterCount,matterLive:matter.reduce((n,k)=>n+(k>0?1:0),0),contactZones:regions.filter(m=>m.motionFamily===2||m.secondaryFamily===2).length,motionRegions:regions.map(m=>({x:m.x,y:m.y,w:m.w,h:m.h,family:m.motionFamily,behaviour:m.signature})),feedbackSections:regions.filter(m=>m.signature>=16&&m.signature<=21||m.splitMotion>0&&m.secondary>=16&&m.secondary<=21).length,particleSections:regions.filter(m=>[2,8,14,22].includes(m.signature)||m.splitMotion>0&&[2,8,14,22].includes(m.secondary)).length,layeredSections:regions.filter(m=>m.splitMotion>0).length,cellGrid:[CW,CH],cellTransfers:stats.cellTransfers||0,modules:regions.length,edges:regions.reduce((a,m)=>a+m.edges.length,0),colour:colorOn,active:regions.filter(m=>m.energy>.2).length,pigment:regions.filter(m=>m.pig>.1).length,gpu:!!gpu,...stats});
+if(q.has('validate'))window.__resetAdvance=seconds=>{for(let i=0;i<Math.ceil(seconds*10);i++)update(.1);if(gpu)gpu.draw();return window.__resetDiagnostics()};
+window.addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data?.type==='study-visibility')hidden=!e.data.visible;if(e.data?.type==='study-quality'){const f=!!e.data.fullscreen;if(f!==full){full=f;}}});
+requestAnimationFrame(frame);
+</script></body></html>
