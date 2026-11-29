@@ -484,7 +484,7 @@ function drawFrame(dt){
  const values={seed:seedValue,aspect,framing:settings.framing,spread:settings.spread,flow:settings.turbulence,spin:settings.vortex,size:settings.size,gain:settings.audio/(settings.audio+5)*1.65,percussion:settings.percussion,head:scoreHead,sections:sectionCount,material:settings.material,light:settings.ink,etch:settings.blur};
  for(const [k,v] of Object.entries(values))set1(u[k],v);
  gl.uniform2fv(u.orbit,orbit);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,scoreTexture);gl.uniform1i(u.score,0);
- gl.drawArraysInstanced(gl.TRIANGLES,0,3*(64*24+12),sectionCount);gl.disable(gl.DEPTH_TEST);
+ gl.drawArraysInstanced(gl.TRIANGLES,0,3*(128*24+12),sectionCount);gl.disable(gl.DEPTH_TEST);
 }
 function renderFrame(ms){
  if(!rendererReady)return;
