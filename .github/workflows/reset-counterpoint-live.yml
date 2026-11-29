@@ -1,0 +1,81 @@
+name: Validate RESET 065–067
+on:
+  push:
+    paths:
+      - 'reset/versions/v.02/counterpoint-live.html'
+      - '.github/workflows/reset-counterpoint-live.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+          python3 -m http.server 8765 &
+          GROUP=${{ matrix.group }} node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const b=await chromium.launch({args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const root='http://127.0.0.1:8765/reset/versions/v.02/';
+            const groups=[
+              [[65,'buttress',4291],[66,'braided-spines',19373],[67,'inset-chambers',73882],[65,'continuous',541]],
+              [[65,'offset-courtyard',713],[66,'staggered-terraces',529],[67,'split-cantilever',19283],[66,'territories',92]],
+              [[65,'columns',51],[66,'orthogonal-delta',873],[67,'nested-bands',67321],[67,'interlace',75821]]
+            ];
+            try{
+              const results=[];
+              for(const [study,layout,seed] of groups[Number(process.env.GROUP)]){
+                const p=await b.newPage({viewport:{width:850,height:650}}),errors=[];
+                p.on('pageerror',e=>errors.push(e.message));
+                p.on('console',m=>{if(m.type()==='warning')console.log(m.text())});
+                await p.goto(root+'counterpoint-live.html#study='+study+'&layout='+layout+'&seed='+seed+'&colour=1&preview=1&validate=1');
+                await p.waitForFunction(()=>window.__resetDiagnostics?.().frames>3);
+                const d=await p.evaluate(()=>window.__resetDiagnostics());
+                assert.equal(d.gpu,true,JSON.stringify(d));assert.equal(d.study,study);assert.equal(d.layout,layout);
+                assert.equal(d.layoutCount,34);assert.ok(d.routes.ports>0);assert.ok(d.temperament);assert.ok(d.character);
+                const first=await p.screenshot({path:'/tmp/counterpoint-'+study+'-'+layout+'-initial.png'});
+                const after=await p.evaluate(()=>window.__resetAdvance(45));
+                assert.ok(after.routes.crossings>0,JSON.stringify(after.routes));assert.ok(after.choreography.roleChanges>0);
+                assert.ok(after.choreography.accepted>0,JSON.stringify(after.choreography));
+                assert.ok(after.choreography.handbacks>0,JSON.stringify(after.choreography));
+                assert.equal(after.matterCount,after.matterLive);
+                assert.ok(after.routes.activeCells<=after.cellGrid[0]*after.cellGrid[1]*.12);
+                assert.notDeepEqual(first,await p.screenshot({path:'/tmp/counterpoint-'+study+'-'+layout+'-motion.png'}));
+                const evolved=await p.evaluate(()=>window.__resetAdvance(75));
+                assert.ok(evolved.routes.morphCommits>0,JSON.stringify(evolved.routes));
+                assert.ok(evolved.choreography.retimings>0);
+                assert.deepEqual(errors,[]);
+                await p.screenshot({path:'/tmp/counterpoint-'+study+'-'+layout+'-evolved.png'});
+                results.push({study,layout,seed,character:d.character,temperament:d.temperament,initial:d.motifKinds,evolved:evolved.motifKinds,routes:evolved.routes,choreography:evolved.choreography});
+                await p.close();
+              }
+              console.log(JSON.stringify(results,null,2));
+              if(process.env.GROUP==='0'){
+                const p=await b.newPage({viewport:{width:1200,height:800}});
+                await p.goto(root+'index.html#round-23');
+                assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['65','66','67']);
+                await p.waitForFunction(()=>[...document.querySelectorAll('.tile iframe')].every(f=>!f.hasAttribute('data-pending')&&f.contentWindow.__resetDiagnostics?.().gpu),null,{timeout:45000});
+                await p.locator('[data-round="21"]').click();
+                assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['62','63','64']);
+                await p.locator('[data-round="22"]').click();
+                assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['65','66','67']);
+                await p.close();
+              }
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reset-counterpoint-group-${{ matrix.group }}
+          path: /tmp/counterpoint-*.png
