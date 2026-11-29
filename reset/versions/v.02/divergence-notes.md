@@ -1,0 +1,6 @@
+# RESET 062–064 — Divergence
+Derived from the preserved RESET repertoire engine (059–061), blob 265abe876ca5d1fc02ed662e290e44dfbbb80250. No Cargo code or media added.
+
+Six seed characters affect regional motif libraries, structural scale, density, quiet-area probability, large-form count, motion-family priority, independent clocks and secondary motion. Six additional layouts (28 total) vary the topology and size of regions, eight new motifs extend the native graphic vocabulary, twelve added operator IDs bring the repertoire to 99 (including older operators, not all used simultaneously). The existing material queue, selective inter-region routing, colour lifecycle and committed motif succession remain. Local source sampling is now constrained to individual sections, including in unified compositions; cross-boundary transfer remains explicit in the route feedback.
+
+Validation checks nine seeded compositions, GPU rendering, structural motif diversity, motion, material conservation and accelerated evolution. No claim of visual completion or legal clearance.
