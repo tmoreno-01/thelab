@@ -35,11 +35,13 @@ main{max-width:1800px;margin:0 auto;padding:12px clamp(20px,3.1vw,48px) 56px}
 @media(max-width:980px){.project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.archive-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.header{height:72px}.brand img{width:28px;height:28px}.brand span{font-size:20px}.header-link{font-size:9px}main{padding-top:16px}.project-grid{grid-template-columns:1fr;gap:9px}.project-tile{aspect-ratio:2.7/1;min-height:132px}.tile-title{font-size:19px}.archive-heading{display:block}.archive-intro{margin-top:12px}.archive-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.archive-link{padding:10px;min-height:92px}.archive-link strong{font-size:12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.project-tile img{transition:none}}
+.audio-section{margin-top:38px;padding-top:16px;border-top:1px solid #e8e8e8}.audio-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.audio-heading h2{margin:0;font-size:19px;font-weight:500;letter-spacing:-.045em}.audio-heading span{font-size:9px;letter-spacing:.10em;text-transform:uppercase;color:#888}.header-link:hover{color:#111}
 </style>
 </head>
 <body>
 <header class="header">
  <a class="brand" href="./" aria-label="LifeAfterLogic lab home"><img src="./media/lifeafterlogic-mark.svg" width="30" height="30" alt=""><span>lab</span></a>
+ <a class="header-link" href="#audio">Audio</a>
  </header>
 <main>
  <section class="project-grid" aria-label="LifeAfterLogic projects">
@@ -69,13 +71,14 @@ main{max-width:1800px;margin:0 auto;padding:12px clamp(20px,3.1vw,48px) 56px}
    <h2 class="tile-title">Field Studies</h2>
   </a>
  <a class="project-tile" href="reset/" aria-label="RESET — evolving generative image system"><img src="./media/reset-preview.svg" alt="" loading="lazy" decoding="async"><div class="tile-top">006 / GENERATIVE SYSTEM</div><h2 class="tile-title">RESET</h2></a>
-  <a class="project-tile" href="stochastic-ink/" aria-label="Stochastic Ink — bounded ink plumes, smoke and audio-reactive particle fluid"><img src="./media/stochastic-ink-preview.svg" alt="" loading="lazy" decoding="async"><div class="tile-top">007</div><h2 class="tile-title">Stochastic Ink</h2></a>
   <a class="project-tile" href="lanterns/" aria-label="Lantern Field — neural paper light transport and floating lanterns"><img src="./media/lantern-field-preview.svg" alt="" loading="lazy" decoding="async"><div class="tile-top">008</div><h2 class="tile-title">Lantern Field</h2></a>
   <a class="project-tile" href="shorebreak/" aria-label="Shorebreak — wave and rock interaction"><img src="./shorebreak/preview.svg" alt="" loading="lazy" decoding="async"><div class="tile-top">009</div><h2 class="tile-title">Shorebreak</h2></a>
   <a class="project-tile" href="affective-flux/" aria-label="Affective Flux — animated portrait and emotional pigment advection"><img src="./media/affective-flux-preview.svg" alt="" loading="lazy" decoding="async"><div class="tile-top">010</div><h2 class="tile-title">Affective Flux</h2></a>
   <a class="project-tile" href="uninhabitable/" aria-label="Uninhabitable — evolving impossible concrete architecture"><img src="./media/uninhabitable-preview.svg" alt="" loading="lazy" decoding="async"><div class="tile-top">011</div><h2 class="tile-title">Uninhabitable</h2></a>
-  <a class="project-tile" href="noctiluca/" aria-label="Noctiluca — audio-reactive bioluminescent microstructures"><img src="./media/noctiluca-preview.svg" alt="" loading="lazy" decoding="async"><div class="tile-top">012</div><h2 class="tile-title">Noctiluca</h2></a>
 </section>
+<section class="audio-section" id="audio" aria-label="Audio experiments"><div class="audio-heading"><h2>Audio</h2><span>03 experiments / audiovisual systems</span></div><div class="project-grid"><a class="project-tile" href="stochastic-ink/" aria-label="Stochastic Ink — bounded ink plumes, smoke and audio-reactive particle fluid"><img src="./media/stochastic-ink-preview.svg" alt="" loading="lazy" decoding="async"><div class="tile-top">007 / AUDIO</div><h2 class="tile-title">Stochastic Ink</h2></a>
+<a class="project-tile" href="noctiluca/" aria-label="Noctiluca — audio-reactive bioluminescent microstructures"><img src="./media/noctiluca-preview.svg" alt="" loading="lazy" decoding="async"><div class="tile-top">012 / AUDIO</div><h2 class="tile-title">Noctiluca</h2></a>
+<a class="project-tile" href="strata/" aria-label="STRATA — acoustic stratigraphy"><img src="./media/strata-preview.svg" alt="" loading="lazy" decoding="async"><div class="tile-top">013 / AUDIO</div><h2 class="tile-title">STRATA</h2></a></div></section>
 
  <footer>THE LAB — LIFEAFTERLOGIC · <a href="LAB_VERSIONING.md">VERSION HISTORY STANDARD</a></footer>
 </main>
