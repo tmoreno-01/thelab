@@ -43,6 +43,11 @@ jobs:
                 const after=await p.evaluate(()=>window.__resetAdvance(60));
                 assert.ok(after.evolution.births>0&&after.evolution.mutatedBirths>0&&after.evolution.crossings>0);
                 assert.ok(after.evolution.expressedLanes>0&&after.evolution.maxGeneration>0);
+                assert.equal(after.evolution.geneCount,48);
+                assert.ok(after.evolution.geneticRuleChanges>0);
+                assert.ok(after.evolution.phenotype.some(row=>row.some(x=>Math.abs(x)>.03)));
+                assert.notDeepEqual(after.evolution.palette,first.evolution.palette);
+                assert.ok(after.evolution.varianceGenes.every(Number.isFinite));
                 assert.equal(after.evolution.invalid,0);assert.equal(after.evolution.population,after.evolution.occupied);
                 assert.notEqual(after.evolution.genomeChecksum,first.evolution.genomeChecksum);
                 const px=await p.evaluate(()=>window.__resetPixelState());assert.equal(px.glError,0);
