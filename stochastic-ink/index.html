@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex,nofollow">
-<title>Stochastic Ink v.16 — LifeAfterLogic Lab</title>
+<title>Stochastic Ink v.17 — LifeAfterLogic Lab</title>
 <link rel="icon" type="image/svg+xml" href="../media/lifeafterlogic-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -118,23 +118,48 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 }
 
 .stage{background:#fff}.tool-btn[hidden]{display:none!important}@media(min-width:681px){.app{grid-template-rows:0 minmax(0,1fr)}.topbar{display:none}.stage{height:100dvh}.panel{height:100dvh}}@media(max-width:680px){main{padding:0;gap:0}.stage{height:100svh;min-height:100svh}.app{grid-template-rows:0 auto}.topbar{display:none}}.stage:fullscreen,.stage.focus-view{height:100dvh!important;min-height:0!important}
+
+/* Fullscreen belongs to the entire workspace, not the canvas stage. */
+#workspace:fullscreen,#workspace:-webkit-full-screen,#workspace.workspace-focus{
+ width:100vw;height:100vh;height:100dvh;min-height:0;max-width:none;max-height:none;
+ margin:0;padding:0;background:#fff;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr);
+}
+#workspace.workspace-focus{position:fixed;inset:0;z-index:99999}
+#workspace::backdrop{background:#fff}
+#workspace:fullscreen .topbar,#workspace:-webkit-full-screen .topbar,#workspace.workspace-focus .topbar{display:none}
+#workspace:fullscreen main,#workspace:-webkit-full-screen main,#workspace.workspace-focus main{
+ display:grid;grid-template-columns:clamp(190px,25vw,290px) minmax(0,1fr);
+ grid-template-rows:minmax(0,1fr);width:100%;height:100%;min-height:0;gap:0;padding:0;overflow:hidden;
+}
+#workspace:fullscreen .panel,#workspace:-webkit-full-screen .panel,#workspace.workspace-focus .panel{
+ order:0;width:100%;height:100%;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+ padding:15px;border-width:0 1px 0 0;
+}
+#workspace:fullscreen .stage,#workspace:-webkit-full-screen .stage,#workspace.workspace-focus .stage{
+ order:1;width:100%;height:100%;min-width:0;min-height:0;max-height:none;border:0;padding:0;
+}
+@media(max-width:680px){
+ #workspace:fullscreen main,#workspace:-webkit-full-screen main,#workspace.workspace-focus main{grid-template-columns:min(46vw,260px) minmax(0,1fr)}
+ #workspace:fullscreen .panel,#workspace:-webkit-full-screen .panel,#workspace.workspace-focus .panel{padding:9px}
+ #workspace:fullscreen .panel .transport,#workspace:-webkit-full-screen .panel .transport,#workspace.workspace-focus .panel .transport{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
-<div class="app">
+<div class="app" id="workspace">
 <header class="topbar">
 <a class="brand" href="../" aria-label="LifeAfterLogic lab home">
 <img class="mark" src="../media/lifeafterlogic-mark.svg" width="30" height="30" alt="">
 <span class="brand-name">lab</span><span class="brand-sub">Stochastic Ink / 007</span>
 </a>
-<div class="top-meta">WebGL2 / interacting vortex field · v.16</div>
+<div class="top-meta">WebGL2 / fullscreen workspace · v.17</div>
 </header>
 <main>
 <aside class="panel">
 <div>
 <div class="eyebrow">Experiment 007 / Audiovisual systems</div>
 <h1>Stochastic<br>Ink</h1>
-<p class="intro">A shared field of interacting vortices stretches and folds persistent fine particles. Percussion changes local circulation, pressure and shear. Full display mode fills the entire artwork area; choose a fixed ratio for export.</p>
+<p class="intro">A shared field of interacting vortices stretches and folds persistent fine particles. Percussion changes local circulation, pressure and shear. Fullscreen keeps all controls visible alongside the artwork. Full display fills the remaining width and height; choose a fixed ratio for export.</p>
 </div>
 <section class="section">
 <div class="section-head"><span class="section-title">01 / Audio input</span><span class="small-note" id="audioState">No track</span></div>
@@ -184,7 +209,8 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 <section class="section">
 <div class="section-head"><span class="section-title">06 / Version history</span><span class="small-note">Preserved builds</span></div>
 <div class="version-list">
-<div class="version-item current"><span class="version-no">v.16</span><strong>Interacting vortex field / full display</strong><em>Current</em></div>
+<div class="version-item current"><span class="version-no">v.17</span><strong>Fullscreen workspace with controls</strong><em>Current</em></div>
+<a class="version-item" href="versions/v.16/"><span class="version-no">v.16</span><strong>Interacting vortex field / full display</strong><em>Archived</em></a>
 <a class="version-item" href="versions/v.15/"><span class="version-no">v.15</span><strong>Extended filament currents</strong><em>Archived</em></a>
 <a class="version-item" href="versions/v.14/"><span class="version-no">v.14</span><strong>Travelling percussion currents</strong><em>Archived</em></a>
 <a class="version-item" href="versions/v.13/"><span class="version-no">v.13</span><strong>Percussion-driven ink currents</strong><em>Archived</em></a>
@@ -201,12 +227,12 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 <a class="version-item" href="versions/v.02/"><span class="version-no">v.02</span><strong>3D particle system + shader fix</strong><em>Archived</em></a>
 <a class="version-item" href="versions/v.01/"><span class="version-no">v.01</span><strong>Initial WebGPU build</strong><em>Archived</em></a>
 </div>
-<p class="version-note">v.16 uses ten mutually advected vortices and a shared particle flow, removing the fixed curved lane guides. Full display is the default; portrait, square and landscape export modes remain. Earlier builds are archived.</p>
+<p class="version-note">v.17 makes fullscreen target the whole workspace, keeping the scrollable controls on the left and the artwork on the right. The v.16 simulation and fixed export ratios are unchanged.</p>
 </section>
 <footer>LifeAfterLogic / Stochastic Ink<br>GPU particle simulation and audio analysis run locally in your browser. Audio files are never uploaded.</footer>
 </aside>
 <section class="stage" id="stage">
-<div class="stage-tools"><a class="tool-btn" style="display:grid;place-items:center;text-decoration:none" href="../" aria-label="Back to lab">Lab</a><button class="tool-btn" id="fillBtn" hidden title="Fill preview (crops preview only)" aria-pressed="false">Fill</button><button class="tool-btn" id="fullscreenBtn" title="Fullscreen" aria-label="Fullscreen">⛶</button></div>
+<div class="stage-tools"><a class="tool-btn" style="display:grid;place-items:center;text-decoration:none" href="../" aria-label="Back to lab">Lab</a><button class="tool-btn" id="fillBtn" hidden title="Fill preview (crops preview only)" aria-pressed="false">Fill</button><button class="tool-btn" id="fullscreenBtn" title="Fullscreen with controls" aria-label="Fullscreen with controls" aria-pressed="false">Fullscreen</button></div>
 <div class="canvas-wrap"><canvas id="art" width="720" height="1280"></canvas></div>
 <div class="stage-caption">Audio-gated ink / <span id="stageResolution">720 × 1280</span></div>
 <div class="overlay" id="overlay"><div class="overlay-card"><strong>Preparing audio-gated ink</strong>Initialising the bounded filament renderer…</div></div>
@@ -403,12 +429,29 @@ function fitPreview(size=outputSize()){
  canvas.style.height=Math.round(size.h*scale)+"px";
 }
 function togglePreviewFill(){if(ratioMode==="viewport"){setRatio("portrait");}previewFill=!previewFill;$("fillBtn").textContent=previewFill?"Fit":"Fill";$("fillBtn").setAttribute("aria-pressed",String(previewFill));fitPreview();}
+function workspaceFullscreen(){
+ const el=$("workspace");
+ return document.fullscreenElement===el||document.webkitFullscreenElement===el||el.classList.contains("workspace-focus");
+}
+function syncFullscreen(){
+ const active=workspaceFullscreen(),btn=$("fullscreenBtn");
+ btn.textContent=active?"Exit fullscreen":"Fullscreen";
+ btn.setAttribute("aria-pressed",String(active));
+ btn.title=btn.getAttribute("aria-label");
+ resizeRenderer();
+}
 async function toggleFullscreen(){
- const el=$("stage");
- if(el.classList.contains("focus-view")){el.classList.remove("focus-view");resizeRenderer();return;}
- if(document.fullscreenElement||document.webkitFullscreenElement){try{if(document.exitFullscreen)await document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen();}catch(e){}return;}
- try{if(el.requestFullscreen){await el.requestFullscreen();return;}if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();return;}}catch(e){}
- el.classList.add("focus-view");resizeRenderer();
+ const el=$("workspace");
+ if(el.classList.contains("workspace-focus")){el.classList.remove("workspace-focus");syncFullscreen();return;}
+ if(document.fullscreenElement||document.webkitFullscreenElement){
+  try{if(document.exitFullscreen)await document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen();}catch(e){}
+  syncFullscreen();return;
+ }
+ try{
+  if(el.requestFullscreen){await el.requestFullscreen();syncFullscreen();return;}
+  if(el.webkitRequestFullscreen){await el.webkitRequestFullscreen();syncFullscreen();return;}
+ }catch(e){}
+ el.classList.add("workspace-focus");syncFullscreen();
 }
 
 function resizeRenderer(){const s=outputSize();fitPreview(s);if(recorder&&recorder.state!=="inactive")return;if(canvas.width===s.w&&canvas.height===s.h&&trailA)return;canvas.width=s.w;canvas.height=s.h;canvas.style.aspectRatio=s.w+" / "+s.h;$("stageResolution").textContent=s.w+" × "+s.h;if(!gl)return;deleteTarget(trailA);deleteTarget(trailB);trailA=makeTarget(s.w,s.h);trailB=makeTarget(s.w,s.h);clearWhite();if(started&&rendererReady)drawFrame(0);}
@@ -682,7 +725,7 @@ function saveStill(){
   renderCanvas.toBlob(blob=>{
     if(!blob)return;
     const url=URL.createObjectURL(blob),a=document.createElement("a");
-    a.href=url;a.download="lifeafterlogic-stochastic-ink-v16.png";a.click();
+    a.href=url;a.download="lifeafterlogic-stochastic-ink-v17.png";a.click();
     setTimeout(()=>URL.revokeObjectURL(url),20000);
   },"image/png");
 }
@@ -700,7 +743,7 @@ async function startRecording(){
     recorder.onstop=()=>{
       const type=recorder.mimeType||"video/webm",blob=new Blob(recordingChunks,{type});
       const url=URL.createObjectURL(blob),a=document.createElement("a");
-      a.href=url;a.download="lifeafterlogic-stochastic-ink-v16."+(type.includes("mp4")?"mp4":"webm");a.click();
+      a.href=url;a.download="lifeafterlogic-stochastic-ink-v17."+(type.includes("mp4")?"mp4":"webm");a.click();
       setTimeout(()=>URL.revokeObjectURL(url),30000);
       $("recordBtn").textContent="Start recording";$("recordBtn").classList.add("primary");
       $("audioStatus").textContent="Capture downloaded · "+(type.includes("mp4")?"MP4":"WebM");recorder=null;
@@ -734,9 +777,9 @@ $("resolution").addEventListener("change",e=>setResolution(e.target.value));
 $("fullscreenBtn").addEventListener("click",toggleFullscreen);
 $("fillBtn").addEventListener("click",togglePreviewFill);
 canvas.addEventListener("dblclick",toggleFullscreen);
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("stage").classList.contains("focus-view")){$("stage").classList.remove("focus-view");fitPreview();}});
-document.addEventListener("fullscreenchange",()=>resizeRenderer());
-document.addEventListener("webkitfullscreenchange",()=>resizeRenderer());
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("workspace").classList.contains("workspace-focus")){$("workspace").classList.remove("workspace-focus");syncFullscreen();}});
+document.addEventListener("fullscreenchange",syncFullscreen);
+document.addEventListener("webkitfullscreenchange",syncFullscreen);
 let resizeTimer; if(window.ResizeObserver)new ResizeObserver(()=>{fitPreview();clearTimeout(resizeTimer);resizeTimer=setTimeout(resizeRenderer,100);}).observe(canvas.parentElement);
 const dropzone=$("dropzone");
 dropzone.addEventListener("dragover",e=>{e.preventDefault();dropzone.classList.add("drag");});
