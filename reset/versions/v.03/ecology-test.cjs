@@ -15,5 +15,8 @@ for(let mode=0;mode<3;mode++){
  assert.ok(later.crossings>early.crossings&&later.learningUpdates>early.learningUpdates);
  assert.notEqual(initial.genomeChecksum,later.genomeChecksum);
  assert.ok(later.activeLineages>1);
+ assert.equal(later.geneCount,48);
+ assert.ok(later.meanGenes.filter((v,i)=>Math.abs(v-initial.meanGenes[i])>.01).length>=30);
+ assert.ok(later.varianceGenes.filter(v=>v>.01).length>=30);
  console.log(JSON.stringify({mode,early,later}));
 }
