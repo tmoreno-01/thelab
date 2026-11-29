@@ -1,0 +1,86 @@
+name: Validate RESET v.03 Final
+on:
+  push:
+    paths:
+      - 'reset/versions/v.03/final.html'
+      - 'reset/versions/v.03/index.html'
+      - 'reset/versions/v.03/ecology-final.js'
+      - 'reset/versions/v.03/final-test.cjs'
+      - '.github/workflows/reset-v03-final.yml'
+  workflow_dispatch:
+jobs:
+  ecology:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node reset/versions/v.03/final-test.cjs
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+          python3 -m http.server 8765 &
+          node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const b=await chromium.launch({args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const root='http://127.0.0.1:8765/reset/versions/v.03/';
+            try{
+              for(const [study,layout,seed] of [[10,'faulted-spines',4291],[10,'offset-atria',19373],[10,'unequal-register',73882]]){
+                const p=await b.newPage({viewport:{width:850,height:650}}),errors=[];
+                p.on('pageerror',e=>errors.push(e.message));
+                await p.goto(root+'final.html#study='+study+'&layout='+layout+'&seed='+seed+'&preview=1&validate=1');
+                await p.waitForFunction(()=>window.__resetDiagnostics?.().frames>3);
+                const first=await p.evaluate(()=>window.__resetDiagnostics());
+                assert.equal(first.gpu,true);assert.equal(first.study,study);
+                await p.screenshot({path:'/tmp/final-'+study+'-'+layout+'-initial.png'});
+                const after=await p.evaluate(()=>window.__resetAdvance(60));
+                assert.ok(after.evolution.peakFeedbackFootprint<=.125001);
+                assert.ok(after.evolution.births>0&&after.evolution.mutatedBirths>0&&after.evolution.crossings>0);
+                assert.ok(after.evolution.expressedLanes>0&&after.evolution.maxGeneration>0);
+                assert.equal(after.evolution.geneCount,56);
+                assert.ok(after.evolution.geneticRuleChanges>0);
+                assert.ok(after.evolution.climateEvents>0&&after.evolution.heritageContacts>0);
+                assert.ok(after.evolution.alliancesFormed>0);
+                assert.ok(after.evolution.moduleGains>0&&after.evolution.moduleLosses>0);
+                assert.ok(after.evolution.feedbackTransitions>0&&after.evolution.feedbackLanes>0);
+                assert.ok(after.evolution.phenotype.some(row=>row.some(x=>Math.abs(x)>.03)));
+                assert.notDeepEqual(after.evolution.palette,first.evolution.palette);
+                assert.ok(after.evolution.varianceGenes.every(Number.isFinite));
+                assert.equal(after.evolution.invalid,0);assert.equal(after.evolution.population,after.evolution.occupied);
+                assert.notEqual(after.evolution.genomeChecksum,first.evolution.genomeChecksum);
+                const px=await p.evaluate(()=>window.__resetPixelState());assert.equal(px.glError,0);
+                assert.deepEqual(errors,[]);
+                await p.screenshot({path:'/tmp/final-'+study+'-'+layout+'-later.png'});
+                console.log(study,JSON.stringify({...after.evolution,phenotype:undefined,meanGenes:undefined,varianceGenes:undefined}));await p.close();
+              }
+              const p=await b.newPage({viewport:{width:1200,height:800}});
+              await p.goto(root+'index.html#round-4');
+              assert.deepEqual(await p.locator('.tile:not([hidden])').evaluateAll(t=>t.map(x=>x.dataset.number)),['10']);
+              await p.waitForFunction(()=>[...document.querySelectorAll('.tile:not([hidden]) iframe')].every(f=>!f.hasAttribute('data-pending')&&f.contentWindow.__resetDiagnostics?.().gpu),null,{timeout:60000});
+              const before=await p.locator('.tile').first().getAttribute('data-seed');
+              await p.locator('.reseed').first().click();
+              assert.notEqual(await p.locator('.tile').first().getAttribute('data-seed'),before);
+              await p.locator('[data-round="0"]').click();
+              assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(x=>x.dataset.number)),['1','2','3']);
+              await p.locator('[data-round="1"]').click();
+              assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(x=>x.dataset.number)),['4','5','6']);
+              await p.locator('[data-round="2"]').click();
+              assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(x=>x.dataset.number)),['7','8','9']);
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reset-final-rendered
+          path: /tmp/final-*.png
