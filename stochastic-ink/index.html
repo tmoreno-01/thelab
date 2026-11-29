@@ -412,25 +412,27 @@ function analyseSpectrum(data,hz,dt){
 
 // Pre-analysis at 200 Hz in audio time, independent of graphics frame rate.
 // Percussion estimates, not source separation: frequency-selective onset envelopes.
-let drumTrack=null,drumGeneration=0,drumDrive=new Float32Array(3),drumMode="live";
+let drumTrack=null,drumGeneration=0,drumDrive=new Float32Array(3),drumMode="live",lastDrumTime=-1;
 function percussionAnalysis(buffer){
  const sr=buffer.sampleRate,hop=Math.max(1,Math.round(sr*.005)),frames=Math.ceil(buffer.length/hop);
  const left=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):null;
  function bp(freq,Q){const w=2*Math.PI*freq/sr,c=Math.cos(w),a=Math.sin(w)/(2*Q),d=1+a;let z1=0,z2=0;return x=>{const y=a/d*x+z1;z1=z2+2*c/d*y;z2=-a/d*x-(1-a)/d*y;return y;};}
- const filters=[bp(78,.85),bp(230,1.1),bp(2400,.8),bp(Math.min(9500,sr*.39),.85)];
+ const cascade=(f,Q)=>{const a=bp(f,Q),b=bp(f,Q);return x=>b(a(x));};
+ const filters=[cascade(78,.95),cascade(230,1.25),cascade(2400,.85),cascade(Math.min(9500,sr*.39),.95)];
  const out=new Float32Array(frames*3),prev=new Float64Array(3),slow=new Float64Array(3),peak=new Float64Array(3),env=new Float64Array(3),last=new Float64Array([-100,-100,-100]),counts=[0,0,0];
- const decays=[.19,.13,.070],refractory=[.085,.070,.035],floor=[.0012,.0009,.0005];
+ const decays=[.19,.13,.070],refractory=[.085,.070,.035],floor=[.0012,.0025,.0008];
  for(let frame=0;frame<frames;frame++){
   const sums=[0,0,0,0],end=Math.min(buffer.length,(frame+1)*hop);
   for(let i=frame*hop;i<end;i++){const x=right?(left[i]+right[i])*.5:left[i];for(let j=0;j<4;j++){const v=filters[j](x);sums[j]+=v*v;}}
   const e=sums.map(x=>Math.sqrt(x/Math.max(1,end-frame*hop)));
-  const values=[e[0],Math.sqrt(e[1]*e[2])*.85+e[1]*.20,e[3]];
+  const values=[Math.max(0,e[0]-.65*e[1]-.35*e[2]),Math.max(0,Math.sqrt(e[1]*e[2])*.9+e[1]*.18-.24*e[0]-.42*e[3]),Math.max(0,e[3]-1.0*e[2]-.35*e[1])];
   const time=frame*hop/sr;
   for(let j=0;j<3;j++){
    const v=values[j],base=Math.max(floor[j],slow[j]),rise=Math.max(0,v-prev[j]),contrast=Math.max(0,v-base*1.22);
    peak[j]=Math.max(floor[j]*6,v,peak[j]*.9991);
    const score=clamp01((rise*1.9+contrast*.35)/Math.max(floor[j]*2,peak[j]*.34));
-   const onset=v>floor[j]*1.4&&rise>Math.max(floor[j]*.16,base*.12)&&v>base*1.28&&score>.20;
+   const distinct=j===0?e[0]>e[1]*1.1&&e[0]>e[2]*1.35:j===1?e[1]>e[0]*.72&&e[1]>e[3]*.14&&e[2]>e[0]*.10:e[3]>e[1]*4.6&&e[3]>e[2]*1.65&&e[3]>e[0]*2.2;
+   const onset=distinct&&v>floor[j]*1.4&&rise>Math.max(floor[j]*.16,base*.12)&&v>base*1.28&&score>.20;
    if(onset&&time-last[j]>refractory[j]){env[j]=Math.max(env[j],Math.min(1,.38+score*.78));last[j]=time;counts[j]++;}
    else env[j]*=Math.exp(-hop/sr/decays[j]);
    out[frame*3+j]=env[j];
@@ -441,7 +443,7 @@ function percussionAnalysis(buffer){
  return{data:out,rate:sr/hop,counts};
 }
 async function prepareDrums(file){
- const generation=++drumGeneration;drumTrack=null;drumMode="live";drumDrive.fill(0);
+ const generation=++drumGeneration;drumTrack=null;drumMode="live";lastDrumTime=-1;drumDrive.fill(0);
  try{
   const Decoder=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Decoder)throw Error("Offline audio unavailable");
   const context=new Decoder(1,1,44100);
@@ -456,7 +458,7 @@ function sampleDrums(){
  if(drumTrack){
   const pos=Math.max(0,(audioEl.currentTime+.015)*drumTrack.rate),end=Math.floor(drumTrack.data.length/3)-1;
   const i=Math.min(end,Math.floor(pos)),j=Math.min(end,i+1),f=Math.min(1,pos-i);
-  for(let k=0;k<3;k++)drumDrive[k]=drumTrack.data[i*3+k]*(1-f)+drumTrack.data[j*3+k]*f;
+  const from=lastDrumTime>=0&&pos>=lastDrumTime&&pos-lastDrumTime<drumTrack.rate*.3?Math.max(0,Math.floor(lastDrumTime)):i;for(let k=0;k<3;k++){let peak=drumTrack.data[i*3+k]*(1-f)+drumTrack.data[j*3+k]*f;for(let n=from;n<i;n++)peak=Math.max(peak,drumTrack.data[n*3+k]*Math.exp(-(i-n)/drumTrack.rate/.15));drumDrive[k]=peak;}lastDrumTime=pos;
  }else{
   const h=spectral.hits;drumDrive[0]=Math.max(h[0],h[1]);drumDrive[1]=Math.max(h[2]*.8,h[4],h[5]);drumDrive[2]=Math.max(h[6],h[7]);
  }
