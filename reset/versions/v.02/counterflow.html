@@ -194,7 +194,7 @@ const routing=routeProfiles[mode];
 function initRoutes(){
  const n=CW*CH;routeData=new Uint8Array(n*4);routePower=new Float32Array(n);routeTTL=new Float32Array(n);routeDirection=new Uint8Array(n);routeRule=new Uint8Array(n);routeOrigin=new Uint8Array(n);routeTag=new Uint32Array(n);routeUse=new Int32Array(regions.length);routePorts=[];
  routeClock=0;routeSerial=0;evolutionClock=0;formDirty=false;passages=[];nextPassage=.15;relayStats={handoffs:0,chains:0,peakReceiving:0};
- routeStats={crossings:0,adoptions:0,overlaps:0,completed:0,peakCells:0,peakRegions:0,maxHops:0,morphStarts:0,morphCommits:0,coordination:0,activeCells:0};
+ routeStats={crossings:0,adoptions:0,overlaps:0,hybrids:0,completed:0,peakCells:0,peakRegions:0,maxHops:0,morphStarts:0,morphCommits:0,coordination:0,activeCells:0};
  let map=new Map();for(const m of regions){m.ports=[];m.pop=0;m.routeLoad=0;m.morph=null;m.evolved=0;m.morphDue=F(9,35);m.coupled=0;m.coupledPhase=0;}
  for(let k=0;k<n;k++){const id=owners[k];if(id<0)continue;regions[id].pop++;for(const d of [0,2]){const z=neighbourMatter(k,d);if(z<0||owners[z]<0||owners[z]===id)continue;const other=owners[z],lo=Math.min(id,other),hi=Math.max(id,other),key=lo+':'+hi;let p=map.get(key);if(!p){p={a:lo,b:hi,pairs:[],last:-10};map.set(key,p)}p.pairs.push(id===lo?[k,z,d]:[z,k,d^1]);}}
  routePorts=[...map.values()];for(const p of routePorts){regions[p.a].ports.push(p);regions[p.b].ports.push(p);}
@@ -212,15 +212,24 @@ function seedPassage(initial=false){
  if(passages.length>=routing.max)return;
  const pool=regions.filter(m=>m.ports.length&&m.pop>5&&m.motionFamily!==7);
  if(!pool.length)return;
- const m=pick(pool),p=pick(m.ports),d=p.a===m.id?0:1,pair=pick(p.pairs),k=pair[d];
- let c={tag:++routeSerial,k,prev:-1,dir:d===0?pair[2]:pair[2]^1,rule:m.signature,origin:m.id,power:F(.82,1),width:I(...routing.width),hops:0,visited:new Set([m.id]),goal:{p,inside:k,outside:pair[1-d],dir:d===0?pair[2]:pair[2]^1},steps:0,budget:I(160,420),life:F(...routing.life),stuck:0,hue:colorOn&&R()<.36?m.color:-1};
+ const m=pick(pool),p=pick(m.ports),d=p.a===m.id?0:1,pair=pick(p.pairs),boundary=pair[d];
+ let k=boundary;const inward=(d===0?pair[2]:pair[2]^1)^1;for(let j=0;j<I(4,18);j++){const z=neighbourMatter(k,inward);if(z<0||owners[z]!==m.id)break;k=z;}
+ let c={tag:++routeSerial,k,prev:-1,dir:d===0?pair[2]:pair[2]^1,rule:m.signature,origin:m.id,power:F(.82,1),width:I(...routing.width),hops:0,visited:new Set([m.id]),goal:{p,inside:boundary,outside:pair[1-d],dir:d===0?pair[2]:pair[2]^1},steps:0,budget:I(200,490),tempo:F(.55,1.45),assimilation:0,pendingRule:-1,life:F(...routing.life),stuck:0,hue:colorOn&&R()<.36?m.color:-1};
  passages.push(c);
 }
 function imprint(k,c,power,dir){
  if(k<0||owners[k]<0)return;
  const id=owners[k],m=regions[id],cap=Math.max(3,Math.floor(m.pop*(m.motionFamily===7?.1:routing.coverage)));
  if(routePower[k]<.1&&routeUse[id]>=cap)return;
- if(routeTag[k]!==c.tag&&routePower[k]>.1){if(routePower[k]>power*1.12)return;routeStats.overlaps++;}
+ if(routeTag[k]!==c.tag&&routePower[k]>.1){
+  if(routePower[k]>power*1.12)return;routeStats.overlaps++;
+  // An encountering pair of routes negotiates a local grammar. This persists
+  // with the receiving motif instead of producing a transient glitch mask.
+  if(routeRule[k]!==c.rule&&Math.abs(routePower[k]-power)<.21&&R()<.18){
+   const local=motionFamilies[m.motionFamily].filter(v=>v!==12&&v!==26&&v!==41&&v!==32);
+   if(local.length){c.rule=pick(local);c.life=Math.min(14,c.life+F(.2,.8));routeStats.hybrids++;}
+  }
+ }
  if(routePower[k]<.1)routeUse[id]++;
  routePower[k]=Math.max(power,routePower[k]*.88);routeTTL[k]=c.life;routeDirection[k]=dir;routeRule[k]=c.rule;routeOrigin[k]=c.origin+1;routeTag[k]=c.tag;m.routeLoad=Math.max(m.routeLoad,power*.75);
  if(c.hue>=0&&R()<.08&&stain[k]<.08){stain[k]=power*.72;stainKind[k]=c.hue;stainHold[k]=F(3,20);}
@@ -233,7 +242,7 @@ function startMorph(m,dir,donor=null){
  const target=pick(options),nextPitch=cl(Math.round(m.pitch*pick([.75,1,1.25,1.5])),4,23);
  box(source2,m.x,m.y,m.w,m.h,0);motif(source2,{...m,pitch:nextPitch,anchor:false},target,1);
  alt=source2.getImageData(0,0,W,H).data;formDirty=true;
- m.morph={t:0,duration:F(12,29)*(mode===2?.8:1),dir,target,pitch:nextPitch,rule:donor?donor.signature:pick(motionFamilies[pick([0,1,3,4,6,8,9])])};
+ m.morph={t:0,duration:F(12,29)*(mode===2?.8:mode===1?1.25:1),dir,target,pitch:nextPitch,rule:donor?donor.signature:pick(motionFamilies[pick([0,1,3,4,6,8,9])])};
  routeStats.morphStarts++;return true;
 }
 function updateMorphs(dt){
@@ -252,9 +261,11 @@ function advancePassages(dt){
  if(nextPassage<=0){seedPassage();nextPassage=F(...routing.interval);}
  const next=[];
  for(const c of passages){
-  for(let j=0;j<routing.speed;j++){
+  const pace=Math.max(1,Math.round(routing.speed*c.tempo*(.7+.3*Math.sin(c.steps*.035+c.tag))));
+  for(let j=0;j<pace;j++){
    if(c.power<.23||c.steps++>c.budget||c.hops>=routing.hops){c.power=0;break;}
    const id=owners[c.k],m=regions[id];if(!m){c.power=0;break;}
+   if(c.assimilation>0&&--c.assimilation===0&&c.pendingRule>=0){if(c.rule!==c.pendingRule){c.rule=c.pendingRule;routeStats.adoptions++;}c.pendingRule=-1;}
    imprint(c.k,c,c.power,c.dir);
    // Lateral lanes retain coherent long strands; no noisy area masks.
    for(const side of (c.dir<2?[2,3]:[0,1])){let z=c.k;for(let w=1;w<=c.width;w++){z=neighbourMatter(z,side);if(z<0||owners[z]<0)break;imprint(z,c,c.power*(1-w/(c.width+1)*.43),c.dir);}}
@@ -262,10 +273,14 @@ function advancePassages(dt){
    if(c.k===c.goal.inside){
     const z=c.goal.outside,n=regions[owners[z]];if(!n){c.power=0;break;}
     const prev=id;c.k=z;c.dir=c.goal.dir;c.prev=prev;c.origin=id;c.hops++;c.visited.add(n.id);c.power*=.95;c.goal.p.last=elapsed;
-    const donorRule=c.rule;c.rule=R()<.72?n.signature:pick(motionFamilies[Math.max(0,familyOf(donorRule))]);if(c.rule!==donorRule)routeStats.adoptions++;
+    const donorRule=c.rule;
+    // Retain the incoming behaviour through the shared boundary, then
+    // progressively assimilate the receiving region before the next handoff.
+    c.pendingRule=R()<.78?n.signature:pick(motionFamilies[Math.max(0,familyOf(donorRule))]);c.assimilation=I(3,12);
+    c.tempo=cl(c.tempo*.58+n.motionRate*.42,.45,1.65);
     routeStats.crossings++;routeStats.maxHops=Math.max(routeStats.maxHops,c.hops);relayStats.handoffs++;if(c.hops>1)relayStats.chains++;
     n.coupled=Math.max(n.coupled,F(.55,.95));n.coupledPhase=m.motionOffset;n.routeLoad=Math.max(n.routeLoad,.7);routeStats.coordination++;
-    if(c.hops>1&&R()<(mode===2?.25:.17))startMorph(n,c.dir,m);
+    if(c.hops>1&&R()<(mode===2?.29:mode===1?.23:.15))startMorph(n,c.dir,m);
     if(c.hue>=0&&R()<.25)inject(n,c.hue,.38);
     c.goal=null;continue;
    }
