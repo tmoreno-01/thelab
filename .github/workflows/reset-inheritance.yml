@@ -1,0 +1,57 @@
+name: Validate RESET 035–037
+on:
+  push:
+    paths:
+      - 'reset/versions/v.02/inheritance.html'
+      - '.github/workflows/reset-inheritance.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+          python3 -m http.server 8765 &
+          node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const b=await chromium.launch({args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const root='http://127.0.0.1:8765/reset/versions/v.02/';
+            try{
+              for(const [study,layout,seed] of [[35,'columns',4291],[36,'territories',19373],[37,'continuous',73882],[35,'crossroads',713],[36,'monolith',529],[37,'interlace',19283]]){
+                const p=await b.newPage({viewport:{width:850,height:650}}),errors=[];
+                p.on('pageerror',e=>errors.push(e.message));
+                await p.goto(root+'inheritance.html#study='+study+'&layout='+layout+'&seed='+seed+'&colour=1&preview=1');
+                await p.waitForFunction(()=>window.__resetDiagnostics?.().frames>6);
+                const d=await p.evaluate(()=>window.__resetDiagnostics());
+                assert.equal(d.gpu,true,JSON.stringify(d));assert.equal(d.study,study);assert.equal(d.layout,layout);
+                assert.ok(d.protectedPixels>0&&d.inheritance.ports>0);
+                const first=await p.screenshot();
+                await p.waitForFunction(()=>{let d=window.__resetDiagnostics();return d.inheritance.adopted>30&&d.inheritance.peakRegions>=2&&d.inheritance.crossings>4&&d.inheritance.reclaimed>0},null,{timeout:45000});
+                const after=await p.evaluate(()=>window.__resetDiagnostics());
+                assert.equal(after.matterCount,after.matterLive);
+                assert.notDeepEqual(first,await p.screenshot({path:'/tmp/inheritance-'+study+'-'+layout+'.png'}));
+                assert.deepEqual(errors,[]);console.log(study,layout,after.inheritance);await p.close();
+              }
+              const p=await b.newPage({viewport:{width:1200,height:800}});
+              await p.goto(root+'index.html#round-13');
+              assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['35','36','37']);
+              await p.waitForFunction(()=>[...document.querySelectorAll('.tile iframe')].every(f=>!f.hasAttribute('data-pending')&&f.contentWindow.__resetDiagnostics?.().gpu),null,{timeout:45000});
+              await p.locator('[data-round="11"]').click();
+              assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['32','33','34']);
+              await p.locator('[data-round="12"]').click();
+              assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['35','36','37']);
+              await p.close();
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reset-inheritance-previews
+          path: /tmp/inheritance-*.png
