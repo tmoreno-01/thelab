@@ -524,7 +524,7 @@ function initAdaptation(){
  const n=CW*CH;adaptiveMap=new Float32Array(n);traceEnergy=new Float32Array(n);traceTTL=new Float32Array(n);traceDirection=new Uint8Array(n);traceKind=new Uint8Array(n);traceLineage=new Uint32Array(n);traceVisits=new Float32Array(n);traceOccupied=new Uint8Array(n);traceHeads=new Int32Array(n);traceNeighbors=new Int32Array(n*4);
  for(let k=0;k<n;k++)for(let d=0;d<4;d++)traceNeighbors[k*4+d]=neighbourMatter(k,d);
  trailActive=[];ribbons=[];ribbonSerial=0;nextRibbon=.25;adaptiveClock=0;
- adaptationStats={attempts:0,moves:0,blocked:0,crossings:0,hostChanges:0,rewards:0,penalties:0,policyUpdates:0,explorations:0,reusedTrails:0,branches:0,contacts:0,departures:0,completed:0,peakHeads:0,peakTrail:0,activeTrail:0,learnedRegions:0,policySwitches:0,portUpdates:0,actionUses:Array(actionCount).fill(0),actionSuccess:Array(actionCount).fill(0),maxReward:0};
+ adaptationStats={attempts:0,moves:0,blocked:0,crossings:0,hostChanges:0,rewards:0,penalties:0,policyUpdates:0,explorations:0,reusedTrails:0,branches:0,contacts:0,departures:0,completed:0,peakHeads:0,peakTrail:0,activeTrail:0,learnedRegions:0,policySwitches:0,portUpdates:0,portFailures:0,learnedRephrases:0,actionPhrases:0,actionUses:Array(actionCount).fill(0),actionSuccess:Array(actionCount).fill(0),maxReward:0};
  for(const m of regions){
   m.policy=new Float32Array(contextCount*actionCount);m.policyVisits=new Uint32Array(contextCount*actionCount);
   m.learned=0;m.learningScore=0;m.lastPolicy=-1;m.memoryGain=.4;m.adaptiveStyle=I(0,7);
@@ -551,7 +551,9 @@ function actionWeights(a,c,m,z,d){
  else if(a===5)weight+=cross?2.6:straight?.6:.15; // border seeking
  else if(a===6)weight+=reverse?.75:!straight?.85:1.3; // counterflow
  else weight+=fresh*1.25+(cross?.9:0)+F(0,.35); // exploration
- if(reverse)weight*=c.stall>1?.85:.18;
+ if(reverse)weight*=c.stall>1?.85:.12;
+ if(straight&&c.actionLeft>1)weight*=1.7;
+ if(mode===2&&a===7)weight*=.8+fresh*.55;
  if(target.motionFamily===7&&cross)weight*=.32;
  if(traceHeads[z])weight*=.03;
  if(z===c.prev)weight*=.17;
@@ -579,12 +581,14 @@ function launchRibbon(){
  // begin in a native motif, so not all motion is boundary-driven.
  let candidates=routePorts.filter(p=>regions[p.a].motionFamily!==7||regions[p.b].motionFamily!==7);
  if(!candidates.length)return;
- let p=pick(candidates),d=R()<.5?0:1,from=regions[d===0?p.a:p.b];if(from.motionFamily===7){d^=1;from=regions[d===0?p.a:p.b];}
+ let p=R()<.35?pick(candidates):candidates.slice().sort((a,b)=>b.memory-a.memory)[I(0,Math.min(candidates.length-1,5))],d=R()<.5?0:1,from=regions[d===0?p.a:p.b];if(from.motionFamily===7){d^=1;from=regions[d===0?p.a:p.b];}
  const pair=pick(p.pairs),dir=d===0?pair[2]:pair[2]^1;let k=pair[d];
  const back=dir^1,run=I(3,17);
  for(let j=0;j<run;j++){const z=traceNeighbors[k*4+back];if(z<0||owners[z]!==from.id)break;k=z;}
+ let goal=pair[d];
+ if(R()<.27){let q=k;for(let j=0;j<I(4,13);j++){const z=traceNeighbors[q*4+(dir<2?2:0)+(ribbonSerial&1)];if(z<0||owners[z]!==from.id)break;q=z;}k=q;goal=-1;}
  if(traceHeads[k])return;
- let a={id:++ribbonSerial,k,prev:-1,dir,rule:from.adaptiveStyle,energy:F(.75,1),life:F(12,32),steps:0,hops:0,stall:0,pace:F(.7,1.65),clock:0,visited:new Set([k]),host:from.id,adopt:0,targetRule:from.adaptiveStyle,port:p,goal:pair[d],hue:colorOn&&R()<.22?from.color:-1};
+ let a={id:++ribbonSerial,k,prev:-1,dir,rule:from.adaptiveStyle,energy:F(.75,1),life:F(12,32),steps:0,hops:0,stall:0,pace:F(.7,1.65),clock:0,visited:new Set([k]),host:from.id,adopt:0,targetRule:from.adaptiveStyle,port:p,goal,chosen:-1,actionLeft:0,actionHost:-1,hue:colorOn&&R()<.22?from.color:-1};
  ribbons.push(a);traceHeads[k]=a.id;adaptationStats.departures++;
 }
 function leaveTrace(k,c,strength){
@@ -610,7 +614,9 @@ function updatePortMemory(c,from,to){
 function advanceRibbon(c){
  const k=c.k,m=regions[owners[k]];
  if(!m)return false;
- const context=adaptContext(k,m),a=chooseAction(m,context);
+ const context=adaptContext(k,m);
+ if(c.actionLeft<=0||c.actionHost!==m.id||c.stall>1){c.chosen=chooseAction(m,context);c.actionLeft=I(3,9);c.actionHost=m.id;adaptationStats.actionPhrases++;}
+ const a=c.chosen;c.actionLeft--;
  adaptationStats.attempts++;adaptationStats.actionUses[a]++;
  let dirs=[],weights=[],total=0;
  for(let d=0;d<4;d++){const z=traceNeighbors[k*4+d];if(z<0||owners[z]<0||traceHeads[z])continue;
@@ -619,19 +625,19 @@ function advanceRibbon(c){
   if(c.goal>=0){const dist=Math.abs(c.goal%CW-z%CW)+Math.abs((c.goal/CW|0)-(z/CW|0)),before=Math.abs(c.goal%CW-k%CW)+Math.abs((c.goal/CW|0)-(k/CW|0));if(dist<before)w*=2.5;else if(k!==c.goal)w*=.32;if(k===c.goal&&owners[z]!==m.id)w*=4;}
   if(w>0){dirs.push([d,z]);weights.push(w);total+=w;}
  }
- if(!dirs.length){c.stall++;adaptationStats.blocked++;rememberOutcome(m,context,a,-.8);return c.stall<9;}
+ if(!dirs.length){c.stall++;c.actionLeft=0;adaptationStats.blocked++;rememberOutcome(m,context,a,-.8);if(c.goal>=0&&c.stall===3){c.port.failure++;c.port.memory=cl(c.port.memory-.05);adaptationStats.portFailures++;}return c.stall<9;}
  let v=R()*total,i=0;for(;i<dirs.length-1;i++){v-=weights[i];if(v<=0)break;}
  const [d,z]=dirs[i],host=regions[owners[z]],cross=host.id!==m.id,visited=c.visited.has(z);
  // Congested traces may resist an incoming ribbon; actual occupancy and
  // previous use influence this result, which is the learning signal.
- if(traceEnergy[z]>.65&&traceLineage[z]!==c.id&&R()<.44){c.stall++;adaptationStats.blocked++;rememberOutcome(m,context,a,-.42);return c.stall<9;}
+ if(traceEnergy[z]>.65&&traceLineage[z]!==c.id&&R()<.44){c.stall++;c.actionLeft=0;adaptationStats.blocked++;rememberOutcome(m,context,a,-.42);return c.stall<9;}
  const strength=c.energy*(c.stall>0?.85:1),reuse=adaptiveMap[z]>.28;
  c.dir=d;leaveTrace(k,c,strength);traceHeads[k]=0;traceHeads[z]=c.id;c.prev=k;c.k=z;c.steps++;c.stall=0;
  if(reuse)adaptationStats.reusedTrails++;
  if(c.adopt>0&&--c.adopt===0){if(c.rule!==c.targetRule){c.rule=c.targetRule;adaptationStats.hostChanges++;}}
  if(cross){
   c.hops++;adaptationStats.crossings++;updatePortMemory(c,m,host);
-  c.targetRule=host.adaptiveStyle;c.adopt=I(2,7);c.host=host.id;c.goal=-1;
+  c.targetRule=host.adaptiveStyle;c.adopt=I(2,7);c.actionLeft=0;c.host=host.id;c.goal=-1;
   // The new host may alter timing as well as direction and local rule.
   c.pace=cl(c.pace*.64+host.localSpeed*.36,.55,1.8);
   host.memory=Math.max(host.memory,.28);host.localCredit=cl(host.localCredit+.035);
@@ -645,7 +651,7 @@ function advanceRibbon(c){
  }
  c.visited.add(z);if(c.visited.size>190)c.visited=new Set([k,z]);
  c.energy*=visited?.988:.998;adaptationStats.moves++;adaptationStats.actionSuccess[a]++;
- const reward=cl(.20+(cross?.43:0)+(reuse?.12:0)+(visited?-.27:.20)-traceEnergy[z]*.06,-1,1);
+ const reward=cl(.16+(cross?.48:0)+(reuse?.08:0)+(visited?-.34:.23)-traceEnergy[z]*.07,-1,1);
  rememberOutcome(m,context,a,reward);
  return c.energy>.28&&c.hops<=adaptive.depth+3&&c.steps<230;
 }
@@ -677,12 +683,17 @@ function stepAdaptation(dt){
   // and secondary authored grammars; only one local lane is rephrased.
   if(m.learned>8&&m.motionFamily!==7&&R()<.22){
    let a=0;for(let j=1;j<actionCount;j++)if(m.policy[j]>m.policy[a])a=j;
-   if(a!==m.preferredAction){m.preferredAction=a;m.adaptiveStyle=a;const l=pick(m.score);l.direction=a===6?-l.direction:l.direction;l.period=cl(l.period*(a===0?.86:a===4?1.12:1),1.8,22);l.affinity=cl(l.affinity+.06);}
+   if(a!==m.preferredAction){m.preferredAction=a;m.adaptiveStyle=a;const l=pick(m.score);l.direction=a===6?-l.direction:l.direction;l.period=cl(l.period*(a===0?.86:a===4?1.12:1),1.8,22);l.affinity=cl(l.affinity+.06);
+    const related=[[16,17,42,69,87],[19,51,53,88],[7,28,45,60,91],[20,55,71,89],[6,27,48,63,93],[21,35,54,70,81],[43,52,72,89],[8,34,50,85,95]][a];
+    const native=related.filter(k=>familyOf(k)===m.motionFamily);const bank=native.length?native:related;
+    const candidate=pick(bank);if(candidate!==l.rule){l.rule=candidate;l.remaining=Math.max(l.remaining,F(12,30));adaptationStats.learnedRephrases++;}
+   }
   }
  }}
  for(const p of routePorts){p.memoryAge+=dt;p.memory=mix(p.memory,.4,dt*.007);}
  adaptationStats.activeTrail=trailActive.length;adaptationStats.peakTrail=Math.max(adaptationStats.peakTrail,trailActive.length);adaptationStats.peakHeads=Math.max(adaptationStats.peakHeads,ribbons.length);
  adaptationStats.learnedRegions=regions.filter(m=>m.learned>=8).length;
+ packScore();
 }
 function composeRoutes(){
  const n=unified?I(3,6):I(2,4);
