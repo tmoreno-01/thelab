@@ -74,16 +74,16 @@ main{max-width:1800px;margin:auto;padding:28px 24px 54px}
    <div class="number"><span>018 — COMMON CURRENT</span><button class="reseed" type="button">NEW SEED ↻</button><span>FULLSCREEN ↗</span></div>
   </article>
  </section>
- <nav class="history" aria-label="Study rounds"><div class="history-head"><h2>Study rounds</h2><a href="../v.02/index.html">Previous engine / v.02 ↗</a></div><div class="history-list"><button type="button" class="history-item" data-round="0" aria-pressed="false"><span class="history-no">001–003</span><span class="history-name">EVOLUTION</span></button><button type="button" class="history-item" data-round="1" aria-pressed="true"><span class="history-no">004–006</span><span class="history-name">RECURRENCE</span></button></div></nav>
+ <nav class="history" aria-label="Study rounds"><div class="history-head"><h2>Study rounds</h2><a href="../v.02/index.html">Previous engine / v.02 ↗</a></div><div class="history-list"><button type="button" class="history-item" data-round="0" aria-pressed="false"><span class="history-no">001–003</span><span class="history-name">EVOLUTION</span></button><button type="button" class="history-item" data-round="1" aria-pressed="false"><span class="history-no">004–006</span><span class="history-name">RECURRENCE</span></button><button type="button" class="history-item" data-round="2" aria-pressed="true"><span class="history-no">007–009</span><span class="history-name">SUCCESSION</span></button></div></nav>
 </main>
 <script>
-const names=["Genesis","Symbiotic Lineages","Open Ecology","Recurrence","Reversible Forms","Living Continuity"];
+const names=["Genesis","Symbiotic Lineages","Open Ecology","Recurrence","Reversible Forms","Living Continuity","Extinction Fields","Coordinated Ecologies","Living Climate"];
 const tiles=[...document.querySelectorAll('.tile')],loaded=new WeakSet(),buttons=[...document.querySelectorAll('[data-round]')];
 const number=n=>String(n).padStart(3,'0');
-let current=1;
+let current=2;
 const layouts019=['columns','strata','territories','continuous','woven','archipelago','faultline','monolith','register','crossroads','constellation','interlace'];
 function newSeed(tile){tile.dataset.seed=String(crypto.getRandomValues(new Uint32Array(1))[0]);const choices=[...layouts019,'cantilever','offset-register','nested-core','tributaries','asymmetric-loom','open-court','longitudinal','chambers','split-axis','keystone','orthogonal-delta','counterweight','stepped-court','broken-register','nested-bands','asymmetric-crossing','buttress','braided-spines','inset-chambers','offset-courtyard','staggered-terraces','split-cantilever','faulted-spines','offset-atria','unequal-register','interlocked-courts'];const used=tiles.filter(t=>t!==tile).map(t=>t.dataset.layout);const pool=choices.filter(l=>!used.includes(l)&&l!==tile.dataset.layout);tile.dataset.layout=pool[Math.floor(Math.random()*pool.length)];}
-function sourceFor(tile,preview=true){if(!tile.dataset.seed)newSeed(tile);return './'+(Number(tile.dataset.number)<=3?'evolution':'reversible')+'.html#study='+tile.dataset.number+'&seed='+tile.dataset.seed+'&layout='+tile.dataset.layout+(preview?'&preview=1':'');}
+function sourceFor(tile,preview=true){if(!tile.dataset.seed)newSeed(tile);return './'+(Number(tile.dataset.number)<=3?'evolution':Number(tile.dataset.number)<=6?'reversible':'succession')+'.html#study='+tile.dataset.number+'&seed='+tile.dataset.seed+'&layout='+tile.dataset.layout+(preview?'&preview=1':'');}
 function previewStatus(tile,label){let status=tile.querySelector('.preview-status');if(!status){status=document.createElement('div');status.className='preview-status';status.setAttribute('role','status');tile.querySelector('.screen').append(status);}status.textContent=label||'';status.hidden=!label;}
 function navigate(tile,preview=true,attempt=0){
  const oldFrame=tile.querySelector('iframe'),is019=true;
@@ -107,14 +107,14 @@ function isVisible(tile){if(document.hidden)return false;if(document.fullscreenE
 function syncTile(tile){const full=document.fullscreenElement===tile;message(tile,'study-visibility',{visible:isVisible(tile)});message(tile,'study-quality',{fullscreen:full,full});}
 function syncAll(){for(const tile of tiles)syncTile(tile);}
 function selectRound(round,write=true){
- current=round===0?0:1;document.querySelector('.intro h1').textContent='RESET / v.03 — '+(current===0?'001–003':'004–006');buttons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.round)===current)));
- document.querySelector('.intro p').textContent=current===0?'Heritable motion · local learning · digital evolution':'Reversible evolution · inherited feedback · ecological continuity';
- document.querySelector('.grid').setAttribute('aria-label','RESET v.03 studies '+(current===0?'001–003':'004–006'));
+ current=Math.max(0,Math.min(2,round));document.querySelector('.intro h1').textContent='RESET / v.03 — '+(current===0?'001–003':current===1?'004–006':'007–009');buttons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.round)===current)));
+ document.querySelector('.intro p').textContent=current===0?'Heritable motion · local learning · digital evolution':current===1?'Reversible evolution · inherited feedback · ecological continuity':'Extinction · recolonisation · historical memory · living climate';
+ document.querySelector('.grid').setAttribute('aria-label','RESET v.03 studies '+(current===0?'001–003':current===1?'004–006':'007–009'));
  tiles.forEach((tile,i)=>{const n=current*3+i+1,name=names[n-1];tile.dataset.number=n;newSeed(tile);tile.dataset.study=n;tile.setAttribute('aria-label','Open study '+number(n)+' '+name+' fullscreen');tile.querySelector('.number span').textContent=number(n)+' — '+name.toUpperCase();const frame=tile.querySelector('iframe');frame.title='RESET '+number(n)+' — '+name;if(loaded.has(frame)||isVisible(tile))navigate(tile,true);});
  if(write)history.replaceState(null,'','#round-'+(current+1));
 }
 const observer=new IntersectionObserver(entries=>{for(const entry of entries){const tile=entry.target;if(entry.isIntersecting)loadFrame(tile);syncTile(tile);}},{threshold:.04});
-selectRound(location.hash==='#round-1'?0:1,false);
+selectRound(location.hash==='#round-1'?0:location.hash==='#round-2'?1:2,false);
 buttons.forEach(b=>b.addEventListener('click',()=>selectRound(Number(b.dataset.round))));
 tiles.forEach(tile=>{
  observer.observe(tile);
