@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex,nofollow">
-<title>Stochastic Ink v.17 — LifeAfterLogic Lab</title>
+<title>Stochastic Ink v.18 — LifeAfterLogic Lab</title>
 <link rel="icon" type="image/svg+xml" href="../media/lifeafterlogic-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -92,56 +92,31 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 @media(max-width:680px){.app{grid-template-rows:72px auto}.topbar{height:72px;padding:0 20px}.top-meta{font-size:8px}main{display:flex;flex-direction:column;padding:8px;gap:8px}.stage{order:0;min-height:58svh;padding:8px}.panel{order:1;overflow:visible}.canvas-wrap{min-height:56svh}#art,#fallbackArt{height:56svh;max-height:660px;max-width:100%}.stage-caption{font-size:8px;left:10px;bottom:9px}.stage-tools{top:8px;right:8px}.tool-btn{width:32px;height:32px}.panel{gap:15px}.intro{max-width:100%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
-/* Keep the artwork pinned to the viewport, not the height of the control list. */
-@media(min-width:681px){
- html,body{height:100%;overflow:hidden}
- .app{height:100vh;height:100dvh;min-height:0;grid-template-rows:52px minmax(0,1fr)}
- .topbar{height:52px;padding:0 18px}
- main{min-height:0;min-width:0;grid-template-columns:290px minmax(0,1fr);gap:0;padding:0;overflow:hidden}
- .panel{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-width:0 1px 0 0;padding:15px 15px 22px}
- .stage{height:100%;min-height:0;border:0;padding:0}
-}
-.stage{background:#eae8e2;isolation:isolate}
-.canvas-wrap{position:absolute;inset:0;min-height:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
-#art,#fallbackArt{flex:none;width:auto;height:auto;max-width:none;max-height:none;box-shadow:none;display:block}
+/* Single viewport-sized workspace; no hidden-header grid row. */
+html,body{width:100%;height:100%;min-height:0;overflow:hidden;margin:0;background:#fff}
+#workspace{position:fixed;inset:0;width:100%;height:100%;min-height:0;max-width:none;max-height:none;display:block;overflow:hidden;background:#fff}
+#workspace .topbar{display:none}
+#workspace main{position:absolute;inset:0;display:grid;grid-template-columns:290px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0;padding:0;margin:0;min-width:0;min-height:0;overflow:hidden}
+#workspace .panel{position:relative;z-index:2;grid-column:1;grid-row:1;order:0;width:100%;height:100%;min-width:0;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:#fff;border-width:0 1px 0 0;padding:15px 15px 22px}
+#workspace .panel>*{flex-shrink:0}
+#workspace .stage{position:relative;grid-column:2;grid-row:1;order:1;width:100%;height:100%;min-width:0;min-height:0;max-height:none;overflow:hidden;background:#fff;border:0;padding:0;isolation:isolate}
+.canvas-wrap{position:absolute;inset:0;width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#art,#fallbackArt{display:block;flex:none;width:auto;height:auto;max-width:none;max-height:none;box-shadow:none}
 .stage-tools{top:9px;right:9px;z-index:4}
 .tool-btn{width:auto;min-width:34px;padding:0 10px;font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+.tool-btn[hidden]{display:none!important}
 .stage-caption{background:rgba(255,255,255,.85);padding:4px 7px;bottom:8px;left:8px;z-index:3}
-.stage:fullscreen,.stage.focus-view{width:100vw;height:100vh;height:100dvh;background:#fff;border:0;padding:0}
-.stage.focus-view{position:fixed;inset:0;z-index:9999}
-.stage:fullscreen::backdrop{background:#fff}
-@media(max-width:680px){
- .stage{height:calc(100svh - 88px);min-height:0;padding:0}
- .canvas-wrap{min-height:0}
- .stage-tools{top:6px;right:6px}
- .stage:fullscreen,.stage.focus-view{height:100dvh}
-}
-
-.stage{background:#fff}.tool-btn[hidden]{display:none!important}@media(min-width:681px){.app{grid-template-rows:0 minmax(0,1fr)}.topbar{display:none}.stage{height:100dvh}.panel{height:100dvh}}@media(max-width:680px){main{padding:0;gap:0}.stage{height:100svh;min-height:100svh}.app{grid-template-rows:0 auto}.topbar{display:none}}.stage:fullscreen,.stage.focus-view{height:100dvh!important;min-height:0!important}
-
-/* Fullscreen belongs to the entire workspace, not the canvas stage. */
-#workspace:is(:fullscreen,:-webkit-full-screen,.workspace-focus){
- width:100vw;height:100vh;height:100dvh;min-height:0;max-width:none;max-height:none;
- margin:0;padding:0;background:#fff;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr);
-}
-#workspace.workspace-focus{position:fixed;inset:0;z-index:99999}
+#workspace:fullscreen{width:100vw;height:100vh;height:100dvh}
+#workspace:-webkit-full-screen{width:100vw;height:100vh;height:100dvh}
 #workspace::backdrop{background:#fff}
-#workspace:is(:fullscreen,:-webkit-full-screen,.workspace-focus) .topbar{display:none}
-#workspace:is(:fullscreen,:-webkit-full-screen,.workspace-focus) main{
- display:grid;grid-template-columns:clamp(190px,25vw,290px) minmax(0,1fr);
- grid-template-rows:minmax(0,1fr);width:100%;height:100%;min-height:0;gap:0;padding:0;overflow:hidden;
-}
-#workspace:is(:fullscreen,:-webkit-full-screen,.workspace-focus) .panel{
- order:0;width:100%;height:100%;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
- padding:15px;border-width:0 1px 0 0;
-}
-#workspace:is(:fullscreen,:-webkit-full-screen,.workspace-focus) .stage{
- order:1;width:100%;height:100%;min-width:0;min-height:0;max-height:none;border:0;padding:0;
-}
+#workspace.workspace-focus{z-index:99999}
 @media(max-width:680px){
- #workspace:is(:fullscreen,:-webkit-full-screen,.workspace-focus) main{grid-template-columns:min(46vw,260px) minmax(0,1fr)}
- #workspace:is(:fullscreen,:-webkit-full-screen,.workspace-focus) .panel{padding:9px}
- #workspace:is(:fullscreen,:-webkit-full-screen,.workspace-focus) .panel .transport{grid-template-columns:1fr}
+ #workspace main{grid-template-columns:min(46vw,250px) minmax(0,1fr)}
+ #workspace .panel{padding:9px;gap:13px}
+ #workspace .panel .transport{grid-template-columns:1fr}
+ #workspace .panel h1{font-size:26px}
+ #workspace .panel .presets,#workspace .panel .segmented{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #workspace .stage-tools{top:6px;right:6px;flex-wrap:wrap;justify-content:flex-end}
 }
 </style>
 </head>
@@ -152,7 +127,7 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 <img class="mark" src="../media/lifeafterlogic-mark.svg" width="30" height="30" alt="">
 <span class="brand-name">lab</span><span class="brand-sub">Stochastic Ink / 007</span>
 </a>
-<div class="top-meta">WebGL2 / fullscreen workspace · v.17</div>
+<div class="top-meta">WebGL2 / fixed workspace layout · v.18</div>
 </header>
 <main>
 <aside class="panel">
@@ -209,7 +184,8 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 <section class="section">
 <div class="section-head"><span class="section-title">06 / Version history</span><span class="small-note">Preserved builds</span></div>
 <div class="version-list">
-<div class="version-item current"><span class="version-no">v.17</span><strong>Fullscreen workspace with controls</strong><em>Current</em></div>
+<div class="version-item current"><span class="version-no">v.18</span><strong>Fixed side-by-side workspace</strong><em>Current</em></div>
+<a class="version-item" href="versions/v.17/"><span class="version-no">v.17</span><strong>Fullscreen workspace with controls</strong><em>Archived</em></a>
 <a class="version-item" href="versions/v.16/"><span class="version-no">v.16</span><strong>Interacting vortex field / full display</strong><em>Archived</em></a>
 <a class="version-item" href="versions/v.15/"><span class="version-no">v.15</span><strong>Extended filament currents</strong><em>Archived</em></a>
 <a class="version-item" href="versions/v.14/"><span class="version-no">v.14</span><strong>Travelling percussion currents</strong><em>Archived</em></a>
@@ -227,7 +203,7 @@ footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
 <a class="version-item" href="versions/v.02/"><span class="version-no">v.02</span><strong>3D particle system + shader fix</strong><em>Archived</em></a>
 <a class="version-item" href="versions/v.01/"><span class="version-no">v.01</span><strong>Initial WebGPU build</strong><em>Archived</em></a>
 </div>
-<p class="version-note">v.17 makes fullscreen target the whole workspace, keeping the scrollable controls on the left and the artwork on the right. The v.16 simulation and fixed export ratios are unchanged.</p>
+<p class="version-note">v.18 removes the zero-height header grid row and uses an explicit two-column viewport layout in normal and fullscreen modes. Simulation unchanged.</p>
 </section>
 <footer>LifeAfterLogic / Stochastic Ink<br>GPU particle simulation and audio analysis run locally in your browser. Audio files are never uploaded.</footer>
 </aside>
