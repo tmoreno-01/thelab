@@ -329,7 +329,7 @@ function resizeRenderer(){
  destroyTarget(feedbackA);destroyTarget(feedbackB);feedbackA=newTarget(s.w,s.h);feedbackB=newTarget(s.w,s.h);resetScore();if(rendererReady)drawFrame(0);
 }
 function bindField(u){
- const vals={time:frameTime,seed:seedValue,spread:settings.spread,flow:settings.turbulence,spin:settings.vortex,detail:22+sectionCount*.48,framing:settings.framing};
+ const vals={time:frameTime,seed:seedValue,spread:settings.spread,flow:settings.turbulence,spin:settings.vortex,detail:19+sectionCount*.32,framing:settings.framing};
  for(const [k,v] of Object.entries(vals))set1(u[k],v);
  if(u.resolution!=null)gl.uniform2f(u.resolution,canvas.width,canvas.height);
  if(u.drums!=null)gl.uniform3fv(u.drums,sculptureDrive);
