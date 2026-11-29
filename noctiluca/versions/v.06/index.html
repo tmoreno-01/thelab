@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex,nofollow">
+<title>Noctiluca v.06 — LifeAfterLogic Lab</title>
+<link rel="icon" type="image/svg+xml" href../../../media/lifeafterlogic-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--paper:#f6f6f4;--white:#fff;--ink:#151515;--muted:#777873;--line:#e4e4e0;--soft:#f0f0ed}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:"Poppins",Helvetica,Arial,sans-serif}
+body{min-height:100svh}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{min-height:100svh;display:grid;grid-template-rows:82px minmax(0,1fr)}
+.topbar{height:82px;padding:0 25px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:20px;background:rgba(255,255,255,.84)}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:inherit}
+.mark{width:30px;height:30px;display:block}
+.brand-name{font-size:21px;font-weight:700;letter-spacing:-.065em}
+.brand-sub{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-left:4px}
+.top-meta{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+main{min-height:0;display:grid;grid-template-columns:320px minmax(0,1fr);gap:13px;padding:13px}
+.panel{min-height:0;overflow:auto;background:var(--white);border:1px solid var(--line);padding:20px 19px 16px;display:flex;flex-direction:column;gap:17px}
+.eyebrow{font-size:9px;letter-spacing:.17em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:35px;line-height:.94;letter-spacing:-2px;font-weight:500;margin:8px 0 0}
+.intro{font-size:11px;line-height:1.6;color:#777970;margin:10px 0 0;max-width:270px}
+.section{border-top:1px solid var(--line);padding-top:13px;display:flex;flex-direction:column;gap:11px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.section-title{font-size:9px;text-transform:uppercase;letter-spacing:.15em;color:#6d6e68}
+.small-note{font-size:9px;color:#999a94;font-variant-numeric:tabular-nums}
+.dropzone{position:relative;border:1px dashed #c6c7c0;background:#fbfbfa;padding:12px;display:flex;align-items:center;gap:11px;min-height:63px;transition:background .18s,border-color .18s}
+.dropzone.drag{background:#f0f0eb;border-color:#555}
+.drop-icon{width:29px;height:29px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;font-size:16px;flex:0 0 auto}
+.drop-copy{min-width:0;display:flex;flex-direction:column;gap:4px}
+.drop-copy strong{font-size:11px;font-weight:500}
+.drop-copy span{font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:205px}
+.file-input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.transport{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.btn{min-height:34px;border:1px solid #d6d7d1;background:#fff;color:#222;padding:0 9px;font-size:9px;letter-spacing:.09em;text-transform:uppercase;transition:background .16s,border .16s}
+.btn:hover{background:#f1f1ed;border-color:#aaa}
+.btn.primary{background:#191919;border-color:#191919;color:#fff}
+.btn.primary:hover{background:#383838}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.wide{width:100%}
+.control{display:flex;flex-direction:column;gap:5px}
+.control-label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10px}
+.control-label output{font-variant-numeric:tabular-nums;color:#777970}
+input[type=range]{width:100%;height:3px;appearance:none;background:#deded9;outline:none;margin:5px 0 3px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;background:#202020;border:0}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#202020;border:0}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.presets button,.segmented button{height:31px;background:#fff;border:1px solid var(--line);font-size:9px;color:#666;letter-spacing:.02em}
+.presets button.active,.segmented button.active{background:#1b1b1b;color:#fff;border-color:#1b1b1b}
+.segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.select{width:100%;height:33px;border:1px solid var(--line);background:#fff;padding:0 9px;font-size:10px;color:#222}
+.statusline{display:flex;align-items:center;gap:7px;font-size:9px;color:#777970;min-height:14px}
+.dot{width:6px;height:6px;border-radius:50%;background:#aaa;display:inline-block;flex:0 0 auto}
+.dot.live{background:#3a9a67;box-shadow:0 0 0 3px #e2f2e8}
+.audio-meters{display:grid;gap:6px}
+.audio-meter{display:grid;grid-template-columns:32px 1fr 27px;align-items:center;gap:7px;font-size:8px;color:#777}
+.meter-track{height:4px;background:#eeefeb;overflow:hidden}
+.meter-track span{display:block;height:100%;width:0;background:#242424;transition:width .08s linear}
+.audio-readout{font-size:8px;letter-spacing:.11em;color:#898a84;font-variant-numeric:tabular-nums}
+.capture-note{font-size:9px;line-height:1.5;color:#898a84}
+.version-list{display:grid;gap:6px}
+.version-item{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);text-decoration:none;color:inherit;background:#fff}
+.version-item:hover{background:#f8f8f6;border-color:#c7c7c0}
+.version-item.current{background:#f7f7f4;border-color:#c8c8c0}
+.version-no{font-size:9px;letter-spacing:.08em;color:#777}
+.version-item strong{font-size:10px;font-weight:500}
+.version-item em{font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:#888;font-style:normal}
+.version-item.current em{color:#28754f}
+.version-note{font-size:9px;line-height:1.5;color:#888;margin:0}
+.stage{min-width:0;min-height:0;position:relative;overflow:hidden;background:#eeeae0;border:1px solid #deded9;display:grid;place-items:center;padding:12px}
+.canvas-wrap{height:100%;width:100%;display:grid;place-items:center;min-height:0}
+#art,#fallbackArt{display:block;height:min(79vh,930px);width:auto;max-width:100%;max-height:100%;aspect-ratio:9 / 16;background:#fff;box-shadow:0 8px 34px rgba(0,0,0,.07)}
+.stage-tools{position:absolute;top:13px;right:13px;display:flex;gap:5px;z-index:2}
+.tool-btn{width:34px;height:34px;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.88);color:#222;font-size:14px}
+.tool-btn:hover{background:#fff}
+.stage-caption{position:absolute;left:16px;bottom:13px;font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:#85867f;pointer-events:none}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none;padding:25px}
+.overlay-card{max-width:275px;background:rgba(255,255,255,.9);padding:14px 17px;border:1px solid rgba(0,0,0,.08);font-size:10px;line-height:1.55;color:#666}
+.overlay-card strong{display:block;font-size:12px;color:#222;font-weight:500;margin-bottom:4px}
+.hidden{display:none!important}
+footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
+@media(max-width:900px){main{grid-template-columns:285px minmax(0,1fr);padding:9px;gap:9px}.panel{padding:17px 15px}#art,#fallbackArt{height:min(76vh,850px)}}
+@media(max-width:680px){.app{grid-template-rows:72px auto}.topbar{height:72px;padding:0 20px}.top-meta{font-size:8px}main{display:flex;flex-direction:column;padding:8px;gap:8px}.stage{order:0;min-height:58svh;padding:8px}.panel{order:1;overflow:visible}.canvas-wrap{min-height:56svh}#art,#fallbackArt{height:56svh;max-height:660px;max-width:100%}.stage-caption{font-size:8px;left:10px;bottom:9px}.stage-tools{top:8px;right:8px}.tool-btn{width:32px;height:32px}.panel{gap:15px}.intro{max-width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Single viewport-sized workspace; no hidden-header grid row. */
+html,body{width:100%;height:100%;min-height:0;overflow:hidden;margin:0;background:#fff}
+#workspace{position:fixed;inset:0;width:100%;height:100%;min-height:0;max-width:none;max-height:none;display:block;overflow:hidden;background:#fff}
+#workspace .topbar{display:none}
+#workspace main{position:absolute;inset:0;display:grid;grid-template-columns:290px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0;padding:0;margin:0;min-width:0;min-height:0;overflow:hidden}
+#workspace .panel{position:relative;z-index:2;grid-column:1;grid-row:1;order:0;width:100%;height:100%;min-width:0;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:#fff;border-width:0 1px 0 0;padding:15px 15px 22px}
+#workspace .panel>*{flex-shrink:0}
+#workspace .stage{position:relative;grid-column:2;grid-row:1;order:1;width:100%;height:100%;min-width:0;min-height:0;max-height:none;overflow:hidden;background:#fff;border:0;padding:0;isolation:isolate}
+.canvas-wrap{position:absolute;inset:0;width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#art,#fallbackArt{display:block;flex:none;width:auto;height:auto;max-width:none;max-height:none;box-shadow:none}
+.stage-tools{top:9px;right:9px;z-index:4}
+.tool-btn{width:auto;min-width:34px;padding:0 10px;font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+.tool-btn[hidden]{display:none!important}
+.stage-caption{background:rgba(255,255,255,.85);padding:4px 7px;bottom:8px;left:8px;z-index:3}
+#workspace:fullscreen{width:100vw;height:100vh;height:100dvh}
+#workspace:-webkit-full-screen{width:100vw;height:100vh;height:100dvh}
+#workspace::backdrop{background:#fff}
+#workspace.workspace-focus{z-index:99999}
+@media(max-width:680px){
+ #workspace main{grid-template-columns:min(46vw,250px) minmax(0,1fr)}
+ #workspace .panel{padding:9px;gap:13px}
+ #workspace .panel .transport{grid-template-columns:1fr}
+ #workspace .panel h1{font-size:26px}
+ #workspace .panel .presets,#workspace .panel .segmented{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #workspace .stage-tools{top:6px;right:6px;flex-wrap:wrap;justify-content:flex-end}
+}
+
+#workspace .stage,#art,#fallbackArt{background:#02050c}
+.stage-caption{background:rgba(3,9,18,.65);color:#a8bac9}
+.stage-tools .tool-btn{background:rgba(8,18,28,.85);color:#d4e7ed;border-color:#3b4e5d}
+.overlay-card{background:#09121d;color:#a8bac9;border-color:#2c4350}
+.overlay-card strong{color:#d4e7ed}
+</style>
+</head>
+<body>
+<div class="app" id="workspace">
+<header class="topbar">
+<a class="brand" href="../../../" aria-label="LifeAfterLogic lab home">
+<img class="mark" src../../../media/lifeafterlogic-mark.svg" width="30" height="30" alt="">
+<span class="brand-name">lab</span><span class="brand-sub">Noctiluca / 012</span>
+</a>
+<div class="top-meta">WebGL2 / excitable pelagic ecology · v.06</div>
+</header>
+<main>
+<aside class="panel">
+<div>
+<div class="eyebrow">Experiment 012 / Audiovisual systems</div>
+<h1>Noctiluca</h1>
+<p class="intro">A three-dimensional adaptive ecology of excitable microstructures. Colonies exchange energy, form and rewire transport paths, release spores and respond to musical phrasing. Millions of independent particles trace the changing network.</p>
+</div>
+<section class="section">
+<div class="section-head"><span class="section-title">01 / Audio input</span><span class="small-note" id="audioState">No track</span></div>
+<div class="dropzone" id="dropzone">
+<div class="drop-icon">↥</div><div class="drop-copy"><strong>Drop audio or an MP4 with sound</strong><span id="trackName">MP3 · WAV · M4A · OGG · MP4</span></div>
+<input class="file-input" id="audioFile" type="file" accept="audio/*,video/mp4,video/quicktime,.mp3,.wav,.m4a,.ogg,.aac,.flac,.mp4,.mov">
+</div>
+<div class="transport"><button class="btn primary" id="playBtn" disabled>Play audio</button><button class="btn" id="pauseBtn">Pause field</button><button class="btn" id="seedBtn">New form</button></div>
+<div class="audio-meters">
+ <div class="audio-meter"><span>LOW</span><div class="meter-track"><span id="bassBar"></span></div><output id="bassValue">0.00</output></div>
+ <div class="audio-meter"><span>MID</span><div class="meter-track"><span id="midBar"></span></div><output id="midValue">0.00</output></div>
+ <div class="audio-meter"><span>HIGH</span><div class="meter-track"><span id="highBar"></span></div><output id="highValue">0.00</output></div>
+</div>
+<div id="spectralBars" style="display:grid;grid-template-columns:repeat(8,1fr);gap:3px;height:28px;align-items:end" aria-label="Eight spectral drive bands"><span id="spectral0" title="25–65 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral1" title="65–140 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral2" title="140–300 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral3" title="300–650 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral4" title="650–1500 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral5" title="1500–3500 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral6" title="3500–7500 Hz" style="height:2px;background:#252525;display:block"></span><span id="spectral7" title="7500–16000 Hz" style="height:2px;background:#252525;display:block"></span></div><div class="section-head"><span class="section-title">Percussion</span><span class="small-note" id="drumMode">Live onset estimates</span></div><div class="audio-meters"><div class="audio-meter" style="grid-template-columns:45px 1fr"><span>KICK</span><div class="meter-track"><span id="drum0"></span></div></div><div class="audio-meter" style="grid-template-columns:45px 1fr"><span>SNARE</span><div class="meter-track"><span id="drum1"></span></div></div><div class="audio-meter" style="grid-template-columns:45px 1fr"><span>HAT</span><div class="meter-track"><span id="drum2"></span></div></div></div><div class="audio-readout" id="audioReadout">WAITING FOR AUDIO SIGNAL</div>
+<div class="statusline"><span class="dot" id="audioDot"></span><span id="audioStatus">Choose a track, then press play</span></div>
+</section>
+<section class="section">
+<div class="section-head"><span class="section-title">02 / Ecology</span><span class="small-note">Starting points</span></div>
+<div class="presets" id="presets"><button class="active" data-preset="smoke">Ecology</button><button data-preset="filament">Micrograph</button><button data-preset="turbulent">Cascade</button></div>
+</section>
+<section class="section">
+<div class="section-head"><span class="section-title">03 / Living field</span><span class="small-note" id="particleReadout">1,572,864</span></div>
+<div class="control"><label class="control-label" for="particles"><span>Particle population</span><output id="particlesOut">1,572,864</output></label><input id="particles" type="range" min="65536" max="4194304" step="65536" value="1572864"></div>
+<div class="control"><label class="control-label" for="turbulence"><span>Fluid turbulence</span><output id="turbulenceOut">1.55</output></label><input id="turbulence" type="range" min="0.2" max="3.0" step=".01" value="1.55"></div>
+<div class="control"><label class="control-label" for="vortex"><span>Circulation</span><output id="vortexOut">1.30</output></label><input id="vortex" type="range" min="0" max="2.5" step=".01" value="1.3"></div>
+<div class="control"><label class="control-label" for="spread"><span>Habitat spread</span><output id="spreadOut">1.15</output></label><input id="spread" type="range" min="0.55" max="1.8" step=".01" value="1.15"></div>
+<div class="control"><label class="control-label" for="ink"><span>Luminescence</span><output id="inkOut">1.40</output></label><input id="ink" type="range" min="0.35" max="2.5" step=".01" value="1.4"></div>
+<div class="control"><label class="control-label" for="trail"><span>Trail persistence</span><output id="trailOut">0.10</output></label><input id="trail" type="range" min="0" max="0.92" step=".01" value="0.1"></div>
+<div class="control"><label class="control-label" for="blur"><span>Velocity motion blur</span><output id="blurOut">0.10</output></label><input id="blur" type="range" min="0" max="1" step=".01" value="0.1"></div>
+<div class="control"><label class="control-label" for="size"><span>Particle scale</span><output id="sizeOut">1.00</output></label><input id="size" type="range" min="0.45" max="2.5" step=".01" value="1.00"></div>
+<div class="control"><label class="control-label" for="audioInfluence"><span>Audio sensitivity</span><output id="audioInfluenceOut">17.00</output></label><input id="audioInfluence" type="range" min="0" max="20" step=".05" value="17"></div>
+<div class="control"><label class="control-label" for="percussion"><span>Drum force</span><output id="percussionOut">3.50</output></label><input id="percussion" type="range" min="0" max="5" step=".05" value="3.5"></div>
+<div class="control"><label class="control-label" for="drift"><span>Temporal drift</span><output id="driftOut">1.00</output></label><input id="drift" type="range" min="0.1" max="2.5" step=".01" value="1.00"></div>
+</section>
+<section class="section">
+<div class="section-head"><span class="section-title">04 / Composition</span><span class="small-note">Display / export ratio</span></div>
+<div class="segmented" id="ratioButtons" style="grid-template-columns:repeat(4,1fr)"><button type="button" class="active" data-ratio="viewport">Full</button><button type="button" data-ratio="portrait">9:16</button><button type="button" data-ratio="square">1:1</button><button type="button" data-ratio="landscape">16:9</button></div>
+<div class="control"><label class="control-label" for="framing"><span>Artwork framing</span><output id="framingOut">1.10</output></label><input id="framing" type="range" min=".65" max="1.8" step=".01" value="1.1"></div>
+<label class="control-label" for="resolution"><span>Render resolution</span></label>
+<select class="select" id="resolution"><option value="720">720 / Preview</option><option value="1080" selected>1080 / High resolution</option><option value="1440">1440 / Ultra</option></select>
+</section>
+<section class="section">
+<div class="section-head"><span class="section-title">05 / Capture</span><span class="small-note">Live output</span></div>
+<div class="transport"><button class="btn primary" id="recordBtn">Start recording</button><button class="btn" id="stillBtn">Save still</button><button class="btn" id="resetBtn">Reset</button></div>
+<div class="capture-note">Records the illuminated organisms at up to 60fps. Audio is included when a track is playing. Export format depends on browser support.</div>
+<div class="statusline"><span class="dot live" id="gpuDot"></span><span id="gpuStatus">Waiting for audio…</span></div>
+</section>
+<section class="section">
+<div class="section-head"><span class="section-title">06 / Version history</span><span class="small-note">Preserved builds</span></div>
+<div class="version-list"><div class="version-item current"><span class="version-no">v.06</span><strong>Excitable pelagic ecology</strong><em>Archived</em></div><a class="version-item" href="../v.05/"><span class="version-no">v.05</span><strong>Pelagic vortex filaments</strong><em>Archived</em></a><a class="version-item" href="../v.04/"><span class="version-no">v.04</span><strong>Advected morphogenesis</strong><em>Archived</em></a><a class="version-item" href="../v.03/"><span class="version-no">v.03</span><strong>Excitable cellular networks</strong><em>Archived</em></a><a class="version-item" href="../v.02/"><span class="version-no">v.02</span><strong>Cellular currents</strong><em>Archived</em></a><a class="version-item" href="../v.01/"><span class="version-no">v.01</span><strong>Pelagic microstructures</strong><em>Archived</em></a></div><p class="version-note">v.06 uses 24 moving excitable colonies, energy exchange, dynamically rewired paths, persistent 3D particles, local membrane apertures and musical phrase memory. Previous builds preserved.</p>
+</section>
+<footer>LifeAfterLogic / Noctiluca<br>GPU microstructure rendering and audio analysis run locally in your browser. Audio files are never uploaded.</footer>
+</aside>
+<section class="stage" id="stage">
+<div class="stage-tools"><a class="tool-btn" style="display:grid;place-items:center;text-decoration:none" href="../../../" aria-label="Back to lab">Lab</a><button class="tool-btn" id="fillBtn" hidden title="Fill preview (crops preview only)" aria-pressed="false">Fill</button><button class="tool-btn" id="fullscreenBtn" title="Fullscreen with controls" aria-label="Fullscreen with controls" aria-pressed="false">Fullscreen</button></div>
+<div class="canvas-wrap"><canvas id="art" width="720" height="1280"></canvas></div>
+<div class="stage-caption">Noctiluca / <span id="stageResolution">720 × 1280</span></div>
+<div class="overlay" id="overlay"><div class="overlay-card"><strong>Preparing the microscopic ocean</strong>Initialising luminous microstructures…</div></div>
+</section>
+</main>
+</div>
+<audio id="audio" preload="auto"></audio>
+
+<script id="screen-vertex" type="x-shader/x-vertex">
+#version 300 es
+precision highp float;
+out vec2 vUv;
+void main(){
+  vec2 p;
+  if(gl_VertexID==0)p=vec2(-1.0,-1.0);
+  else if(gl_VertexID==1)p=vec2(3.0,-1.0);
+  else p=vec2(-1.0,3.0);
+  gl_Position=vec4(p,0.0,1.0);
+  vUv=p*0.5+0.5;
+}
+</script>
+
+
+
+
+
+
+
+
+<script id="particle-vertex" type="x-shader/x-vertex">
+#version 300 es
+precision highp float;precision highp int;
+uniform float uTime,uAspect,uSeed,uResolution,uSize,uSpread,uGlow,uAudio,uTurbulence,uVortex,uFraming,uPopulation;
+uniform vec3 uDrums,uClock,uBands,uHistory[16];
+uniform vec2 uPointer;
+uniform float uPointerOn;
+out vec3 vColor;out float vAlpha;out float vHalo;
+const float PI=3.14159265359,TAU=6.28318530718;
+uint hash(uint x){x^=x>>16u;x*=0x7feb352du;x^=x>>15u;x*=0x846ca68bu;x^=x>>16u;return x;}
+float r(uint i,uint k){return float(hash(i*1664525u+k*1013904223u+uint(uSeed*103.0))&0xffffffu)/16777216.;}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+vec3 sphere(float a,float b){return vec3(sin(a)*cos(b),cos(a),sin(a)*sin(b));}
+void main(){
+ uint id=uint(gl_VertexID),g=id%24u,k=id/24u;
+ float f=float(g),a=r(id,1u),b=r(id,2u),c=r(id,3u),d=r(id,4u),e=r(id,5u),j=r(id,6u);
+ float t=uTime,ga=r(g,71u),gb=r(g,72u),gc=r(g,73u);
+ float gain=uAudio/(4.+uAudio);
+ float species=mod(f,3.);float angle=f*2.399963+.27*sin(t*.13+f);
+ float z=1.9+4.4*gb;
+ float spread=clamp(uSpread,.6,1.7);
+ float orbit=(.43+.51*ga)*spread;
+ vec3 center=vec3(cos(angle)*orbit*1.65,sin(angle)*orbit*.92,z);
+ if(g==0u){center=vec3(-.30,-.06,1.95);species=0.;}
+ if(g==1u){center=vec3(.60,.31,2.65);species=1.;}
+ if(g==2u){center=vec3(.43,-.53,2.95);species=2.;}
+ if(g==3u){center=vec3(-.83,.52,3.6);species=1.;}
+ if(g==4u){center=vec3(.91,-.15,4.3);species=0.;}
+ center.xy+=vec2(.10*sin(t*.21+f*1.7),.09*cos(t*.18+f*.8));
+ center.x*=max(1.,uAspect*.86);
+ float scale=(g<3u?(.40+.11*ga):(.12+.24*ga))*(.92+.12*sin(t*.13+f));
+ vec3 p=vec3(0.);float detail=1.,lum=.9,halo=0.,phase=0.;
+ // Each organism contains an actual parametrically sampled 3D morphology.
+ if(species<.5){
+  float arms=10.+floor(ga*8.);
+  if(a<.47){
+   float theta=b*TAU;float v=sqrt(c);float phi=v*PI*.54;
+   float ribs=pow(abs(cos(theta*arms*.5)),14.);
+   float contraction=1.+.075*sin(uClock.x*.6+f)+.11*uDrums.x*gain;
+   float radial=sin(phi)*(1.+.025*sin(theta*arms+uClock.y));
+   p=vec3(radial*cos(theta),.30+cos(phi)*.67,radial*sin(theta));
+   p.xz*=contraction;
+   p+=sphere(acos(2.*d-1.),e*TAU)*.006;
+   lum=.30+.88*ribs+.95*pow(v,13.);
+   detail=.6+1.2*ribs;phase=v;halo=step(.92,j);
+  }else if(a<.91){
+   float arm=floor(b*arms),theta=arm/arms*TAU;
+   float len=.85+1.1*r(g+uint(arm)*37u,9u);
+   float s=c;float fold=theta+sin(s*5.7-uClock.y*.65+arm*.4)*(.17+.11*uTurbulence)*s;
+   float rad=.87*(1.-s*.44)+.12*sin(s*9.-uClock.x*.8+arm);
+   p=vec3(cos(fold)*rad,.30-s*len,sin(fold)*rad);
+   float coil=TAU*d+s*55.+uClock.z*.35;
+   p.xz+=vec2(cos(coil),sin(coil))*(.008+.024*s)*e;
+   lum=(.48+.85*pow(abs(sin(s*32.+arm*.5)),9.))*(1.-s*.65);
+   detail=1.2;phase=s;halo=step(.975,j);
+  }else{
+   float th=b*TAU,s=c;float radial=.38*s;
+   p=vec3(radial*cos(th),.34-.53*s,radial*sin(th));
+   p.xz+=.10*vec2(sin(th*3.+s*9.),cos(th*3.+s*9.))*s;
+   lum=.55;phase=s;halo=step(.9,j);
+  }
+ }else if(species<1.5){
+  float theta=b*TAU,phi=acos(1.-2.*c);
+  float rings=11.+floor(ga*10.),spokes=17.+floor(gb*15.);
+  // Fine silica-like lattice: alternate latitude/longitude ribs and pores.
+  if(a<.54){if(d<.5)phi=(floor(c*rings)+.5)/rings*PI+(e-.5)*.012;else theta=floor(b*spokes)/spokes*TAU+(e-.5)*.018;}
+  float ridge=pow(abs(sin(theta*spokes*.5)*sin(phi*rings)),7.);
+  vec3 n=sphere(phi,theta);float shell=.76+.035*sin(theta*spokes)*sin(phi*rings);
+  if(a>.79){
+   float arm=floor(b*spokes),row=floor(c*rings);n=sphere((row+.5)/rings*PI,arm/spokes*TAU);
+   float s=d;float len=.21+.38*r(uint(arm+row*spokes)+g*31u,31u);
+   vec3 side=normalize(cross(n,vec3(.23,1.,.11))+vec3(.00001));
+   p=n*(.76+s*len)+side*sin(s*6.+uClock.z*.3+arm)*s*.06;
+   lum=(1.-s)*.9+.16;phase=s;
+  }else if(a>.54){p=n*(shell*(.25+.66*pow(d,.33)));lum=.045+.15*ridge;halo=step(.7,j);}
+  else{p=n*shell;lum=.50+.65*ridge;phase=phi/PI;halo=step(.985,j);}
+  detail=1.2;
+ }else{
+  float strand=floor(b*5.);float s=c;
+  float theta=s*TAU*2.2+strand*TAU/5.+.32*sin(uClock.y*.5+s*7.);
+  float wave=.33+.14*sin(s*PI*2.+ga*TAU);
+  vec3 backbone=vec3(cos(theta)*wave,(s-.5)*2.25,sin(theta)*wave);
+  if(a<.58){
+   float cell=floor(s*19.);float q=fract(s*19.);
+   float cellS=(cell+.5)/19.;
+   float th=cellS*TAU*2.2+strand*TAU/5.+.32*sin(uClock.y*.5+cellS*7.);
+   vec3 cellC=vec3(cos(th)*(.33+.14*sin(cellS*PI*2.+ga*TAU)),(cellS-.5)*2.25,sin(th)*(.33+.14*sin(cellS*PI*2.+ga*TAU)));
+   float phi=acos(1.-2.*d),az=e*TAU;
+   p=cellC+sphere(phi,az)*(.095+.04*sin(cell*.8+f));
+   lum=.30+.6*pow(abs(cos(phi*5.)),8.);phase=cellS;halo=step(.96,j);
+  }else{
+   float reach=pow(d,1.4)*(.27+.36*ga);float az=e*TAU;
+   p=backbone+vec3(cos(az+reach*5.),.34*sin(reach*8.+theta),sin(az+reach*5.))*reach;
+   lum=.15+.55*(1.-d);phase=s;halo=step(.95,j);
+  }
+ }
+ // Continuous local deformation and directional electrical excitation.
+ float localClock=uClock.y*.38+f*.8;
+ p.x+=sin(p.y*4.+localClock)*.075*uTurbulence;
+ p.z+=cos(p.x*4.-localClock)*.065*uTurbulence;
+ p.xz=rot(.18*sin(t*.24+f)+uVortex*.06*sin(uClock.x*.4+f))*p.xz;
+ p.yz=rot(.30*sin(t*.15+f*2.)+.22)*p.yz;
+ p.xy=rot(.35*sin(t*.12+f)+ga*2.4-.7)*p.xy;
+ float delay=clamp((phase*.32+ga*.10)/.03,0.,15.);int i=int(floor(delay));
+ vec3 hit=mix(uHistory[i],uHistory[min(i+1,15)],fract(delay));
+ hit=mix(hit,uDrums,.22)*gain;
+ p.xz*=1.+.14*hit.x*sin(phase*PI);
+ p.y+=.09*hit.y*sin(phase*11.+f);
+ p+=vec3(sin(phase*48.+f),cos(phase*39.+f),sin(phase*31.-f))*.018*hit.z;
+ vec3 w=center+p*scale;
+ // Additional depth-distributed, free drifting plankton and spores.
+ if(k%13u==0u){
+  float drift=t*.06+f;w=vec3((b-.5)*5.1*max(1.,uAspect*.65)+.19*sin(drift+c*20.),(c-.5)*3.4+.12*cos(drift+d*20.),1.8+d*6.);
+  lum=.06+.27*pow(e,5.);detail=.5;halo=step(.95,j);phase=e;
+ }
+ float perspective=2.15/max(.7,w.z);
+ vec2 clip=w.xy*perspective/vec2(max(1.,uAspect),max(1.,1./uAspect))*uFraming;
+ float pd=length((clip-uPointer)*vec2(uAspect,1.));
+ float pointer=uPointerOn*exp(-pd*pd*10.);
+ clip+=(clip-uPointer)*pointer*.09;
+ gl_Position=vec4(clip,0.,1.);
+ float depthFade=clamp(2.5/w.z,.28,1.15);
+ vec3 cyan=vec3(.055,.72,1.0),mint=vec3(.25,1.,.67),blue=vec3(.17,.28,1.);
+ vec3 palette=mix(cyan,species<.5?blue:mint,.26+.28*gc);
+ vec3 light=mix(palette,vec3(.95,.98,1.),clamp(.22+hit.x*.38+hit.y*.22,0.,.8));
+ if(species>1.5)light=mix(light,vec3(1.,.56,.22),hit.y*.65);
+ float flash=1.+hit.x*3.3+hit.y*2.8+hit.z*1.7+pointer*2.;
+ vAlpha=lum*depthFade*.23*uGlow*flash*clamp(pow(524288./max(65536.,uPopulation),.63),.25,3.);
+ vColor=light;vHalo=halo;
+ gl_PointSize=clamp((detail+halo*2.7)*uSize*(uResolution/720.)*(.85+.53*perspective),1.,8.);
+}
+</script>
+
+<script id="particle-fragment" type="x-shader/x-fragment">
+#version 300 es
+precision highp float;in vec3 vColor;in float vAlpha;in float vHalo;out vec4 fragColor;
+void main(){vec2 p=(gl_PointCoord-.5)*2.;float d=dot(p,p);float a=exp(-d*mix(4.8,2.6,vHalo))*vAlpha;if(a<.00025)discard;fragColor=vec4(vColor*a,1.);}
+</script>
+
+<script id="fade-fragment" type="x-shader/x-fragment">
+#version 300 es
+precision highp float;in vec2 vUv;uniform sampler2D uTrail;uniform float uFade;out vec4 fragColor;void main(){fragColor=vec4(texture(uTrail,vUv).rgb*uFade,1.);}
+</script>
+
+<script id="present-fragment" type="x-shader/x-fragment">
+#version 300 es
+precision highp float;in vec2 vUv;uniform sampler2D uTrail;uniform vec2 uPixel;out vec4 fragColor;
+void main(){vec3 c=texture(uTrail,vUv).rgb;vec3 glow=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.785398;vec2 d=vec2(cos(a),sin(a))*uPixel;glow+=texture(uTrail,vUv+d*4.).rgb*.075+texture(uTrail,vUv+d*13.).rgb*.037+texture(uTrail,vUv+d*30.).rgb*.014;}vec2 p=vUv-.5;float vignette=exp(-dot(p,p)*1.5);vec3 water=vec3(.0015,.005,.013)+vec3(.003,.012,.025)*vignette;vec3 col=water+(c+glow*1.3)*vignette;col=1.-exp(-col*1.35);col=pow(max(col,vec3(0.)),vec3(.83));fragColor=vec4(col,1.);}
+</script>
+
+<script src="ecology-v06.js"></script><script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const canvas=$("art"),overlay=$("overlay"),audioEl=$("audio");
+const SIM_W=2048,SIM_H=2048,SIM_COUNT=SIM_W*SIM_H,FLOW_W=256,FLOW_H=256;
+const ratioMap={portrait:{w:720,h:1280},square:{w:720,h:720},landscape:{w:1280,h:720}};
+const presets={smoke:{turbulence:1.55,vortex:1.30,spread:1.15,ink:1.40,trail:.10,size:1,audio:17,drift:1,blur:.10},filament:{turbulence:.65,vortex:.85,spread:1.05,ink:1.65,trail:.02,size:.82,audio:12,drift:.85,blur:0},turbulent:{turbulence:2.65,vortex:2.0,spread:1.35,ink:1.4,trail:.24,size:1.05,audio:20,drift:1.25,blur:.35}};
+let ratioMode="viewport",resolutionScale=1080;
+let gl=null,flowProgram=null,inkProgram=null,simProgram=null,particleProgram=null,fadeProgram=null,presentProgram=null,vao=null;
+let flowUniforms={},inkUniforms={},simUniforms={},particleUniforms={},fadeUniforms={},presentUniforms={};
+let stateA=null,stateB=null,flowTarget=null,trailA=null,trailB=null,rendererReady=false;
+let fallbackCanvas=null,fallbackCtx=null,renderCanvas=canvas,fallbackParticles=null;
+let particleCount=1572864,seedValue=41;
+let audioContext=null,audioSource=null,analyser=null,mediaDestination=null,frequencyData=null,timeData=null;
+let audioSmooth={bass:0,mid:0,high:0,rms:0,pulse:0},lastBass=0,lastRms=0;
+let audioUrl=null,recorder=null,recordingChunks=[];
+let frameTime=0,lastFrame=0,running=false,fallbackMode=false,frameCounter=0;
+const settings={framing:1.10,percussion:3.5,turbulence:1.55,vortex:1.30,spread:1.15,ink:1.40,trail:.10,size:1.0,audio:17,drift:1,blur:.10};
+const fmt=n=>Number(n).toLocaleString("en-GB");
+function status(message,ok){
+  $("gpuStatus").textContent=message;
+  $("gpuStatus").style.color=ok?"#43835e":"#8b795f";
+  $("gpuDot").classList.toggle("live",!!ok);
+}
+function outputSize(){
+  if(ratioMode==="viewport"){const wrap=canvas.parentElement;const w=Math.max(1,wrap.clientWidth),h=Math.max(1,wrap.clientHeight);const s=Math.min(resolutionScale/Math.min(w,h),3840/Math.max(w,h));return{w:Math.max(2,Math.round(w*s/2)*2),h:Math.max(2,Math.round(h*s/2)*2)};}
+  const base=ratioMap[ratioMode];
+  if(ratioMode==="portrait")return{w:resolutionScale,h:Math.round(resolutionScale*16/9)};
+  if(ratioMode==="landscape")return{w:Math.round(resolutionScale*16/9),h:resolutionScale};
+  return{w:resolutionScale,h:resolutionScale};
+}
+function deleteTarget(target){if(target&&gl){gl.deleteFramebuffer(target.fbo);gl.deleteTexture(target.texture);}}
+function makeTarget(w,h){
+ const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,hdr?gl.RGBA16F:gl.RGBA8,w,h,0,gl.RGBA,hdr?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);
+ const fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("Framebuffer incomplete");return{fbo,texture,w,h};
+}
+function compileShader(type,id){const s=gl.createShader(type);const v2=window.NoctilucaV6,src={"advect-vertex":v2.sim,"advect-fragment":"#version 300 es\nprecision highp float;out vec4 c;void main(){c=vec4(0.);}","particle-vertex":v2.draw,"particle-fragment":v2.fragment,"present-fragment":v2.present}[id];gl.shaderSource(s,src||$(id).textContent.trim());gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(id+": "+gl.getShaderInfoLog(s));return s;}
+function makeProgram(v,f){const a=compileShader(gl.VERTEX_SHADER,v),b=compileShader(gl.FRAGMENT_SHADER,f),p=gl.createProgram();gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);gl.deleteShader(a);gl.deleteShader(b);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p;}
+function cacheUniforms(program,names){return Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(program,n)]));}
+function set1(loc,v){if(loc!==null&&loc!==undefined)gl.uniform1f(loc,v);}
+function bindTexture(loc,texture){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);if(loc!==null)gl.uniform1i(loc,0);}
+function clearWhite(){if(!gl)return;gl.disable(gl.BLEND);gl.clearColor(0,0,0,1);for(const target of [trailA,trailB,null]){gl.bindFramebuffer(gl.FRAMEBUFFER,target?target.fbo:null);gl.viewport(0,0,target?target.w:canvas.width,target?target.h:canvas.height);gl.clear(gl.COLOR_BUFFER_BIT);}}
+let previewFill=false;
+function fitPreview(size=outputSize()){
+ const wrap=canvas.parentElement;
+ const w=wrap.clientWidth,h=wrap.clientHeight;
+ if(w<1||h<1)return;
+ if(ratioMode==="viewport"){canvas.style.width=w+"px";canvas.style.height=h+"px";return;}
+ const scale=(previewFill?Math.max:Math.min)(w/size.w,h/size.h);
+ canvas.style.width=Math.round(size.w*scale)+"px";
+ canvas.style.height=Math.round(size.h*scale)+"px";
+}
+function togglePreviewFill(){if(ratioMode==="viewport"){setRatio("portrait");}previewFill=!previewFill;$("fillBtn").textContent=previewFill?"Fit":"Fill";$("fillBtn").setAttribute("aria-pressed",String(previewFill));fitPreview();}
+function workspaceFullscreen(){
+ const el=$("workspace");
+ return document.fullscreenElement===el||document.webkitFullscreenElement===el||el.classList.contains("workspace-focus");
+}
+function syncFullscreen(){
+ const active=workspaceFullscreen(),btn=$("fullscreenBtn");
+ btn.textContent=active?"Exit fullscreen":"Fullscreen";
+ btn.setAttribute("aria-pressed",String(active));
+ btn.title=btn.getAttribute("aria-label");
+ resizeRenderer();
+}
+async function toggleFullscreen(){
+ const el=$("workspace");
+ if(el.classList.contains("workspace-focus")){el.classList.remove("workspace-focus");syncFullscreen();return;}
+ if(document.fullscreenElement||document.webkitFullscreenElement){
+  try{if(document.exitFullscreen)await document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen();}catch(e){}
+  syncFullscreen();return;
+ }
+ try{
+  if(el.requestFullscreen){await el.requestFullscreen();syncFullscreen();return;}
+  if(el.webkitRequestFullscreen){await el.webkitRequestFullscreen();syncFullscreen();return;}
+ }catch(e){}
+ el.classList.add("workspace-focus");syncFullscreen();
+}
+
+function resizeRenderer(){const s=outputSize();fitPreview(s);if(recorder&&recorder.state!=="inactive")return;if(canvas.width===s.w&&canvas.height===s.h&&trailA)return;canvas.width=s.w;canvas.height=s.h;canvas.style.aspectRatio=s.w+" / "+s.h;$("stageResolution").textContent=s.w+" × "+s.h;if(!gl)return;deleteTarget(trailA);deleteTarget(trailB);trailA=makeTarget(s.w,s.h);trailB=makeTarget(s.w,s.h);clearWhite();if(rendererReady)drawFrame(0);}
+
+
+
+const pointer=new Float32Array(2),drive=new Float32Array(3),historyScratch=new Float32Array(48);let pointerOn=0,buffers=[],particleVAOs=[],tf=null,stateIndex=0,accumulator=0,hdr=false;
+function random(seed){let x=seed>>>0;return()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};}
+function tex(loc,texture,unit){if(loc==null)return;gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(loc,unit);}
+function fieldUniforms(u){set1(u.time,frameTime);set1(u.seed,seedValue);set1(u.aspect,canvas.width/canvas.height);set1(u.spread,settings.spread);set1(u.flow,settings.turbulence);set1(u.spin,settings.vortex);}
+
+const COUNT=24,nodes=new Float32Array(COUNT*4),links=new Float32Array(COUNT*4),vels=new Float32Array(COUNT*3),nextV=new Float32Array(COUNT*3),radii=new Float32Array(COUNT),energyNext=new Float32Array(COUNT),cooldown=new Float32Array(COUNT),regime=new Float32Array(4);
+let motifTime=0,rewireTime=0,phraseFast=0,phraseSlow=0,prevKick=0,prevSnare=0,graphChanges=0;
+function resetEcology(){
+ const rand=random(seedValue*1889);
+ for(let i=0;i<COUNT;i++){const k=i*4,z=2*(i+.5)/COUNT-1,a=i*2.399963+rand()*.3,r=.30+.53*Math.pow(rand(),.65),s=Math.sqrt(1-z*z);nodes[k]=r*s*Math.cos(a);nodes[k+1]=r*s*Math.sin(a)*.70;nodes[k+2]=r*z*.64;radii[i]=i<3?.16+rand()*.08:.055+rand()*.09;nodes[k+3]=radii[i];links[k]=(i+1)%COUNT;links[k+1]=rand()*6.283;links[k+2]=.12;links[k+3]=0;cooldown[i]=rand()*.3;}
+ vels.fill(0);regime.fill(0);motifTime=rewireTime=phraseFast=phraseSlow=prevKick=prevSnare=graphChanges=0;
+}
+function updateEcology(dt,warm=false){
+ const kick=drive[0],snare=drive[1],hat=drive[2],hitK=Math.max(0,kick-prevKick),hitS=Math.max(0,snare-prevSnare);prevKick=kick;prevSnare=snare;
+ const loud=warm?0:audioSmooth.rms;
+ phraseFast+=(loud-phraseFast)*(1-Math.exp(-dt*2.8));phraseSlow+=(loud-phraseSlow)*(1-Math.exp(-dt*.23));
+ const surge=Math.max(0,phraseFast-phraseSlow),flux=warm?0:audioSmooth.pulse;
+ regime[0]+=(Math.min(1,phraseSlow)-regime[0])*(1-Math.exp(-dt*.45));
+ regime[1]+=(Math.min(1,2.6*surge+.23*snare)-regime[1])*(1-Math.exp(-dt*2.5));
+ regime[2]+=(Math.min(1,.45*phraseFast+.16*hat)-regime[2])*(1-Math.exp(-dt*1.2));
+ motifTime+=dt*(.12+.40*phraseSlow+.24*regime[1]);regime[3]=motifTime;
+ rewireTime+=dt;const rewire=rewireTime>.36||hitS>.26;if(rewire)rewireTime=0;
+ for(let i=0;i<COUNT;i++){
+  const k=i*4,l=i*3,x=nodes[k],y=nodes[k+1],z=nodes[k+2],r=nodes[k+3],ph=links[k+1],en=links[k+2];
+  let ax=0,ay=0,az=0,exchange=0,best=Infinity,chosen=links[k];
+  for(let j=0;j<COUNT;j++){if(i===j)continue;const t=j*4,dx=nodes[t]-x,dy=nodes[t+1]-y,dz=nodes[t+2]-z,d=Math.hypot(dx,dy,dz)+.00001,rest=(r+nodes[t+3])*1.15;
+   const repel=Math.max(0,rest-d)*9,attract=.12*Math.exp(-d*2.3)*(1+.5*links[t+2]);
+   ax+=dx/d*(attract-repel);ay+=dy/d*(attract-repel);az+=dz/d*(attract-repel);
+   exchange+=Math.exp(-d*4.5)*links[t+2]*.11;
+   const score=d*(.80+.20*Math.sin(j*2.399+motifTime))-.13*links[t+2]-(j===links[k]?.10:0);
+   if(score<best){best=score;chosen=j;}
+  }
+  if(rewire&&cooldown[i]<=0&&chosen!==links[k]){links[k]=chosen;cooldown[i]=.28+.24*Math.abs(Math.sin(i+motifTime));graphChanges++;}
+  cooldown[i]=Math.max(0,cooldown[i]-dt);
+  const target=links[k]*4,dx=nodes[target]-x,dy=nodes[target+1]-y,dz=nodes[target+2]-z,dist=Math.hypot(dx,dy,dz)+.001;
+  const pulse=(hitK*.65+hitS*.9+flux*.035)*(.15+.85*Math.pow(.5+.5*Math.sin(ph+i*1.7),3));
+  energyNext[i]=Math.min(2.3,Math.max(0,en*Math.exp(-dt*1.4)+dt*(exchange+.10*phraseSlow)+pulse));
+  const opening=Math.min(.97,Math.max(0,(en-.18)*.65+hitS*.5+hitK*.2));
+  links[k+3]+=(opening-links[k+3])*(1-Math.exp(-dt*(opening>links[k+3]?16:3.1)));
+  const branch=Math.sin(motifTime*.72+i*2.1),a=i*2.399963+motifTime*.35;
+  const wide=Math.min(1.55,Math.max(1,canvas.width/canvas.height));
+  const orbit=(.27+.40*Math.sqrt((i+1)/COUNT))*settings.spread;
+  ax+=(Math.cos(a)*orbit*wide-x)*.32+dx/dist*en*.20-y*(.18+.10*settings.vortex)+Math.cos(ph)*pulse*2.5;
+  ay+=(Math.sin(a)*orbit*.74-y)*.32+dy/dist*en*.20+x*(.18+.10*settings.vortex)+Math.sin(ph)*pulse*2.5;
+  az+=(Math.sin(a*1.5+branch)*orbit*.65-z)*.42+dz/dist*en*.20+Math.cos(ph*1.7)*pulse*1.8;
+  ax+=x*regime[1]*.24;ay+=y*regime[1]*.24;az+=z*regime[1]*.24;
+  const norm=Math.hypot(x,y,z);if(norm>1.02){ax-=x*(norm-1.02)*4;ay-=y*(norm-1.02)*4;az-=z*(norm-1.02)*4;}
+  const damp=Math.exp(-dt*2.1);nextV[l]=(vels[l]+ax*dt)*damp;nextV[l+1]=(vels[l+1]+ay*dt)*damp;nextV[l+2]=(vels[l+2]+az*dt)*damp;
+  links[k+1]+=dt*(.35+.24*settings.turbulence+.28*phraseSlow+.35*en+.13*hat);
+  const radius=radii[i]*Math.max(.60,1+.12*Math.sin(ph*.8)+.25*en*Math.sin(ph+i)+.18*regime[0]);
+  nodes[k+3]+=(radius-r)*(1-Math.exp(-dt*3.8));
+ }
+ for(let i=0;i<COUNT;i++){const k=i*4,l=i*3;for(let a=0;a<3;a++){vels[l+a]=nextV[l+a];nodes[k+a]+=vels[l+a]*dt;}links[k+2]=energyNext[i];}
+}
+function bindEcology(u){if(u["nodes[0]"]!=null)gl.uniform4fv(u["nodes[0]"],nodes);if(u["links[0]"]!=null)gl.uniform4fv(u["links[0]"],links);if(u.regime!=null)gl.uniform4fv(u.regime,regime);}
+
+function initialiseParticles(){
+ resetEcology();
+ drive.fill(0);const rand=random(seedValue*9091),data=new Float32Array(particleCount*8);
+ for(let i=0;i<particleCount;i++){const k=i*8;data[k+3]=-1;}
+ for(let i=0;i<2;i++){gl.bindVertexArray(particleVAOs[i]);gl.bindBuffer(gl.ARRAY_BUFFER,buffers[i]);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_COPY);for(let j=0;j<2;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,4,gl.FLOAT,false,32,j*16);}}
+ gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,null);stateIndex=0;accumulator=0;
+ for(let i=0;i<9;i++)advect(1/60,true);
+}
+function advect(dt,warm=false){
+ const gain=settings.audio/(4+settings.audio);
+ for(let i=0;i<3;i++){const target=warm?0:drumDrive[i]*settings.percussion*gain;drive[i]+=(target-drive[i])*(1-Math.exp(-dt*(target>drive[i]?55:12)));}
+ updateEcology(dt,warm);gl.useProgram(simProgram);fieldUniforms(simUniforms);bindEcology(simUniforms);set1(simUniforms.dt,dt);set1(simUniforms.pointerOn,pointerOn);
+ gl.uniform3fv(simUniforms.drums,drive);gl.uniform3f(simUniforms.bands,audioSmooth.bass,audioSmooth.mid,audioSmooth.high);gl.uniform2fv(simUniforms.pointer,pointer);
+ const historyData=historyScratch;for(let i=0;i<48;i++)historyData[i]=warm?0:drumHistory[i]*gain;gl.uniform3fv(simUniforms["history[0]"],historyData);
+ gl.bindVertexArray(particleVAOs[stateIndex]);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,tf);gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,buffers[1-stateIndex]);gl.enable(gl.RASTERIZER_DISCARD);gl.beginTransformFeedback(gl.POINTS);gl.drawArrays(gl.POINTS,0,particleCount);gl.endTransformFeedback();gl.disable(gl.RASTERIZER_DISCARD);gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,null);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,null);gl.bindVertexArray(vao);stateIndex=1-stateIndex;
+}
+function initRenderer(){
+ try{
+ gl=canvas.getContext("webgl2",{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:"high-performance"});if(!gl)throw Error("WebGL2 unavailable");if(!window.NoctilucaV6)throw Error("Ecology shaders failed to load");
+ hdr=!!gl.getExtension("EXT_color_buffer_float");vao=gl.createVertexArray();gl.bindVertexArray(vao);
+ particleProgram=makeProgram("particle-vertex","particle-fragment");fadeProgram=makeProgram("screen-vertex","fade-fragment");presentProgram=makeProgram("screen-vertex","present-fragment");
+ const a=compileShader(gl.VERTEX_SHADER,"advect-vertex"),b=compileShader(gl.FRAGMENT_SHADER,"advect-fragment");simProgram=gl.createProgram();gl.attachShader(simProgram,a);gl.attachShader(simProgram,b);gl.transformFeedbackVaryings(simProgram,["nextState","nextInfo"],gl.INTERLEAVED_ATTRIBS);gl.linkProgram(simProgram);gl.deleteShader(a);gl.deleteShader(b);if(!gl.getProgramParameter(simProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(simProgram));
+ const shared=["time","seed","aspect","spread","flow","spin","nodes[0]","links[0]"];
+ particleUniforms=cacheUniforms(particleProgram,[...shared,"res","size","glow","population","blur","framing"]);simUniforms=cacheUniforms(simProgram,[...shared,"dt","drums","bands","history[0]","pointer","pointerOn","regime"]);
+ fadeUniforms=cacheUniforms(fadeProgram,["uTrail","uFade"]);presentUniforms=cacheUniforms(presentProgram,["uTrail","pixel","seed"]);
+ buffers=[gl.createBuffer(),gl.createBuffer()];particleVAOs=[gl.createVertexArray(),gl.createVertexArray()];tf=gl.createTransformFeedback();
+ resizeRenderer();initialiseParticles();rendererReady=true;drawFrame(0);overlay.classList.add("hidden");status("Adaptive ecology · living preview",true);requestAnimationFrame(renderFrame);
+ canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();rendererReady=false;overlay.classList.remove("hidden");overlay.querySelector(".overlay-card").textContent="GPU context lost — reload or reduce particle count";});
+ }catch(e){console.error(e);status("Renderer error: "+e.message,false);overlay.classList.remove("hidden");overlay.querySelector(".overlay-card").textContent="GPU renderer could not start: "+e.message;}
+}
+let clocks=[0,0,0];let started=false,fieldPaused=false,rawRms=0,signalHold=0,gate=0,bandPeak=[.05,.05,.05],lastBand=[0,0,0],lastEnergy=0;
+const clamp01=x=>Math.max(0,Math.min(1,x));
+const edges=[25,65,140,300,650,1500,3500,7500,16000];
+const spectral={levels:new Float32Array(8),hits:new Float32Array(8),fast:new Float32Array(8),floor:new Float32Array(8),peak:new Float32Array(8),previous:new Float32Array(8)};
+function resetSpectrum(){for(const v of Object.values(spectral))v.fill(0);}
+function analyseSpectrum(data,hz,dt){
+ const s=spectral;
+ for(let j=0;j<8;j++){
+  let sum=0,max=0,n=0;
+  for(let i=Math.max(1,Math.ceil(edges[j]/hz));i<Math.min(data.length,Math.ceil(edges[j+1]/hz));i++){const x=Math.pow(10,Math.max(-120,data[i])/20);sum+=x*x;max=Math.max(max,x);n++;}
+  const raw=.72*Math.sqrt(sum/Math.max(1,n))+.28*max;
+  s.fast[j]+=(raw-s.fast[j])*(1-Math.exp(-dt*(raw>s.fast[j]?45:18)));
+  s.peak[j]=Math.max(.0015,s.fast[j],s.peak[j]*Math.exp(-dt/5.5));
+  s.floor[j]+=(s.fast[j]-s.floor[j])*(1-Math.exp(-dt*(s.fast[j]>s.floor[j]?.65:4.5)));
+  const span=Math.max(.001,s.peak[j]-s.floor[j]*.52);
+  const dynamic=clamp01((s.fast[j]-s.floor[j]*.52)/span);
+  const absolute=clamp01(s.fast[j]/.024);
+  const level=dynamic*(.26+.74*absolute);
+  const onset=clamp01(Math.max(0,raw-s.previous[j])/Math.max(.0018,s.peak[j]) * 3.1 + Math.max(0,s.fast[j]-s.floor[j]*1.45)/Math.max(.002,s.peak[j])*.26);
+  s.previous[j]=raw;
+  s.levels[j]+=(level-s.levels[j])*(1-Math.exp(-dt*(level>s.levels[j]?28:12)));
+  s.hits[j]=Math.max(onset,s.hits[j]*Math.exp(-dt*9));
+ }
+}
+
+// Pre-analysis at 200 Hz in audio time, independent of graphics frame rate.
+// Percussion estimates, not source separation: frequency-selective onset envelopes.
+let drumTrack=null,drumGeneration=0,drumDrive=new Float32Array(3),drumMode="live",lastDrumTime=-1;
+function percussionAnalysis(buffer){
+ const sr=buffer.sampleRate,hop=Math.max(1,Math.round(sr*.005)),frames=Math.ceil(buffer.length/hop);
+ const left=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):null;
+ function bp(freq,Q){const w=2*Math.PI*freq/sr,c=Math.cos(w),a=Math.sin(w)/(2*Q),d=1+a;let z1=0,z2=0;return x=>{const y=a/d*x+z1;z1=z2+2*c/d*y;z2=-a/d*x-(1-a)/d*y;return y;};}
+ const cascade=(f,Q)=>{const a=bp(f,Q),b=bp(f,Q);return x=>b(a(x));};
+ const filters=[cascade(78,.95),cascade(230,1.25),cascade(2400,.85),cascade(Math.min(9500,sr*.39),.95)];
+ const out=new Float32Array(frames*3),prev=new Float64Array(3),slow=new Float64Array(3),peak=new Float64Array(3),env=new Float64Array(3),last=new Float64Array([-100,-100,-100]),counts=[0,0,0];
+ const decays=[.105,.085,.055],refractory=[.16,.13,.045],floor=[.0012,.0025,.0008];
+ for(let frame=0;frame<frames;frame++){
+  const sums=[0,0,0,0],end=Math.min(buffer.length,(frame+1)*hop);
+  for(let i=frame*hop;i<end;i++){const x=right?(left[i]+right[i])*.5:left[i];for(let j=0;j<4;j++){const v=filters[j](x);sums[j]+=v*v;}}
+  const e=sums.map(x=>Math.sqrt(x/Math.max(1,end-frame*hop)));
+  const values=[Math.max(0,e[0]-.65*e[1]-.35*e[2]),Math.max(0,Math.sqrt(e[1]*e[2])*.9+e[1]*.18-.24*e[0]-.42*e[3]),Math.max(0,e[3]-1.0*e[2]-.35*e[1])];
+  const time=frame*hop/sr;
+  for(let j=0;j<3;j++){
+   const v=values[j],base=Math.max(floor[j],slow[j]),rise=Math.max(0,v-prev[j]),contrast=Math.max(0,v-base*1.22);
+   peak[j]=Math.max(floor[j]*6,v,peak[j]*.9991);
+   const score=clamp01((rise*1.9+contrast*.35)/Math.max(floor[j]*2,peak[j]*.34));
+   const distinct=j===0?e[0]>e[1]*1.1&&e[0]>e[2]*1.35:j===1?e[1]>e[0]*.72&&e[1]>e[3]*.14&&e[2]>e[0]*.10:e[3]>e[1]*4.6&&e[3]>e[2]*1.65&&e[3]>e[0]*2.2;
+   const onset=distinct&&v>floor[j]*1.4&&rise>Math.max(floor[j]*.16,base*.26)&&v>base*1.48&&score>.38;
+   if(onset&&time-last[j]>refractory[j]){env[j]=Math.max(env[j],Math.min(1,.38+score*.78));last[j]=time;counts[j]++;}
+   else env[j]*=Math.exp(-hop/sr/decays[j]);
+   out[frame*3+j]=env[j];
+   slow[j]+=(v-slow[j])*(v>slow[j]?.022:.055);
+   prev[j]=v;
+  }
+ }
+ return{data:out,rate:sr/hop,counts};
+}
+async function prepareDrums(file){
+ const generation=++drumGeneration;drumTrack=null;drumMode="live";lastDrumTime=-1;drumDrive.fill(0);
+ try{
+  const Decoder=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Decoder)throw Error("Offline audio unavailable");
+  const context=new Decoder(1,1,44100);
+  const decoded=await context.decodeAudioData(await file.arrayBuffer());
+  if(generation!==drumGeneration)return;
+  const analysis=percussionAnalysis(decoded);
+  if(generation!==drumGeneration)return;
+  drumTrack=analysis;drumMode="indexed";
+ }catch(e){if(generation===drumGeneration){drumMode="live";console.warn("Percussion pre-analysis unavailable",e);}}
+}
+const drumHistory=new Float32Array(48);
+const liveHistory=new Float32Array(48);
+let liveHistoryTime=-1;
+function fillDrumHistory(){
+ const time=audioEl.currentTime,scale=settings.percussion;
+ if(drumTrack){
+  const end=drumTrack.data.length/3-1;
+  for(let j=0;j<16;j++){
+   const t=time+.015-j*.03;
+   const pos=Math.min(end,Math.max(0,t*drumTrack.rate)),i=Math.floor(pos),next=Math.min(end,i+1),f=pos-i;
+   for(let k=0;k<3;k++)drumHistory[j*3+k]=t<0?0:scale*(drumTrack.data[i*3+k]*(1-f)+drumTrack.data[next*3+k]*f);
+  }
+ }else{
+  if(liveHistoryTime<0||time<liveHistoryTime||time-liveHistoryTime>.6){liveHistory.fill(0);liveHistoryTime=time;}
+  const steps=Math.min(16,Math.floor((time-liveHistoryTime)/.03));
+  if(steps>0){liveHistory.copyWithin(steps*3,0,(16-steps)*3);for(let j=0;j<steps;j++)liveHistory.set(drumDrive,j*3);liveHistoryTime+=steps*.03;}
+  liveHistory.set(drumDrive,0);
+  for(let i=0;i<48;i++)drumHistory[i]=liveHistory[i]*scale;
+ }
+}
+
+function sampleDrums(){
+ if(drumTrack){
+  const pos=Math.max(0,(audioEl.currentTime+.015)*drumTrack.rate),end=Math.floor(drumTrack.data.length/3)-1;
+  const i=Math.min(end,Math.floor(pos)),j=Math.min(end,i+1),f=Math.min(1,pos-i);
+  const from=lastDrumTime>=0&&pos>=lastDrumTime&&pos-lastDrumTime<drumTrack.rate*.3?Math.max(0,Math.floor(lastDrumTime)):i;for(let k=0;k<3;k++){let peak=drumTrack.data[i*3+k]*(1-f)+drumTrack.data[j*3+k]*f;for(let n=from;n<i;n++)peak=Math.max(peak,drumTrack.data[n*3+k]*Math.exp(-(i-n)/drumTrack.rate/.15));drumDrive[k]=peak;}lastDrumTime=pos;
+ }else{
+  const h=spectral.hits;drumDrive[0]=Math.max(h[0],h[1]);drumDrive[1]=Math.max(h[2]*.8,h[4],h[5]);drumDrive[2]=Math.max(h[6],h[7]);
+ }
+}
+
+function readAudio(dt){
+ const playing=!!(analyser&&audioContext&&audioContext.state==="running"&&!audioEl.paused&&!audioEl.ended&&audioEl.readyState>=2);
+ if(!playing){rawRms=0;signalHold=0;for(const k in audioSmooth)audioSmooth[k]*=.85;drumDrive.fill(0);drumHistory.fill(0);liveHistory.fill(0);liveHistoryTime=-1;for(const v of [spectral.levels,spectral.hits])for(let j=0;j<8;j++)v[j]*=.75;updateAudioMeters(false);return false;}
+ analyser.getFloatFrequencyData(frequencyData);analyser.getFloatTimeDomainData(timeData);
+ let sum=0;for(const v of timeData)sum+=v*v;rawRms=Math.sqrt(sum/timeData.length);
+ analyseSpectrum(frequencyData,audioContext.sampleRate/analyser.fftSize,dt);
+ sampleDrums();fillDrumHistory();const s=spectral.levels,h=spectral.hits;
+ const vals=[Math.max(s[0],s[1]),(s[2]+s[3]+s[4]+s[5])/4,Math.max(s[6],s[7])];
+ const energy=clamp01(rawRms*5);const pulse=Math.max(h[0],h[1],h[2]*.85,h[3]*.7,h[4]*.6,h[5]*.6,h[6]*.6,h[7]*.6);
+ const smooth=(x,y)=>x+(y-x)*(1-Math.exp(-dt*(y>x?28:12)));
+ ["bass","mid","high"].forEach((k,i)=>audioSmooth[k]=smooth(audioSmooth[k],vals[i]));audioSmooth.rms=smooth(audioSmooth.rms,energy);audioSmooth.pulse=pulse;
+ if(rawRms>.0012)signalHold=.16;else signalHold=Math.max(0,signalHold-dt);
+ const active=signalHold>0;updateAudioMeters(active);return active;
+}
+function updateAudioMeters(active){
+ for(let k=0;k<3;k++){const el=$("drum"+k);if(el){el.style.width=(drumDrive[k]*100).toFixed(1)+"%";}}const d=$("drumMode");if(d)d.textContent=drumMode==="indexed"?"Track-indexed onset estimates":"Live onset estimates";
+ for(let j=0;j<8;j++){const el=$("spectral"+j);if(el){el.style.height=(2+26*spectral.levels[j]).toFixed(1)+"px";el.style.background=spectral.hits[j]>.45?"#43835e":"#252525";}}
+ for(const [k,v] of [["bass",audioSmooth.bass],["mid",audioSmooth.mid],["high",audioSmooth.high]]){$(k+"Bar").style.width=(clamp01(v)*100).toFixed(1)+"%";$(k+"Value").textContent=v.toFixed(2);}
+ $("audioReadout").textContent=active?"SIGNAL "+Math.round(audioSmooth.rms*100)+"% / BEAT "+Math.round(audioSmooth.pulse*100)+"%":audioEl.paused?"WAITING FOR AUDIO":"SILENCE · FIELD HELD";
+ $("audioDot").classList.toggle("live",active);
+}
+
+function drawFrame(dt){
+ if(!rendererReady||!trailA||!trailB)return;
+ gl.bindVertexArray(vao);gl.bindFramebuffer(gl.FRAMEBUFFER,trailB.fbo);gl.viewport(0,0,trailB.w,trailB.h);gl.disable(gl.BLEND);
+ gl.useProgram(fadeProgram);tex(fadeUniforms.uTrail,trailA.texture,0);set1(fadeUniforms.uFade,dt>0?Math.pow(settings.trail,dt*60):0);gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.useProgram(particleProgram);fieldUniforms(particleUniforms);bindEcology(particleUniforms);set1(particleUniforms.framing,settings.framing);set1(particleUniforms.res,Math.min(canvas.width,canvas.height));set1(particleUniforms.size,settings.size);set1(particleUniforms.glow,settings.ink);set1(particleUniforms.population,particleCount);set1(particleUniforms.blur,settings.blur);
+ gl.bindVertexArray(particleVAOs[stateIndex]);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.POINTS,0,particleCount);gl.disable(gl.BLEND);gl.bindVertexArray(vao);
+ [trailA,trailB]=[trailB,trailA];gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(presentProgram);set1(presentUniforms.seed,seedValue);tex(presentUniforms.uTrail,trailA.texture,0);gl.uniform2f(presentUniforms.pixel,1/canvas.width,1/canvas.height);gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function renderFrame(ms){
+ if(!rendererReady)return;
+ const dt=Math.min(.08,Math.max(.001,lastFrame?ms/1000-lastFrame:1/60));lastFrame=ms/1000;
+ const active=readAudio(dt),preview=!audioEl.src,playing=!!audioEl.src&&!audioEl.paused&&!audioEl.ended;
+ if((playing||preview)&&!fieldPaused){
+  started=started||active;accumulator+=dt*settings.drift*(preview?.68:1.);
+  const step=particleCount>1500000?1/30:1/60;let n=0;
+  while(accumulator>=step&&n<3){frameTime+=step;advect(step);accumulator-=step;n++;}
+  if(n===3)accumulator=Math.min(accumulator,step);
+  drawFrame(dt);
+  if(frameCounter++%30===0){const err=gl.getError();status(err?"GPU error "+err:(active?"Audio-driven":"Living preview")+" · "+fmt(particleCount)+" particles · "+Math.round(1/dt)+" fps · "+graphChanges+" rewires",!err);}
+ }else{accumulator=0;if(frameCounter++%30===0)status(fieldPaused?"Field paused":"Field held · waiting for sound",true);}
+ requestAnimationFrame(renderFrame);
+}
+function resetField(newSeed){if(newSeed)seedValue=Math.random()*1000;started=false;frameTime=0;signalHold=0;rawRms=0;resetSpectrum();drumDrive.fill(0);drumHistory.fill(0);liveHistory.fill(0);liveHistoryTime=-1;lastDrumTime=-1;for(const k in audioSmooth)audioSmooth[k]=0;if(rendererReady){initialiseParticles();clearWhite();drawFrame(0);}}
+async function ensureAudio(){
+  if(!audioContext){
+    audioContext=new(window.AudioContext||window.webkitAudioContext)();
+    analyser=audioContext.createAnalyser();analyser.fftSize=4096;
+    analyser.minDecibels=-92;analyser.maxDecibels=-18;analyser.smoothingTimeConstant=.06;
+    frequencyData=new Float32Array(analyser.frequencyBinCount);timeData=new Float32Array(analyser.fftSize);
+    audioSource=audioContext.createMediaElementSource(audioEl);
+    mediaDestination=audioContext.createMediaStreamDestination();
+    audioSource.connect(analyser);analyser.connect(audioContext.destination);analyser.connect(mediaDestination);
+  }
+  if(audioContext.state==="suspended")await audioContext.resume();
+}
+async function toggleAudio(){
+  if(!audioEl.src){$("audioStatus").textContent="Choose an audio file first";return;}
+  try{
+    await ensureAudio();
+    if(audioEl.paused){
+      await audioEl.play();$("playBtn").textContent="Pause audio";
+      $("audioState").textContent="Playing";$("audioStatus").textContent="Listening to low, mid and high frequency bands";
+      $("audioDot").classList.add("live");
+    }else{
+      audioEl.pause();$("playBtn").textContent="Play audio";$("audioState").textContent="Paused";
+      $("audioDot").classList.remove("live");$("audioStatus").textContent="Track paused · field held until audio returns";
+    }
+  }catch(e){$("audioStatus").textContent="Audio could not start: "+e.message;}
+}
+function loadAudio(file){
+  if(!file)return;
+  const valid=file.type.startsWith("audio/")||file.type.startsWith("video/")||/\.(mp3|wav|m4a|ogg|aac|flac|mp4|mov)$/i.test(file.name);
+  if(!valid){$("audioStatus").textContent="Choose an audio file or an MP4 with an audio track";return;}
+  if(audioUrl)URL.revokeObjectURL(audioUrl);
+  audioUrl=URL.createObjectURL(file);audioEl.pause();resetField(false);audioEl.src=audioUrl;audioEl.load();prepareDrums(file);
+  $("trackName").textContent=file.name;$("audioState").textContent="Ready";
+  $("audioStatus").textContent="Track loaded · press Play audio";
+  $("playBtn").disabled=false;$("playBtn").textContent="Play audio";$("audioDot").classList.remove("live");
+}
+function setRatio(mode){
+  if(recorder&&recorder.state!=="inactive")return;
+  ratioMode=mode;previewFill=false;$("fillBtn").textContent="Fill";$("fillBtn").setAttribute("aria-pressed","false");$("fillBtn").hidden=mode==="viewport";
+  document.querySelectorAll("#ratioButtons button").forEach(b=>b.classList.toggle("active",b.dataset.ratio===mode));
+  resizeRenderer();
+}
+function setResolution(value){if(recorder&&recorder.state!=="inactive"){$("resolution").value=resolutionScale;return;}resolutionScale=Number(value);resizeRenderer();}
+function setSetting(id,value){
+  const name=id==="audioInfluence"?"audio":id;settings[name]=Number(value);
+  const out=$(id+"Out");if(out)out.textContent=Number(value).toFixed(2);
+  if(rendererReady&&(audioEl.paused||fieldPaused||signalHold<=0))drawFrame(0);
+}
+function applyPreset(name){
+  const preset=presets[name];if(!preset)return;
+  Object.keys(preset).forEach(key=>{
+    settings[key]=preset[key];
+    const input=$(key==="audio"?"audioInfluence":key);
+    if(input)input.value=preset[key];
+    const out=$(key==="audio"?"audioInfluenceOut":key+"Out");
+    if(out)out.textContent=Number(preset[key]).toFixed(2);
+  });
+  document.querySelectorAll("#presets button").forEach(b=>b.classList.toggle("active",b.dataset.preset===name));
+  resetField(false);
+}
+function pauseField(){fieldPaused=!fieldPaused;$("pauseBtn").textContent=fieldPaused?"Resume field":"Pause field";}
+function saveStill(){
+  if(!renderCanvas.toBlob){$("audioStatus").textContent="Still export is unavailable";return;}
+  renderCanvas.toBlob(blob=>{
+    if(!blob)return;
+    const url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="lifeafterlogic-noctiluca-v06.png";a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),20000);
+  },"image/png");
+}
+async function startRecording(){
+  if(audioEl.src){try{await ensureAudio();}catch(e){$("audioStatus").textContent=e.message;return;}}
+  if(!renderCanvas.captureStream||!window.MediaRecorder){$("audioStatus").textContent="Recording is not supported in this browser";return;}
+  try{
+    const stream=renderCanvas.captureStream(60);
+    if(mediaDestination){const track=mediaDestination.stream.getAudioTracks()[0];if(track)stream.addTrack(track);}
+    const types=["video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+    const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||"";
+    recorder=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:24000000}:{videoBitsPerSecond:24000000});
+    recordingChunks=[];
+    recorder.ondataavailable=e=>{if(e.data&&e.data.size)recordingChunks.push(e.data);};
+    recorder.onstop=()=>{
+      const type=recorder.mimeType||"video/webm",blob=new Blob(recordingChunks,{type});
+      const url=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=url;a.download="lifeafterlogic-noctiluca-v06."+(type.includes("mp4")?"mp4":"webm");a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      $("recordBtn").textContent="Start recording";$("recordBtn").classList.add("primary");
+      $("audioStatus").textContent="Capture downloaded · "+(type.includes("mp4")?"MP4":"WebM");recorder=null;
+    };
+    recorder.start(1000);$("recordBtn").textContent="Stop & download";$("recordBtn").classList.remove("primary");
+    $("audioStatus").textContent="Recording cellular currents at up to 60fps";
+  }catch(e){$("audioStatus").textContent="Could not start recording: "+e.message;}
+}
+function stopRecording(){if(recorder&&recorder.state!=="inactive")recorder.stop();}
+$("audioFile").addEventListener("change",e=>loadAudio(e.target.files[0]));
+$("playBtn").addEventListener("click",toggleAudio);$("pauseBtn").addEventListener("click",pauseField);
+$("seedBtn").addEventListener("click",()=>resetField(true));$("resetBtn").addEventListener("click",()=>resetField(false));
+$("recordBtn").addEventListener("click",()=>recorder?stopRecording():startRecording());
+$("stillBtn").addEventListener("click",saveStill);
+$("particles").addEventListener("input",e=>{$("particlesOut").textContent=fmt(e.target.value);$("particleReadout").textContent=fmt(e.target.value);});
+$("particles").addEventListener("change",e=>{
+  const previousCount=particleCount;particleCount=Math.max(1,Math.min(SIM_COUNT,Number(e.target.value)));if(rendererReady){if(particleCount>previousCount)initialiseParticles();clearWhite();drawFrame(0);}
+  $("particlesOut").textContent=fmt(particleCount);$("particleReadout").textContent=fmt(particleCount);
+  status("Particle amount · "+fmt(particleCount),true);
+});
+["turbulence","vortex","spread","ink","trail","size","audioInfluence","drift","percussion","framing","blur"].forEach(id=>{
+  $(id).addEventListener("input",e=>setSetting(id,e.target.value));
+});
+$("presets").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-preset]");if(b)applyPreset(b.dataset.preset);
+});
+$("ratioButtons").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-ratio]");if(b)setRatio(b.dataset.ratio);
+});
+$("resolution").addEventListener("change",e=>setResolution(e.target.value));
+$("fullscreenBtn").addEventListener("click",toggleFullscreen);
+$("fillBtn").addEventListener("click",togglePreviewFill);
+canvas.addEventListener("dblclick",toggleFullscreen);canvas.addEventListener("pointermove",e=>{const r=canvas.getBoundingClientRect();pointer[0]=(e.clientX-r.left)/r.width*2-1;pointer[1]=1-(e.clientY-r.top)/r.height*2;pointerOn=1;if(rendererReady&&(audioEl.paused||fieldPaused))drawFrame(0);});canvas.addEventListener("pointerleave",()=>{pointerOn=0;if(rendererReady&&(audioEl.paused||fieldPaused))drawFrame(0);});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("workspace").classList.contains("workspace-focus")){$("workspace").classList.remove("workspace-focus");syncFullscreen();}});
+document.addEventListener("fullscreenchange",syncFullscreen);
+document.addEventListener("webkitfullscreenchange",syncFullscreen);
+let resizeTimer; if(window.ResizeObserver)new ResizeObserver(()=>{fitPreview();clearTimeout(resizeTimer);resizeTimer=setTimeout(resizeRenderer,100);}).observe(canvas.parentElement);
+const dropzone=$("dropzone");
+dropzone.addEventListener("dragover",e=>{e.preventDefault();dropzone.classList.add("drag");});
+dropzone.addEventListener("dragleave",()=>dropzone.classList.remove("drag"));
+dropzone.addEventListener("drop",e=>{
+  e.preventDefault();dropzone.classList.remove("drag");
+  const f=Array.from(e.dataTransfer.files).find(x=>x.type.startsWith("audio/")||x.type.startsWith("video/")||/\.(mp3|wav|m4a|ogg|aac|flac|mp4|mov)$/i.test(x.name));
+  loadAudio(f);
+});
+audioEl.addEventListener("ended",()=>{
+  $("playBtn").textContent="Play audio";$("audioState").textContent="Ended";
+  $("audioDot").classList.remove("live");$("audioStatus").textContent="Track ended · field held until audio returns";
+});
+audioEl.addEventListener("error",()=>{$("audioStatus").textContent="This file could not be decoded by the browser";});
+document.addEventListener("visibilitychange",()=>{lastFrame=performance.now()/1000;});
+window.addEventListener("resize",resizeRenderer);
+window.addEventListener("beforeunload",()=>{if(audioUrl)URL.revokeObjectURL(audioUrl);});
+initRenderer();
+})();
+</script>
+</body>
+</html>
