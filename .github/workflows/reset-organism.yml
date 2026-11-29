@@ -1,0 +1,104 @@
+name: Validate RESET 074–076
+on:
+  push:
+    paths:
+      - 'reset/versions/v.02/organism.html'
+      - '.github/workflows/reset-organism.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+          python3 -m http.server 8765 &
+          GROUP=${{ matrix.group }} node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const b=await chromium.launch({args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const root='http://127.0.0.1:8765/reset/versions/v.02/';
+            const groups=[
+              [[74,'faulted-spines',4291],[75,'offset-atria',19373],[76,'unequal-register',73882],[74,'continuous',541]],
+              [[74,'interlocked-courts',713],[75,'staggered-terraces',529],[76,'split-cantilever',19283],[75,'territories',92]],
+              [[74,'columns',51],[75,'orthogonal-delta',873],[76,'nested-bands',67321],[76,'interlace',75821]]
+            ];
+            try{
+              const results=[];
+              for(const [study,layout,seed] of groups[Number(process.env.GROUP)]){
+                const p=await b.newPage({viewport:{width:850,height:650}}),errors=[];
+                p.on('pageerror',e=>errors.push(e.message));
+                p.on('console',m=>{if(m.type()==='warning')console.log(m.text())});
+                await p.goto(root+'organism.html#study='+study+'&layout='+layout+'&seed='+seed+'&colour=1&preview=1&validate=1');
+                await p.waitForFunction(()=>window.__resetDiagnostics?.().frames>3);
+                const d=await p.evaluate(()=>window.__resetDiagnostics());
+                assert.equal(d.gpu,true,JSON.stringify(d));assert.equal(d.study,study);assert.equal(d.layout,layout);
+                assert.equal(d.layoutCount,38);assert.ok(d.routes.ports>0);assert.ok(d.temperament);assert.ok(d.character);
+                const px1=await p.evaluate(()=>window.__resetPixelState());assert.equal(px1.glError,0);
+                const first=await p.screenshot({path:'/tmp/organism-'+study+'-'+layout+'-initial.png'});
+                const after=await p.evaluate(()=>window.__resetAdvance(45));
+                await p.waitForFunction(()=>window.__resetDiagnostics().tissue.pixelSteps>=12);
+                const px2=await p.evaluate(()=>window.__resetPixelState());
+                assert.equal(px2.glError,0);assert.ok(px2.active>0,JSON.stringify(px2));assert.notEqual(px1.checksum,px2.checksum);
+                assert.ok(after.tissue.excitations>0);assert.ok(after.tissue.adaptations>0);assert.ok(after.tissue.regionalTempos.length>1);
+                assert.ok(after.routes.crossings>0,JSON.stringify(after.routes));assert.ok(after.choreography.roleChanges>0);
+                assert.ok(after.adaptation.moves>30,JSON.stringify(after.adaptation));
+                assert.ok(after.adaptation.crossings>0);
+                assert.ok(after.adaptation.policyUpdates>0);
+                assert.ok(after.adaptation.activeTrail<=after.cellGrid[0]*after.cellGrid[1]*.07+1);
+                assert.ok(after.adaptation.learnedRegions>0);
+                assert.ok(after.adaptation.hostChanges>0);
+                assert.ok(after.choreography.accepted>0,JSON.stringify(after.choreography));
+                assert.ok(after.choreography.handbacks>0,JSON.stringify(after.choreography));
+                assert.equal(after.matterCount,after.matterLive);
+                assert.ok(after.routes.activeCells<=after.cellGrid[0]*after.cellGrid[1]*.12);
+                assert.notDeepEqual(first,await p.screenshot({path:'/tmp/organism-'+study+'-'+layout+'-motion.png'}));
+                const evolved=await p.evaluate(()=>window.__resetAdvance(75));
+                assert.ok(evolved.routes.morphCommits>0,JSON.stringify(evolved.routes));
+                assert.ok(evolved.choreography.retimings>0);
+                const o=evolved.organism;
+                assert.ok(o.deliveries>0&&o.crossDeliveries>0&&o.grown>0&&o.retracted>0&&o.chainHandoffs>0,JSON.stringify(o));
+                assert.equal(o.reciprocalErrors,0);
+                assert.ok(Math.abs(o.resourceTotal-o.initialResource-o.production+o.consumption)<.1);
+                assert.ok(o.regionsContacted>1&&o.regionsRevised>0);
+                assert.ok(o.peakNodes<=Math.max(12,Math.floor(evolved.cellGrid[0]*evolved.cellGrid[1]*.055)));
+                console.log('Organism',study,layout,JSON.stringify(o));
+                const px3=await p.evaluate(()=>window.__resetPixelState());assert.equal(px3.glError,0);assert.ok(px3.active>0);assert.notEqual(px2.checksum,px3.checksum);assert.ok(px3.rules.filter(x=>x>0).length>=1);
+                assert.ok(evolved.adaptation.learnedRephrases>0,JSON.stringify(evolved.adaptation));
+                assert.ok(evolved.adaptation.reusedTrails>0);
+                assert.ok(evolved.adaptation.policyUpdates>after.adaptation.policyUpdates);
+                assert.ok(evolved.adaptation.actionUses.filter(x=>x>0).length>=4);
+                assert.deepEqual(errors,[]);
+                await p.screenshot({path:'/tmp/organism-'+study+'-'+layout+'-evolved.png'});
+                results.push({study,layout,seed,character:d.character,temperament:d.temperament,initial:d.motifKinds,evolved:evolved.motifKinds,routes:evolved.routes,choreography:evolved.choreography,adaptation:evolved.adaptation,tissue:evolved.tissue,organism:evolved.organism,pixels:px3});
+                await p.close();
+              }
+              console.log(JSON.stringify(results,null,2));
+              if(process.env.GROUP==='0'){
+                const p=await b.newPage({viewport:{width:1200,height:800}});
+                await p.goto(root+'index.html#round-26');
+                assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['74','75','76']);
+                await p.waitForFunction(()=>[...document.querySelectorAll('.tile iframe')].every(f=>!f.hasAttribute('data-pending')&&f.contentWindow.__resetDiagnostics?.().gpu),null,{timeout:45000});
+                await p.locator('[data-round="24"]').click();
+                assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['71','72','73']);
+                await p.locator('[data-round="25"]').click();
+                assert.deepEqual(await p.locator('.tile').evaluateAll(t=>t.map(e=>e.dataset.number)),['74','75','76']);
+                await p.close();
+              }
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reset-organism-group-${{ matrix.group }}
+          path: /tmp/organism-*.png
