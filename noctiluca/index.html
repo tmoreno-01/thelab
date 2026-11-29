@@ -267,7 +267,7 @@ void main(){
    p=vec3(radial*cos(theta),.30+cos(phi)*.67,radial*sin(theta));
    p.xz*=contraction;
    p+=sphere(acos(2.*d-1.),e*TAU)*.006;
-   lum=.14+.64*ribs+.70*pow(v,13.);
+   lum=.30+.88*ribs+.95*pow(v,13.);
    detail=.6+1.2*ribs;phase=v;halo=step(.92,j);
   }else if(a<.91){
    float arm=floor(b*arms),theta=arm/arms*TAU;
@@ -277,7 +277,7 @@ void main(){
    p=vec3(cos(fold)*rad,.30-s*len,sin(fold)*rad);
    float coil=TAU*d+s*55.+uClock.z*.35;
    p.xz+=vec2(cos(coil),sin(coil))*(.008+.024*s)*e;
-   lum=(.35+.65*pow(abs(sin(s*32.+arm*.5)),9.))*(1.-s*.65);
+   lum=(.48+.85*pow(abs(sin(s*32.+arm*.5)),9.))*(1.-s*.65);
    detail=1.2;phase=s;halo=step(.975,j);
   }else{
    float th=b*TAU,s=c;float radial=.38*s;
@@ -348,12 +348,12 @@ void main(){
  float depthFade=clamp(2.5/w.z,.28,1.15);
  vec3 cyan=vec3(.055,.72,1.0),mint=vec3(.25,1.,.67),blue=vec3(.17,.28,1.);
  vec3 palette=mix(cyan,species<.5?blue:mint,.26+.28*gc);
- vec3 light=mix(palette,vec3(.95,.98,1.),clamp(.15+hit.x*.38+hit.y*.22,0.,.8));
+ vec3 light=mix(palette,vec3(.95,.98,1.),clamp(.22+hit.x*.38+hit.y*.22,0.,.8));
  if(species>1.5)light=mix(light,vec3(1.,.56,.22),hit.y*.65);
  float flash=1.+hit.x*3.3+hit.y*2.8+hit.z*1.7+pointer*2.;
- vAlpha=lum*depthFade*.10*uGlow*flash*clamp(pow(524288./max(65536.,uPopulation),.63),.25,3.);
+ vAlpha=lum*depthFade*.23*uGlow*flash*clamp(pow(524288./max(65536.,uPopulation),.63),.25,3.);
  vColor=light;vHalo=halo;
- gl_PointSize=clamp((detail+halo*2.7)*uSize*(uResolution/720.)*(.68+.45*perspective),1.,8.);
+ gl_PointSize=clamp((detail+halo*2.7)*uSize*(uResolution/720.)*(.85+.53*perspective),1.,8.);
 }
 </script>
 
