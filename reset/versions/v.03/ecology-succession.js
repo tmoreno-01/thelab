@@ -10,7 +10,7 @@ function createEcology({width,height,owners,conduct,regionCount,mode,random,init
  if(!valid.length)throw Error('Ecology needs owned cells');
  const cap=Math.min(valid.length,Math.max(16,Math.min(1600,Math.floor(valid.length*profile.capacity)))),agents=new Map(),lineages=new Map(),regionActivity=new Float32Array(regionCount),contacts=new Float32Array(regionCount),pixelData=new Uint8Array(N*4);
  let serial=0,genomeSerial=0,steps=0,clock=0,immigrationClock=0,worldClock=0,nextSeason=8,seasonRegion=-1,seasonEnd=0;const stats={births:0,deaths:0,mutatedBirths:0,crossBirths:0,crossings:0,shares:0,sharedEnergy:0,learningUpdates:0,immigrants:0,founders:0,peakPopulation:0,maxGeneration:0,genomesCreated:0,selectionDeaths:0,contactEvents:0,energyHarvested:0,energySpent:0,geneticDistance:0,moduleGains:0,moduleLosses:0,feedbackMoves:0,feedbackCrossings:0,regionalExtinctions:0,recolonisations:0,neighbourRecolonisations:0,climateEvents:0,alliancesFormed:0,alliancesEnded:0,heritageContacts:0,heritageBirths:0,hybridBirths:0};
- const climate=new Float32Array(regionCount).fill(1),moisture=new Float32Array(regionCount).fill(1),ghost=new Float32Array(N),ghostHue=new Float32Array(N),ghostDir=new Uint8Array(N),world=Array.from({length:regionCount},()=>({population:0,ever:false,dormant:false,emptySince:0,ancestry:0,residue:0,hue:0,phase:0,alliance:0,partner:-1,phenotype:0,geneticSpread:0,signature:new Float32Array(8),history:new Float32Array(8),recolonisedAt:-100})),edges=new Map();
+ const climate=new Float32Array(regionCount).fill(1),ghost=new Float32Array(N),ghostHue=new Float32Array(N),ghostDir=new Uint8Array(N),world=Array.from({length:regionCount},()=>({population:0,ever:false,dormant:false,emptySince:0,zeroSince:-1,entry:-1,arrivalFrom:-1,ancestry:0,residue:0,hue:0,phase:0,alliance:0,partner:-1,phenotype:0,geneticSpread:0,signature:new Float32Array(8),history:new Float32Array(8),recolonisedAt:-100})),edges=new Map();
  function genome(parent=null,partner=null){
   const g=parent?parent.g.slice():new Float32Array(56);let changed=0,dist=0,modules=parent?parent.modules:1+Math.floor(R()*7);
   if(!parent){for(let i=0;i<g.length;i++)g[i]=R()*2-1;g[0]=.35+R()*.65;g[1]=.2+R()*.65;}
@@ -36,6 +36,7 @@ function createEcology({width,height,owners,conduct,regionCount,mode,random,init
  for(const cells of byRegion){if(!cells.length)continue;let n=Math.max(1,Math.round(cap*.24*cells.length/valid.length));for(let j=0;j<n;j++){const k=cells[Math.floor(R()*cells.length)];add(k,.55+R()*.28);}}
  while(agents.size<Math.min(cap,Math.ceil(cap*.24))){add(valid[Math.floor(R()*valid.length)],.7);}
  for(const k of valid)for(let d=0;d<4;d++){const z=neighbors[k*4+d],a=owners[k],b=z>=0?owners[z]:-1;if(b<0||a>=b)continue;const key=a*regionCount+b;if(!edges.has(key))edges.set(key,{a,b,contact:0,active:false,until:0,rest:0});}
+ function arrive(r,k,from){const w=world[r];if(w.dormant&&w.entry<0){w.entry=k;w.arrivalFrom=from;}}
  function contact(a,b){if(a===b)return;const e=edges.get(Math.min(a,b)*regionCount+Math.max(a,b));if(e)e.contact=Math.min(8,e.contact+.35);}
  function distance(a,b){let v=0;for(let j=0;j<8;j++)v+=(a[j]-b[j])**2;return Math.sqrt(v/8);}
  function updateWorld(dt){
@@ -43,7 +44,7 @@ function createEcology({width,height,owners,conduct,regionCount,mode,random,init
   for(let r=0;r<regionCount;r++){const wave=.85+.28*Math.sin(clock*.018+r*2.37)+.15*Math.sin(clock*.009-r*1.31);const target=r===seasonRegion&&clock<seasonEnd?.025:clamp(wave,.4,1.35);climate[r]=mix(climate[r],target,Math.min(1,dt*.12));world[r].residue*=Math.exp(-dt/150);world[r].alliance=0;world[r].partner=-1;}
   const counts=new Uint32Array(regionCount),sum=Array.from({length:regionCount},()=>new Float32Array(8)),spread=new Float32Array(regionCount),roots=Array.from({length:regionCount},()=>new Map());
   for(const a of agents.values()){const r=owners[a.k];counts[r]++;for(let j=0;j<8;j++)sum[r][j]+=a.g[20+j];roots[r].set(a.root,(roots[r].get(a.root)||0)+1);}
-  for(let r=0;r<regionCount;r++){const w=world[r],n=counts[r];if(!n&&w.ever&&!w.dormant){w.dormant=true;w.emptySince=clock;stats.regionalExtinctions++;}if(n&&w.dormant){w.dormant=false;w.recolonisedAt=clock;stats.recolonisations++;}if(n){w.ever=true;for(let j=0;j<8;j++)w.signature[j]=mix(w.signature[j],sum[r][j]/n,.35);w.ancestry=[...roots[r]].sort((a,b)=>b[1]-a[1])[0][0];w.phenotype=(w.signature[0]>.15?1:0)+(w.signature[1]>.15?2:0)+(w.signature[2]>.15?4:0);}w.population=n;}
+  for(let r=0;r<regionCount;r++){const w=world[r],n=counts[r];if(!n){if(w.zeroSince<0)w.zeroSince=clock;if(w.ever&&!w.dormant&&clock-w.zeroSince>=3){w.dormant=true;w.emptySince=clock;w.entry=-1;w.arrivalFrom=-1;stats.regionalExtinctions++;}}else{w.zeroSince=-1;if(w.dormant){w.dormant=false;w.recolonisedAt=clock;stats.recolonisations++;if(w.arrivalFrom>=0&&w.arrivalFrom!==r)stats.neighbourRecolonisations++;}}if(n){w.ever=true;for(let j=0;j<8;j++)w.signature[j]=mix(w.signature[j],sum[r][j]/n,.35);w.ancestry=[...roots[r]].sort((a,b)=>b[1]-a[1])[0][0];w.phenotype=0;for(let j=0;j<5;j++)w.phenotype+=Math.min(4,Math.max(0,Math.floor((w.signature[j]+1)*2.5)))*5**j;}w.population=n;}
   for(const a of agents.values()){const r=owners[a.k];let v=0;for(let j=0;j<8;j++)v+=(a.g[20+j]-world[r].signature[j])**2;spread[r]+=v/8;}
   for(let r=0;r<regionCount;r++)world[r].geneticSpread=Math.sqrt(spread[r]/Math.max(1,counts[r]));
   for(const e of edges.values()){const a=world[e.a],b=world[e.b],dist=distance(a.signature,b.signature);e.contact*=Math.exp(-dt/18);if(e.active&&(!a.population||!b.population||clock>e.until||dist>.65)){e.active=false;e.rest=clock+8;stats.alliancesEnded++;}if(!e.active&&clock>e.rest&&a.population&&b.population&&e.contact>[1.2,.65,.9][mode]&&dist<.6){e.active=true;e.until=clock+8+R()*18;stats.alliancesFormed++;}if(e.active){const strength=clamp(.9-dist);if(strength>a.alliance){a.alliance=strength;a.partner=e.b;}if(strength>b.alliance){b.alliance=strength;b.partner=e.a;}}}
@@ -81,14 +82,14 @@ function createEcology({width,height,owners,conduct,regionCount,mode,random,init
    }
    const candidate=choices[0],birthCost=.36,threshold=.84+.18*(g[16]+1)+.09*g[43];
    if(candidate&&a.cooldown===0&&a.energy>threshold&&agents.size<cap&&R()<dt*(.65+.24*g[17]+.18*g[40])){
-    a.energy-=birthCost;stats.energySpent+=.055;const hybrid=peer&&peer.root!==a.root&&owners[peer.k]!==r&&world[r].alliance>.15&&R()<.22?peer:null;add(candidate.z,birthCost-.055,a,false,hybrid);if(owners[candidate.z]!==r){contact(r,owners[candidate.z]);if(world[owners[candidate.z]].dormant)stats.neighbourRecolonisations++;}a.cooldown=2.5+(g[18]+1)*2;
+    a.energy-=birthCost;stats.energySpent+=.055;const hybrid=peer&&peer.root!==a.root&&owners[peer.k]!==r&&world[r].partner===owners[peer.k]&&world[r].alliance>.15&&R()<.35?peer:null;add(candidate.z,birthCost-.055,a,false,hybrid);if(owners[candidate.z]!==r){contact(r,owners[candidate.z]);arrive(owners[candidate.z],candidate.z,r);}a.cooldown=2.5+(g[18]+1)*2;
    }else if(candidate&&a.energy>.11&&R()<dt*(1.4+g[10]*.45+g[27]*.42)*(.78+.20*g[28])){
     const {z,d}=candidate;const cross=owners[z]!==r;const reward=food[z]-food[k]+(cross?.16:0)-visits[z]*.08;if(a.modules&1){stats.feedbackMoves++;if(cross)stats.feedbackCrossings++;}
     a.memory[d]=mix(a.memory[d],reward,clamp(.22+.17*g[37]+((a.modules&4)?g[53]*.08:0),.03,.5));stats.learningUpdates++;a.success=mix(a.success,reward,.12);
     if(ghost[z]>.12){a.memory[ghostDir[z]]=mix(a.memory[ghostDir[z]],ghost[z]*.18,.14);stats.heritageContacts++;}occ[k]=0;occ[z]=a.id;a.k=z;a.dir=d;a.energy-=.012;stats.energySpent+=.012;visits[z]=clamp(visits[z]+.18);
     signal[k]=clamp(signal[k]+ .08+.035*(g[19]+1)+.025*(g[39]+1));signal[z]=clamp(signal[z]+.12);
     regionActivity[r]+=.04;regionActivity[owners[z]]+=.04;
-    if(cross){contact(r,owners[z]);if(world[owners[z]].dormant)stats.neighbourRecolonisations++;stats.crossings++;contacts[r]+=.25;contacts[owners[z]]+=.25;}
+    if(cross){contact(r,owners[z]);arrive(owners[z],z,r);stats.crossings++;contacts[r]+=.25;contacts[owners[z]]+=.25;}
    }
    if(a.energy>1.45){stats.energySpent+=a.energy-1.45;a.energy=1.45;}
   }
