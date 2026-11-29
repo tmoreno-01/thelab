@@ -1,0 +1,9 @@
+# RESET 056–058 — Phrases
+
+Preserves the 053–055 architecture and selective shared-border routing. Adds an independent 12-lane score per region: continuously integrated velocity and phase, neighbour-coupled strain, threshold releases, hold periods and slowly evolving motion rules. Stable runs within the native motif take on different local operators. The native primary movement remains dominant. Eighteen new named operators (51–68) cover differential transport, folding, echo, contact, articulation, ratcheting, interlocking, repair, paired exchange and growth. Motion score timing persists across frames, and rule changes occur during low-phase passages. Quiet regions retain their own identity.
+
+Research principles: Toffoli and Margolus, block cellular automata (https://people.csail.mit.edu/nhm/cc.pdf); Jos Stam, characteristic backtracing and advection (https://www.josstam.com/publications); anisotropic reaction-diffusion pattern formation (https://pmc.ncbi.nlm.nih.gov/articles/PMC10558543/). The implementation is a graphic system, not a physically calibrated fluid or reaction-diffusion solver. No source from these works or Cargo was imported into the new operators.
+
+Source comparison against the user-provided Cargo script (35,882 characters), RESET blob a4d8e55674e4a4cd48013306360495092c3c83f0: 19 distinct maximal identical token sequences of 12+ tokens, longest 18 tokens, ordinary loop or WebGL setup syntax. This limited lexical comparison does not prove legal clearance or address nonliteral copying and visual expression. See articulation-notes.md for the prior audit scope.
+
+Validation: six layouts, GPU rendering, lane-state releases and rule changes, local route coverage, permanent motif replacement after 90 seconds accelerated simulation, gallery navigation. CPU fallback does not fully reproduce the new GPU operators.
