@@ -3,6 +3,9 @@ on:
   workflow_dispatch:
   push:
     paths: ['affective-flux/**','.github/workflows/affective-flux-test.yml']
+concurrency:
+  group: affective-flux-browser
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -16,25 +19,30 @@ jobs:
           node-version: '22'
       - name: Test real pigment rendering
         run: |
-          npm install --no-save playwright-core
+          npm install --no-save playwright-core pngjs
           python3 -m http.server 8000 >/tmp/affective-http.log 2>&1 &
           node --input-type=module <<'JS'
           import {chromium} from 'playwright-core';
+          import {PNG} from 'pngjs';
           const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
           try{
-            const page=await browser.newPage({viewport:{width:800,height:700},deviceScaleFactor:1,hasTouch:true});
+            const page=await browser.newPage({viewport:{width:800,height:700},deviceScaleFactor:1});
             const errors=[];
             page.on('pageerror',e=>errors.push(e.message));
             page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('favicon'))errors.push(m.text())});
-            await page.goto('http://127.0.0.1:8000/affective-flux/');
+            await page.goto('http://127.0.0.1:8000/affective-flux/?test=1');
             await page.waitForFunction(()=>window.__affective?.frame>2||document.querySelector('#err').textContent,{},{timeout:60000});
             if(errors.length)throw Error(errors.join('; '));
             if(!await page.evaluate(()=>window.__affective?.frame>2))throw Error(await page.locator('#err').textContent());
             await page.keyboard.press('3');
             await page.waitForFunction(()=>window.__affective.mood===2);
-            const pixel=await page.locator('#art').evaluate(c=>[...c.getContext('2d').getImageData(400,250,1,1).data]);
-            console.log('Rendered pixel',pixel,'state',await page.evaluate(()=>window.__affective));
-            await page.screenshot({path:'affective-flux.png',timeout:60000});
+            const state=await page.evaluate(()=>window.__affective);
+            if(state.version!=='v.02')throw Error('Wrong version');
+            const img=PNG.sync.read(await page.screenshot({path:'affective-flux.png',timeout:60000}));
+            let coloured=0,dark=0;
+            for(let y=80;y<550;y++)for(let x=170;x<630;x++){const i=(y*img.width+x)*4,r=img.data[i],g=img.data[i+1],b=img.data[i+2];if(Math.max(r,g,b)-Math.min(r,g,b)>42)coloured++;if(Math.max(r,g,b)<135)dark++;}
+            console.log('Rendered chromatic pixels:',coloured,'dark pixels:',dark,'state:',state);
+            if(coloured<700||dark<100)throw Error('Portrait appears blank or missing pigment/ink');
             await page.keyboard.press('r');
             await page.keyboard.press('m');
             await page.keyboard.press('m');
