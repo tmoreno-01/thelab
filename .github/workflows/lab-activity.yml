@@ -1,0 +1,32 @@
+name: Lab activity
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - lab-activity.json
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: lab-activity
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Generate experiment activity
+        run: python3 scripts/lab-activity.py
+      - name: Save changed metadata
+        run: |
+          git add lab-activity.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update Lab experiment activity"
+          git push origin HEAD:main
