@@ -14,7 +14,7 @@ concurrency:
 jobs:
   film:
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,10 +29,31 @@ jobs:
       - run: pip install --disable-pip-version-check 'numpy<3' 'opencv-python-headless<5'
       - name: Install semantic segmentation runtime
         run: pip install --disable-pip-version-check torch torchvision --index-url https://download.pytorch.org/whl/cpu
-      - run: |
+      - name: Restore downloaded media
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            negative-city/v08/_cache/*.webm
+            negative-city/v08/_cache/*.oga
+          key: negative-city-v08-media-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            negative-city-v08-media-
+      - name: Validate and download sequentially
+        run: |
           command -v ffmpeg
           python negative-city/v08/render.py --self-test
-          python negative-city/v08/render.py
+          python negative-city/v08/render.py --download-only
+      - name: Save downloaded media
+        if: always()
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: |
+            negative-city/v08/_cache/*.webm
+            negative-city/v08/_cache/*.oga
+          key: negative-city-v08-media-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Render from cached media
+        run: python negative-city/v08/render.py
       - uses: actions/upload-artifact@v4
         with:
           name: negative-city-v08-film
