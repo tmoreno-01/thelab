@@ -15,7 +15,7 @@ server.listen(0,'127.0.0.1');await once(server,'listening');let browser,ff;
 try{
  browser=await puppeteer.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const page=await browser.newPage();await page.setViewport({width:1920,height:1080,deviceScaleFactor:1});page.on('pageerror',e=>console.error('Page error:',e));page.on('console',m=>{if(m.type()==='error')console.error(m.text())});
- await page.goto('http://127.0.0.1:'+server.address().port+'/grade-separation/?render=1',{waitUntil:'networkidle0',timeout:120000});
+ await page.goto('http://127.0.0.1:'+server.address().port+'/grade-separation/versions/v.01/?render=1',{waitUntil:'networkidle0',timeout:120000});
  await page.waitForFunction(()=>window.filmReady||window.filmError,{timeout:120000});
  const err=await page.evaluate(()=>window.filmError);if(err)throw Error(err);
  // Verify the scene draws at every selected sample before encoding.
