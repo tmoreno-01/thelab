@@ -1,0 +1,50 @@
+[
+  {
+    "id": "junction",
+    "author": "Taryn Elliott",
+    "page": "https://www.pexels.com/video/traffic-on-an-intersection-road-in-a-city-3121459/",
+    "url": "https://videos.pexels.com/video-files/3121459/3121459-uhd_3840_2160_24fps.mp4",
+    "start": 3,
+    "speed": 1
+  },
+  {
+    "id": "highway",
+    "author": "Marian Croitoru",
+    "page": "https://www.pexels.com/video/aerial-shot-of-cars-passing-by-the-road-6543304/",
+    "url": "https://videos.pexels.com/video-files/6543304/6543304-uhd_3840_2160_30fps.mp4",
+    "start": 0.2,
+    "speed": 0.52
+  },
+  {
+    "id": "blocks",
+    "author": "Vijay R",
+    "page": "https://www.pexels.com/video/aerial-view-of-apartment-buildings-in-the-city-15847247/",
+    "url": "https://videos.pexels.com/video-files/15847247/15847247-uhd_3840_2160_24fps.mp4",
+    "start": 0.3,
+    "speed": 0.88
+  },
+  {
+    "id": "roundabout",
+    "author": "Efrem Efre",
+    "page": "https://www.pexels.com/video/aerial-view-of-a-busy-city-roundabout-at-daytime-37341009/",
+    "url": "https://videos.pexels.com/video-files/37341009/15816104_3840_2160_60fps.mp4",
+    "start": 0.1,
+    "speed": 0.64
+  },
+  {
+    "id": "courtyard",
+    "author": "8 K",
+    "page": "https://www.pexels.com/video/drone-footage-of-buildings-in-squared-property-2836025/",
+    "url": "https://videos.pexels.com/video-files/2836025/2836025-uhd_3840_2160_24fps.mp4",
+    "start": 0.3,
+    "speed": 0.9
+  },
+  {
+    "id": "return",
+    "author": "Polina",
+    "page": "https://www.pexels.com/video/aerial-footage-of-cars-on-the-road-7691735/",
+    "url": "https://videos.pexels.com/video-files/7691735/7691735-uhd_3840_2160_30fps.mp4",
+    "start": 2,
+    "speed": 0.96
+  }
+]
