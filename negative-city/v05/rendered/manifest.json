@@ -1,0 +1,106 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "duration": 64,
+  "music": {
+    "file": "Scott Buckley - Machina.oga",
+    "author": "Scott Buckley",
+    "name": "Machina",
+    "license": "CC BY 4.0",
+    "page": "https://www.scottbuckley.com.au/library/machina/",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "excerptStart": 160.0,
+  "onsets": 611,
+  "scenes": [
+    {
+      "name": "Prologue / crossing",
+      "start": 0,
+      "end": 7.912018140589569,
+      "cues": [
+        0,
+        0.9977324263038548,
+        3.0,
+        5.297959183673469
+      ]
+    },
+    {
+      "name": "Delay / pedestrians",
+      "start": 7.912018140589569,
+      "end": 15.764172335600907,
+      "cues": [
+        0,
+        1.845804988662132,
+        4.2,
+        6.0462585034013605
+      ]
+    },
+    {
+      "name": "Two directions",
+      "start": 15.764172335600907,
+      "end": 24.13514739229025,
+      "cues": [
+        0,
+        1.1473922902494316,
+        3.6000000000000014,
+        5.517460317460316
+      ]
+    },
+    {
+      "name": "Transit / suspended platform",
+      "start": 24.13514739229025,
+      "end": 32.66575963718821,
+      "cues": [
+        0,
+        1.9755102040816332,
+        4.5,
+        6.664852607709751
+      ]
+    },
+    {
+      "name": "Interlude / foliage",
+      "start": 32.66575963718821,
+      "end": 40.99682539682539,
+      "cues": [
+        0,
+        2.4743764172335574,
+        5.399999999999999
+      ]
+    },
+    {
+      "name": "Assembly / impossible junction",
+      "start": 40.99682539682539,
+      "end": 49.487528344671205,
+      "cues": [
+        0,
+        0.9478458049886669,
+        2.5941043083900297,
+        4.2702947845805,
+        6.146031746031753
+      ]
+    },
+    {
+      "name": "Dispersal",
+      "start": 49.487528344671205,
+      "end": 57.14013605442177,
+      "cues": [
+        0,
+        1.4267573696145064,
+        3.4621315192743722,
+        5.058503401360539
+      ]
+    },
+    {
+      "name": "Residual light",
+      "start": 57.14013605442177,
+      "end": 64,
+      "cues": [
+        0,
+        2.1052154195011354,
+        4.619501133786848
+      ]
+    }
+  ],
+  "bytes": 19911981
+}
