@@ -2,6 +2,7 @@
 """Negative City v.07: offline film compositor. No reference material is used."""
 import argparse, concurrent.futures, hashlib, json, math, os, re, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
+from functools import lru_cache
 import cv2
 import numpy as np
 
@@ -57,18 +58,32 @@ def crop(x,y,w,h): return (x,y,w,h)
 def poly(*points): return np.float32(points)
 def q(*points): return np.float32(points)
 def box(x,y,w,h): return rect(x,y,w,h)
+class FrameStore:
+    """Losslessly timed, high-quality JPEG decode cache; bounded in-memory frames."""
+    def __init__(self,paths):
+        self.paths=paths
+    @lru_cache(maxsize=32)
+    def read(self,i):
+        f=cv2.imread(str(self.paths[i]),cv2.IMREAD_COLOR)
+        if f is None:raise ValueError('Cannot decode cached frame '+str(self.paths[i]))
+        return f
+    def __getitem__(self,i):
+        if np.isscalar(i):return self.read(int(i))
+        return np.stack([self.read(int(j)) for j in i])
+
 class Clip:
     def __init__(self,p,id):
         self.id=id
         v=next(x for x in ffprobe(p)['streams'] if x['codec_type']=='video')
         w,h=int(v['width']),int(v['height'])
-        # 960 px decode size; individual moving planes are generally much smaller on the 1080p master.
+        # 1280 px decode size, compressed frame cache to bound disk use.
         k=min(1,1280/max(w,h)); self.w=max(2,int(w*k)//2*2);self.h=max(2,int(h*k)//2*2)
-        raw=CACHE/(id+'.bgr')
-        run(['ffmpeg','-hide_banner','-loglevel','error','-y','-threads','2','-i',str(p),'-an','-t','28','-vf',f'fps={FPS},scale={self.w}:{self.h}:flags=lanczos','-pix_fmt','bgr24','-f','rawvideo',str(raw)])
-        n=raw.stat().st_size//(self.w*self.h*3)
-        if n<12: raise ValueError('Not enough video frames: '+id)
-        self.frames=np.memmap(raw,dtype=np.uint8,mode='r',shape=(n,self.h,self.w,3));self.n=n
+        folder=CACHE/(id+'_frames')
+        folder.mkdir(exist_ok=True)
+        run(['ffmpeg','-hide_banner','-loglevel','error','-y','-threads','2','-i',str(p),'-an','-t','28','-vf',f'fps={FPS},scale={self.w}:{self.h}:flags=lanczos','-q:v','2','-threads','2',str(folder/'%06d.jpg')])
+        paths=sorted(folder.glob('*.jpg'));n=len(paths)
+        if n<12:raise ValueError('Not enough video frames: '+id)
+        self.frames=FrameStore(paths);self.n=n
         self.bg=None
         if id=='ped':
             # The source is documented as a fixed-camera pedestrian scene. Use a temporal median,
@@ -252,7 +267,7 @@ def draw(t,clips,scenes):
         part('ped',c,crop(.04,.04,.92,.92),box(x,y,w,h),offset,.87,matte=True,mirror=mirror,look='warm',fit=True,until=until)
     if i==0:
         # Close-up light is replaced by a shallow strip of actual crossing; no group of people yet.
-        part('signal',0,crop(0,0,1,1),box(.477,.28,.046,.10),0,.75,TALL if 'TALL' in globals() else STEP,loop=True,until=cs[2],luma=(26,75))
+        part('signal',0,crop(0,0,1,1),box(.477,.28,.046,.10),0,.75,STEP,loop=True,until=cs[2],luma=(26,75))
         r=ease((l-cs[1])/1.1)
         ground('cross',1,crop(.03,.59,.94,.32),mix(q((.48,.54),(.52,.54),(.53,.56),(.47,.56)),q((.42,.49),(.58,.49),(.75,.69),(.25,.69)),r),1.5,.8,look='cool')
         part('tokyo',2,crop(.14,.38,.72,.42),box(.44,.27,.12,.16),2,.8,STEP,look='neutral')
