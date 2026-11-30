@@ -2,6 +2,9 @@
 """Negative City v.08: offline film compositor. No reference material is used."""
 import argparse, concurrent.futures, hashlib, json, math, os, re, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
+from urllib.error import HTTPError
+from email.utils import parsedate_to_datetime
+from datetime import datetime, timezone
 from functools import lru_cache
 import cv2
 import numpy as np
@@ -26,9 +29,10 @@ def download(url,p):
     if p.exists() and p.stat().st_size>1000: return p
     req=urllib.request.Request(url,headers=HEADERS)
     tmp=p.with_suffix(p.suffix+'.part')
-    for attempt in range(3):
+    for attempt in range(4):
+        time.sleep(5)
         try:
-            with urllib.request.urlopen(req,timeout=35) as r, tmp.open('wb') as f:
+            with urllib.request.urlopen(req,timeout=90) as r, tmp.open('wb') as f:
                 while True:
                     b=r.read(1024*1024)
                     if not b: break
@@ -38,8 +42,20 @@ def download(url,p):
         except Exception as e:
             if tmp.exists(): tmp.unlink()
             print('download',url,attempt,e,flush=True)
-            if attempt==2: raise
-            time.sleep(1+attempt)
+            if isinstance(e,HTTPError) and e.code not in (429,500,502,503,504):raise
+            if attempt==3: raise
+            delay=30*2**attempt
+            if isinstance(e,HTTPError) and e.code==429:
+                delay=120*2**attempt
+                retry=e.headers.get('Retry-After')
+                if retry:
+                    try: delay=max(delay,float(retry))
+                    except ValueError:
+                        try:delay=max(delay,(parsedate_to_datetime(retry)-datetime.now(timezone.utc)).total_seconds())
+                        except (ValueError,TypeError):pass
+                if delay>600:raise RuntimeError('Provider requested longer cooldown; preserving downloads') from e
+            print('Backing off for',round(delay),'seconds',flush=True)
+            time.sleep(delay)
 def ffprobe(p):
     return json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(p)]))
 def acquire(s):
@@ -494,10 +510,14 @@ def self_test():
     print('compositor, matte and all 17 scene tests passed',flush=True)
 def main():
     global W,H
-    parser=argparse.ArgumentParser();parser.add_argument('--self-test',action='store_true');parser.add_argument('--width',type=int,default=1920);args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--self-test',action='store_true');parser.add_argument('--download-only',action='store_true');parser.add_argument('--width',type=int,default=1920);args=parser.parse_args()
     if args.self_test:self_test();return
     W=args.width;H=round(W*9/16/2)*2
-    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex: inputs=dict(ex.map(acquire,SPEC['sources']))
+    inputs=dict(acquire(s) for s in SPEC['sources'])
+    if args.download_only:
+        pick_music()
+        print('All source footage and music downloaded',flush=True)
+        return
     init_semantic()
     if SEMANTIC is None:raise RuntimeError('v.08 requires semantic subject masks; refusing to publish a degraded version')
     clips={id:Clip(p,id) for id,p in inputs.items()}
