@@ -1,0 +1,58 @@
+name: Render Negative City v.07
+on:
+  push:
+    paths:
+      - 'negative-city/v07/render.py'
+      - 'negative-city/v07/sources.json'
+      - '.github/workflows/negative-city-v07.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: negative-city-v07-render
+  cancel-in-progress: false
+jobs:
+  film:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+      - run: pip install --disable-pip-version-check 'numpy<3' 'opencv-python-headless<5'
+      - name: Install semantic segmentation runtime (optional)
+        continue-on-error: true
+        run: pip install --disable-pip-version-check torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          command -v ffmpeg
+          python negative-city/v07/render.py --self-test
+          python negative-city/v07/render.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: negative-city-v07-film
+          path: negative-city/v07/rendered/
+      - name: Commit rendered film and promote completed version
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp negative-city/v07/publish.html negative-city/index.html
+          git add negative-city/index.html negative-city/v07/rendered/
+          cp negative-city/v07/rendered/poster.jpg media/negative-city-v07-preview.jpg
+          git add media/negative-city-v07-preview.jpg
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('index.html')
+          s=p.read_text().replace('./media/negative-city-preview.svg','./media/negative-city-v07-preview.jpg').replace('./media/negative-city-v06-preview.jpg','./media/negative-city-v07-preview.jpg')
+          p.write_text(s)
+          PY
+          git add index.html
+          git commit -m "Render Negative City v.07 film and contact sheet"
+          git pull --rebase origin main
+          git push origin HEAD:main
