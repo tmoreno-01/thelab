@@ -1,0 +1,82 @@
+name: Render Grade Separation v.02
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'grade-separation/v02/render.py'
+      - 'grade-separation/v02/score.py'
+      - 'grade-separation/v02/sources.json'
+      - '.github/workflows/grade-separation-v02.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: grade-separation-v02
+  cancel-in-progress: false
+jobs:
+  plates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shot: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          pip install 'numpy<3' 'opencv-python-headless<5'
+      - run: |
+          python grade-separation/v02/render.py --self-test
+          python grade-separation/v02/render.py --shot ${{ matrix.shot }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grade-v02-shot-${{ matrix.shot }}
+          path: |
+            grade-parts/shot-*.mp4
+            grade-parts/still-*.jpg
+          if-no-files-found: error
+  film:
+    needs: plates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: grade-v02-shot-*
+          path: grade-parts
+          merge-multiple: true
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          pip install numpy
+          python grade-separation/v02/score.py
+          mkdir -p grade-separation/v02/rendered
+          for i in 0 1 2 3 4 5; do printf "file 'shot-%s.mp4'\n" "$i"; done > grade-parts/concat.txt
+          ffmpeg -v error -y -f concat -safe 0 -i grade-parts/concat.txt -i grade-parts/score.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -t 84 -movflags +faststart grade-separation/v02/rendered/grade-separation.mp4
+          cp grade-parts/still-2-216.jpg grade-separation/v02/rendered/poster.jpg
+          ffmpeg -v error -y -i grade-separation/v02/rendered/grade-separation.mp4 -vf 'fps=1/7,scale=480:270,tile=3x4' -frames:v 1 grade-separation/v02/rendered/contact.jpg
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json grade-separation/v02/rendered/grade-separation.mp4
+          test "$(stat -c%s grade-separation/v02/rendered/grade-separation.mp4)" -lt 99000000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grade-separation-v02-master
+          path: grade-separation/v02/rendered/
+          if-no-files-found: error
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add grade-separation/v02/rendered/
+          git diff --cached --quiet || git commit -m "Publish Grade Separation v.02 photographic film"
+          git pull --rebase origin main
+          git push origin HEAD:main
