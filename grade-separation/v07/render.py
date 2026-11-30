@@ -46,7 +46,10 @@ LUT=[lut(),lut(True)]
 def grade(f,night=False):
     v=cv2.cvtColor(f,cv2.COLOR_BGR2YCrCb);l,cr,cb=cv2.split(v)
     l=cv2.LUT(l,LUT[bool(night)])
-    cr=cv2.addWeighted(cr,.84,cr*0+128,.16,0);cb=cv2.addWeighted(cb,.86,cb*0+128,.14,0)
+    # The reference has a restrained, dark photographic tonal register.
+    # Preserve highlight contrast while lowering bright grass and concrete.
+    if not night:l=np.uint8(np.clip(l.astype(np.float32)*.86+4,0,255))
+    cr=cv2.addWeighted(cr,.67,cr*0+128,.33,0);cb=cv2.addWeighted(cb,.71,cb*0+128,.29,0)
     return cv2.cvtColor(cv2.merge((l,cr,cb)),cv2.COLOR_YCrCb2BGR)
 def blank():return np.zeros((H,W),np.uint8)
 def px(coords):return np.round(np.array(coords,float)*[W,H]).astype(np.int32)
@@ -121,14 +124,14 @@ def contour(src,mx,my,mask):
     return hard_alpha(sample(src,mx,my),m)
 def polygon(points):
     return poly(points)
-def optical_void(mx,my,centre,radius,opening,pull,twist=0,aspect=1):
+def optical_void(mx,my,centre,radius,opening,pull,twist=0,aspect=1,power=2):
     """One-to-one annular radial map outside the actual black aperture.
     At the outer boundary the displacement and its derivative are zero.
     It has no stacked copies, and never samples backwards through a car.
     """
     cx,cy=centre[0]*W,centre[1]*H
     dx=(mx-cx)/aspect;dy=my-cy
-    r=np.hypot(dx,dy);a=np.arctan2(dy,dx)
+    r=np.hypot(dx,dy) if power==2 else (np.abs(dx)**power+np.abs(dy)**power)**(1./power)
     R=float(radius);inner=float(opening)
     span=max(1,R-inner)
     q=np.clip((r-inner)/span,0,1)
@@ -136,10 +139,13 @@ def optical_void(mx,my,centre,radius,opening,pull,twist=0,aspect=1):
     p=min(float(pull),span*.45)
     d=p*(1-q)**2
     rr=r+d
-    angle=a+twist*(1-q)**2
+    angle=twist*(1-q)**2
+    scale=rr/np.maximum(r,1e-5)
+    ax=(dx*np.cos(angle)-dy*np.sin(angle))*scale
+    ay=(dx*np.sin(angle)+dy*np.cos(angle))*scale
     active=(r<R)
-    x=np.where(active,cx+np.cos(angle)*rr*aspect,mx)
-    y=np.where(active,cy+np.sin(angle)*rr,my)
+    x=np.where(active,cx+ax*aspect,mx)
+    y=np.where(active,cy+ay,my)
     # All source motion is retained. Only the optical opening is black.
     matte=np.uint8(np.rint(255*np.clip((r-inner)*.8+.5,0,1))) if inner>0 else FULL
     return x.astype(np.float32),y.astype(np.float32),matte
@@ -178,10 +184,13 @@ def frame(shot,t,h):
         # A clear, immediately legible roundabout. Gradually introduce
         # an aperture INSIDE the grass island rather than a strip across it.
         cx,cy=.39,.51
-        z=1.20-.12*e
-        mx,my=camera_map(z,0,(cx,cy),(.47,.50))
-        q=float(ease((u-.12)/.78))
-        mx,my,m=optical_void(mx,my,(cx,cy),H*.28,H*(.007+.082*q),H*.10*q,.09*q,1.08)
+        z=2.85-1.55*e
+        mx,my=camera_map(z,-6*(1-e),(cx,cy),(.50,.50))
+        q=float(ease(u))
+        # Begin on the aperture itself, then reveal the intact traffic.
+        # A monotonic radial map produces the rim from the surrounding
+        # photograph, rather than repeating cars into the centre.
+        mx,my,m=optical_void(mx,my,(cx,cy),H*.34,H*(.102-.028*q),H*(.115-.018*q),.075*(1-q),1.08)
         return hard_alpha(sample(A,mx,my),m)
     if mode=='junction':
         # An intact four-way road network. The black corners follow the
@@ -223,7 +232,7 @@ def frame(shot,t,h):
         z=1.05+.72*e
         mx,my=camera_map(z,-3.5*(1-e),(cx,cy),(.50,.48))
         q=float(ease((u-.15)/.75))
-        mx,my,m=optical_void(mx,my,(cx,cy),H*.32,H*(.006+.075*q),H*.095*q,-.08*q,.82)
+        mx,my,m=optical_void(mx,my,(cx,cy),H*.35,H*(.018+.11*q),H*.10*q,0,.82,power=5)
         return hard_alpha(sample(A,mx,my),m)
     if mode=='release':
         # A true wide photographic view resets scale after the descent.
@@ -248,8 +257,8 @@ def frame(shot,t,h):
         # Return to the SAME circular photographic form, from another time
         # within the original footage. The aperture closes geometrically.
         cx,cy=.39,.51
-        z=1.12-.13*e
-        mx,my=camera_map(z,0,(cx,cy),(.47,.50))
+        z=1.30+.12*e
+        mx,my=camera_map(z,0,(cx,cy),(.50,.50))
         q=float(ease((u-.08)/.62))
         mx,my,m=optical_void(mx,my,(cx,cy),H*.28,H*(.007+.082*q),H*.10*q,-.075*q,1.08)
         result=hard_alpha(sample(A,mx,my),m)
@@ -257,7 +266,7 @@ def frame(shot,t,h):
             # An opaque contour contracts onto the already-established void.
             # The frame remains full contrast until it is occluded.
             k=float(ease((u-.88)/.09));radius=H*(1.15*(1-k))
-            r=np.hypot(XX-.47*W,YY-.50*H)
+            r=np.hypot(XX-.50*W,YY-.50*H)
             shutter=np.uint8(np.rint(255*np.clip((radius-r)*.8+.5,0,1)))
             result=hard_alpha(result,shutter)
         return result
