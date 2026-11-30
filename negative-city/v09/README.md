@@ -1,0 +1,3 @@
+# The seam — v.09
+
+78 seconds, 12 authored movements. Art direction reset after direct review of v.08 contact sheet and reference film. Image-space masks registered to the same camera and time, recurring paths, coherent ground planes, two-part symmetry, natural scene-specific colour, fewer unrelated layers, restrained lighting, no 3D geometry. Reuses 16 previously acquired source assets and the licensed Machina score to avoid needless requests. No reference footage or sound included. v.08 and previous versions remain intact. This candidate must render successfully before playback; visual review still required.
