@@ -1,0 +1,25 @@
+name: Recover Negative City v.07 render
+on:
+  push:
+    paths:
+      - '.github/workflows/negative-city-v07-recover.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: negative-city-v07-film
+          run-id: 46430890324
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/negative-city-v07-recovery
+      - name: Publish recovered film without touching homepage
+        run: bash negative-city/v07/publish-render.sh "$RUNNER_TEMP/negative-city-v07-recovery"
