@@ -1,0 +1,180 @@
+{
+  "sources": [
+    {
+      "id": "ped",
+      "file": "Video Codec Test pedestrian area 1080p25.y4m.webm",
+      "author": "Taurus Media Technik",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Video_Codec_Test_pedestrian_area_1080p25.y4m.webm"
+    },
+    {
+      "id": "cross",
+      "file": "Scramble Crossing at Robinson Road in Singapore - September 2022.webm",
+      "author": "Jun Jie Yam",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Scramble_Crossing_at_Robinson_Road_in_Singapore_-_September_2022.webm"
+    },
+    {
+      "id": "trees",
+      "file": "Looking Up at Kebun Biologi's Trees (3).webm",
+      "author": "Joaquim Baeta",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Looking_Up_at_Kebun_Biologi's_Trees_(3).webm"
+    },
+    {
+      "id": "tram",
+      "file": "Getty Center Tram (video) January 2026.webm",
+      "author": "Alexis Doine",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Getty_Center_Tram_(video)_January_2026.webm"
+    },
+    {
+      "id": "signal",
+      "file": "Red red flashing pedestrian crossing.webm",
+      "author": "Chidgk1",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Red_red_flashing_pedestrian_crossing.webm"
+    },
+    {
+      "id": "traffic",
+      "file": "Street traffic.webm",
+      "author": "Editor (YouTube)",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Street_traffic.webm"
+    },
+    {
+      "id": "timelapse",
+      "file": "City street time lapse.webm",
+      "author": "Editor (YouTube)",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:City_street_time_lapse.webm"
+    },
+    {
+      "id": "birds",
+      "file": "Seagull and pigeons eating bread.webm",
+      "author": "Atomicdragon136",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Seagull_and_pigeons_eating_bread.webm"
+    },
+    {
+      "id": "tokyo",
+      "file": "Shibuya crossing time-lapse 2019-01-05.webm",
+      "author": "Asanagi",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Shibuya_crossing_time-lapse_2019-01-05.webm"
+    },
+    {
+      "id": "hanoi",
+      "file": "Train street 20220807 1205.webm",
+      "author": "L. Shyamal",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Train_street_20220807_1205.webm"
+    },
+    {
+      "id": "rail",
+      "file": "Railway Crossing In Action with Train Passing Through.webm",
+      "author": "WeenyBeany",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Railway_Crossing_In_Action_with_Train_Passing_Through.webm"
+    },
+    {
+      "id": "night",
+      "file": "City at night.webm",
+      "author": "Editor (YouTube)",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:City_at_night.webm"
+    },
+    {
+      "id": "dusk",
+      "file": "Traffic at dusk (time lapse).webm",
+      "author": "Editor (YouTube)",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Traffic_at_dusk_(time_lapse).webm"
+    },
+    {
+      "id": "rain",
+      "file": "RainingWebm.webm",
+      "author": "Beachfront B-Roll",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:RainingWebm.webm"
+    },
+    {
+      "id": "east",
+      "file": "Train on the East Coast main line.webm",
+      "author": "John Seb Barber",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Train_on_the_East_Coast_main_line.webm"
+    },
+    {
+      "id": "water",
+      "file": "Water surface.webm",
+      "author": "17davidsons",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Water_surface.webm"
+    },
+    {
+      "id": "cycle",
+      "file": "Bloody Cyclists.webm",
+      "author": "idioterna",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Bloody_Cyclists.webm"
+    },
+    {
+      "id": "brake",
+      "file": "Emergency Braking Done Right.webm",
+      "author": "idioterna",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Emergency_Braking_Done_Right.webm"
+    },
+    {
+      "id": "stairs",
+      "file": "Some 60m down an 87m escalator at Náměstí Míru in Prague-8DmplVIFoVg.webm",
+      "author": "bercenicity",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Some_60m_down_an_87m_escalator_at_N%C3%A1m%C4%9Bst%C3%AD_M%C3%ADru_in_Prague-8DmplVIFoVg.webm"
+    },
+    {
+      "id": "cobbles",
+      "file": "Traffic on a cobbled street - soundscape.webm",
+      "author": "Sounds of Changes",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Traffic_on_a_cobbled_street_-_soundscape.webm"
+    },
+    {
+      "id": "fountain",
+      "file": "Water flowing from fountain.webm",
+      "author": "Editor (YouTube)",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Water_flowing_from_fountain.webm"
+    }
+  ],
+  "music": {
+    "file": "Scott Buckley - Machina.oga",
+    "author": "Scott Buckley",
+    "name": "Machina",
+    "license": "CC BY 4.0",
+    "page": "https://www.scottbuckley.com.au/library/machina/",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

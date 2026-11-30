@@ -1,0 +1,41 @@
+name: Render Negative City v.08
+on:
+  push:
+    paths:
+      - 'negative-city/v08/render.py'
+      - 'negative-city/v08/sources.json'
+      - '.github/workflows/negative-city-v08.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: negative-city-v08-render
+  cancel-in-progress: true
+jobs:
+  film:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+      - run: pip install --disable-pip-version-check 'numpy<3' 'opencv-python-headless<5'
+      - name: Install semantic segmentation runtime
+        run: pip install --disable-pip-version-check torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          command -v ffmpeg
+          python negative-city/v08/render.py --self-test
+          python negative-city/v08/render.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: negative-city-v08-film
+          path: negative-city/v08/rendered/
+      - name: Publish completed film without replacing the current cut
+        run: bash negative-city/v08/publish-render.sh negative-city/v08/rendered
