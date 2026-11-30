@@ -117,7 +117,7 @@ function draw(time){
  view([mix(-9,24,u),mix(9,71,u),mix(15,47,u)],[mix(4,0,u),mix(1,-3,u),0],mix(43,36,u));
  }else if(t<32){
  u=(t-14)/18;for(const p of panels.filter(p=>p.type==='highway')){let i=p.i,delay=sm((u-.035*i)/.82),spread=sm(u*1.8);p.g.visible=true;pose(p.g,Math.sin(i*.82)*8*spread,-i*5.1,Math.cos(i*.78)*8*spread,i*.095+delay*(i-3)*.24,delay*(i%2?.17:-.12),delay*(i-3)*.052)}
- orbit(mix(-.85,.75,sm(u)),mix(72,61,sm(u)),mix(61,30,sm(u)),[0,-15,0],35);
+ if(u<.48){orbit(mix(-.85,-.25,sm(u/.48)),mix(72,61,sm(u/.48)),mix(61,40,sm(u/.48)),[0,-15,0],35)}else{let v=sm((u-.48)/.52);view([mix(32,12,v),mix(8,1,v),mix(25,10,v)],[mix(-10,-7,v),-13,0],46)}
  }else if(t<49){
  u=(t-32)/17;shaft.visible=true;pose(shaft,0,0,0,0);for(let i=0;i<shaft.children.length;i++){let g=shaft.children[i],q=sm((u-.015*i)/.75);g.rotation.y=(i%2?1:-1)*q*.17;g.position.x=Math.sin(i*.8)*q*.9;g.position.z=Math.cos(i*.8)*q*.9}
  const g=panels[5].g;g.visible=true;pose(g,0,4,0,Math.PI*.5);
@@ -126,10 +126,10 @@ function draw(time){
  }else if(t<68){
  u=(t-49)/19;for(const p of panels.filter(p=>p.type==='ring')){let i=p.i,q=sm((u-i*.06)/.78);p.g.visible=true;pose(p.g,0,(i-1.5)*8.5,0,i*.69+q*(i%2?-.82:.89),.10+q*(i%2?.29:-.25),q*(i-1.5)*.11)}
  for(let i=0;i<3;i++){let g=panels[i].g;g.visible=true;pose(g,Math.sin(i*TAU/3+u*.9)*37,-12+i*3,Math.cos(i*TAU/3+u*.9)*37,i*TAU/3+u*.9,.18)}
- orbit(mix(.2,2.30,sm(u)),mix(72,65,sm(u)),mix(52,24,sm(u)),[0,0,0],40);
+ if(u<.56){orbit(mix(.2,1.5,sm(u/.56)),mix(72,62,sm(u/.56)),mix(52,31,sm(u/.56)),[0,0,0],40)}else{let v=sm((u-.56)/.44);orbit(mix(1.9,3.1,v),mix(31,24,v),mix(9,4,v),[0,0,0],54)}
  }else if(t<83){
- u=(t-68)/15;for(const p of panels.filter(p=>p.type==='city')){let i=p.i,q=sm((u-i*.055)/.76),a=(i-2)*.20*(1-q);p.g.visible=true;pose(p.g,(i-2)*mix(4.8,1.8,q),(i-2)*mix(-8,-5.7,q),Math.sin(i*1.1)*mix(10,1.4,q),i*.19*(1-q),a,-.31*(i-2)*(1-q))}
- orbit(mix(2.3,3.20,sm(u)),mix(76,99,sm(u)),mix(28,45,sm(u)),[0,0,0],34);
+ u=(t-68)/15;for(const p of panels.filter(p=>p.type==='city')){let i=p.i,q=sm((u-i*.055)/.76),a=(i-2)*.20*(1-q);p.g.visible=true;pose(p.g,(i-2)*mix(24,7,q),(i-2)*mix(-14,-20,q),Math.sin(i*1.1)*mix(15,1.4,q),i*.19*(1-q),a,-.16*(i-2)*(1-q))}
+ orbit(mix(2.3,3.20,sm(u)),mix(110,128,sm(u)),mix(32,45,sm(u)),[0,0,0],48);
  }else{
  u=(t-83)/7;let g=panels[0].g;g.visible=true;pose(g,0,0,0,0);view([mix(-2,0,u),mix(30,94,sm(u)),mix(5,.01,u)],[0,0,0],35);
  }
