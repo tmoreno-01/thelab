@@ -1,0 +1,120 @@
+name: Render Grade Separation v.04
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'grade-separation/v04/render.py'
+      - 'grade-separation/v04/score.py'
+      - 'grade-separation/v04/edit.json'
+      - '.github/workflows/grade-separation-v04.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: grade-separation-v04
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install 'numpy<3' 'opencv-python-headless<5'
+          python -m py_compile grade-separation/v04/render.py grade-separation/v04/score.py
+          python grade-separation/v04/render.py --self-test
+  shots:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          pip install 'numpy<3' 'opencv-python-headless<5'
+          python grade-separation/v04/render.py --group ${{ matrix.group }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grade-v04-group-${{ matrix.group }}
+          path: |
+            grade-v04-parts/shot-*.mp4
+            grade-v04-parts/still-*.jpg
+          if-no-files-found: error
+  master:
+    needs: shots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: grade-v04-group-*
+          path: grade-v04-parts
+          merge-multiple: true
+      - name: Validate and assemble the full film
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          pip install numpy pillow
+          python grade-separation/v04/score.py
+          mkdir -p grade-separation/v04/rendered
+          python - <<'PY'
+          import pathlib,json,subprocess
+          p=pathlib.Path('grade-v04-parts')
+          e=json.loads(pathlib.Path('grade-separation/v04/edit.json').read_text())
+          files=sorted(p.glob('shot-*.mp4'))
+          assert len(files)==len(e['shots'])==21
+          assert sum(x['length'] for x in e['shots'])==96
+          for i,(file,shot) in enumerate(zip(files,e['shots'])):
+              assert file.name==f'shot-{i:02d}.mp4'
+              j=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height,r_frame_rate,nb_frames:format=duration','-of','json',str(file)]))
+              v=j['streams'][0]
+              assert (v['width'],v['height'],v['r_frame_rate'])==(1920,1080,'24/1')
+              assert int(v['nb_frames'])==24*shot['length'],(i,v['nb_frames'],shot['length'])
+          (p/'concat.txt').write_text(''.join("file '"+f.name+"'\n" for f in files))
+          PY
+          ffmpeg -v error -y -f concat -safe 0 -i grade-v04-parts/concat.txt -i grade-v04-parts/score.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -ar 48000 -t 96 -movflags +faststart grade-separation/v04/rendered/grade-separation.mp4
+          python - <<'PY'
+          from PIL import Image,ImageDraw
+          import pathlib,json
+          p=pathlib.Path('grade-v04-parts');o=pathlib.Path('grade-separation/v04/rendered')
+          e=json.loads(pathlib.Path('grade-separation/v04/edit.json').read_text())
+          canvas=Image.new('RGB',(1440,7*294),(8,8,8));d=ImageDraw.Draw(canvas)
+          for i,s in enumerate(e['shots']):
+              files=sorted(p.glob(f'still-{i:02d}-*.jpg'));assert len(files)==3
+              im=Image.open(files[1]);im.thumbnail((480,270))
+              x=i%3*480;y=i//3*294;canvas.paste(im,(x,y));d.text((x+8,y+275),f'{i+1:02d} / {s["title"]}',fill=(220,220,220))
+          canvas.save(o/'contact.jpg',quality=93)
+          Image.open(sorted(p.glob('still-03-*.jpg'))[1]).save(o/'poster.jpg',quality=95)
+          PY
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json grade-separation/v04/rendered/grade-separation.mp4
+          ffmpeg -v error -xerror -i grade-separation/v04/rendered/grade-separation.mp4 -f null -
+          test "$(stat -c%s grade-separation/v04/rendered/grade-separation.mp4)" -lt 99000000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grade-separation-v04-master
+          path: grade-separation/v04/rendered/
+          if-no-files-found: error
+      - name: Commit validated master and contact sheet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add grade-separation/v04/rendered/
+          git diff --cached --quiet || git commit -m "Publish Grade Separation v.04 photographic montage"
+          git pull --rebase origin main
+          git push origin HEAD:main
