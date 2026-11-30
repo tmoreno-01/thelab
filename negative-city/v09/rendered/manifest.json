@@ -1,0 +1,469 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "duration": 78,
+  "music": {
+    "file": "Scott Buckley - Machina.oga",
+    "author": "Scott Buckley",
+    "name": "Machina",
+    "license": "CC BY 4.0",
+    "page": "https://www.scottbuckley.com.au/library/machina/",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "excerptStart": 155.0,
+  "onsets": 723,
+  "semanticMask": true,
+  "scenes": [
+    {
+      "name": "01 / The seam",
+      "start": 0,
+      "end": 6.515192743764172,
+      "cues": [
+        0,
+        1.346938775510204,
+        2.9,
+        4.649433106575963
+      ]
+    },
+    {
+      "name": "02 / Parallel paths",
+      "start": 6.515192743764172,
+      "end": 13.090249433106576,
+      "cues": [
+        0,
+        0.7999999999999998,
+        2.499999999999999,
+        4.529705215419502
+      ]
+    },
+    {
+      "name": "03 / Through the city",
+      "start": 13.090249433106576,
+      "end": 19.45578231292517,
+      "cues": [
+        0,
+        1.2471655328798175,
+        3.0000000000000018,
+        4.779138321995463
+      ]
+    },
+    {
+      "name": "04 / Garden",
+      "start": 19.45578231292517,
+      "end": 25.871201814058956,
+      "cues": [
+        0,
+        1.2970521541950113,
+        3.1999999999999993,
+        4.908843537414967
+      ]
+    },
+    {
+      "name": "05 / Descent",
+      "start": 25.871201814058956,
+      "end": 32.21678004535148,
+      "cues": [
+        0,
+        1.057596371882088,
+        2.5,
+        4.6793650793650805
+      ]
+    },
+    {
+      "name": "06 / A small event",
+      "start": 32.21678004535148,
+      "end": 39.08117913832199,
+      "cues": [
+        0,
+        1.0,
+        2.799999999999997,
+        4.350113378684803
+      ]
+    },
+    {
+      "name": "07 / Junction",
+      "start": 39.08117913832199,
+      "end": 46.40453514739229,
+      "cues": [
+        0,
+        0.8480725623582828,
+        2.3999999999999986,
+        4.699319727891158,
+        6.100000000000001
+      ]
+    },
+    {
+      "name": "08 / A passing train",
+      "start": 46.40453514739229,
+      "end": 52.99954648526077,
+      "cues": [
+        0,
+        1.067573696145125,
+        2.9034013605442226,
+        4.699319727891158
+      ]
+    },
+    {
+      "name": "09 / Rain",
+      "start": 52.99954648526077,
+      "end": 59.95374149659864,
+      "cues": [
+        0,
+        1.6961451247165513,
+        3.452154195011339,
+        5.2281179138322
+      ]
+    },
+    {
+      "name": "10 / The city becomes light",
+      "start": 59.95374149659864,
+      "end": 66.89795918367346,
+      "cues": [
+        0,
+        0.9378684807256263,
+        2.334693877551018,
+        4.489795918367349,
+        5.647165532879825
+      ]
+    },
+    {
+      "name": "11 / Assembly",
+      "start": 66.89795918367346,
+      "end": 72.94421768707483,
+      "cues": [
+        0,
+        0.8680272108843639,
+        2.095238095238102,
+        3.472108843537427,
+        5.008616780045358
+      ]
+    },
+    {
+      "name": "12 / Remaining",
+      "start": 72.94421768707483,
+      "end": 78,
+      "cues": [
+        0,
+        1.0,
+        2.700000000000003
+      ]
+    }
+  ],
+  "sourceCount": 16,
+  "review": [
+    {
+      "t": 0.0,
+      "visibleFraction": 0.0419
+    },
+    {
+      "t": 1.0,
+      "visibleFraction": 0.04266
+    },
+    {
+      "t": 2.0,
+      "visibleFraction": 0.06946
+    },
+    {
+      "t": 3.0,
+      "visibleFraction": 0.08962
+    },
+    {
+      "t": 4.0,
+      "visibleFraction": 0.08867
+    },
+    {
+      "t": 5.0,
+      "visibleFraction": 0.09135
+    },
+    {
+      "t": 6.0,
+      "visibleFraction": 0.09179
+    },
+    {
+      "t": 7.0,
+      "visibleFraction": 0.04991
+    },
+    {
+      "t": 8.0,
+      "visibleFraction": 0.09399
+    },
+    {
+      "t": 9.0,
+      "visibleFraction": 0.08872
+    },
+    {
+      "t": 10.0,
+      "visibleFraction": 0.10741
+    },
+    {
+      "t": 11.0,
+      "visibleFraction": 0.1154
+    },
+    {
+      "t": 12.0,
+      "visibleFraction": 0.10786
+    },
+    {
+      "t": 13.0,
+      "visibleFraction": 0.12488
+    },
+    {
+      "t": 14.0,
+      "visibleFraction": 0.08157
+    },
+    {
+      "t": 15.0,
+      "visibleFraction": 0.1347
+    },
+    {
+      "t": 16.0,
+      "visibleFraction": 0.13371
+    },
+    {
+      "t": 17.0,
+      "visibleFraction": 0.21994
+    },
+    {
+      "t": 18.0,
+      "visibleFraction": 0.24506
+    },
+    {
+      "t": 19.0,
+      "visibleFraction": 0.2443
+    },
+    {
+      "t": 20.0,
+      "visibleFraction": 0.06591
+    },
+    {
+      "t": 21.0,
+      "visibleFraction": 0.09479
+    },
+    {
+      "t": 22.0,
+      "visibleFraction": 0.09505
+    },
+    {
+      "t": 23.0,
+      "visibleFraction": 0.12135
+    },
+    {
+      "t": 24.0,
+      "visibleFraction": 0.12108
+    },
+    {
+      "t": 25.0,
+      "visibleFraction": 0.13397
+    },
+    {
+      "t": 26.0,
+      "visibleFraction": 0.04887
+    },
+    {
+      "t": 27.0,
+      "visibleFraction": 0.10513
+    },
+    {
+      "t": 28.0,
+      "visibleFraction": 0.10473
+    },
+    {
+      "t": 29.0,
+      "visibleFraction": 0.10664
+    },
+    {
+      "t": 30.0,
+      "visibleFraction": 0.1062
+    },
+    {
+      "t": 31.0,
+      "visibleFraction": 0.09587
+    },
+    {
+      "t": 32.0,
+      "visibleFraction": 0.0845
+    },
+    {
+      "t": 33.0,
+      "visibleFraction": 0.04456
+    },
+    {
+      "t": 34.0,
+      "visibleFraction": 0.05021
+    },
+    {
+      "t": 35.0,
+      "visibleFraction": 0.04598
+    },
+    {
+      "t": 36.0,
+      "visibleFraction": 0.06887
+    },
+    {
+      "t": 37.0,
+      "visibleFraction": 0.02546
+    },
+    {
+      "t": 38.0,
+      "visibleFraction": 0.02546
+    },
+    {
+      "t": 39.0,
+      "visibleFraction": 0.02546
+    },
+    {
+      "t": 40.0,
+      "visibleFraction": 0.21511
+    },
+    {
+      "t": 41.0,
+      "visibleFraction": 0.2117
+    },
+    {
+      "t": 42.0,
+      "visibleFraction": 0.31233
+    },
+    {
+      "t": 43.0,
+      "visibleFraction": 0.31218
+    },
+    {
+      "t": 44.0,
+      "visibleFraction": 0.36552
+    },
+    {
+      "t": 45.0,
+      "visibleFraction": 0.37158
+    },
+    {
+      "t": 46.0,
+      "visibleFraction": 0.37175
+    },
+    {
+      "t": 47.0,
+      "visibleFraction": 0.10092
+    },
+    {
+      "t": 48.0,
+      "visibleFraction": 0.13159
+    },
+    {
+      "t": 49.0,
+      "visibleFraction": 0.13145
+    },
+    {
+      "t": 50.0,
+      "visibleFraction": 0.1856
+    },
+    {
+      "t": 51.0,
+      "visibleFraction": 0.18566
+    },
+    {
+      "t": 52.0,
+      "visibleFraction": 0.16027
+    },
+    {
+      "t": 53.0,
+      "visibleFraction": 0.33096
+    },
+    {
+      "t": 54.0,
+      "visibleFraction": 0.331
+    },
+    {
+      "t": 55.0,
+      "visibleFraction": 0.33096
+    },
+    {
+      "t": 56.0,
+      "visibleFraction": 0.33104
+    },
+    {
+      "t": 57.0,
+      "visibleFraction": 0.35518
+    },
+    {
+      "t": 58.0,
+      "visibleFraction": 0.35517
+    },
+    {
+      "t": 59.0,
+      "visibleFraction": 0.33106
+    },
+    {
+      "t": 60.0,
+      "visibleFraction": 0.01494
+    },
+    {
+      "t": 61.0,
+      "visibleFraction": 0.02738
+    },
+    {
+      "t": 62.0,
+      "visibleFraction": 0.02726
+    },
+    {
+      "t": 63.0,
+      "visibleFraction": 0.04325
+    },
+    {
+      "t": 64.0,
+      "visibleFraction": 0.04345
+    },
+    {
+      "t": 65.0,
+      "visibleFraction": 0.04386
+    },
+    {
+      "t": 66.0,
+      "visibleFraction": 0.10315
+    },
+    {
+      "t": 67.0,
+      "visibleFraction": 0.12426
+    },
+    {
+      "t": 68.0,
+      "visibleFraction": 0.29216
+    },
+    {
+      "t": 69.0,
+      "visibleFraction": 0.33389
+    },
+    {
+      "t": 70.0,
+      "visibleFraction": 0.33176
+    },
+    {
+      "t": 71.0,
+      "visibleFraction": 0.33786
+    },
+    {
+      "t": 72.0,
+      "visibleFraction": 0.34814
+    },
+    {
+      "t": 73.0,
+      "visibleFraction": 0.07459
+    },
+    {
+      "t": 74.0,
+      "visibleFraction": 0.05168
+    },
+    {
+      "t": 75.0,
+      "visibleFraction": 0.05192
+    },
+    {
+      "t": 76.0,
+      "visibleFraction": 0.00123
+    },
+    {
+      "t": 77.0,
+      "visibleFraction": 0.00121
+    }
+  ],
+  "bytes": 28626903
+}
