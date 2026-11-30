@@ -1,0 +1,136 @@
+name: Render Grade Separation v.08
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'grade-separation/v08/render.py'
+      - 'grade-separation/v08/score.py'
+      - 'grade-separation/v08/edit.json'
+      - '.github/workflows/grade-separation-v08.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: grade-separation-v08
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install 'numpy<3' 'opencv-python-headless<5'
+          python -m py_compile grade-separation/v08/render.py grade-separation/v08/score.py
+          python grade-separation/v08/render.py --self-test
+  shots:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shot: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          pip install 'numpy<3' 'opencv-python-headless<5'
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install 'ultralytics==8.3.161'
+          python grade-separation/v08/render.py --shot ${{ matrix.shot }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grade-v08-shot-${{ matrix.shot }}
+          path: |
+            grade-v08-parts/shot-*.mp4
+            grade-v08-parts/still-*.jpg
+            grade-v08-parts/qa-*.json
+          if-no-files-found: error
+  master:
+    needs: shots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: grade-v08-shot-*
+          path: grade-v08-parts
+          merge-multiple: true
+      - name: Verify every shot and assemble the 90-second film
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          pip install numpy pillow
+          python grade-separation/v08/score.py
+          mkdir -p grade-separation/v08/rendered
+          python - <<'PY'
+          import json,pathlib,subprocess
+          p=pathlib.Path('grade-v08-parts')
+          edit=json.loads(pathlib.Path('grade-separation/v08/edit.json').read_text())
+          files=sorted(p.glob('shot-*.mp4'))
+          assert len(files)==len(edit['shots'])==15
+          assert sum(s['length'] for s in edit['shots'])==90
+          for i,(f,s) in enumerate(zip(files,edit['shots'])):
+              assert f.name==f'shot-{i:02d}.mp4'
+              j=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height,r_frame_rate,nb_frames','-of','json',str(f)]))
+              v=j['streams'][0]
+              assert (v['width'],v['height'],v['r_frame_rate'],int(v['nb_frames']))==(1920,1080,'24/1',24*s['length']),v
+          for i,s in enumerate(edit['shots']):
+              if s['mode'] in ('people','crossing','traffic','vehicle'):
+                  qa=json.loads((p/f'qa-{i:02d}.json').read_text())
+                  assert qa['medianSubjects']>=1 and qa['nonemptyFraction']>=.82,qa
+                  if i==0:assert qa['medianSubjects']>=2 and qa['medianCoverage']>=.004,qa
+          (p/'concat.txt').write_text(''.join("file '"+f.name+"'\n" for f in files))
+          PY
+          ffmpeg -v error -y -f concat -safe 0 -i grade-v08-parts/concat.txt -i grade-v08-parts/score.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -ar 48000 -t 90 -movflags +faststart grade-separation/v08/rendered/grade-separation.mp4
+          python - <<'PY'
+          from PIL import Image,ImageDraw
+          import pathlib,json,subprocess
+          p=pathlib.Path('grade-v08-parts');o=pathlib.Path('grade-separation/v08/rendered')
+          e=json.loads(pathlib.Path('grade-separation/v08/edit.json').read_text())
+          def paste(canvas,file,x,y):
+              im=Image.open(file);im.thumbnail((480,270));canvas.paste(im,(x,y))
+          sheet=Image.new('RGB',(1440,5*294),(8,8,8));d=ImageDraw.Draw(sheet)
+          cuts=Image.new('RGB',(960,14*294),(8,8,8));cd=ImageDraw.Draw(cuts)
+          for i,s in enumerate(e['shots']):
+              frames=sorted(p.glob(f'still-{i:02d}-*.jpg'));assert len(frames)==5
+              x=i%3*480;y=i//3*294
+              paste(sheet,frames[2],x,y);d.text((x+8,y+275),f'{i+1:02d} / {s["title"]}',fill=(220,220,220))
+              if i>0:
+                  prev=sorted(p.glob(f'still-{i-1:02d}-*.jpg'))
+                  y=(i-1)*294;paste(cuts,prev[-1],0,y);paste(cuts,frames[0],480,y)
+                  cd.text((8,y+275),f'{e["shots"][i-1]["title"]} > {s["title"]} / DIRECT CUT',fill=(220,220,220))
+          sheet.save(o/'contact.jpg',quality=95);cuts.save(o/'transitions.jpg',quality=94)
+          Image.open(sorted(p.glob('still-00-*.jpg'))[2]).save(o/'poster.jpg',quality=95)
+          v=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height,r_frame_rate,nb_frames','-of','json',str(o/'grade-separation.mp4')]))['streams'][0]
+          assert (v['width'],v['height'],v['r_frame_rate'],int(v['nb_frames']))==(1920,1080,'24/1',2160),v
+          PY
+          ffmpeg -v error -xerror -i grade-separation/v08/rendered/grade-separation.mp4 -f null -
+          test "$(stat -c%s grade-separation/v08/rendered/grade-separation.mp4)" -lt 99000000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grade-separation-v08-master
+          path: grade-separation/v08/rendered/
+          if-no-files-found: error
+      - name: Publish validated master
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add grade-separation/v08/rendered/
+          git diff --cached --quiet || git commit -m "Publish Grade Separation v.08 photographic choreography"
+          git pull --rebase origin main
+          git push origin HEAD:main
