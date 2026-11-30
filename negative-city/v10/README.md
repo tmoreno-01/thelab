@@ -1,0 +1,3 @@
+# Passing bodies — v.10
+
+People-led 68-second film, ten authored compositions. Individual full-body tracks from real pedestrian footage selected by semantic component association, duration, size and continuity. Moving source crops, finite takes, preserved aspect, feet anchored to photographed pavement, premultiplied soft mattes. Multiple cast entrances on music cues, staggered depth and scale, photographic ground and coherent night interlude. Eight previously acquired source clips and licensed Machina excerpt. No generated people, no reference material. Previous versions unchanged. Rendering requires at least three usable pedestrian tracks; no synthetic imagery in real render. Visual quality and actual cast selection still need review.
