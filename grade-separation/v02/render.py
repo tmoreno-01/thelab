@@ -18,7 +18,7 @@ def normalize(i,work):
     s=SRC[i]; raw=work/(s['id']+'-raw.mp4'); out=work/(s['id']+'.mp4')
     if not raw.exists():
         sh(['curl','--fail','--location','--retry','4','--retry-all-errors','--max-time','240','-A','Mozilla/5.0','-o',raw,s['url']])
-    sh(['ffmpeg','-v','error','-y','-ss',s['start'],'-i',raw,'-t',SHOT*s['speed']+.3,'-an','-vf',f'crop=min(iw\,ih*16/9):min(ih\,iw*9/16),scale=1920:1080:flags=lanczos,setpts=PTS/{s["speed"]},fps=24','-c:v','libx264','-preset','veryfast','-crf','16','-pix_fmt','yuv420p','-threads','2',out])
+    sh(['ffmpeg','-v','error','-y','-ss',s['start'],'-t',SHOT*s['speed']+.35,'-i',raw,'-t',SHOT,'-an','-vf',f'crop=min(iw\,ih*16/9):min(ih\,iw*9/16),scale=1920:1080:flags=lanczos,setpts=PTS/{s["speed"]},fps=24','-c:v','libx264','-preset','veryfast','-crf','16','-pix_fmt','yuv420p','-threads','2',out])
     return out
 def rotation(ax,ay,az):
     sx,cx=np.sin(ax),np.cos(ax);sy,cy=np.sin(ay),np.cos(ay);sz,cz=np.sin(az),np.cos(az)
