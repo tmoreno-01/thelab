@@ -1,0 +1,412 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "duration": 68,
+  "music": {
+    "file": "Scott Buckley - Machina.oga",
+    "author": "Scott Buckley",
+    "name": "Machina",
+    "license": "CC BY 4.0",
+    "page": "https://www.scottbuckley.com.au/library/machina/",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "excerptStart": 160.0,
+  "onsets": 648,
+  "semanticMask": true,
+  "scenes": [
+    {
+      "name": "01 / First passage",
+      "start": 0,
+      "end": 6.245804988662131,
+      "cues": [
+        0,
+        0.7582766439909298,
+        2.35,
+        4.320181405895692
+      ]
+    },
+    {
+      "name": "02 / Double street",
+      "start": 6.245804988662131,
+      "end": 12.950566893424035,
+      "cues": [
+        0,
+        0.7999999999999998,
+        2.5,
+        4.589569160997733
+      ]
+    },
+    {
+      "name": "03 / Procession",
+      "start": 12.950566893424035,
+      "end": 20.164172335600906,
+      "cues": [
+        0,
+        0.5999999999999996,
+        1.9000000000000004,
+        3.292517006802722,
+        5.44761904761905
+      ]
+    },
+    {
+      "name": "04 / A change of scale",
+      "start": 20.164172335600906,
+      "end": 27.21814058956916,
+      "cues": [
+        0,
+        1.097505668934243,
+        2.6999999999999993,
+        5.008616780045351
+      ]
+    },
+    {
+      "name": "05 / The garden",
+      "start": 27.21814058956916,
+      "end": 34.08253968253968,
+      "cues": [
+        0,
+        1.0775510204081655,
+        2.8999999999999986,
+        4.589569160997733
+      ]
+    },
+    {
+      "name": "06 / Passing through",
+      "start": 34.08253968253968,
+      "end": 40.43809523809524,
+      "cues": [
+        0,
+        0.8480725623582757,
+        2.3999999999999986,
+        4.499773242630383
+      ]
+    },
+    {
+      "name": "07 / Counterpoint",
+      "start": 40.43809523809524,
+      "end": 47.25260770975056,
+      "cues": [
+        0,
+        0.8281179138322017,
+        2.299999999999997,
+        4.509750566893423
+      ]
+    },
+    {
+      "name": "08 / Crossing at night",
+      "start": 47.25260770975056,
+      "end": 54.546031746031744,
+      "cues": [
+        0,
+        1.2371882086167858,
+        2.753741496598643,
+        4.868934240362812
+      ]
+    },
+    {
+      "name": "09 / The gathering",
+      "start": 54.546031746031744,
+      "end": 61.041269841269845,
+      "cues": [
+        0,
+        0.6185941043083929,
+        1.5564625850340121,
+        2.913378684807256,
+        4.330158730158729,
+        5.547392290249434
+      ]
+    },
+    {
+      "name": "10 / Exit",
+      "start": 61.041269841269845,
+      "end": 68,
+      "cues": [
+        0,
+        0.8081632653061206,
+        2.5941043083900226,
+        4.469841269841261
+      ]
+    }
+  ],
+  "sourceCount": 8,
+  "cast": {
+    "ped": 3,
+    "cross": 7
+  },
+  "review": [
+    {
+      "t": 0.0,
+      "visibleFraction": 0.01972
+    },
+    {
+      "t": 1.0,
+      "visibleFraction": 0.03378
+    },
+    {
+      "t": 2.0,
+      "visibleFraction": 0.03475
+    },
+    {
+      "t": 3.0,
+      "visibleFraction": 0.04358
+    },
+    {
+      "t": 4.0,
+      "visibleFraction": 0.04858
+    },
+    {
+      "t": 5.0,
+      "visibleFraction": 0.03111
+    },
+    {
+      "t": 6.0,
+      "visibleFraction": 0.03281
+    },
+    {
+      "t": 7.0,
+      "visibleFraction": 0.04764
+    },
+    {
+      "t": 8.0,
+      "visibleFraction": 0.10346
+    },
+    {
+      "t": 9.0,
+      "visibleFraction": 0.11474
+    },
+    {
+      "t": 10.0,
+      "visibleFraction": 0.11458
+    },
+    {
+      "t": 11.0,
+      "visibleFraction": 0.11816
+    },
+    {
+      "t": 12.0,
+      "visibleFraction": 0.11874
+    },
+    {
+      "t": 13.0,
+      "visibleFraction": 0.00423
+    },
+    {
+      "t": 14.0,
+      "visibleFraction": 0.02034
+    },
+    {
+      "t": 15.0,
+      "visibleFraction": 0.03269
+    },
+    {
+      "t": 16.0,
+      "visibleFraction": 0.04063
+    },
+    {
+      "t": 17.0,
+      "visibleFraction": 0.04317
+    },
+    {
+      "t": 18.0,
+      "visibleFraction": 0.0321
+    },
+    {
+      "t": 19.0,
+      "visibleFraction": 0.03259
+    },
+    {
+      "t": 20.0,
+      "visibleFraction": 0.02601
+    },
+    {
+      "t": 21.0,
+      "visibleFraction": 0.04769
+    },
+    {
+      "t": 22.0,
+      "visibleFraction": 0.04736
+    },
+    {
+      "t": 23.0,
+      "visibleFraction": 0.1078
+    },
+    {
+      "t": 24.0,
+      "visibleFraction": 0.10495
+    },
+    {
+      "t": 25.0,
+      "visibleFraction": 0.09933
+    },
+    {
+      "t": 26.0,
+      "visibleFraction": 0.18168
+    },
+    {
+      "t": 27.0,
+      "visibleFraction": 0.22412
+    },
+    {
+      "t": 28.0,
+      "visibleFraction": 0.05099
+    },
+    {
+      "t": 29.0,
+      "visibleFraction": 0.07465
+    },
+    {
+      "t": 30.0,
+      "visibleFraction": 0.06742
+    },
+    {
+      "t": 31.0,
+      "visibleFraction": 0.08719
+    },
+    {
+      "t": 32.0,
+      "visibleFraction": 0.08819
+    },
+    {
+      "t": 33.0,
+      "visibleFraction": 0.0932
+    },
+    {
+      "t": 34.0,
+      "visibleFraction": 0.08688
+    },
+    {
+      "t": 35.0,
+      "visibleFraction": 0.17814
+    },
+    {
+      "t": 36.0,
+      "visibleFraction": 0.15033
+    },
+    {
+      "t": 37.0,
+      "visibleFraction": 0.1611
+    },
+    {
+      "t": 38.0,
+      "visibleFraction": 0.1477
+    },
+    {
+      "t": 39.0,
+      "visibleFraction": 0.16874
+    },
+    {
+      "t": 40.0,
+      "visibleFraction": 0.17201
+    },
+    {
+      "t": 41.0,
+      "visibleFraction": 0.02465
+    },
+    {
+      "t": 42.0,
+      "visibleFraction": 0.02826
+    },
+    {
+      "t": 43.0,
+      "visibleFraction": 0.06148
+    },
+    {
+      "t": 44.0,
+      "visibleFraction": 0.06096
+    },
+    {
+      "t": 45.0,
+      "visibleFraction": 0.11326
+    },
+    {
+      "t": 46.0,
+      "visibleFraction": 0.10529
+    },
+    {
+      "t": 47.0,
+      "visibleFraction": 0.14293
+    },
+    {
+      "t": 48.0,
+      "visibleFraction": 0.02995
+    },
+    {
+      "t": 49.0,
+      "visibleFraction": 0.08183
+    },
+    {
+      "t": 50.0,
+      "visibleFraction": 0.08806
+    },
+    {
+      "t": 51.0,
+      "visibleFraction": 0.10774
+    },
+    {
+      "t": 52.0,
+      "visibleFraction": 0.09433
+    },
+    {
+      "t": 53.0,
+      "visibleFraction": 0.09289
+    },
+    {
+      "t": 54.0,
+      "visibleFraction": 0.08588
+    },
+    {
+      "t": 55.0,
+      "visibleFraction": 0.05213
+    },
+    {
+      "t": 56.0,
+      "visibleFraction": 0.07827
+    },
+    {
+      "t": 57.0,
+      "visibleFraction": 0.09469
+    },
+    {
+      "t": 58.0,
+      "visibleFraction": 0.14561
+    },
+    {
+      "t": 59.0,
+      "visibleFraction": 0.15096
+    },
+    {
+      "t": 60.0,
+      "visibleFraction": 0.123
+    },
+    {
+      "t": 61.0,
+      "visibleFraction": 0.13549
+    },
+    {
+      "t": 62.0,
+      "visibleFraction": 0.03892
+    },
+    {
+      "t": 63.0,
+      "visibleFraction": 0.03619
+    },
+    {
+      "t": 64.0,
+      "visibleFraction": 0.02889
+    },
+    {
+      "t": 65.0,
+      "visibleFraction": 0.02294
+    },
+    {
+      "t": 66.0,
+      "visibleFraction": 0.0
+    },
+    {
+      "t": 67.0,
+      "visibleFraction": 0.0
+    }
+  ],
+  "bytes": 17076127
+}
