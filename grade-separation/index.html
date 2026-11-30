@@ -23,8 +23,8 @@ $('#full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();
 async function init(){try{
  if(offline){document.body.classList.add('render');engine=await makeFilm(canvas,{offline:true});engine.size(innerWidth,innerHeight);window.renderFrame=t=>{draw(t);return true};draw(0);window.filmReady=true;return}
  // Prefer the actual encoded film once it has been published by the render workflow.
- try{const response=await fetch('./v01/rendered/grade-separation.mp4',{method:'HEAD',cache:'no-cache'});if(response.ok&&response.headers.get('content-type')?.includes('video')){videoMode=true;video.src='./v01/rendered/grade-separation.mp4';video.hidden=false;canvas.hidden=true;$('#fade').hidden=true;$('#credit').hidden=true;$('#vignette').hidden=true;$('#download').hidden=false;status.textContent='Pre-rendered film · stereo';}}catch{}
- if(!videoMode){engine=await makeFilm(canvas);draw(0);status.textContent='Browser film preview · MP4 render not yet published';}
+ for(const url of ['./v01/rendered/grade-separation.mp4','https://raw.githubusercontent.com/tmoreno-01/thelab/main/grade-separation/v01/rendered/grade-separation.mp4']){try{const response=await fetch(url,{method:'HEAD',cache:'no-cache'});if(response.ok&&/video|octet-stream/.test(response.headers.get('content-type')||'')){videoMode=true;video.src=url;video.hidden=false;canvas.hidden=true;$('#fade').hidden=true;$('#credit').hidden=true;$('#vignette').hidden=true;$('#download').href=url;$('#download').hidden=false;status.textContent='Pre-rendered film · stereo';break}}catch{}}
+ if(!videoMode){engine=await makeFilm(canvas);engine.draw(56);overlay(56);status.textContent='Browser film preview · MP4 render not yet published';}
  ready=true;$('#play').disabled=false;$('#restart').disabled=false;display(0);requestAnimationFrame(tick);
  }catch(e){$('#error').hidden=false;$('#error').textContent='Film preview could not initialise: '+e.message;status.textContent='Preview unavailable';window.filmError=e.message;console.error(e)}}
 init();
