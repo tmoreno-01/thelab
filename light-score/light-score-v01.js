@@ -21,7 +21,7 @@ function resize(){
  if(recording)return;
  const w=Math.max(2,stage.clientWidth),h=Math.max(2,stage.clientHeight),a=ratio==="viewport"?w/h:ratio==="portrait"?9/16:ratio==="square"?1:16/9;
  let rw=a>=1?res*a:res,rh=a>=1?res:res/a;
- const k=Math.min(1,4096/Math.max(rw,rh),gl?gl.getParameter(gl.MAX_VIEWPORT_DIMS)[0]/rw:1);
+ const dims=gl?gl.getParameter(gl.MAX_VIEWPORT_DIMS):[4096,4096];const k=Math.min(1,4096/Math.max(rw,rh),dims[0]/rw,dims[1]/rh);
  rw=Math.max(2,Math.round(rw*k/2)*2);rh=Math.max(2,Math.round(rh*k/2)*2);
  canvas.width=rw;canvas.height=rh;const fit=Math.min(w/rw,h/rh);canvas.style.width=rw*fit+"px";canvas.style.height=rh*fit+"px";$("resolution").textContent=rw+" × "+rh;
 }
@@ -53,7 +53,14 @@ async function analyse(buffer,token){
    const amp=Math.min(1.25,Math.max(.22,(v-threshold)*1.5+.32));hits.push({t,k,amp,dir:(hits.length%2?1:-1)});lastHit[k]=t;
   }avg[k]+=.015*delta;dev[k]+=.025*(Math.abs(delta)-dev[k]);
  }}
- return{rate,data,hits,duration:buffer.duration};
+ const sections=[{t:0,mode:0}];let boundary=0,previousMode=0;
+ for(let target=10;target<buffer.duration-3;target+=10){
+  let best=null,score=-1;for(const e of hits){if(e.t<target-1.5)continue;if(e.t>target+1.5)break;if(e.k!==0||e.t-boundary<6)continue;const s=e.amp-.13*Math.abs(e.t-target);if(s>score){score=s;best=e;}}
+  boundary=best?best.t:target;let lo=0,hi=0,mid=0,n=0;
+  for(let f=Math.floor(boundary*rate);f<Math.min(count,Math.floor((boundary+2)*rate));f+=8){lo+=data[f*8];mid+=data[f*8+3];hi+=data[f*8+6];n++;}
+  const choices=lo>hi*1.15?[0,1,3]:hi>lo*1.15?[2,5,4]:[1,2,3,5];let mode=choices[(sections.length+Math.floor(mid/Math.max(1,n)*5))%choices.length];if(mode===previousMode)mode=(mode+1)%6;sections.push({t:boundary,mode});previousMode=mode;
+ }
+ return{rate,data,hits,sections,duration:buffer.duration};
 }
 async function load(file){
  if(!file)return;const token=++loadToken;audio.pause();preview=false;paused=false;track=null;$("play").disabled=true;$("fileName").textContent=file.name;
@@ -82,7 +89,9 @@ function readScore(t){
 function frame(ms){
  const dt=Math.min(.05,Math.max(0,last?(ms-last)/1000:1/60));last=ms;
  if(!paused&&preview)previewTime+=dt;const t=preview?previewTime:audio.currentTime||0;
- const phrase=readScore(t),cycle=12,section=Math.floor(t/cycle),blend=Math.min(1,Math.max(0,(t%cycle-(cycle-1.8))/1.8)),m=selected>=0?selected:section%6,next=selected>=0?selected:(section+1)%6;
+ const phrase=readScore(t),cycle=12,section=Math.floor(t/cycle);let m=section%6,next=(section+1)%6,blend=Math.min(1,Math.max(0,(t%cycle-(cycle-1.8))/1.8));
+ if(track&&!preview&&track.sections.length){const idx=Math.max(0,binary(track.sections,t+.00001)-1),a=track.sections[idx],b=track.sections[idx+1];m=a.mode;next=b?b.mode:m;blend=b?Math.min(1,Math.max(0,(t-b.t+1.4)/1.4)):0;}
+ if(selected>=0){m=next=selected;blend=0;}
  gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);gl.bindVertexArray(vao);
  const values={...cfg,time:t,seed,mode:m,nextMode:next,transition:blend*blend*(3-2*blend),phrase,density:Math.round(cfg.density)};
  for(const [k,v] of Object.entries(values))if(loc[k]!=null)gl.uniform1f(loc[k],v);
