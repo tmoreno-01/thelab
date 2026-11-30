@@ -1,0 +1,39 @@
+name: Render Negative City v.05
+on:
+  push:
+    paths:
+      - 'negative-city/v05/render.py'
+      - 'negative-city/v05/sources.json'
+      - '.github/workflows/negative-city-v05.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: negative-city-v05-render
+  cancel-in-progress: false
+jobs:
+  film:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --disable-pip-version-check numpy opencv-python-headless
+      - run: |
+          command -v ffmpeg
+          python negative-city/v05/render.py --self-test
+          python negative-city/v05/render.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: negative-city-v05-film
+          path: negative-city/v05/rendered/
+      - name: Commit rendered film and contact sheet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add negative-city/v05/rendered/
+          git commit -m "Render Negative City v.05 film and contact sheet"
+          git pull --rebase origin main
+          git push origin HEAD:main
