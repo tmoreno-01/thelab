@@ -1,0 +1,110 @@
+name: Render Grade Separation v.03
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'grade-separation/v03/render.py'
+      - 'grade-separation/v03/score.py'
+      - 'grade-separation/v03/edit.json'
+      - '.github/workflows/grade-separation-v03.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: grade-separation-v03
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install 'numpy<3' 'opencv-python-headless<5'
+          python -m py_compile grade-separation/v03/render.py grade-separation/v03/score.py
+          python grade-separation/v03/render.py --self-test
+  shots:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shot: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          pip install 'numpy<3' 'opencv-python-headless<5'
+          python grade-separation/v03/render.py --shot ${{ matrix.shot }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grade-v03-shot-${{ matrix.shot }}
+          path: |
+            grade-v03-parts/shot-*.mp4
+            grade-v03-parts/still-*.jpg
+          if-no-files-found: error
+  master:
+    needs: shots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: grade-v03-shot-*
+          path: grade-v03-parts
+          merge-multiple: true
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          pip install numpy pillow
+          python grade-separation/v03/score.py
+          mkdir -p grade-separation/v03/rendered
+          python - <<'PY'
+          import pathlib,json
+          p=pathlib.Path('grade-v03-parts');e=json.loads(pathlib.Path('grade-separation/v03/edit.json').read_text())
+          shots=sorted(p.glob('shot-*.mp4'));assert len(shots)==len(e['shots'])
+          assert sum(s['length'] for s in e['shots'])==96
+          (p/'concat.txt').write_text(''.join("file '"+s.name+"'\n" for s in shots))
+          PY
+          ffmpeg -v error -y -f concat -safe 0 -i grade-v03-parts/concat.txt -i grade-v03-parts/score.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -t 96 -movflags +faststart grade-separation/v03/rendered/grade-separation.mp4
+          python - <<'PY'
+          from PIL import Image,ImageDraw
+          import pathlib,json,subprocess
+          p=pathlib.Path('grade-v03-parts');o=pathlib.Path('grade-separation/v03/rendered')
+          e=json.loads(pathlib.Path('grade-separation/v03/edit.json').read_text())
+          canvas=Image.new('RGB',(1440,4*294),(7,7,7));d=ImageDraw.Draw(canvas)
+          for i,s in enumerate(e['shots']):
+              files=sorted(p.glob(f'still-{i:02d}-*.jpg'));assert len(files)==3
+              image=Image.open(files[1]);image.thumbnail((480,270))
+              x=i%3*480;y=i//3*294;canvas.paste(image,(x,y));d.text((x+8,y+275),f'{i+1:02d} / {s["title"]}',fill=(220,220,220))
+          canvas.save(o/'contact.jpg',quality=94)
+          Image.open(sorted(p.glob('still-05-*.jpg'))[1]).save(o/'poster.jpg',quality=95)
+          PY
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json grade-separation/v03/rendered/grade-separation.mp4
+          test "$(stat -c%s grade-separation/v03/rendered/grade-separation.mp4)" -lt 99000000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grade-separation-v03-master
+          path: grade-separation/v03/rendered/
+          if-no-files-found: error
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add grade-separation/v03/rendered/
+          git diff --cached --quiet || git commit -m "Publish Grade Separation v.03 photographic master"
+          git pull --rebase origin main
+          git push origin HEAD:main
