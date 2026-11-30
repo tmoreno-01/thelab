@@ -1,0 +1,174 @@
+{
+  "sources": [
+    {
+      "id": "junction",
+      "author": "Taryn Elliott",
+      "page": "https://www.pexels.com/video/traffic-on-an-intersection-road-in-a-city-3121459/",
+      "url": "https://videos.pexels.com/video-files/3121459/3121459-uhd_3840_2160_24fps.mp4",
+      "start": 3,
+      "speed": 1
+    },
+    {
+      "id": "roundabout",
+      "author": "Efrem Efre",
+      "page": "https://www.pexels.com/video/aerial-view-of-a-busy-city-roundabout-at-daytime-37341009/",
+      "url": "https://videos.pexels.com/video-files/37341009/15816104_3840_2160_60fps.mp4",
+      "start": 0.1,
+      "speed": 0.64
+    },
+    {
+      "id": "courtyard",
+      "author": "8 K",
+      "page": "https://www.pexels.com/video/drone-footage-of-buildings-in-squared-property-2836025/",
+      "url": "https://videos.pexels.com/video-files/2836025/2836025-uhd_3840_2160_24fps.mp4",
+      "start": 0.3,
+      "speed": 0.9
+    },
+    {
+      "id": "return",
+      "author": "Polina",
+      "page": "https://www.pexels.com/video/aerial-footage-of-cars-on-the-road-7691735/",
+      "url": "https://videos.pexels.com/video-files/7691735/7691735-uhd_3840_2160_30fps.mp4",
+      "start": 2,
+      "speed": 0.96
+    },
+    {
+      "id": "containers",
+      "author": "Tom Fisk",
+      "page": "https://www.pexels.com/video/cargo-containers-pile-in-rows-inside-a-sea-harbor-3063467/",
+      "url": "https://videos.pexels.com/video-files/3063467/3063467-uhd_3840_2160_30fps.mp4",
+      "download": "https://www.pexels.com/download/video/3063467/",
+      "start": 4,
+      "speed": 1
+    },
+    {
+      "id": "rail",
+      "author": "Casian Mitu",
+      "page": "https://www.pexels.com/video/aerial-shot-of-a-train-in-motion-6112549/",
+      "url": "https://videos.pexels.com/video-files/6112549/6112549-uhd_3840_2160_30fps.mp4",
+      "download": "https://www.pexels.com/download/video/6112549/",
+      "start": 9,
+      "speed": 1
+    },
+    {
+      "id": "pedestrians",
+      "author": "Usman AbdulrasheedGambo",
+      "page": "https://www.pexels.com/video/aerial-view-of-urban-pedestrian-crossing-30935166/",
+      "url": "https://www.pexels.com/download/video/30935166/",
+      "download": "https://www.pexels.com/download/video/30935166/",
+      "start": 1,
+      "speed": 0.8
+    },
+    {
+      "id": "night",
+      "author": "Altaf Shah",
+      "page": "https://www.pexels.com/video/drone-footage-of-a-road-9443238/",
+      "url": "https://videos.pexels.com/video-files/9443238/9443238-uhd_3840_2160_30fps.mp4",
+      "download": "https://www.pexels.com/download/video/9443238/",
+      "start": 0.1,
+      "speed": 0.55
+    },
+    {
+      "id": "construction",
+      "author": "8 K",
+      "page": "https://www.pexels.com/video/a-building-under-construction-in-a-city-2835998/",
+      "url": "https://videos.pexels.com/video-files/2835998/2835998-uhd_3840_2160_24fps.mp4",
+      "download": "https://www.pexels.com/download/video/2835998/",
+      "start": 0.2,
+      "speed": 0.82
+    },
+    {
+      "id": "interchange",
+      "author": "Bush Delgado",
+      "page": "https://www.pexels.com/video/drone-shot-of-the-cars-in-the-highway-4167182/",
+      "url": "https://videos.pexels.com/video-files/4167182/4167182-hd_1920_1080_30fps.mp4",
+      "download": "https://www.pexels.com/download/video/4167182/",
+      "start": 0.1,
+      "speed": 0.72
+    }
+  ],
+  "shots": [
+    {
+      "title": "Aperture",
+      "length": 8,
+      "a": "roundabout",
+      "b": "junction",
+      "mode": "aperture"
+    },
+    {
+      "title": "Confluence",
+      "length": 9,
+      "a": "junction",
+      "b": "return",
+      "mode": "confluence"
+    },
+    {
+      "title": "Rail / interval",
+      "length": 7,
+      "a": "rail",
+      "mode": "rail"
+    },
+    {
+      "title": "Port / compression",
+      "length": 8,
+      "a": "containers",
+      "b": "construction",
+      "mode": "port"
+    },
+    {
+      "title": "Pedestrian field",
+      "length": 7,
+      "a": "pedestrians",
+      "b": "junction",
+      "mode": "crossing"
+    },
+    {
+      "title": "Flyover",
+      "length": 9,
+      "a": "interchange",
+      "b": "return",
+      "mode": "flyover"
+    },
+    {
+      "title": "Internal elevation",
+      "length": 10,
+      "a": "courtyard",
+      "b": "construction",
+      "mode": "shaft"
+    },
+    {
+      "title": "Construction / fold",
+      "length": 8,
+      "a": "construction",
+      "b": "containers",
+      "mode": "fold"
+    },
+    {
+      "title": "Nocturne",
+      "length": 6,
+      "a": "night",
+      "mode": "night"
+    },
+    {
+      "title": "Counterflow",
+      "length": 8,
+      "a": "return",
+      "b": "rail",
+      "mode": "counterflow"
+    },
+    {
+      "title": "Transfer",
+      "length": 9,
+      "a": "junction",
+      "b": "courtyard",
+      "mode": "transfer"
+    },
+    {
+      "title": "Residual",
+      "length": 7,
+      "a": "roundabout",
+      "b": "night",
+      "mode": "residual"
+    }
+  ]
+}
