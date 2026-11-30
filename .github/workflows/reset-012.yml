@@ -1,0 +1,38 @@
+name: Validate RESET 012 Structural Succession
+on:
+  push:
+    paths:
+      - 'reset/versions/v.03/structure.html'
+      - 'reset/versions/v.03/ecology-structure.js'
+      - 'reset/versions/v.03/structure-test.cjs'
+      - '.github/workflows/reset-012.yml'
+  workflow_dispatch:
+jobs:
+  ecology:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node reset/versions/v.03/structure-test.cjs
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+          python3 -m http.server 8765 &
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch({args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{const p=await b.newPage({viewport:{width:1000,height:700}}),errors=[];p.on('pageerror',e=>errors.push(e.message));const root='http://127.0.0.1:8765/reset/versions/v.03/';await p.goto(root+'structure.html#seed=4291&layout=faulted-spines&validate=1&colour=1');await p.waitForFunction(()=>window.__resetDiagnostics?.().frames>2);const start=await p.evaluate(()=>window.__resetDiagnostics());assert.equal(start.study,12);assert.equal(start.gpu,true);await p.screenshot({path:'/tmp/reset-012-initial.png'});const d=await p.evaluate(()=>window.__resetAdvance(60));assert.equal(d.evolution.invalid,0);assert.ok(d.evolution.structuralReplacements>0&&d.evolution.structuralExpansions>0&&d.evolution.structuralBlocks>0);assert.notEqual(d.evolution.structuralChecksum,start.evolution.structuralChecksum);assert.equal((await p.evaluate(()=>window.__resetPixelState())).glError,0);assert.deepEqual(errors,[]);await p.screenshot({path:'/tmp/reset-012-later.png'});console.log(JSON.stringify(d.evolution));await p.goto(root+'index.html#round-6');await p.waitForFunction(()=>document.querySelector('.tile:not([hidden]) iframe')?.contentWindow?.__resetDiagnostics?.().study===12);assert.deepEqual(await p.locator('.tile:not([hidden])').evaluateAll(t=>t.map(x=>x.dataset.number)),['12']);await p.locator('[data-round="4"]').click();assert.deepEqual(await p.locator('.tile:not([hidden])').evaluateAll(t=>t.map(x=>x.dataset.number)),['11']);await p.locator('[data-round="3"]').click();assert.deepEqual(await p.locator('.tile:not([hidden])').evaluateAll(t=>t.map(x=>x.dataset.number)),['10']);}finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reset-012-rendered
+          path: /tmp/reset-012-*.png
