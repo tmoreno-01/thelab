@@ -1,0 +1,87 @@
+name: Render Grade Separation v.01
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'grade-separation/v01/film.js'
+      - 'grade-separation/v01/score.js'
+      - 'grade-separation/v01/render.mjs'
+      - 'grade-separation/v01/render-score.mjs'
+      - 'grade-separation/index.html'
+      - '.github/workflows/grade-separation-v01.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: grade-separation-v01-render
+  cancel-in-progress: false
+jobs:
+  frames:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          npm install --prefix .render-deps --no-package-lock --no-save three@0.170.0 puppeteer@24.10.2
+      - name: Check source
+        run: |
+          node --check grade-separation/v01/film.js
+          node --check grade-separation/v01/score.js
+          node --check grade-separation/v01/render.mjs
+      - name: Render 540 frames
+        run: node grade-separation/v01/render.mjs ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grade-part-${{ matrix.part }}
+          path: render-parts/
+          if-no-files-found: error
+  master:
+    runs-on: ubuntu-24.04
+    needs: frames
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: grade-part-*
+          path: render-parts
+          merge-multiple: true
+      - name: Master film
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          node grade-separation/v01/render-score.mjs
+          mkdir -p grade-separation/v01/rendered
+          printf "file 'part-0.mp4'\nfile 'part-1.mp4'\nfile 'part-2.mp4'\nfile 'part-3.mp4'\n" > render-parts/concat.txt
+          ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i render-parts/concat.txt -i render-parts/score.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 -t 90 -movflags +faststart grade-separation/v01/rendered/grade-separation.mp4
+          cp render-parts/poster.jpg grade-separation/v01/rendered/poster.jpg
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json grade-separation/v01/rendered/grade-separation.mp4
+          ffmpeg -hide_banner -loglevel error -y -i grade-separation/v01/rendered/grade-separation.mp4 -vf "fps=1/10,scale=480:270,tile=3x3" -frames:v 1 grade-separation/v01/rendered/contact.jpg
+          test "$(stat -c%s grade-separation/v01/rendered/grade-separation.mp4)" -lt 99000000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Grade-Separation-v01-master
+          path: grade-separation/v01/rendered/
+      - name: Publish film to lab repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add grade-separation/v01/rendered/
+          git diff --cached --quiet || git commit -m "Render Grade Separation v.01 film"
+          git pull --rebase origin main
+          git push origin HEAD:main
