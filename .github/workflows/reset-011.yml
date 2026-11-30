@@ -1,0 +1,38 @@
+name: Validate RESET 011 Open Ecology
+on:
+  push:
+    paths:
+      - 'reset/versions/v.03/open.html'
+      - 'reset/versions/v.03/ecology-open.js'
+      - 'reset/versions/v.03/open-test.cjs'
+      - '.github/workflows/reset-011.yml'
+  workflow_dispatch:
+jobs:
+  ecology:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node reset/versions/v.03/open-test.cjs
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+          python3 -m http.server 8765 &
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch({args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{const p=await b.newPage({viewport:{width:1000,height:700}}),errors=[];p.on('pageerror',e=>errors.push(e.message));const root='http://127.0.0.1:8765/reset/versions/v.03/';await p.goto(root+'open.html#seed=4291&layout=faulted-spines&validate=1&colour=1');await p.waitForFunction(()=>window.__resetDiagnostics?.().frames>2);const d=await p.evaluate(()=>window.__resetAdvance(30));assert.equal(d.study,11);assert.equal(d.gpu,true);assert.equal(d.evolution.invalid,0);assert.equal(d.evolution.immigrants,0);assert.ok(d.evolution.births>0&&d.evolution.programInsertions>0);assert.ok(d.evolution.territoryCells>0);assert.deepEqual(errors,[]);await p.screenshot({path:'/tmp/reset-011.png'});await p.goto(root+'index.html#round-5');await p.waitForFunction(()=>document.querySelector('.tile:not([hidden]) iframe')?.contentWindow?.__resetDiagnostics?.().study===11);assert.deepEqual(await p.locator('.tile:not([hidden])').evaluateAll(t=>t.map(x=>x.dataset.number)),['11']);await p.locator('[data-round="3"]').click();assert.deepEqual(await p.locator('.tile:not([hidden])').evaluateAll(t=>t.map(x=>x.dataset.number)),['10']);}finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reset-011-preview
+          path: /tmp/reset-011.png
