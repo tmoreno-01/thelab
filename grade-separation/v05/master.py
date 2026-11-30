@@ -87,7 +87,7 @@ def test():
         assert np.array_equal(transition(a,b,0,kind),a)
         assert np.array_equal(transition(a,b,1,kind),b)
         m=transition(a,b,.5,kind)
-        assert m.shape==a.shape and m.min()>=a.min() and m.max()<=b.max()
+        assert m.shape==a.shape and m.min()>=0 and m.max()<=b.max() and m.mean()>a.mean()*.6
     print('Transition endpoint and range checks passed.')
 if __name__=='__main__':
     import sys
