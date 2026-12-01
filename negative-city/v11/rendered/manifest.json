@@ -1,0 +1,165 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "duration": 20,
+  "music": {
+    "name": "Street study / original sound design",
+    "author": "LifeAfterLogic",
+    "license": "Original arrangement; source recordings CC BY 3.0",
+    "page": "https://tmoreno-01.github.io/thelab/negative-city/v11/"
+  },
+  "excerptStart": 0,
+  "onsets": 0,
+  "semanticMask": true,
+  "scenes": [
+    {
+      "name": "01 / Aperture",
+      "start": 0,
+      "end": 3.0,
+      "cues": [
+        0,
+        0.75,
+        1.75
+      ]
+    },
+    {
+      "name": "02 / Opposing directions",
+      "start": 3.0,
+      "end": 6.5,
+      "cues": [
+        0,
+        0.5,
+        1.5,
+        2.5
+      ]
+    },
+    {
+      "name": "03 / Passage of time",
+      "start": 6.5,
+      "end": 9.5,
+      "cues": [
+        0,
+        0.5,
+        1.5,
+        2.5
+      ]
+    },
+    {
+      "name": "04 / Weather",
+      "start": 9.5,
+      "end": 13.0,
+      "cues": [
+        0,
+        1,
+        2.5
+      ]
+    },
+    {
+      "name": "05 / Light through the city",
+      "start": 13.0,
+      "end": 16.5,
+      "cues": [
+        0,
+        0.5,
+        1.5,
+        2.5
+      ]
+    },
+    {
+      "name": "06 / Return",
+      "start": 16.5,
+      "end": 20,
+      "cues": [
+        0,
+        0.75,
+        1.75,
+        2.75
+      ]
+    }
+  ],
+  "sourceCount": 9,
+  "review": [
+    {
+      "t": 0.0,
+      "visibleFraction": 0.16597
+    },
+    {
+      "t": 1.0,
+      "visibleFraction": 0.23849
+    },
+    {
+      "t": 2.0,
+      "visibleFraction": 0.23902
+    },
+    {
+      "t": 3.0,
+      "visibleFraction": 0.12091
+    },
+    {
+      "t": 4.0,
+      "visibleFraction": 0.24852
+    },
+    {
+      "t": 5.0,
+      "visibleFraction": 0.26657
+    },
+    {
+      "t": 6.0,
+      "visibleFraction": 0.27262
+    },
+    {
+      "t": 7.0,
+      "visibleFraction": 0.1849
+    },
+    {
+      "t": 8.0,
+      "visibleFraction": 0.18056
+    },
+    {
+      "t": 9.0,
+      "visibleFraction": 0.18929
+    },
+    {
+      "t": 10.0,
+      "visibleFraction": 0.13541
+    },
+    {
+      "t": 11.0,
+      "visibleFraction": 0.21292
+    },
+    {
+      "t": 12.0,
+      "visibleFraction": 0.24021
+    },
+    {
+      "t": 13.0,
+      "visibleFraction": 0.05924
+    },
+    {
+      "t": 14.0,
+      "visibleFraction": 0.06472
+    },
+    {
+      "t": 15.0,
+      "visibleFraction": 0.06562
+    },
+    {
+      "t": 16.0,
+      "visibleFraction": 0.09123
+    },
+    {
+      "t": 17.0,
+      "visibleFraction": 0.20161
+    },
+    {
+      "t": 18.0,
+      "visibleFraction": 0.23883
+    },
+    {
+      "t": 19.0,
+      "visibleFraction": 0.10576
+    }
+  ],
+  "bytes": 6158704
+}
