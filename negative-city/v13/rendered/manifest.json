@@ -1,0 +1,241 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "duration": 32,
+  "music": {
+    "name": "Phase / original sound design",
+    "author": "LifeAfterLogic",
+    "license": "Original arrangement; source recordings CC BY 3.0",
+    "page": "https://tmoreno-01.github.io/thelab/negative-city/v13/"
+  },
+  "excerptStart": 0,
+  "onsets": 0,
+  "edit": "9 unequal movements; spatial time field",
+  "semanticMask": true,
+  "scenes": [
+    {
+      "name": "01 / Accumulation",
+      "start": 0,
+      "end": 3.5,
+      "cues": [
+        0,
+        1,
+        2.5
+      ]
+    },
+    {
+      "name": "02 / Countertime",
+      "start": 3.5,
+      "end": 7.5,
+      "cues": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "03 / The crossing",
+      "start": 7.5,
+      "end": 11,
+      "cues": [
+        0,
+        0.5,
+        2
+      ]
+    },
+    {
+      "name": "04 / A train of moments",
+      "start": 11,
+      "end": 14,
+      "cues": [
+        0,
+        0.5,
+        1.5
+      ]
+    },
+    {
+      "name": "05 / Folded time",
+      "start": 14,
+      "end": 18.5,
+      "cues": [
+        0,
+        1.5,
+        3
+      ]
+    },
+    {
+      "name": "06 / Small lives",
+      "start": 18.5,
+      "end": 22,
+      "cues": [
+        0,
+        1,
+        2.5
+      ]
+    },
+    {
+      "name": "07 / Night current",
+      "start": 22,
+      "end": 26,
+      "cues": [
+        0,
+        1,
+        2.5
+      ]
+    },
+    {
+      "name": "08 / Collision",
+      "start": 26,
+      "end": 29,
+      "cues": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "09 / Release",
+      "start": 29,
+      "end": 32,
+      "cues": [
+        0,
+        1,
+        2
+      ]
+    }
+  ],
+  "sourceCount": 12,
+  "review": [
+    {
+      "t": 0.0,
+      "visibleFraction": 0.31935
+    },
+    {
+      "t": 1.0,
+      "visibleFraction": 0.31852
+    },
+    {
+      "t": 2.0,
+      "visibleFraction": 0.2267
+    },
+    {
+      "t": 3.0,
+      "visibleFraction": 0.11755
+    },
+    {
+      "t": 4.0,
+      "visibleFraction": 0.13239
+    },
+    {
+      "t": 5.0,
+      "visibleFraction": 0.12762
+    },
+    {
+      "t": 6.0,
+      "visibleFraction": 0.06983
+    },
+    {
+      "t": 7.0,
+      "visibleFraction": 0.1458
+    },
+    {
+      "t": 8.0,
+      "visibleFraction": 0.25373
+    },
+    {
+      "t": 9.0,
+      "visibleFraction": 0.25254
+    },
+    {
+      "t": 10.0,
+      "visibleFraction": 0.29379
+    },
+    {
+      "t": 11.0,
+      "visibleFraction": 0.34335
+    },
+    {
+      "t": 12.0,
+      "visibleFraction": 0.4327
+    },
+    {
+      "t": 13.0,
+      "visibleFraction": 0.51267
+    },
+    {
+      "t": 14.0,
+      "visibleFraction": 0.14991
+    },
+    {
+      "t": 15.0,
+      "visibleFraction": 0.10124
+    },
+    {
+      "t": 16.0,
+      "visibleFraction": 0.09724
+    },
+    {
+      "t": 17.0,
+      "visibleFraction": 0.10594
+    },
+    {
+      "t": 18.0,
+      "visibleFraction": 0.10884
+    },
+    {
+      "t": 19.0,
+      "visibleFraction": 0.3667
+    },
+    {
+      "t": 20.0,
+      "visibleFraction": 0.39651
+    },
+    {
+      "t": 21.0,
+      "visibleFraction": 0.39477
+    },
+    {
+      "t": 22.0,
+      "visibleFraction": 0.05882
+    },
+    {
+      "t": 23.0,
+      "visibleFraction": 0.25772
+    },
+    {
+      "t": 24.0,
+      "visibleFraction": 0.24582
+    },
+    {
+      "t": 25.0,
+      "visibleFraction": 0.25783
+    },
+    {
+      "t": 26.0,
+      "visibleFraction": 0.13932
+    },
+    {
+      "t": 27.0,
+      "visibleFraction": 0.15213
+    },
+    {
+      "t": 28.0,
+      "visibleFraction": 0.22322
+    },
+    {
+      "t": 29.0,
+      "visibleFraction": 0.22954
+    },
+    {
+      "t": 30.0,
+      "visibleFraction": 0.07977
+    },
+    {
+      "t": 31.0,
+      "visibleFraction": 0.10627
+    }
+  ],
+  "bytes": 16851422
+}
