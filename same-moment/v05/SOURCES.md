@@ -1,0 +1,1 @@
+Original Manhattan, reader and dancer footage as credited on the experiment page. Pexels licence. Street-native pedestrian mattes and staged crossing choreography; no green-screen athlete.

@@ -1,0 +1,41 @@
+name: Render The Same Moment v.05
+on:
+  push:
+    paths:
+      - 'same-moment/v05/render.py'
+      - '.github/workflows/same-moment-v05.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: same-moment-v05
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: pip install --disable-pip-version-check 'numpy<3' 'opencv-python-headless<5' 'rembg[cpu]' 'transformers<5' pillow
+      - run: pip install --disable-pip-version-check torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - name: Render photographic composition
+        run: python same-moment/v05/render.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: same-moment-v05
+          path: same-moment/v05/rendered/
+      - name: Publish only finished composite
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add same-moment/v05/rendered/
+          git commit -m 'Publish The Same Moment v.05 Right of way' || exit 0
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 3
+          done
+          exit 1
