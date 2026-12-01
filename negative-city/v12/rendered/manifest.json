@@ -1,0 +1,250 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "duration": 24,
+  "music": {
+    "name": "Crossfade / original score",
+    "author": "LifeAfterLogic",
+    "license": "Original arrangement; source recordings CC BY 3.0",
+    "page": "https://tmoreno-01.github.io/thelab/negative-city/v12/"
+  },
+  "excerptStart": 0,
+  "onsets": 0,
+  "edit": "12 fixed two-second movements; 120 BPM",
+  "semanticMask": true,
+  "scenes": [
+    {
+      "name": "01 / Human aperture",
+      "start": 0,
+      "end": 2,
+      "cues": [
+        0,
+        0.5,
+        1,
+        1.5
+      ]
+    },
+    {
+      "name": "02 / Procession",
+      "start": 2,
+      "end": 4,
+      "cues": [
+        0,
+        0.5,
+        1,
+        1.5
+      ]
+    },
+    {
+      "name": "03 / Interference",
+      "start": 4,
+      "end": 6,
+      "cues": [
+        0,
+        0.5,
+        1,
+        1.5
+      ]
+    },
+    {
+      "name": "04 / Surface",
+      "start": 6,
+      "end": 8,
+      "cues": [
+        0,
+        0.5,
+        1,
+        1.5
+      ]
+    },
+    {
+      "name": "05 / Reversal",
+      "start": 8,
+      "end": 10,
+      "cues": [
+        0,
+        0.5,
+        1,
+        1.5
+      ]
+    },
+    {
+      "name": "06 / Double exposure",
+      "start": 10,
+      "end": 12,
+      "cues": [
+        0,
+        0.5,
+        1,
+        1.5
+      ]
+    },
+    {
+      "name": "07 / Whiteout",
+      "start": 12,
+      "end": 14,
+      "cues": [
+        0,
+        0.5,
+        1,
+        1.5
+      ]
+    },
+    {
+      "name": "08 / Descent",
+      "start": 14,
+      "end": 16,
+      "cues": [
+        0,
+        0.5,
+        1,
+        1.5
+      ]
+    },
+    {
+      "name": "09 / Split second",
+      "start": 16,
+      "end": 18,
+      "cues": [
+        0,
+        0.5,
+        1,
+        1.5
+      ]
+    },
+    {
+      "name": "10 / City within",
+      "start": 18,
+      "end": 20,
+      "cues": [
+        0,
+        0.5,
+        1,
+        1.5
+      ]
+    },
+    {
+      "name": "11 / Convergence",
+      "start": 20,
+      "end": 22,
+      "cues": [
+        0,
+        0.5,
+        1,
+        1.5
+      ]
+    },
+    {
+      "name": "12 / Residue",
+      "start": 22,
+      "end": 24,
+      "cues": [
+        0,
+        0.5,
+        1,
+        1.5
+      ]
+    }
+  ],
+  "sourceCount": 9,
+  "review": [
+    {
+      "t": 0.0,
+      "visibleFraction": 0.24937
+    },
+    {
+      "t": 1.0,
+      "visibleFraction": 0.33922
+    },
+    {
+      "t": 2.0,
+      "visibleFraction": 0.22486
+    },
+    {
+      "t": 3.0,
+      "visibleFraction": 0.21832
+    },
+    {
+      "t": 4.0,
+      "visibleFraction": 0.2672
+    },
+    {
+      "t": 5.0,
+      "visibleFraction": 0.43664
+    },
+    {
+      "t": 6.0,
+      "visibleFraction": 0.10183
+    },
+    {
+      "t": 7.0,
+      "visibleFraction": 0.11807
+    },
+    {
+      "t": 8.0,
+      "visibleFraction": 0.05113
+    },
+    {
+      "t": 9.0,
+      "visibleFraction": 0.21789
+    },
+    {
+      "t": 10.0,
+      "visibleFraction": 0.1019
+    },
+    {
+      "t": 11.0,
+      "visibleFraction": 0.15044
+    },
+    {
+      "t": 12.0,
+      "visibleFraction": 0.32243
+    },
+    {
+      "t": 13.0,
+      "visibleFraction": 0.23418
+    },
+    {
+      "t": 14.0,
+      "visibleFraction": 0.21744
+    },
+    {
+      "t": 15.0,
+      "visibleFraction": 0.27471
+    },
+    {
+      "t": 16.0,
+      "visibleFraction": 0.25487
+    },
+    {
+      "t": 17.0,
+      "visibleFraction": 0.28125
+    },
+    {
+      "t": 18.0,
+      "visibleFraction": 0.19492
+    },
+    {
+      "t": 19.0,
+      "visibleFraction": 0.27753
+    },
+    {
+      "t": 20.0,
+      "visibleFraction": 0.29854
+    },
+    {
+      "t": 21.0,
+      "visibleFraction": 0.36039
+    },
+    {
+      "t": 22.0,
+      "visibleFraction": 0.25179
+    },
+    {
+      "t": 23.0,
+      "visibleFraction": 0.02561
+    }
+  ],
+  "bytes": 16733502
+}
