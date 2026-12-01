@@ -1,0 +1,82 @@
+{
+  "sources": [
+    {
+      "id": "ped",
+      "file": "Video Codec Test pedestrian area 1080p25.y4m.webm",
+      "author": "Taurus Media Technik",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Video_Codec_Test_pedestrian_area_1080p25.y4m.webm"
+    },
+    {
+      "id": "cross",
+      "file": "Scramble Crossing at Robinson Road in Singapore - September 2022.webm",
+      "author": "Jun Jie Yam",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Scramble_Crossing_at_Robinson_Road_in_Singapore_-_September_2022.webm"
+    },
+    {
+      "id": "trees",
+      "file": "Looking Up at Kebun Biologi's Trees (3).webm",
+      "author": "Joaquim Baeta",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Looking_Up_at_Kebun_Biologi's_Trees_(3).webm"
+    },
+    {
+      "id": "night",
+      "file": "City at night.webm",
+      "author": "Editor (YouTube)",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:City_at_night.webm"
+    },
+    {
+      "id": "water",
+      "file": "Water surface.webm",
+      "author": "17davidsons",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Water_surface.webm"
+    },
+    {
+      "id": "stairs",
+      "file": "Some 60m down an 87m escalator at Náměstí Míru in Prague-8DmplVIFoVg.webm",
+      "author": "bercenicity",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Some_60m_down_an_87m_escalator_at_N%C3%A1m%C4%9Bst%C3%AD_M%C3%ADru_in_Prague-8DmplVIFoVg.webm"
+    },
+    {
+      "id": "cobbles",
+      "file": "Traffic on a cobbled street - soundscape.webm",
+      "author": "Sounds of Changes",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Traffic_on_a_cobbled_street_-_soundscape.webm"
+    },
+    {
+      "id": "delivery",
+      "file": "Pedestrian area – during delivery time.webm",
+      "author": "Sounds of Changes",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Pedestrian_area_%E2%80%93_during_delivery_time.webm"
+    },
+    {
+      "id": "snow",
+      "file": "People walking during a snowstorm in Quebec City.webm",
+      "author": "Wilfredor",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:People_walking_during_a_snowstorm_in_Quebec_City.webm"
+    }
+  ],
+  "music": {
+    "name": "Street study / original sound design",
+    "author": "LifeAfterLogic",
+    "license": "Original arrangement; source recordings CC BY 3.0",
+    "page": "https://tmoreno-01.github.io/thelab/negative-city/v11/"
+  }
+}
