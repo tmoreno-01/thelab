@@ -38,7 +38,7 @@ function rand(){seed=(seed+0x6d2b79f5)|0;let t=Math.imul(seed^seed>>>15,1|seed);
 const range=(a,b)=>lerp(a,b,rand()),pick=a=>a[Math.floor(rand()*a.length)],choose=(p)=>rand()<p;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const photos=SOURCES.map(([id,credit,slug,role])=>({id,credit,slug,role}));
-let library=[],byKey=new Map(),nodes=[],serial=0,epoch=0,age=0,energy={},active=[],nextEvent=0,clock=0,previous=0,lastPaint=0,ready=false,sceneDirty=true,phase=0;
+let library=[],byKey=new Map(),byPhoto=new Map(),nodes=[],serial=0,epoch=0,age=0,energy={},active=[],nextEvent=0,clock=0,previous=0,lastPaint=0,ready=false,sceneDirty=true,phase=0;
 const memoryKey='elsewhere.v02.graph';
 const palettes=['#898b82','#a19e91','#858983','#95988e','#a4a29b'];
 let palette=palettes[0],targetPalette=palette,view={x:W/2,y:H/2,z:1},lastLog='';
@@ -70,7 +70,7 @@ return {key,p,...c,edge,detail,contrast,blue,quality:clamp(detail*3+contrast*1.3
 function catalogue(p){
 const shapes=[[.70,.78],[.48,.67],[.66,.42],[.32,.68],[.58,.30],[.28,.34],[.39,.46],[.78,.51]];
 let i=0;
-for(const [w,h] of shapes){for(let v=0;v<3;v++)for(let u=0;u<3;u++){const c={x:(1-w)*u/2,y:(1-h)*v/2,w,h};let d=describe(p,c,p.id+':'+i++);if(d.quality>.10){library.push(d);byKey.set(d.key,d)}}}
+for(const [w,h] of shapes){for(let v=0;v<3;v++)for(let u=0;u<3;u++){const c={x:(1-w)*u/2,y:(1-h)*v/2,w,h};let d=describe(p,c,p.id+':'+i++);if(d.quality>.10){library.push(d);byKey.set(d.key,d);if(!byPhoto.has(p.id))byPhoto.set(p.id,[]);byPhoto.get(p.id).push(d)}}}
 }
 function match(a,b,s,angle=0){let A=a.edge[s],B=b.edge[(s+2)%4],col=0,shape=0,lines=0,signal=0,ca=Math.cos(angle),sa=Math.sin(angle);
 for(let i=0;i<A.length;i++){const x=A[i],y=B[i];col+=Math.abs(x[0]-y[0])*.28+Math.abs(x[1]-y[1])*.36+Math.abs(x[2]-y[2])*.20;
@@ -100,15 +100,20 @@ let best=null,bestScore=-19;const vertical=side%2===0,edge=vertical?parent.h:par
 const counts={};for(const n of nodes){const c=byKey.get(n.key);if(c)counts[c.p.id]=(counts[c.p.id]||0)+1}
 const existing=new Set(nodes.map(n=>n.key));const usedSide=children(parent).filter(n=>n.side===side).length;
 if(usedSide>1)return null;
-for(let k=0;k<92;k++){
-const c=pick(library);if(!c||existing.has(c.key)||(forceDifferent&&c.p.id===a.p.id)||c.quality<.17)continue;
+const related=byPhoto.get(a.p.id)||[];
+for(let k=0;k<112;k++){
+const c=pick(k<26&&!forceDifferent&&related.length?related:library);if(!c||existing.has(c.key)||(forceDifferent&&c.p.id===a.p.id)||c.quality<.17)continue;
 if(c.aspect<.20||c.aspect>3.4)continue;
 const relation=match(a,c,side),same=c.p.id===a.p.id;
+const seam=side===0?c.x-(a.x+a.w):side===1?c.y-(a.y+a.h):side===2?a.x-(c.x+c.w):a.y-(c.y+c.h);
+const along=vertical?Math.abs((a.y+a.h*.5)-(c.y+c.h*.5)):Math.abs((a.x+a.w*.5)-(c.x+c.w*.5));
+const adjacency=same&&seam<.07&&seam>-.22&&along<.30?Math.max(0,1-Math.abs(seam+.06)*4-along*1.7):0;
+if(same&&adjacency<.2)continue;
 let a2=clamp(parent.a+range(-.20,.20),-.46,.46);
 if(choose(.12))a2=clamp(parent.a+range(-.40,.40),-.55,.55);
-let ratio=range(.57,1.20);if(choose(.22))ratio*=range(.46,.72);
+let ratio=adjacency>.45?clamp(vertical?c.h/a.h:c.w/a.w,.4,1.5)*range(.93,1.07):range(.57,1.20);if(adjacency<.45&&choose(.22))ratio*=range(.46,.72);
 const dim=clamp(edge*ratio,55,300);let w=vertical?dim*c.aspect:dim,h=vertical?dim:dim/c.aspect;const f=Math.min(1,365/Math.max(w,h));w*=f;h*=f;if(Math.min(w,h)<37)continue;
-let tangent=range(-.26,.26)*edge;
+let tangent=adjacency>.45?(vertical?((c.y+c.h*.5)-(a.y+a.h*.5))/a.h:((a.x+a.w*.5)-(c.x+c.w*.5))/a.w)*edge*(side===2||side===3?-1:1):range(-.26,.26)*edge;
 const d=side===0?0:side===1?Math.PI/2:side===2?Math.PI:-Math.PI/2;
 const reach=(vertical?parent.w:parent.h)/2+(vertical?w:h)/2-Math.min(vertical?w:h,vertical?parent.w:parent.h)*range(.15,.32);
 const [dx,dy]=rot(Math.cos(d)*reach-Math.sin(d)*tangent,Math.sin(d)*reach+Math.cos(d)*tangent,parent.a);
@@ -116,7 +121,7 @@ const n={x:parent.x+dx,y:parent.y+dy,w,h,a:a2};const spatial=layoutCost(n,parent
 const semantic=(side===1&&c.p.role==='ground'?.16:0)+(side===3&&c.p.role==='facade'?.10:0);
 const novelty=(same?-.13:.17)-(counts[c.p.id]||0)*.055+(energy[c.p.id]||0)*.008;
 const coherence=match(a,c,side,a2-parent.a);
-const merit=spatial+coherence*1.6+relation*.15+c.quality*.65+semantic+novelty+range(-.13,.13)-c.blue*.25;
+const merit=spatial+coherence*1.6+relation*.15+c.quality*.65+semantic+novelty+adjacency*.78+range(-.13,.13)-c.blue*.25;
 if(merit>bestScore){bestScore=merit;best={c,...n,score:coherence,merit}}
 }
 return best?Object.assign(make(best.c,best.x,best.y,best.w,best.h,best.a,parent,side,best.score),{merit:best.merit}):null
