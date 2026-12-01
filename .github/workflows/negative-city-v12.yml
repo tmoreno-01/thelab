@@ -1,0 +1,89 @@
+name: Render Negative City v.12
+on:
+  push:
+    paths:
+      - 'negative-city/v12/render.py'
+      - 'negative-city/v12/sources.json'
+      - '.github/workflows/negative-city-v12.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: negative-city-v12-render
+  cancel-in-progress: true
+jobs:
+  film:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+      - run: pip install --disable-pip-version-check 'numpy<3' 'opencv-python-headless<5'
+      - name: Install semantic segmentation runtime
+        run: pip install --disable-pip-version-check torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - name: Restore previous film source cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            negative-city/v11/_cache/*.webm
+            negative-city/v11/_cache/*.oga
+          key: negative-city-v11-media-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            negative-city-v11-media-
+      - name: Reuse existing footage without requesting it again
+        run: |
+          mkdir -p negative-city/v12/_cache
+          shopt -s nullglob
+          for f in negative-city/v11/_cache/*.{webm,oga}; do cp -n "$f" negative-city/v12/_cache/; done
+      - name: Restore older source library
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            negative-city/v09/_cache/*.webm
+            negative-city/v09/_cache/*.oga
+          key: negative-city-v09-media-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            negative-city-v09-media-
+      - name: Reuse older source library
+        run: |
+          shopt -s nullglob
+          for f in negative-city/v09/_cache/*.webm; do cp -n "$f" negative-city/v12/_cache/; done
+      - name: Restore downloaded media
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            negative-city/v12/_cache/*.webm
+            negative-city/v12/_cache/*.oga
+          key: negative-city-v12-media-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            negative-city-v12-media-
+      - name: Validate and download sequentially
+        run: |
+          command -v ffmpeg
+          python negative-city/v12/render.py --self-test
+          python negative-city/v12/render.py --download-only
+      - name: Save downloaded media
+        if: always()
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: |
+            negative-city/v12/_cache/*.webm
+            negative-city/v12/_cache/*.oga
+          key: negative-city-v12-media-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Render from cached media
+        run: python negative-city/v12/render.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: negative-city-v12-film
+          path: negative-city/v12/rendered/
+      - name: Publish completed film without replacing the current cut
+        run: bash negative-city/v12/publish-render.sh negative-city/v12/rendered
