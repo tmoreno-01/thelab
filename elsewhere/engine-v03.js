@@ -41,7 +41,7 @@ const R=(a,b)=>mix(a,b,rnd()),pick=a=>a[Math.floor(rnd()*a.length)],chance=p=>rn
 function smooth(x){x=clamp(x,0,1);return x*x*x*(x*(x*6-15)+10)}
 const rot=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches, mobile=matchMedia('(pointer:coarse)').matches;
-const photos=sources.map(([id,slug,role])=>({id,slug,role})), catalog=[],byKey=new Map(),memory={},relations={};
+const photos=sources.map(([id,slug,role])=>({id,slug,role})), catalog=[],byKey=new Map(),byPhoto=new Map(),memory={},relations={};
 const sourceList=document.querySelector('#sources');
 for(const p of photos){const a=document.createElement('a');a.href='https://www.pexels.com/photo/'+p.slug+'-'+p.id+'/';a.textContent=p.slug.replaceAll('-',' ');a.target='_blank';a.rel='noopener';sourceList.append(a)}
 let current=null,transition=null,clock=0,last=0,lastDraw=0,due=0,serial=0,generation=0,ready=false,dirty=true;
@@ -71,7 +71,7 @@ mean/=144;const contrast=Math.sqrt(Math.max(0,mean2/144-mean*mean));sky/=144;ret
 }
 function makeCatalog(p){
 const shapes=[[.94,.91],[.75,.87],[.52,.82],[.83,.48],[.40,.68],[.67,.39],[.29,.56],[.52,.26],[.24,.35],[.30,.20],[.18,.55],[.60,.18]];let n=0;
-for(const [w,h] of shapes)for(let j=0;j<4;j++)for(let i=0;i<4;i++){const x=(1-w)*i/3,y=(1-h)*j/3,c=describe(p,x,y,w,h,p.id+':'+n++);if(c.quality>.095&&c.sky<.73){catalog.push(c);byKey.set(c.key,c)}}
+for(const [w,h] of shapes)for(let j=0;j<4;j++)for(let i=0;i<4;i++){const x=(1-w)*i/3,y=(1-h)*j/3,c=describe(p,x,y,w,h,p.id+':'+n++);if(c.quality>.095&&c.sky<.73){catalog.push(c);byKey.set(c.key,c);if(!byPhoto.has(p.id))byPhoto.set(p.id,[]);byPhoto.get(p.id).push(c)}}
 }
 function similarity(a,b,side){const A=a.edges[side],B=b.edges[(side+2)%4];let best=-2;
 for(let offset=-3;offset<=3;offset++){let diff=0,signal=0,num=0,edge=0;for(let i=0;i<A.length;i++){let j=i+offset;if(j<0||j>=B.length)continue;const x=A[i],y=B[j];diff+=(Math.abs(x[0]-y[0])+Math.abs(x[1]-y[1])+Math.abs(x[2]-y[2]))/3;const xx=Math.hypot(x[4],x[5]),yy=Math.hypot(y[4],y[5]);signal+=Math.min(xx,yy);edge+=Math.min(xx,yy)*Math.abs(x[4]*y[4]+x[5]*y[5])/(xx*yy+.00001);num++}best=Math.max(best,1-diff/num*1.7+edge/num*3+signal/num*.8-Math.abs(offset)*.035)}
@@ -81,7 +81,7 @@ let best=null,score=-1e9;
 for(let i=0;i<72;i++){let c=pick(catalog);if(!c||c.aspect<.20||c.aspect>4.8)continue;const ratio=Math.abs(Math.log(c.aspect/aspect));if(ratio>1.1)continue;
 const isUsed=used.get(c.p.id)||0;
 const desired=role===c.p.role?.33:0;
-const detail=large?Math.min(.3,(c.w*c.h)*.55):Math.min(.24,c.detail*2);
+const detail=large?Math.min(.72,(c.w*c.h)*1.05):Math.min(.24,c.detail*2);
 const relation=near?similarity(near,c,side):0;
 const color=near?near.color.reduce((s,v,j)=>s+Math.abs(v-c.color[j]),0)/3:0;
 const pair=near?(relations[near.p.id+':'+c.p.id]||0):0;
@@ -156,8 +156,22 @@ const fit=layoutScore(nodes,n,parent,gap);if(fit<-1e5)continue;let v=fit+similar
 }
 if(!best)break;let n=makeNode(best.c,best.x,best.y,best.w,best.h,best.a,parent.id,depth+1,best.side);n.shear=best.shear;add(n);parent=n;theta+=R(-.32,.32)
 }}
+ // Register narrower prints with their source photograph: contiguous image passages can extend beyond a print's original edge.
+for(const parent of [...nodes].filter(n=>n.level<2)){
+ const a=byKey.get(parent.key), candidates=byPhoto.get(a.p.id)||[];let best=null,bestScore=-1e8;
+ for(let attempt=0;attempt<65;attempt++){
+ const c=pick(candidates);if(!c||c.key===a.key||nodes.some(n=>n.key===c.key)||c.sky>.5)continue;
+ const w=parent.w*c.w/a.w,h=parent.h*c.h/a.h;if(Math.min(w,h)<23||Math.max(w,h)>310||w*h>parent.w*parent.h*.44||w*h<1800)continue;
+ const ux=(c.x+c.w/2-a.x-a.w/2)*parent.w/a.w,uy=(c.y+c.h/2-a.y-a.h/2)*parent.h/a.h;
+ const theta=Math.atan2(uy,ux),side=directionSide(theta+parent.a,parent.a),[dx,dy]=rot(ux+parent.shear*uy,uy,parent.a);
+ const n={x:parent.x+dx+R(-8,8),y:parent.y+dy+R(-8,8),w,h,a:parent.a+R(-.045,.045),shear:parent.shear};
+ const fit=layoutScore(nodes,n,parent,false);if(fit<-1e5)continue;
+ const score=fit+c.quality*.45+Math.min(1,Math.max(w/h,h/w)/3)*.23;if(score>bestScore){bestScore=score;best={c,...n,side}}
+ }
+ if(best){let n=makeNode(best.c,best.x,best.y,best.w,best.h,best.a,parent.id,2,best.side);n.shear=best.shear;add(n)}
+}
  // Small, precise grafts hug the existing structures; avoid free-floating confetti.
-for(let i=0;i<35&&nodes.length<24;i++){
+for(let i=0;i<35&&nodes.length<27;i++){
 const parent=pick(nodes.filter(n=>n.level<3)),near=byKey.get(parent.key),side=Math.floor(R(0,4)),theta=parent.a+side*Math.PI/2;
 const c=chooseCrop(parent.level===0?'facade':near.p.role,R(.32,2.8),near,side,used,false);
 let h=R(44,112),w=h*c.aspect;if(w>150){h*=150/w;w=150}if(w<27)continue;let a=parent.a+R(-.16,.16);
@@ -170,7 +184,7 @@ return {nodes,mode,bg:backgrounds[mode%backgrounds.length]};
 }
 function compositionScore(s){const n=s.nodes,box=extent(n),area=n.reduce((a,b)=>a+b.w*b.h,0),uniq=new Set(n.map(x=>byKey.get(x.key).p.id)).size;let density=area/(box.w*box.h),cover=box.w*box.h/(W*H),large=n.filter(x=>x.w*x.h>45000).length;
 let balance=Math.hypot((box.l+box.r-W)/W,(box.t+box.b-H)/H),scale=Math.max(...n.map(x=>x.w*x.h))/Math.min(...n.map(x=>x.w*x.h));
-return n.length*.022+uniq*.035+large*.13+Math.min(1,scale/22)*.18-Math.abs(density-.56)*.95-Math.abs(cover-.53)*.55-balance*.45}
+return n.length*.022+uniq*.018+large*.17+Math.min(1,scale/22)*.18-Math.abs(density-.56)*.95-Math.abs(cover-.53)*.55-balance*.45}
 function bestComposition(mode,anchor){let best=null,bestScore=-Infinity;for(let i=0;i<3;i++){const s=generate(mode,anchor),v=compositionScore(s);if(v>bestScore){best=s;bestScore=v}}return best}
 function remember(){try{localStorage.setItem(stateKey,JSON.stringify({seed,serial,generation,memory,relations,current}))}catch{}}
 function restore(){try{let d=JSON.parse(localStorage.getItem(stateKey));if(!d?.current?.nodes?.length||d.current.nodes.some(n=>!byKey.has(n.key)||!Number.isFinite(n.x+n.y+n.w+n.h+n.a)))return false;current=d.current;seed=d.seed||seed;serial=d.serial||0;generation=d.generation||0;Object.assign(memory,d.memory||{});Object.assign(relations,d.relations||{});return true}catch{return false}}
