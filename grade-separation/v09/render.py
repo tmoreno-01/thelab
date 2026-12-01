@@ -85,7 +85,7 @@ def get_model():
         from ultralytics import YOLO
         import torch
         torch.set_num_threads(2)
-        MODEL=YOLO('yolo11n-seg.pt')
+        MODEL=YOLO('yolo11s-seg.pt')
     return MODEL
 def detect(f,classes,tiles=False):
     # Overhead figures and cars are small. Tiled inference preserves detail
@@ -93,7 +93,7 @@ def detect(f,classes,tiles=False):
     regions=[(0,0,W,H)] if not tiles else [(0,0,1060,650),(860,0,W,650),(0,430,1060,H),(860,430,W,H)]
     items=[]
     for x0,y0,x1,y1 in regions:
-        res=get_model().predict(f[y0:y1,x0:x1],imgsz=960,conf=.43,iou=.55,classes=classes,device='cpu',retina_masks=True,verbose=False)[0]
+        res=get_model().predict(f[y0:y1,x0:x1],imgsz=960,conf=.34,iou=.55,classes=classes,device='cpu',retina_masks=True,verbose=False)[0]
         if res.masks is None:continue
         boxes=res.boxes.xyxy.cpu().numpy();scores=res.boxes.conf.cpu().numpy();cats=res.boxes.cls.cpu().numpy();masks=res.masks.data.cpu().numpy()
         for bb,score,cat,mask in zip(boxes,scores,cats,masks):
@@ -238,6 +238,22 @@ def lamination(d,h,u,axis='x',count=11,scale=1.0,roll=0,spacing=.08,span=1.,ampl
         gain=.83+.17*(.5+.5*math.cos(q*PI*1.8-u*PI))
         crop(d,history(h,int(q*18)),m,scale,roll,(.5,.5),target,gain)
     return d
+def fanfold(d,h,u,axis='x',count=12,zoom=1.2,roll=0,span=.97,spread=.09,amplitude=.045,phase=0):
+    """Disjoint source strips articulate around a shared urban axis."""
+    t=math.sin(PI*u)
+    start=(1-span)/2;edges=np.linspace(start,1-start,count+1)
+    for i in range(count):
+        q=(i+.5)/count-.5
+        a=edges[i];b=edges[i+1];mid=(a+b)/2
+        th=roll+(q*16+3*math.sin(q*PI*2+phase))*t
+        if axis=='x':
+            mask=rect_mask(a,.025,b,.975);anchor=(mid,.5)
+            target=(.5+q*span*zoom+q*spread*t,.5+amplitude*math.sin(q*PI*1.6+phase)*t)
+        else:
+            mask=rect_mask(.025,a,.975,b);anchor=(.5,mid)
+            target=(.5+amplitude*math.sin(q*PI*1.6+phase)*t,.5+q*span*zoom+q*spread*t)
+        crop(d,history(h,int((q+.5)*24)),mask,zoom,th,anchor,target,.82+.18*(1-abs(q)*1.4))
+    return d
 def architecture_atlas(d,h,u,variant):
     # Four architectural axes converge into a live central perspective.
     # Four to eight *opaque* nested camera fields, all carrying real moving
@@ -345,7 +361,7 @@ def frame(shot,t,h,items=()):
         # optical rotation aligns the photographed tracks across the frame.
         a=temporal_lattice(h,u,'x',12,20,.035)
         # Architectural lamination rather than one diagonal crop.
-        return lamination(d,[a if i==len(h)-1 else h[i] for i in range(len(h))],u,'x',12,1.12,-8+4*e,.075,.96,.028)
+        return fanfold(d,[a if i==len(h)-1 else h[i] for i in range(len(h))],u,'x',14,1.04,-8+4*e,.98,.15,.12,.2)
     if mode in ('freight','freight_detail'):
         # The actual container rows define a precise rectangular visual
         # register. Alternate row and column edits at two scales.
@@ -362,12 +378,11 @@ def frame(shot,t,h,items=()):
         # Lane flow continues through a single dense photographed surface.
         # A travelling diagonal time seam replaces the old ribbon mask.
         f2=temporal_lattice(h,u,'x',16,24,.10,True)
-        crop(d,f2,FULL,1.23+.16*e,7-12*e,(.5,.5),(.5,.5))
-        return d
+        return fanfold(d,[f2 if i==len(h)-1 else h[i] for i in range(len(h))],u,'y',13,1.04,7-12*e,.97,.10,.105,-.25)
     if mode=='architecture':
         # Construction site becomes a staggered assembly of genuinely
         # photographed vertical sections, coherent at the central seam.
-        return lamination(d,h,u,'x',12,1.15,-6+11*e,.15,.96,.067)
+        return fanfold(d,h,u,'x',15,1.02,-6+11*e,.97,.14,.14,.4)
     if mode=='fabric':
         # Dense city blocks provide the grid. Offset time on orthogonal
         # axes, with no randomly shaped black fracture.
