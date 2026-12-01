@@ -1,0 +1,1 @@
+All raw media sourced from Pexels, used in a transformed composite only. See current experiment page for individual attributions and source links. No raw source clips are published. https://www.pexels.com/license/
