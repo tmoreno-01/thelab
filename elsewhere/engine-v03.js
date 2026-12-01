@@ -40,7 +40,7 @@ function rnd(){seed=(seed+0x6d2b79f5)|0;let t=Math.imul(seed^seed>>>15,1|seed);t
 const R=(a,b)=>mix(a,b,rnd()),pick=a=>a[Math.floor(rnd()*a.length)],chance=p=>rnd()<p;
 function smooth(x){x=clamp(x,0,1);return x*x*x*(x*(x*6-15)+10)}
 const rot=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches, mobile=matchMedia('(pointer:coarse)').matches;
 const photos=sources.map(([id,slug,role])=>({id,slug,role})), catalog=[],byKey=new Map(),memory={},relations={};
 const sourceList=document.querySelector('#sources');
 for(const p of photos){const a=document.createElement('a');a.href='https://www.pexels.com/photo/'+p.slug+'-'+p.id+'/';a.textContent=p.slug.replaceAll('-',' ');a.target='_blank';a.rel='noopener';sourceList.append(a)}
@@ -50,9 +50,9 @@ const backgrounds=['#8c8f85','#a19e90','#878d8b','#b7b1a1','#858781'];
 function resize(){const b=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.round(b.width*d));canvas.height=Math.max(1,Math.round(b.height*d));dirty=true;if(ready)draw()}
 new ResizeObserver(resize).observe(canvas);resize();
 function load(p){return new Promise(resolve=>{const im=new Image();let finished=false;const done=ok=>{if(finished)return;finished=true;clearTimeout(timer);im.onload=im.onerror=null;if(!ok){resolve(null);return}try{
-const plate=document.createElement('canvas'),s=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight));plate.width=Math.max(1,Math.round(im.naturalWidth*s));plate.height=Math.max(1,Math.round(im.naturalHeight*s));const c=plate.getContext('2d');c.drawImage(im,0,0,plate.width,plate.height);
+const plate=document.createElement('canvas'),s=Math.min(1,(mobile?1000:1500)/Math.max(im.naturalWidth,im.naturalHeight));plate.width=Math.max(1,Math.round(im.naturalWidth*s));plate.height=Math.max(1,Math.round(im.naturalHeight*s));const c=plate.getContext('2d');c.drawImage(im,0,0,plate.width,plate.height);
 const small=document.createElement('canvas');small.width=small.height=N;const sc=small.getContext('2d',{willReadFrequently:true});sc.drawImage(plate,0,0,N,N);p.data=sc.getImageData(0,0,N,N).data;p.img=plate;p.aspect=plate.width/plate.height;analyse(p);resolve(p)
-}catch(e){resolve(null)}};const timer=setTimeout(()=>done(false),12000);im.crossOrigin='anonymous';im.onload=()=>done(true);im.onerror=()=>done(false);im.src='https://images.pexels.com/photos/'+p.id+'/pexels-photo-'+p.id+'.jpeg?auto=compress&cs=tinysrgb&w=1600'})}
+}catch(e){resolve(null)}};const timer=setTimeout(()=>done(false),12000);im.crossOrigin='anonymous';im.onload=()=>done(true);im.onerror=()=>done(false);im.src='https://images.pexels.com/photos/'+p.id+'/pexels-photo-'+p.id+'.jpeg?auto=compress&cs=tinysrgb&w='+(mobile?1000:1500)})}
 function analyse(p){
 const size=N*N,lum=new Float32Array(size),grad=new Float32Array(size),gx=new Float32Array(size),gy=new Float32Array(size),sky=new Uint8Array(size);
 for(let i=0;i<size;i++){const j=i*4;lum[i]=(p.data[j]*.299+p.data[j+1]*.587+p.data[j+2]*.114)/255}
@@ -78,7 +78,7 @@ for(let offset=-3;offset<=3;offset++){let diff=0,signal=0,num=0,edge=0;for(let i
 return best}
 function chooseCrop(role,aspect,near,side,used,large,prior=null){
 let best=null,score=-1e9;
-for(let i=0;i<180;i++){let c=pick(catalog);if(!c||c.aspect<.20||c.aspect>4.8)continue;const ratio=Math.abs(Math.log(c.aspect/aspect));if(ratio>1.1)continue;
+for(let i=0;i<72;i++){let c=pick(catalog);if(!c||c.aspect<.20||c.aspect>4.8)continue;const ratio=Math.abs(Math.log(c.aspect/aspect));if(ratio>1.1)continue;
 const isUsed=used.get(c.p.id)||0;
 const desired=role===c.p.role?.33:0;
 const detail=large?Math.min(.3,(c.w*c.h)*.55):Math.min(.24,c.detail*2);
@@ -136,14 +136,14 @@ function generate(mode,anchor=null){
 const grammar=grammars[mode],nodes=[],used=new Map(),add=n=>{nodes.push(n);const c=byKey.get(n.key);used.set(c.p.id,(used.get(c.p.id)||0)+1)};
 let rootC=anchor&&byKey.get(anchor.key)||chooseCrop('street',R(.75,1.42),null,0,used,true);
 let h=R(300,380),w=clamp(rootC.aspect*h,245,450);h=w/rootC.aspect;if(h>390){h=390;w=h*rootC.aspect}
-const tilt=R(-.13,.13);let root=makeNode(rootC,W/2+R(-45,45),H/2+R(-50,45),w,h,tilt);if(anchor){root.id=anchor.id;root.seed=anchor.seed;root.age=anchor.age+1}add(root);
+const tilt=R(-.13,.13);let root=makeNode(rootC,W/2+R(-45,45),H/2+R(-50,45),w,h,tilt);if(anchor){root.id=anchor.id;root.seed=anchor.seed;root.age=anchor.age+1;root.w=anchor.w;root.h=anchor.h}add(root);
 const global=R(-.23,.23),angles=grammar.angle.map(a=>a+global+R(-.15,.15));
 for(let branch=0;branch<angles.length;branch++){
 let parent=root,theta=angles[branch],count=branch<2?3:2;
 for(let depth=0;depth<count;depth++){
 let side=directionSide(theta,parent.a),near=byKey.get(parent.key),role=theta>0.45&&theta<2.5?'ground':theta<-0.48&&theta>-2.65?'facade':depth===0?'street':'facade';
 let best=null,score=-1e7;
-for(let k=0;k<15;k++){let desired=role==='ground'?R(1.0,2.6):role==='facade'?R(.48,1.25):R(.72,1.65);
+for(let k=0;k<9;k++){let desired=role==='ground'?R(1.0,2.6):role==='facade'?R(.48,1.25):R(.72,1.65);
 let c=chooseCrop(role,desired,near,side,used,depth===0),scale=grammar.shape[branch]*(depth===0?R(.82,1.16):R(.49,.83)),hh=clamp(parent.h*scale,72,depth===0?330:205),ww=hh*c.aspect;
 if(ww>360){hh*=360/ww;ww=360}if(ww<44){hh*=44/ww;ww=44}
 let a=clamp(tilt+Math.sin(theta)*R(.12,.37)+R(-.20,.20),-.63,.63);
