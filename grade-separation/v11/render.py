@@ -279,8 +279,8 @@ def frame(shot,t,ha,hb,cues=None):
         # Unlike the old rectangular panels, the winding contour remains
         # curved and the centre of the dominant road is never occluded.
         for j in reversed(range(8)):
-            k=j/7;ang=-28+36*k*(.30+.70*e)
-            roadway(d,ha,'curved_road',ang,(.50,.56),(.48+.035*k,.56-.042*j),1.14-.032*j,j*2,.99-.065*j)
+            k=j/7;ang=-28+36*k*(.30+.70*e)+pulse*24*k
+            roadway(d,ha,'curved_road',ang,(.50,.56),(.48+.035*k,.56-(.042+pulse*.045)*j),1.14-.032*j,j*2,.99-.065*j)
         roadway(d,hb,'long_rail',-73+12*e,(.5,.5),(.79,.18),.59,6,.59)
         return camera(d,1.06+.09*e,-2+5*e)
     if mode=='rail':
@@ -308,7 +308,7 @@ def frame(shot,t,ha,hb,cues=None):
         # Continuous camera approach through real asymmetric facade
         # perspectives, alternating city detail at the distant end.
         c=(.51-.04*e,.46+.02*s)
-        vault(d,ha,hb,u,c,-.45+.78*e,1.04+.16*e,4)
+        vault(d,ha,hb,u,c,-.45+.78*e+pulse*.35,1.04+.16*e,4)
         facade(d,ha,-20+38*e,(.49,.65),1.35+.10*e,0,1,'glass_return')
         return camera(d,1.08+.38*e,-3+5*e)
     if mode=='mass':
@@ -356,7 +356,7 @@ def frame(shot,t,ha,hb,cues=None):
         vault(d,ha,hb,u,(.50,.49),-.04+.15*e,1.05-.26*e,3)
         # Final decisive shutter is a cut to black on the last frame only,
         # not an opacity fade or arbitrary hole.
-        if t>=shot['length']-1/FPS:d.fill(0)
+        if t>=shot['length']-1/FPS-1e-6:d.fill(0)
         return d
     raise ValueError(mode)
 def encode(i,work):
