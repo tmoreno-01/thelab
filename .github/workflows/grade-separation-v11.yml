@@ -1,0 +1,169 @@
+name: Render Grade Separation v.11
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'grade-separation/v11/render.py'
+      - 'grade-separation/v11/score.py'
+      - 'grade-separation/v11/edit.json'
+      - '.github/workflows/grade-separation-v11.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: grade-separation-v11
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install 'numpy<3' 'opencv-python-headless<5'
+          python -m py_compile grade-separation/v11/render.py grade-separation/v11/score.py
+          python grade-separation/v11/render.py --self-test
+  soundtrack:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          pip install numpy
+          python grade-separation/v11/score.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grade-v11-soundtrack
+          path: |
+            grade-v11-parts/score.wav
+            grade-v11-parts/cues.json
+          if-no-files-found: error
+  shots:
+    needs: [validate, soundtrack]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        shot: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: grade-v11-soundtrack
+          path: grade-v11-parts
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          pip install 'numpy<3' 'opencv-python-headless<5'
+          python grade-separation/v11/render.py --shot ${{ matrix.shot }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grade-v11-shot-${{ matrix.shot }}
+          path: |
+            grade-v11-parts/shot-*.mp4
+            grade-v11-parts/still-*.jpg
+            grade-v11-parts/qa-*.json
+          if-no-files-found: error
+  master:
+    needs: [shots, soundtrack]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: grade-v11-shot-*
+          path: grade-v11-parts
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: grade-v11-soundtrack
+          path: grade-v11-parts
+      - name: Verify every shot and assemble the 90-second film
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          pip install numpy pillow
+          mkdir -p grade-separation/v11/rendered
+          cp grade-v11-parts/cues.json grade-separation/v11/rendered/music-cues.json
+          python - <<'PY'
+          import json,pathlib,subprocess
+          p=pathlib.Path('grade-v11-parts')
+          edit=json.loads(pathlib.Path('grade-separation/v11/edit.json').read_text())
+          files=sorted(p.glob('shot-*.mp4'))
+          assert len(files)==len(edit['shots'])==16
+          assert sum(s['length'] for s in edit['shots'])==90
+          for i,(f,s) in enumerate(zip(files,edit['shots'])):
+              assert f.name==f'shot-{i:02d}.mp4'
+              j=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height,r_frame_rate,nb_frames','-of','json',str(f)]))
+              v=j['streams'][0]
+              assert (v['width'],v['height'],v['r_frame_rate'],int(v['nb_frames']))==(1920,1080,'24/1',24*s['length']),v
+          for i,s in enumerate(edit['shots']):
+              qa=json.loads((p/f'qa-{i:02d}.json').read_text())
+              assert qa['medianCoverage']>=(.10 if s['mode']=='night' else .30) and qa['detail']>=3,qa
+          (p/'concat.txt').write_text(''.join("file '"+f.name+"'\n" for f in files))
+          PY
+          ffmpeg -v error -y -f concat -safe 0 -i grade-v11-parts/concat.txt -i grade-v11-parts/score.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -ar 48000 -t 90 -movflags +faststart grade-separation/v11/rendered/grade-separation.mp4
+          python - <<'PY'
+          from PIL import Image,ImageDraw
+          import pathlib,json,subprocess
+          p=pathlib.Path('grade-v11-parts');o=pathlib.Path('grade-separation/v11/rendered')
+          e=json.loads(pathlib.Path('grade-separation/v11/edit.json').read_text())
+          def paste(canvas,file,x,y):
+              im=Image.open(file);im.thumbnail((480,270));canvas.paste(im,(x,y))
+          sheet=Image.new('RGB',(1440,6*294),(8,8,8));d=ImageDraw.Draw(sheet)
+          cuts=Image.new('RGB',(960,15*294),(8,8,8));cd=ImageDraw.Draw(cuts)
+          for i,s in enumerate(e['shots']):
+              frames=sorted(p.glob(f'still-{i:02d}-*.jpg'));assert len(frames)==5
+              x=i%3*480;y=i//3*294
+              paste(sheet,frames[2],x,y);d.text((x+8,y+275),f'{i+1:02d} / {s["title"]}',fill=(220,220,220))
+              if i>0:
+                  prev=sorted(p.glob(f'still-{i-1:02d}-*.jpg'))
+                  y=(i-1)*294;paste(cuts,prev[-1],0,y);paste(cuts,frames[0],480,y)
+                  cd.text((8,y+275),f'{e["shots"][i-1]["title"]} > {s["title"]} / DIRECT CUT',fill=(220,220,220))
+          sheet.save(o/'contact.jpg',quality=88);cuts.save(o/'transitions.jpg',quality=88)
+          Image.open(sorted(p.glob('still-07-*.jpg'))[2]).save(o/'poster.jpg',quality=95)
+          v=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height,r_frame_rate,nb_frames','-of','json',str(o/'grade-separation.mp4')]))['streams'][0]
+          assert (v['width'],v['height'],v['r_frame_rate'],int(v['nb_frames']))==(1920,1080,'24/1',2160),v
+          PY
+          ffmpeg -v error -xerror -i grade-separation/v11/rendered/grade-separation.mp4 -f null -
+          test "$(stat -c%s grade-separation/v11/rendered/grade-separation.mp4)" -lt 99000000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grade-separation-v11-master
+          path: grade-separation/v11/rendered/
+          if-no-files-found: error
+      - name: Publish validated master
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add grade-separation/v11/rendered/
+          if grep -q './v10/rendered/' grade-separation/index.html; then
+            cp grade-separation/v11/publish.html grade-separation/index.html
+            python - <<'PY'
+          from pathlib import Path
+          p=Path('index.html')
+          s=p.read_text().replace('./grade-separation/v10/rendered/poster.jpg','./grade-separation/v11/rendered/poster.jpg').replace("this.src='./grade-separation/v09/rendered/poster.jpg'","this.src='./grade-separation/v10/rendered/poster.jpg'")
+          p.write_text(s)
+          PY
+            git add grade-separation/index.html index.html
+          fi
+          git diff --cached --quiet || git commit -m "Publish Grade Separation v.11 picture and sound revision"
+          git pull --rebase origin main
+          git push origin HEAD:main
