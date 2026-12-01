@@ -10,6 +10,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: grade-separation-v11
   cancel-in-progress: false
@@ -32,11 +33,34 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: |
+      - name: Recover the successfully rendered soundtrack
+        id: reuse
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: grade-v11-soundtrack
+          run-id: 46738359316
+          github-token: ${{ github.token }}
+          path: grade-v11-parts
+      - name: Rebuild soundtrack only if recovery fails
+        if: steps.reuse.outcome != 'success'
+        run: |
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg
           pip install numpy
           python grade-separation/v11/score.py
+      - name: Verify recovered soundtrack and cue data
+        run: |
+          python - <<'PY'
+          import json,wave,pathlib
+          p=pathlib.Path('grade-v11-parts')
+          with wave.open(str(p/'score.wav'),'rb') as w:
+              assert w.getnchannels()==2 and w.getframerate()==48000
+              assert w.getnframes()==90*48000
+          cues=json.loads((p/'cues.json').read_text())
+          assert len(cues['energy'])==len(cues['attack'])==2160
+          print('Verified complete 90-second soundtrack and 2160 audio cues')
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: grade-v11-soundtrack

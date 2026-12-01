@@ -393,11 +393,16 @@ def selftest():
     f=np.full((H,W,3),110,np.uint8);f[::23]=210;f[:,::41]=180
     g=f.copy();g[::7,:,1]=70
     for shot in SHOTS:
-        for u in (0,.27,.53,.81,.99):
-            d=frame(shot,u*shot['length'],[f]*16,[g]*16)
-            assert d.shape==(H,W,3) and d.dtype==np.uint8 and d.max()>0,shot
+        n=round(shot['length']*FPS)
+        for j in (0,round(.27*(n-1)),round(.53*(n-1)),round(.81*(n-1)),n-2,n-1):
+            d=frame(shot,j/FPS,[f]*16,[g]*16)
+            assert d.shape==(H,W,3) and d.dtype==np.uint8,(shot,j)
+            if shot['mode']=='release' and j==n-1:
+                assert not d.any(),('Intentional closing frame must be black',shot,j)
+            else:
+                assert d.max()>0,('Unexpected black frame',shot,j)
     assert sum(s['length'] for s in SHOTS)==90
-    print('80 compositing checks passed; photographic coverage and detail checked on real renders.')
+    print('96 frame-accurate compositing checks passed; photographic coverage and detail checked on real renders.')
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--shot',type=int);p.add_argument('--self-test',action='store_true');a=p.parse_args()
     if a.self_test:selftest()
