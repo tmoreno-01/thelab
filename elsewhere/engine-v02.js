@@ -48,7 +48,7 @@ function resize(){const b=canvas.getBoundingClientRect(),d=Math.min(devicePixelR
 new ResizeObserver(resize).observe(canvas);resize();
 function getImage(src){return new Promise(resolve=>{let img=new Image(),timer=setTimeout(()=>{img.onload=img.onerror=null;resolve(null)},11000);img.crossOrigin='anonymous';img.onload=()=>{clearTimeout(timer);resolve(img)};img.onerror=()=>{clearTimeout(timer);resolve(null)};img.src=src})}
 async function load(p){
-const image=await getImage('./photos/'+p.id+'.jpg')||await getImage('https://images.pexels.com/photos/'+p.id+'/pexels-photo-'+p.id+'.jpeg?auto=compress&cs=tinysrgb&w=1200');
+const image=await getImage('https://images.pexels.com/photos/'+p.id+'/pexels-photo-'+p.id+'.jpeg?auto=compress&cs=tinysrgb&w=1200');
 if(!image)return null;
 try{
 const plate=document.createElement('canvas');const s=Math.min(1,1450/Math.max(image.naturalWidth,image.naturalHeight));plate.width=Math.round(image.naturalWidth*s);plate.height=Math.round(image.naturalHeight*s);
@@ -117,16 +117,16 @@ const semantic=(side===1&&c.p.role==='ground'?.16:0)+(side===3&&c.p.role==='faca
 const novelty=(same?-.13:.17)-(counts[c.p.id]||0)*.055+(energy[c.p.id]||0)*.008;
 const coherence=match(a,c,side,a2-parent.a);
 const merit=spatial+coherence*1.6+relation*.15+c.quality*.65+semantic+novelty+range(-.13,.13)-c.blue*.25;
-if(merit>bestScore){bestScore=merit;best={c,...n,score:coherence}}
+if(merit>bestScore){bestScore=merit;best={c,...n,score:coherence,merit}}
 }
-return best?make(best.c,best.x,best.y,best.w,best.h,best.a,parent,side,best.score):null
+return best?Object.assign(make(best.c,best.x,best.y,best.w,best.h,best.a,parent,side,best.score),{merit:best.merit}):null
 }
 function grow(animated=true,preferred=null,forceDifferent=false){if(nodes.length>=54)return false;
 let best=null,bestV=-20;
 const parents=preferred?[preferred]:[...nodes].sort(()=>rand()-.5).slice(0,Math.min(nodes.length,9));
 for(const parent of parents){if(children(parent).length>=3)continue;
 const sides=[0,1,2,3].sort(()=>rand()-.5);for(const side of sides.slice(0,preferred?4:2)){const n=propose(parent,side,forceDifferent);if(!n)continue;
-const degree=children(parent).length;const v=n.score+.1*(degree===1)+range(0,.20)+Math.min(.22,(epoch-parent.born)*.008);
+const degree=children(parent).length;const v=n.merit+.1*(degree===1)+range(0,.20)+Math.min(.22,(epoch-parent.born)*.008);
 if(v>bestV){bestV=v;best=n}}}
 if(!best)return false;
 nodes.push(best);energy[byKey.get(best.key).p.id]=clamp((energy[byKey.get(best.key).p.id]||0)+.75,0,20);
@@ -155,6 +155,7 @@ active.push({type:'overwrite',node:n,former,start:clock,dur:range(1900,2900)});r
 }
 function evolve(){epoch++;for(const p in energy)energy[p]*=.985;const r=rand();let ok=false;
 if(epoch%12===0){phase=(phase+1)%4;const branches=nodes.filter(n=>n.parent&&descendants(n).length>=3&&descendants(n).length<9).sort((a,b)=>a.born-b.born);if(branches.length)ok=prune(branches[0])}
+if(!ok&&epoch%23===0){const root=nodes[0];const old=byKey.get(root.key);let best=null,rank=-100;for(let i=0;i<160;i++){const c=pick(library);if(c.p.id===old.p.id||nodes.some(n=>n.key===c.key)||Math.abs(Math.log(c.aspect/(root.w/root.h)))>.17)continue;const v=children(root).reduce((s,n)=>s+match(c,byKey.get(n.key),n.side,n.a-root.a),0)+c.quality*.5;if(v>rank){rank=v;best=c}}if(best){const former={...root};root.key=best.key;root.born=epoch;root.cut=Math.floor(rand()*1e7);active.push({type:'overwrite',node:root,former,start:clock,dur:3200});ok=true}}
 if(!ok&&r<.24)ok=hinge();
 if(!ok&&r<.52&&nodes.length>23){const leaves=nodes.filter(n=>n.parent&&leaf(n)).sort((a,b)=>(a.score+(epoch-a.born)*-.012+stats(a)*.006)-(b.score+(epoch-b.born)*-.012+stats(b)*.006));if(leaves.length)ok=prune(leaves[0]);}
 if(!ok&&r>.78)ok=replace();
@@ -178,7 +179,7 @@ function paintPrint(n,opts={}){
 const c=byKey.get(n.key);if(!c)return;const q=opts.progress===undefined?1:opts.progress;if(q<=0)return;
 const x=opts.x??n.x,y=opts.y??n.y,a=opts.a??n.a,im=c.p.img;
 ctx.save();ctx.translate(x,y);ctx.rotate(a);
-if(q<1){const side=opts.side??n.side??0,rev=opts.reverse;let f=clamp(q,0,1);ctx.beginPath();if(side===0)ctx.rect(-n.w/2-18,-n.h/2-18,(n.w+36)*f,n.h+36);else if(side===2)ctx.rect(n.w/2+18-(n.w+36)*f,-n.h/2-18,(n.w+36)*f,n.h+36);else if(side===1)ctx.rect(-n.w/2-18,-n.h/2-18,n.w+36,(n.h+36)*f);else ctx.rect(-n.w/2-18,n.h/2+18-(n.h+36)*f,n.w+36,(n.h+36)*f);ctx.clip()}
+if(q<1){const side=opts.side??(n.side<0?0:n.side);let f=clamp(q,0,1);ctx.beginPath();if(side===0)ctx.rect(-n.w/2-18,-n.h/2-18,(n.w+36)*f,n.h+36);else if(side===2)ctx.rect(n.w/2+18-(n.w+36)*f,-n.h/2-18,(n.w+36)*f,n.h+36);else if(side===1)ctx.rect(-n.w/2-18,-n.h/2-18,n.w+36,(n.h+36)*f);else ctx.rect(-n.w/2-18,n.h/2+18-(n.h+36)*f,n.w+36,(n.h+36)*f);ctx.clip()}
 for(const p of printPieces(n)){const w=n.w*p.w,h=n.h*p.h;ctx.save();ctx.translate((p.x+p.w/2-.5)*n.w+p.dx,(p.y+p.h/2-.5)*n.h+p.dy);ctx.rotate(p.a);
 ctx.fillStyle='rgba(36,35,28,.12)';ctx.fillRect(-w/2+1.1,-h/2+1.8,w,h);
 ctx.drawImage(im,(c.x+c.w*p.x)*im.width,(c.y+c.h*p.y)*im.height,c.w*p.w*im.width,c.h*p.h*im.height,-w/2,-h/2,w,h);
@@ -196,11 +197,10 @@ else if(e.type==='overwrite'){paintPrint(e.former);paintPrint(n,{progress:p})}}
 for(const e of active.filter(x=>x.type==='death')){const p=ease((clock-e.start)/e.dur);paintPrint(e.node,{progress:1-p,side:(e.node.side+2)%4})}
 }
 function frame(ms){const dt=previous?Math.min(100,ms-previous):0;previous=ms;if(!document.hidden){clock+=dt;let moving=active.length>0;active=active.filter(e=>clock<e.start+e.dur);if(!reduced&&clock>=nextEvent&&!active.length)evolve();if((moving||active.length||sceneDirty)&&ms-lastPaint>30){draw();lastPaint=ms;sceneDirty=false}}requestAnimationFrame(frame)}
-(async()=>{const first=await Promise.all(photos.slice(0,12).map(load));for(const p of first.filter(Boolean))catalogue(p);
-if(!library.length){const rest=await Promise.all(photos.slice(12).map(load));for(const p of rest.filter(Boolean))catalogue(p)}
+(async()=>{const first=await Promise.all(photos.map(load));for(const p of first.filter(Boolean))catalogue(p);
 if(!library.length){notice.textContent='Photographs unavailable for visual analysis. Check your connection and reload.';return}
 if(!restore())startGraph();const q=shell();view={x:(q.x+q.r)/2,y:(q.y+q.b)/2,z:clamp(Math.min(W*.81/q.w,H*.83/q.h),.82,1.37)};
 ready=true;notice.hidden=true;nextEvent=2500;draw();requestAnimationFrame(frame);
-if(first.some(Boolean)){Promise.all(photos.slice(12).map(load)).then(list=>{for(const p of list.filter(Boolean))catalogue(p)})}
+
 })();
 })();
