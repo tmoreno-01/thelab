@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Elsewhere — LifeAfterLogic Lab</title><link rel="icon" href="../media/lifeafterlogic-mark.svg"><style>
+*{box-sizing:border-box}body{margin:0;background:#f9f9f7;color:#242522;font:12px Arial,Helvetica,sans-serif}a{color:inherit;text-decoration:none}a:focus-visible{outline:1px solid;outline-offset:4px}header{display:flex;align-items:center;justify-content:space-between;padding:18px clamp(18px,3vw,48px);height:69px}.brand{display:flex;align-items:center;gap:8px;font-size:21px;font-weight:bold;letter-spacing:-.06em}.brand img{width:27px}.meta{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#72736e}main{max-width:1600px;margin:auto;padding:0 clamp(12px,3vw,48px) 40px}.stage{position:relative;height:calc(100svh - 126px);min-height:330px;max-height:1100px;background:#8a8d86;overflow:hidden}canvas{display:block;width:100%;height:100%;pointer-events:none}#notice{position:absolute;inset:0;display:grid;place-items:center;color:#f0eee7;font-size:11px;letter-spacing:.04em;padding:25px;text-align:center}#notice[hidden]{display:none}.caption{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:13px 0 18px}h1{margin:0;font-size:21px;font-weight:400;letter-spacing:-.045em}.notes{border-top:1px solid #deded9;padding-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:20px;color:#777;line-height:1.6}.notes h2{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:400;color:#444}.notes p{max-width:520px;margin:5px 0 12px}.sources a{display:inline-block;margin:0 9px 5px 0;text-decoration:underline;text-underline-offset:3px}summary{cursor:pointer}.notes a:hover{color:#222}@media(max-width:600px){header{height:60px}.stage{height:calc(100svh - 113px);min-height:330px}.notes{grid-template-columns:1fr}.caption .meta{font-size:8px}}
+</style></head><body><header><a class="brand" href="../"><img src="../media/lifeafterlogic-mark.svg" alt="">lab</a><span class="meta">LifeAfterLogic / photographic system</span></header><main><div class="stage"><canvas id="art" role="img" aria-label="An autonomous, fragmented photographic city continually reassembling itself"></canvas><div id="notice">Assembling photographs</div></div><div class="caption"><h1>Elsewhere</h1><span class="meta">017 / v.01 / 2026</span></div><div class="notes"><div><h2>Study 01 — a place without an address</h2><p>A photographic place formed from incompatible viewpoints. Fragments retain their original images while streets, facades and ground planes slowly reorganise into new configurations. The composition continues without input.</p><h2>Version history</h2><p>v.01 — current. Autonomous photographic assembly; curated source library, persistent seeded succession, and staged replacement of connected fragments.</p></div><div><details><summary>Photographic sources / Pexels</summary><p>Photographs are cropped and rearranged from the following source images. <a href="https://www.pexels.com/license/">Licence</a>.</p><div class="sources" id="sources"></div></details><p>First study: manually classified photo regions and procedural spatial constraints, not yet semantic image analysis. The browser loads source photography and renders the composition locally.</p></div></div></main>
+<script>
+'use strict';
+const entries=[
+[32005192,'Tokyo street / Gül Işık','urban-street-scene-in-tokyo-with-pedestrian','street'],
+[34936502,'Tokyo / quiet street','tokyo-city-street-during-daytime','street'],
+[36924954,'Tokyo alley / Iban Lopez Luna','urban-alleyway-in-tokyo-during-daytime','facade'],
+[40566520,'Tokyo / Tama Utama','bustling-tokyo-street-with-skytree-view','street'],
+[16456839,'Tokyo crossing / Szymon Shields','aerial-view-of-pedestrians-crossing-the-street-in-city','ground'],
+[16456831,'Tokyo crossing / Szymon Shields','aerial-view-of-pedestrians-walking-on-a-long-street-crossing-in-city','ground'],
+[37416721,'Tokyo intersection','woman-crossing-busy-tokyo-intersection-in-daylight','ground'],
+[28683075,'London / street corner','quiet-street-corner-in-london-uk','facade'],
+[28683066,'London / cobbled street','cobbled-street-in-londra-england','street'],
+[31671733,'London / red brick','charming-red-brick-architecture-in-london-streets','facade'],
+[36126248,'London intersection','busy-urban-intersection-with-red-brick-buildings','street'],
+[7720206,'London / Yelena','cars-and-pedestrians-on-road-with-brick-buildings','ground'],
+[28778771,'Hong Kong / TIM3LAB C','urban-street-scene-with-tram-in-hong-kong','facade'],
+[39915373,'Hong Kong / tram','iconic-hong-kong-tram-on-quiet-urban-street','street'],
+[35486705,'Hong Kong / red tram','iconic-hong-kong-tram-on-urban-street','street'],
+[32335884,'London / clock tower','charming-london-street-with-brick-buildings','facade']
+];
+const photos=entries.map(([id,label,slug,role])=>({id,label,slug,role,url:'https://images.pexels.com/photos/'+id+'/pexels-photo-'+id+'.jpeg?auto=compress&cs=tinysrgb&w=1400',img:null}));
+for(const p of photos){const a=document.createElement('a');a.href='https://www.pexels.com/photo/'+p.slug+'-'+p.id+'/';a.textContent=p.label;a.target='_blank';a.rel='noopener';document.querySelector('#sources').append(a)}
+const canvas=document.querySelector('#art'),ctx=canvas.getContext('2d',{alpha:false}),notice=document.querySelector('#notice');
+const W=1120,H=960, backgrounds=['#858982','#96958a','#858b8b','#a19c8f'];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function rng(seed){let a=seed>>>0;return()=>{a+=0x6d2b79f5;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
+let base=Date.now()>>>0,steps=0;
+try{let s=JSON.parse(localStorage.getItem('elsewhere.v01')||'null');if(s&&Number.isInteger(s.base)&&Number.isInteger(s.steps)){base=s.base>>>0;steps=clamp(s.steps,0,100000000)}}catch{}
+const hash=(a,b)=>((Math.imul(a^b,2654435761)>>>0)^((a>>>13)+b))>>>0;
+let loaded=[],groups=[],changes=[],nextAt=0,activeTime=0,last=0,ready=false,background=backgrounds[base%backgrounds.length];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resize(){const b=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.round(b.width*d));canvas.height=Math.max(1,Math.round(b.height*d));if(ready)draw(activeTime)}
+new ResizeObserver(resize).observe(canvas);resize();
+function load(p){return new Promise(resolve=>{const img=new Image();let timer;const done=ok=>{clearTimeout(timer);img.onload=img.onerror=null;if(ok){p.img=img;resolve(p)}else resolve(null)};img.onload=()=>done(true);img.onerror=()=>done(false);timer=setTimeout(()=>done(false),14000);img.src=p.url})}
+const anchor=[
+{role:'street',x:550,y:485,w:425,h:300,a:-.045,cols:4,rows:3},
+{role:'facade',x:260,y:337,w:245,h:380,a:-.24,cols:3,rows:5},
+{role:'facade',x:842,y:342,w:270,h:435,a:.19,cols:3,rows:5},
+{role:'ground',x:524,y:720,w:280,h:347,a:-.30,cols:3,rows:4},
+{role:'ground',x:288,y:619,w:275,h:190,a:.35,cols:4,rows:2},
+{role:'facade',x:600,y:208,w:132,h:285,a:.06,cols:2,rows:4},
+{role:'street',x:725,y:580,w:195,h:220,a:.09,cols:3,rows:3},
+{role:'facade',x:416,y:268,w:105,h:160,a:-.08,cols:2,rows:3}
+];
+function group(slot,seed,exclude=-1){const R=rng(seed),r=(a,b)=>mix(a,b,R()),A=anchor[slot];
+let pool=loaded.filter(p=>p.role===A.role&&p.id!==exclude);if(!pool.length)pool=loaded.filter(p=>p.id!==exclude);if(!pool.length)pool=loaded;
+const p=pool[Math.floor(R()*pool.length)],im=p.img,ratio=im.naturalWidth/im.naturalHeight,aspect=A.w/A.h;
+let cw=Math.min(1,aspect/ratio)*r(.77,.96),ch=Math.min(1,ratio/aspect)*r(.77,.96);
+let ox=(1-cw)*r(.12,.88),oy=(1-ch)*(A.role==='ground'?r(.65,1):A.role==='facade'?r(.05,.45):r(.28,.7));
+const w=A.w*r(.88,1.12),h=A.h*r(.88,1.12);
+const x=A.x+r(-45,45),y=A.y+r(-39,39),a=A.a+r(-.12,.12),tiles=[];
+const xs=[0],ys=[0];for(let i=1;i<A.cols;i++)xs.push(i/A.cols+r(-.085,.085));xs.push(1);for(let j=1;j<A.rows;j++)ys.push(j/A.rows+r(-.075,.075));ys.push(1);
+for(let j=0;j<A.rows;j++)for(let i=0;i<A.cols;i++){
+const edge=i===0||j===0||i===A.cols-1||j===A.rows-1;if(edge&&R()<(slot===0?.08:.17))continue;
+const l=clamp(xs[i]-r(.008,.035),0,1),t=clamp(ys[j]-r(.008,.025),0,1),rr=clamp(xs[i+1]+r(.008,.035),0,1),bb=clamp(ys[j+1]+r(.008,.025),0,1);
+const tw=(rr-l)*w,th=(bb-t)*h;
+tiles.push({sx:(ox+cw*l)*im.naturalWidth,sy:(oy+ch*t)*im.naturalHeight,sw:cw*(rr-l)*im.naturalWidth,sh:ch*(bb-t)*im.naturalHeight,x:(l+rr-1)*w/2+r(-12,12),y:(t+bb-1)*h/2+r(-11,11),w:tw,h:th,a:r(-.07,.07),order:R(),tone:r(.91,1.035),phase:R(),dx:r(-48,48),dy:r(-32,32)})
+}
+tiles.sort((a,b)=>a.order-b.order);
+return {p,x,y,a,tiles,slot,seed}
+}
+const initial=()=>{groups=anchor.map((_,i)=>group(i,hash(base,i+1)));let n=Math.min(steps,anchor.length*2);for(let k=steps-n+1;k<=steps;k++){const slot=hash(base,k+931)%anchor.length;groups[slot]=group(slot,hash(base,k+20000),groups[slot].p.id)}};
+function drawGroup(g,t,mode='steady',progress=1){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.a);for(const tile of g.tiles){
+let q=smooth((progress-tile.phase*.47)/.53);if(mode==='out'&&q>=.999)continue;if(mode==='in'&&q<=.001)continue;
+let shift=mode==='in'?1-q:mode==='out'?q:0,alpha=mode==='in'?smooth(q*4):mode==='out'?1-smooth((q-.76)/.24):1;
+ctx.save();ctx.globalAlpha=alpha;ctx.translate(tile.x+tile.dx*shift,tile.y+tile.dy*shift);ctx.rotate(tile.a+shift*.075*(tile.dx>0?1:-1));const w=tile.w,h=tile.h;
+ctx.fillStyle='rgba(31,31,25,.09)';ctx.fillRect(-w/2+1.2,-h/2+1.6,w,h);
+ctx.filter='saturate(.76) contrast(.94) brightness('+tile.tone.toFixed(3)+')';
+ctx.drawImage(g.p.img,tile.sx,tile.sy,tile.sw,tile.sh,-w/2,-h/2,w,h);ctx.filter='none';
+ctx.restore()
+}ctx.restore()}
+function draw(t){const cw=canvas.width,ch=canvas.height;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=background;ctx.fillRect(0,0,cw,ch);const s=Math.min(cw/W,ch/H)*.96;ctx.setTransform(s,0,0,s,(cw-W*s)/2,(ch-H*s)/2);
+for(const slot of [5,1,2,7,0,4,6,3]){const c=changes.find(c=>c.slot===slot);if(c){const q=clamp((t-c.start)/c.duration,0,1);drawGroup(c.old,t,'out',q);drawGroup(c.next,t,'in',q)}else drawGroup(groups[slot],t)}
+}
+function mutate(t){steps++;const R=rng(hash(base,steps+931));let slot=hash(base,steps+931)%anchor.length;if(changes.some(c=>c.slot===slot))return;
+const old=groups[slot],next=group(slot,hash(base,steps+20000),old.p.id);
+changes.push({slot,old,next,start:t,duration:6500+R()*3200});nextAt=t+10500+R()*8500
+}
+function frame(ms){if(!last)last=ms;const dt=Math.min(100,ms-last);last=ms;if(!document.hidden){activeTime+=dt;for(let i=changes.length-1;i>=0;i--){const c=changes[i];if(activeTime>=c.start+c.duration){groups[c.slot]=c.next;changes.splice(i,1);try{localStorage.setItem('elsewhere.v01',JSON.stringify({base,steps}))}catch{}}}if(!reduced&&activeTime>=nextAt)mutate(activeTime);draw(activeTime)}requestAnimationFrame(frame)}
+(async()=>{const first=await Promise.all(photos.slice(0,8).map(load));loaded=first.filter(Boolean);if(loaded.length<3){const rest=await Promise.all(photos.slice(8).map(load));loaded.push(...rest.filter(Boolean));if(!loaded.length){notice.textContent='Source photographs could not be loaded. Please reload when connected.';return}}else Promise.all(photos.slice(8).map(load)).then(rest=>loaded.push(...rest.filter(Boolean)));initial();ready=true;notice.hidden=true;nextAt=5200;draw(0);requestAnimationFrame(frame)})();
+</script></body></html>
