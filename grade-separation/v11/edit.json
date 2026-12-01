@@ -1,0 +1,323 @@
+{
+  "sources": [
+    {
+      "id": "junction",
+      "author": "Taryn Elliott",
+      "page": "https://www.pexels.com/video/traffic-on-an-intersection-road-in-a-city-3121459/",
+      "url": "https://videos.pexels.com/video-files/3121459/3121459-uhd_3840_2160_24fps.mp4",
+      "start": 3,
+      "speed": 1
+    },
+    {
+      "id": "roundabout",
+      "author": "Efrem Efre",
+      "page": "https://www.pexels.com/video/aerial-view-of-a-busy-city-roundabout-at-daytime-37341009/",
+      "url": "https://videos.pexels.com/video-files/37341009/15816104_3840_2160_60fps.mp4",
+      "start": 0.1,
+      "speed": 0.64
+    },
+    {
+      "id": "courtyard",
+      "author": "8 K",
+      "page": "https://www.pexels.com/video/drone-footage-of-buildings-in-squared-property-2836025/",
+      "url": "https://videos.pexels.com/video-files/2836025/2836025-uhd_3840_2160_24fps.mp4",
+      "start": 0.3,
+      "speed": 0.9
+    },
+    {
+      "id": "return",
+      "author": "Polina",
+      "page": "https://www.pexels.com/video/aerial-footage-of-cars-on-the-road-7691735/",
+      "url": "https://videos.pexels.com/video-files/7691735/7691735-uhd_3840_2160_30fps.mp4",
+      "start": 2,
+      "speed": 0.96
+    },
+    {
+      "id": "containers",
+      "author": "Tom Fisk",
+      "page": "https://www.pexels.com/video/cargo-containers-pile-in-rows-inside-a-sea-harbor-3063467/",
+      "url": "https://videos.pexels.com/video-files/3063467/3063467-uhd_3840_2160_30fps.mp4",
+      "download": "https://www.pexels.com/download/video/3063467/",
+      "start": 4,
+      "speed": 1
+    },
+    {
+      "id": "rail",
+      "author": "Casian Mitu",
+      "page": "https://www.pexels.com/video/aerial-shot-of-a-train-in-motion-6112549/",
+      "url": "https://videos.pexels.com/video-files/6112549/6112549-uhd_3840_2160_30fps.mp4",
+      "download": "https://www.pexels.com/download/video/6112549/",
+      "start": 9,
+      "speed": 1
+    },
+    {
+      "id": "pedestrians",
+      "author": "Usman AbdulrasheedGambo",
+      "page": "https://www.pexels.com/video/aerial-view-of-urban-pedestrian-crossing-30935166/",
+      "url": "https://www.pexels.com/download/video/30935166/",
+      "download": "https://www.pexels.com/download/video/30935166/",
+      "start": 1,
+      "speed": 0.8
+    },
+    {
+      "id": "night",
+      "author": "Altaf Shah",
+      "page": "https://www.pexels.com/video/drone-footage-of-a-road-9443238/",
+      "url": "https://videos.pexels.com/video-files/9443238/9443238-uhd_3840_2160_30fps.mp4",
+      "download": "https://www.pexels.com/download/video/9443238/",
+      "start": 0.1,
+      "speed": 0.55
+    },
+    {
+      "id": "construction",
+      "author": "8 K",
+      "page": "https://www.pexels.com/video/a-building-under-construction-in-a-city-2835998/",
+      "url": "https://videos.pexels.com/video-files/2835998/2835998-uhd_3840_2160_24fps.mp4",
+      "download": "https://www.pexels.com/download/video/2835998/",
+      "start": 0.2,
+      "speed": 0.82
+    },
+    {
+      "id": "interchange",
+      "author": "Bush Delgado",
+      "page": "https://www.pexels.com/video/drone-shot-of-the-cars-in-the-highway-4167182/",
+      "url": "https://videos.pexels.com/video-files/4167182/4167182-hd_1920_1080_30fps.mp4",
+      "download": "https://www.pexels.com/download/video/4167182/",
+      "start": 0.1,
+      "speed": 0.72
+    },
+    {
+      "id": "highway",
+      "author": "Marian Croitoru",
+      "page": "https://www.pexels.com/video/aerial-shot-of-cars-passing-by-the-road-6543304/",
+      "url": "https://videos.pexels.com/video-files/6543304/6543304-uhd_3840_2160_30fps.mp4",
+      "start": 0.2,
+      "speed": 0.52
+    },
+    {
+      "id": "blocks",
+      "author": "Vijay R",
+      "page": "https://www.pexels.com/video/aerial-view-of-apartment-buildings-in-the-city-15847247/",
+      "url": "https://videos.pexels.com/video-files/15847247/15847247-uhd_3840_2160_24fps.mp4",
+      "start": 0.3,
+      "speed": 0.88
+    },
+    {
+      "id": "commons_ped",
+      "file": "Video Codec Test pedestrian area 1080p25.y4m.webm",
+      "author": "Taurus Media Technik",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Video_Codec_Test_pedestrian_area_1080p25.y4m.webm",
+      "start": 0,
+      "speed": 1
+    },
+    {
+      "id": "commons_city",
+      "file": "Big City Life.webm",
+      "author": "Coverr",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Big_City_Life.webm",
+      "start": 0,
+      "speed": 1
+    },
+    {
+      "id": "commons_cross",
+      "file": "Scramble Crossing at Robinson Road in Singapore - September 2022.webm",
+      "author": "Jun Jie Yam",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Scramble_Crossing_at_Robinson_Road_in_Singapore_-_September_2022.webm",
+      "start": 0,
+      "speed": 1
+    },
+    {
+      "id": "commons_tram",
+      "file": "Getty Center Tram (video) January 2026.webm",
+      "author": "Alexis Doine",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Getty_Center_Tram_(video)_January_2026.webm",
+      "start": 0,
+      "speed": 1
+    }
+  ],
+  "shots": [
+    {
+      "title": "Interstitial",
+      "length": 7,
+      "a": "courtyard",
+      "b": "construction",
+      "mode": "vault",
+      "variation": 0,
+      "transition": "cut",
+      "overlap": 0
+    },
+    {
+      "title": "Traffic organism",
+      "length": 6,
+      "a": "roundabout",
+      "b": "return",
+      "mode": "junction",
+      "variation": 1,
+      "transition": "cut",
+      "overlap": 0
+    },
+    {
+      "title": "Switching paths",
+      "length": 6,
+      "a": "highway",
+      "b": "interchange",
+      "mode": "switch",
+      "variation": 2,
+      "transition": "cut",
+      "overlap": 0
+    },
+    {
+      "title": "Rail pressure",
+      "length": 5,
+      "a": "rail",
+      "b": "highway",
+      "mode": "rail",
+      "variation": 3,
+      "transition": "cut",
+      "overlap": 0
+    },
+    {
+      "title": "Freight mechanism",
+      "length": 4,
+      "a": "containers",
+      "b": "rail",
+      "mode": "cargo",
+      "variation": 4,
+      "transition": "cut",
+      "overlap": 0
+    },
+    {
+      "title": "Pedestrian register",
+      "length": 6,
+      "a": "commons_cross",
+      "b": "pedestrians",
+      "mode": "human",
+      "variation": 5,
+      "transition": "cut",
+      "overlap": 0
+    },
+    {
+      "title": "Urban hinge",
+      "length": 5,
+      "a": "construction",
+      "b": "blocks",
+      "mode": "hinge",
+      "variation": 6,
+      "transition": "cut",
+      "overlap": 0
+    },
+    {
+      "title": "Falling elevation",
+      "length": 8,
+      "a": "courtyard",
+      "b": "construction",
+      "mode": "descent",
+      "variation": 7,
+      "transition": "cut",
+      "overlap": 0
+    },
+    {
+      "title": "Habitable structure",
+      "length": 6,
+      "a": "blocks",
+      "b": "courtyard",
+      "mode": "mass",
+      "variation": 8,
+      "transition": "cut",
+      "overlap": 0
+    },
+    {
+      "title": "Street geometry",
+      "length": 5,
+      "a": "pedestrians",
+      "b": "commons_cross",
+      "mode": "crossing",
+      "variation": 9,
+      "transition": "cut",
+      "overlap": 0
+    },
+    {
+      "title": "Mechanical interval",
+      "length": 5,
+      "a": "commons_tram",
+      "b": "rail",
+      "mode": "tram",
+      "variation": 10,
+      "transition": "cut",
+      "overlap": 0
+    },
+    {
+      "title": "Night network",
+      "length": 7,
+      "a": "night",
+      "b": "highway",
+      "mode": "night",
+      "variation": 11,
+      "transition": "cut",
+      "overlap": 0
+    },
+    {
+      "title": "Counterflow",
+      "length": 6,
+      "a": "return",
+      "b": "roundabout",
+      "mode": "counter",
+      "variation": 12,
+      "transition": "cut",
+      "overlap": 0
+    },
+    {
+      "title": "Reassembly",
+      "length": 5,
+      "a": "courtyard",
+      "b": "blocks",
+      "mode": "reassemble",
+      "variation": 13,
+      "transition": "cut",
+      "overlap": 0
+    },
+    {
+      "title": "Human scale",
+      "length": 5,
+      "a": "commons_ped",
+      "b": "commons_cross",
+      "mode": "people",
+      "variation": 14,
+      "transition": "cut",
+      "overlap": 0
+    },
+    {
+      "title": "Release",
+      "length": 4,
+      "a": "courtyard",
+      "b": "night",
+      "mode": "release",
+      "variation": 15,
+      "transition": "cut",
+      "overlap": 0
+    }
+  ],
+  "duration": 90,
+  "fps": 24,
+  "music": {
+    "title": "Machina",
+    "artist": "Scott Buckley",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.scottbuckley.com.au/library/machina/",
+    "urls": [
+      "https://www.scottbuckley.com.au/library/wp-content/uploads/2019/12/sb_machina.mp3",
+      "https://upload.wikimedia.org/wikipedia/commons/9/9c/Scott_Buckley_-_Machina.oga"
+    ],
+    "changes": "90-second excerpt, level normalisation, editorial sound design"
+  },
+  "notes": "Source-shaped optical architecture, restrained asymmetric visual choreography, score-led temporal events and real footage only."
+}
