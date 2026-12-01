@@ -31,11 +31,11 @@ function rng(seed){let a=seed>>>0;return()=>{a+=0x6d2b79f5;let t=Math.imul(a^a>>
 let base=Date.now()>>>0,steps=0;
 try{let s=JSON.parse(localStorage.getItem('elsewhere.v01')||'null');if(s&&Number.isInteger(s.base)&&Number.isInteger(s.steps)){base=s.base>>>0;steps=clamp(s.steps,0,100000000)}}catch{}
 const hash=(a,b)=>((Math.imul(a^b,2654435761)>>>0)^((a>>>13)+b))>>>0;
-let loaded=[],groups=[],changes=[],nextAt=0,activeTime=0,last=0,ready=false,background=backgrounds[base%backgrounds.length];
+let loaded=[],groups=[],changes=[],nextAt=0,activeTime=0,last=0,lastDraw=0,ready=false,background=backgrounds[base%backgrounds.length];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function resize(){const b=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.round(b.width*d));canvas.height=Math.max(1,Math.round(b.height*d));if(ready)draw(activeTime)}
 new ResizeObserver(resize).observe(canvas);resize();
-function load(p){return new Promise(resolve=>{const img=new Image();let timer;const done=ok=>{clearTimeout(timer);img.onload=img.onerror=null;if(ok){p.img=img;resolve(p)}else resolve(null)};img.onload=()=>done(true);img.onerror=()=>done(false);timer=setTimeout(()=>done(false),14000);img.src=p.url})}
+function load(p){return new Promise(resolve=>{const img=new Image();let timer;const done=ok=>{clearTimeout(timer);img.onload=img.onerror=null;if(ok){const plate=document.createElement('canvas');plate.width=img.naturalWidth;plate.height=img.naturalHeight;const c=plate.getContext('2d');c.filter='saturate(.76) contrast(.94)';c.drawImage(img,0,0);p.img=plate;resolve(p)}else resolve(null)};img.onload=()=>done(true);img.onerror=()=>done(false);timer=setTimeout(()=>done(false),14000);img.src=p.url})}
 const anchor=[
 {role:'street',x:550,y:485,w:425,h:300,a:-.045,cols:4,rows:3},
 {role:'facade',x:260,y:337,w:245,h:380,a:-.24,cols:3,rows:5},
@@ -48,7 +48,7 @@ const anchor=[
 ];
 function group(slot,seed,exclude=-1){const R=rng(seed),r=(a,b)=>mix(a,b,R()),A=anchor[slot];
 let pool=loaded.filter(p=>p.role===A.role&&p.id!==exclude);if(!pool.length)pool=loaded.filter(p=>p.id!==exclude);if(!pool.length)pool=loaded;
-const p=pool[Math.floor(R()*pool.length)],im=p.img,ratio=im.naturalWidth/im.naturalHeight,aspect=A.w/A.h;
+const p=pool[Math.floor(R()*pool.length)],im=p.img,ratio=im.width/im.height,aspect=A.w/A.h;
 let cw=Math.min(1,aspect/ratio)*r(.77,.96),ch=Math.min(1,ratio/aspect)*r(.77,.96);
 let ox=(1-cw)*r(.12,.88),oy=(1-ch)*(A.role==='ground'?r(.65,1):A.role==='facade'?r(.05,.45):r(.28,.7));
 const w=A.w*r(.88,1.12),h=A.h*r(.88,1.12);
@@ -58,7 +58,7 @@ for(let j=0;j<A.rows;j++)for(let i=0;i<A.cols;i++){
 const edge=i===0||j===0||i===A.cols-1||j===A.rows-1;if(edge&&R()<(slot===0?.08:.17))continue;
 const l=clamp(xs[i]-r(.008,.035),0,1),t=clamp(ys[j]-r(.008,.025),0,1),rr=clamp(xs[i+1]+r(.008,.035),0,1),bb=clamp(ys[j+1]+r(.008,.025),0,1);
 const tw=(rr-l)*w,th=(bb-t)*h;
-tiles.push({sx:(ox+cw*l)*im.naturalWidth,sy:(oy+ch*t)*im.naturalHeight,sw:cw*(rr-l)*im.naturalWidth,sh:ch*(bb-t)*im.naturalHeight,x:(l+rr-1)*w/2+r(-12,12),y:(t+bb-1)*h/2+r(-11,11),w:tw,h:th,a:r(-.07,.07),order:R(),tone:r(.91,1.035),phase:R(),dx:r(-48,48),dy:r(-32,32)})
+tiles.push({sx:(ox+cw*l)*im.width,sy:(oy+ch*t)*im.height,sw:cw*(rr-l)*im.width,sh:ch*(bb-t)*im.height,x:(l+rr-1)*w/2+r(-12,12),y:(t+bb-1)*h/2+r(-11,11),w:tw,h:th,a:r(-.07,.07),order:R(),tone:r(.91,1.035),phase:R(),dx:r(-48,48),dy:r(-32,32)})
 }
 tiles.sort((a,b)=>a.order-b.order);
 return {p,x,y,a,tiles,slot,seed}
@@ -69,8 +69,7 @@ let q=smooth((progress-tile.phase*.47)/.53);if(mode==='out'&&q>=.999)continue;if
 let shift=mode==='in'?1-q:mode==='out'?q:0,alpha=mode==='in'?smooth(q*4):mode==='out'?1-smooth((q-.76)/.24):1;
 ctx.save();ctx.globalAlpha=alpha;ctx.translate(tile.x+tile.dx*shift,tile.y+tile.dy*shift);ctx.rotate(tile.a+shift*.075*(tile.dx>0?1:-1));const w=tile.w,h=tile.h;
 ctx.fillStyle='rgba(31,31,25,.09)';ctx.fillRect(-w/2+1.2,-h/2+1.6,w,h);
-ctx.filter='saturate(.76) contrast(.94) brightness('+tile.tone.toFixed(3)+')';
-ctx.drawImage(g.p.img,tile.sx,tile.sy,tile.sw,tile.sh,-w/2,-h/2,w,h);ctx.filter='none';
+ctx.drawImage(g.p.img,tile.sx,tile.sy,tile.sw,tile.sh,-w/2,-h/2,w,h);if(tile.tone<.98){ctx.fillStyle='rgba(40,37,30,'+((1-tile.tone)*.46).toFixed(3)+')';ctx.fillRect(-w/2,-h/2,w,h)}
 ctx.restore()
 }ctx.restore()}
 function draw(t){const cw=canvas.width,ch=canvas.height;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=background;ctx.fillRect(0,0,cw,ch);const s=Math.min(cw/W,ch/H)*.96;ctx.setTransform(s,0,0,s,(cw-W*s)/2,(ch-H*s)/2);
@@ -80,6 +79,6 @@ function mutate(t){steps++;const R=rng(hash(base,steps+931));let slot=hash(base,
 const old=groups[slot],next=group(slot,hash(base,steps+20000),old.p.id);
 changes.push({slot,old,next,start:t,duration:6500+R()*3200});nextAt=t+10500+R()*8500
 }
-function frame(ms){if(!last)last=ms;const dt=Math.min(100,ms-last);last=ms;if(!document.hidden){activeTime+=dt;for(let i=changes.length-1;i>=0;i--){const c=changes[i];if(activeTime>=c.start+c.duration){groups[c.slot]=c.next;changes.splice(i,1);try{localStorage.setItem('elsewhere.v01',JSON.stringify({base,steps}))}catch{}}}if(!reduced&&activeTime>=nextAt)mutate(activeTime);draw(activeTime)}requestAnimationFrame(frame)}
+function frame(ms){if(!last)last=ms;const dt=Math.min(100,ms-last);last=ms;if(!document.hidden){activeTime+=dt;const wasMoving=changes.length>0;for(let i=changes.length-1;i>=0;i--){const c=changes[i];if(activeTime>=c.start+c.duration){groups[c.slot]=c.next;changes.splice(i,1);try{localStorage.setItem('elsewhere.v01',JSON.stringify({base,steps}))}catch{}}}if(!reduced&&activeTime>=nextAt)mutate(activeTime);if((wasMoving||changes.length)&&ms-lastDraw>=32){draw(activeTime);lastDraw=ms}}requestAnimationFrame(frame)}
 (async()=>{const first=await Promise.all(photos.slice(0,8).map(load));loaded=first.filter(Boolean);if(loaded.length<3){const rest=await Promise.all(photos.slice(8).map(load));loaded.push(...rest.filter(Boolean));if(!loaded.length){notice.textContent='Source photographs could not be loaded. Please reload when connected.';return}}else Promise.all(photos.slice(8).map(load)).then(rest=>loaded.push(...rest.filter(Boolean)));initial();ready=true;notice.hidden=true;nextAt=5200;draw(0);requestAnimationFrame(frame)})();
 </script></body></html>
