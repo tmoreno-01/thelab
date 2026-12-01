@@ -1,0 +1,58 @@
+{
+  "sources": [
+    {
+      "id": "ped",
+      "file": "Video Codec Test pedestrian area 1080p25.y4m.webm",
+      "author": "Taurus Media Technik",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Video_Codec_Test_pedestrian_area_1080p25.y4m.webm"
+    },
+    {
+      "id": "cross",
+      "file": "Scramble Crossing at Robinson Road in Singapore - September 2022.webm",
+      "author": "Jun Jie Yam",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Scramble_Crossing_at_Robinson_Road_in_Singapore_-_September_2022.webm"
+    },
+    {
+      "id": "cobbles",
+      "file": "Traffic on a cobbled street - soundscape.webm",
+      "author": "Sounds of Changes",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Traffic_on_a_cobbled_street_-_soundscape.webm"
+    },
+    {
+      "id": "delivery",
+      "file": "Pedestrian area – during delivery time.webm",
+      "author": "Sounds of Changes",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Pedestrian_area_%E2%80%93_during_delivery_time.webm"
+    },
+    {
+      "id": "traffic",
+      "file": "Street traffic.webm",
+      "author": "Editor (YouTube)",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Street_traffic.webm"
+    },
+    {
+      "id": "tokyo",
+      "file": "Shibuya crossing time-lapse 2019-01-05.webm",
+      "author": "Asanagi",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Shibuya_crossing_time-lapse_2019-01-05.webm"
+    }
+  ],
+  "music": {
+    "name": "Passage / original field-recording arrangement",
+    "author": "LifeAfterLogic",
+    "license": "Original arrangement; source recordings CC BY 3.0",
+    "page": "https://tmoreno-01.github.io/thelab/negative-city/v14/"
+  }
+}

@@ -1,0 +1,3 @@
+# Passage — v.14
+
+28 seconds. Six linked movements, source-space pavement and complete subjects, continuous source time across the first internal cut, component-level time changes, a brief foreground continuity bridge, matched road axes, no slit-scan glitches or texture-filled bodies. Reuses six reviewed sources. Sparse original field-recording score. Cut review sheet samples six frames around each major boundary. Geometry checks are not aesthetic validation. All previous versions retained. Final visual and audio review pending actual render.
