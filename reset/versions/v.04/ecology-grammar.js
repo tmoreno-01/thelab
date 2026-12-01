@@ -34,7 +34,7 @@ function createEcology({width,height,owners,conduct,regionCount,mode,random,init
   const x=op===0?f[0]:op===1?f[4]:op===2?f[3]:op===3?f[1]:op===4?f[5]:op===5?f[7]:op===6?f[2]:op===7?f[6]:f[8];
   v=clamp(v*.62+x*p*.40,-1,1);
  }return v;}
- function genome(parent=null,partner=null){
+ function genome(parent=null,partner=null,programPartner=null){
   const g=parent?parent.g.slice():new Float32Array(56);let changed=0,dist=0,modules=parent?parent.modules:1+Math.floor(R()*7);
   if(!parent){for(let i=0;i<g.length;i++)g[i]=R()*2-1;g[0]=.35+R()*.65;g[1]=.2+R()*.65;}
   else for(let i=0;i<g.length;i++)if(R()<clamp(profile.mutation*(1+parent.g[41]*.65),.04,.55)){let old=g[i];g[i]=clamp(old+(R()+R()-1)*(.72+parent.g[42]*.48),-1,1);if(g[i]!==old){changed++;dist+=Math.abs(g[i]-old);}}
@@ -42,11 +42,11 @@ function createEcology({width,height,owners,conduct,regionCount,mode,random,init
   if(parent&&partner){for(let i=0;i<g.length;i++)if(R()<.24)g[i]=partner.g[i];modules=(modules&Math.floor(R()*8))|(partner.modules&Math.floor(R()*8));stats.hybridBirths++;}
   if(parent){const before=modules;for(let bit=0;bit<3;bit++){if(R()<clamp(.10+g[41]*.045,.04,.18))modules^=1<<bit;}if((modules&~before)!==0)stats.moduleGains++;if((before&~modules)!==0)stats.moduleLosses++;}
   const id=++genomeSerial;stats.genomesCreated++;if(parent&&changed){stats.mutatedBirths++;stats.geneticDistance+=dist;}
-  return {id,g,modules,program:inheritProgram(parent,partner),root:parent?parent.root:id,generation:parent?parent.generation+1:0,parent:parent?parent.genomeId:0};
+  return {id,g,modules,program:inheritProgram(parent,programPartner||partner),root:parent?parent.root:id,generation:parent?parent.generation+1:0,parent:parent?parent.genomeId:0};
  }
- function add(k,energy,parent=null,immigrant=false,partner=null){
+ function add(k,energy,parent=null,immigrant=false,partner=null,programPartner=null){
   if(k<0||occ[k]||agents.size>=cap)return null;
-  const v=genome(parent,partner),a={id:++serial,k,energy,g:v.g,modules:v.modules,program:v.program,genomeId:v.id,root:v.root,generation:v.generation,parent:v.parent,age:0,dir:Math.floor(R()*4),memory:new Float32Array(4),cooldown:parent?2:0,phase:R(),output:0,success:0};
+  const v=genome(parent,partner,programPartner),a={id:++serial,k,energy,g:v.g,modules:v.modules,program:v.program,genomeId:v.id,root:v.root,generation:v.generation,parent:v.parent,age:0,dir:Math.floor(R()*4),memory:new Float32Array(4),cooldown:parent?2:0,phase:R(),output:0,success:0};
   if(ghost[k]>.16){a.memory[ghostDir[k]]=.22*ghost[k];a.phase=(a.phase+ghostHue[k]*.18+1)%1;if(parent)stats.heritageBirths++;}
   agents.set(a.id,a);occ[k]=a.id;lineages.set(a.root,(lineages.get(a.root)||0)+1);
   if(parent){stats.births++;if(owners[k]!==owners[parent.k])stats.crossBirths++;}else if(immigrant)stats.immigrants++;else stats.founders++;
@@ -106,7 +106,7 @@ function createEcology({width,height,owners,conduct,regionCount,mode,random,init
    }
    const candidate=choices[0],birthCost=.36,threshold=.84+.18*(g[16]+1)+.09*g[43];
    if(candidate&&a.cooldown===0&&a.energy>threshold&&agents.size<cap&&R()<dt*(.65+.24*g[17]+.18*g[40])){
-    a.energy-=birthCost;stats.energySpent+=.055;if(localClimate<.45)stats.refugeBirths++;const hybrid=peer&&peer.root!==a.root&&owners[peer.k]!==r&&world[r].partner===owners[peer.k]&&world[r].alliance>.15&&R()<.35?peer:null;add(candidate.z,birthCost-.055,a,false,hybrid);if(owners[candidate.z]!==r){contact(r,owners[candidate.z]);arrive(owners[candidate.z],candidate.z,r);}a.cooldown=2.5+(g[18]+1)*2;
+    a.energy-=birthCost;stats.energySpent+=.055;if(localClimate<.45)stats.refugeBirths++;const hybrid=peer&&peer.root!==a.root&&owners[peer.k]!==r&&world[r].partner===owners[peer.k]&&world[r].alliance>.15&&R()<.35?peer:null;const grammarMate=peer&&peer.program.join('.')!==a.program.join('.')&&G()<.32?peer:null;add(candidate.z,birthCost-.055,a,false,hybrid,grammarMate);if(owners[candidate.z]!==r){contact(r,owners[candidate.z]);arrive(owners[candidate.z],candidate.z,r);}a.cooldown=2.5+(g[18]+1)*2;
    }else if(candidate&&a.energy>.11&&R()<dt*(1.4+g[10]*.45+g[27]*.42)*(.78+.20*g[28])){
     const {z,d}=candidate;const cross=owners[z]!==r;const reward=food[z]-food[k]+(cross?.16:0)-visits[z]*.08;if(a.modules&1){stats.feedbackMoves++;if(cross)stats.feedbackCrossings++;}
     a.memory[d]=mix(a.memory[d],reward,clamp(.22+.17*g[37]+((a.modules&4)?g[53]*.08:0),.03,.5));stats.learningUpdates++;a.success=mix(a.success,reward,.12);
