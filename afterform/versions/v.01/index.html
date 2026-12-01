@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Afterform — LifeAfterLogic Lab</title><style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#171717;font:12px Arial,Helvetica,sans-serif}a{color:inherit;text-decoration:none}a:focus-visible,button:focus-visible,input:focus-visible{outline:1px solid;outline-offset:4px}header{height:70px;padding:0 clamp(18px,3vw,48px);display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:9px;font-weight:bold;font-size:21px;letter-spacing:-.065em}.brand img{width:28px}.meta{font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:#777}main{max-width:1800px;margin:auto;padding:0 clamp(12px,3vw,48px) 45px}.stage{position:relative;height:min(76svh,1050px);min-height:300px;overflow:hidden;background:#343f39}canvas{width:100%;height:100%;display:block;touch-action:pan-y}.stage:fullscreen{height:100%;width:100%;min-height:0}.stage:fullscreen canvas{touch-action:none}.status{position:absolute;inset:0;display:grid;place-items:center;color:white;pointer-events:none;padding:24px;text-align:center}.status[hidden]{display:none}.caption{display:flex;justify-content:space-between;align-items:center;padding:15px 0 12px;gap:10px}h1{font-size:24px;letter-spacing:-.055em;font-weight:400;margin:0}.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 0 18px;border-bottom:1px solid #ddd}button,.file{font:inherit;color:#333;border:1px solid #ddd;background:white;padding:9px 12px;cursor:pointer}.file input{display:none}button:hover,.file:hover{background:#eee}select{padding:7px;border:1px solid #ddd;background:white;color:#333;font:inherit}label{display:flex;align-items:center;gap:7px}input[type=range]{width:95px;accent-color:#222}.notes{display:grid;grid-template-columns:1fr 1fr;gap:25px;color:#777;line-height:1.65;padding-top:15px}.notes h2{font-size:10px;font-weight:400;letter-spacing:.13em;text-transform:uppercase;color:#444}.notes p{max-width:600px}.notes a{text-decoration:underline;text-underline-offset:3px}@media(max-width:620px){header{height:60px}.stage{height:62svh}.notes{grid-template-columns:1fr}.controls{gap:8px}.caption .meta{font-size:8px}}
+</style></head><body><header><a class="brand" id="home" href="../"><img id="mark" src="../media/lifeafterlogic-mark.svg" alt="">lab</a><span class="meta">LifeAfterLogic / moving image research</span></header><main><div class="stage" id="stage"><canvas id="art" aria-label="A slowly shifting field of folded pigment and fine grains"></canvas><div class="status" id="status">Initialising material field</div></div><div class="caption"><h1>Afterform</h1><span class="meta">019 / v.01 / 2026</span></div><div class="controls"><label>Material <select id="palette"><option value="0">Porcelain / moss</option><option value="1">Oxide / slate</option><option value="2">Pearl / marine</option></select></label><label>Erosion <input id="erosion" type="range" min="0" max="1" step=".01" value=".65"></label><label>Drift <input id="speed" type="range" min="0" max="1.6" step=".05" value=".55"></label><label class="file">Load image / video<input type="file" id="file" accept="image/*,video/*"></label><button id="reset">Original material</button><button id="seed">New composition</button><button id="full">Fullscreen</button></div><div class="notes"><div><h2>Study 01 — material inference</h2><p>Images are treated as material rather than a fixed surface. Fine grains detach along local tonal boundaries, move through a layered flow field, and condense into shifting folds. The initial source is an original procedural material; a local image or moving-image file can replace it.</p><h2>Version history</h2><p id="history">v.01 — current. Procedural source, GPU image sampling, directional grain displacement and local image/video inputs. <a href="versions/v.01/" id="archive">Preserved playable build</a>.</p></div><div><h2>Research direction</h2><p>Inspired by the image-to-particle approach in <a href="https://irembugdayci.com/inference">Irem Buğdaycı’s Inference</a>. No footage from the reference is used. This first study does not run a diffusion model, segmentation or optical flow; the next stage is to generate a distinct moving-image corpus using ComfyUI and derive motion and segmentation fields from it. Uploaded files stay on the device.</p><p>WebGL2 / original procedural material / deterministic grain identities. Quality scales with screen size. Particle displacement is analytically animated, not a persistent fluid simulation.</p></div></div></main>
+<script>
+(()=>{'use strict';
+const archived=location.pathname.includes('/versions/v.01/'),base=archived?'../../../':'../';document.getElementById('home').href=base;document.getElementById('mark').src=base+'media/lifeafterlogic-mark.svg';if(archived)document.getElementById('history').innerHTML='v.01 — archived original. <a href="../../">Current experiment</a>.';
+const $=id=>document.getElementById(id),canvas=$('art'),status=$('status'),stage=$('stage'),gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false});
+if(!gl){status.textContent='WebGL2 is required for this study.';return;}
+const common=`
+precision highp float;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;mat2 m=mat2(.8,.6,-.6,.8);for(int i=0;i<5;i++){s+=a*noise(p);p=m*p*2.07+17.1;a*=.5;}return s;}
+vec2 warp(vec2 p,float t){return vec2(fbm(p+vec2(t*.06,1.7)),fbm(p+vec2(7.3,-t*.05)))-.5;}
+`;
+const quad=`#version 300 es
+out vec2 uv;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=p;gl_Position=vec4(p*2.-1.,0,1);}`;
+const source=`#version 300 es
+${common}
+in vec2 uv;out vec4 frag;uniform float t,seed,aspect,mediaAspect;uniform int palette,hasMedia;uniform sampler2D media;
+void main(){
+if(hasMedia==1){vec2 p=uv-.5;float ratio=aspect/mediaAspect;p*=vec2(min(ratio,1.),min(1./ratio,1.));frag=texture(media,p+.5);return;}
+vec2 p=(uv-.5)*vec2(aspect,1.)*2.7;float a=.32+.12*sin(seed);p=mat2(cos(a),-sin(a),sin(a),cos(a))*p;
+p+=vec2(seed*.13,seed*.08);vec2 w=warp(p*1.05,t);vec2 q=p+1.75*w; q+=.48*warp(q*1.8,t+19.);
+float fold=sin(q.x*3.9+1.85*sin(q.y*1.58+t*.13)+1.4*fbm(q*1.2)+.35*sin(t*.23));
+float branch=sin(q.x*7.0-q.y*1.8+3.5*fbm(q*2.1)+t*.16);
+float body=.5+.5*fold;float fine=fbm(q*13.);float ridge=pow(max(0.,1.-abs(fold)),6.);
+vec3 shadow=vec3(.075,.15,.105),mid=vec3(.39,.48,.23),light=vec3(.92,.90,.79),accent=vec3(.46,.56,.49);
+if(palette==1){shadow=vec3(.105,.15,.20);mid=vec3(.49,.28,.19);light=vec3(.92,.83,.67);accent=vec3(.38,.44,.47);}
+if(palette==2){shadow=vec3(.045,.19,.22);mid=vec3(.24,.47,.49);light=vec3(.91,.87,.80);accent=vec3(.54,.57,.68);}
+float m=smoothstep(.11,.79,body+.16*(fine-.5)+.10*branch);
+vec3 col=mix(shadow,mid,smoothstep(0.,.43,m));col=mix(col,light,smoothstep(.35,.95,m));col=mix(col,accent,.27*smoothstep(.32,.72,fbm(q*2.8))*ridge);
+float shade=.75+.25*smoothstep(-.7,.6,fold+.30*branch);col*=shade;col+=.07*(fine-.5)+.027*(hash(gl_FragCoord.xy)-.5);
+frag=vec4(clamp(col,0.,1.),1.);
+}`;
+const baseFrag=`#version 300 es
+precision highp float;in vec2 uv;out vec4 frag;uniform sampler2D src;void main(){vec3 c=texture(src,uv).rgb;frag=vec4(c*.90,1.);}`;
+const pointVert=`#version 300 es
+${common}
+uniform sampler2D src;uniform float t,seed,erosion,aspect,size;uniform vec2 texel,mouse;uniform int count;out vec3 color;out float opacity;
+float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+void main(){float id=float(gl_VertexID);vec2 r=vec2(hash(vec2(id+seed*71.,3.21)),hash(vec2(id+seed*31.,57.1)));vec2 uv=r;
+vec3 c=texture(src,uv).rgb;float l=lum(c);vec2 g=vec2(lum(texture(src,uv+vec2(texel.x*2.,0)).rgb)-lum(texture(src,uv-vec2(texel.x*2.,0)).rgb),lum(texture(src,uv+vec2(0,texel.y*2.)).rgb)-lum(texture(src,uv-vec2(0,texel.y*2.)).rgb));
+vec2 p=uv*vec2(aspect,1.);float h=hash(vec2(id,seed+77.));float gate=smoothstep(.25,.74,fbm(p*5.+vec2(t*.045,-t*.035))+.6*length(g));float amount=erosion*gate;vec2 tangent=normalize(vec2(-g.y,g.x)+vec2(.0001,.00013));vec2 flow=warp(p*5.,t)*.19+warp(p*15.,t+24.)*.045;
+vec2 d=flow*(.12+amount*1.4)+tangent*(h-.5)*.045*amount;d+=vec2(sin(t*.3+h*6.),cos(t*.27+h*7.))*.007*amount;
+vec2 delta=p-mouse*vec2(aspect,1.);float force=exp(-dot(delta,delta)*70.)*.027;d+=normalize(delta+vec2(.0001))*force;
+uv+=d/vec2(aspect,1.);gl_Position=vec4(uv*2.-1.,0.,1.);gl_PointSize=size*(.65+1.1*h+amount*.5);
+color=clamp(c*(.74+.61*h)+vec3(.04*h),0.,1.);opacity=(.15+.53*gate)*(.55+.45*erosion)*(.65+.35*h);
+}`;
+const pointFrag=`#version 300 es
+precision highp float;in vec3 color;in float opacity;out vec4 frag;void main(){float d=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(.15,1.,d))*opacity;frag=vec4(color,a);}`;
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+function program(v,f){const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,v));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p;}
+let sp,bp,pp;try{sp=program(quad,source);bp=program(quad,baseFrag);pp=program(pointVert,pointFrag);}catch(e){status.textContent='Material shader unavailable: '+e.message;return;}
+const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+const loc=new Map();function u(p,n){if(!loc.has(p))loc.set(p,new Map());const m=loc.get(p);if(!m.has(n))m.set(n,gl.getUniformLocation(p,n));return m.get(n);}const f=(p,n,x)=>gl.uniform1f(u(p,n),x),i=(p,n,x)=>gl.uniform1i(u(p,n),x),v=(p,n,x,y)=>gl.uniform2f(u(p,n),x,y);
+function tex(){const a=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,a);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return a;}
+const texture=tex(),mediaTex=tex(),fb=gl.createFramebuffer();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
+let tw=0,th=0,seed=3.7,clock=0,last=0,media=null,url=null,mediaAspect=1,ready=false,mouse=[-10,-10],running=true;
+const mobile=matchMedia('(pointer:coarse)').matches;let count=mobile?160000:520000;
+function resize(){let rect=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,mobile?1.25:1.7);let W=Math.max(2,Math.round(rect.width*d)),H=Math.max(2,Math.round(rect.height*d));let cap=mobile?1350:2400;let scale=Math.min(1,cap/Math.max(W,H));W=Math.max(2,Math.round(W*scale));H=Math.max(2,Math.round(H*scale));if(canvas.width===W&&canvas.height===H&&tw)return;canvas.width=W;canvas.height=H;const s=Math.min(1,(mobile?640:1100)/Math.max(W,H));tw=Math.max(2,Math.round(W*s));th=Math.max(2,Math.round(H*s));gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,tw,th,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);}
+new ResizeObserver(resize).observe(stage);resize();
+function upload(){if(!media)return;let video=media instanceof HTMLVideoElement;if(video&&media.readyState<2||!video&&!media.complete)return;try{gl.bindTexture(gl.TEXTURE_2D,mediaTex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,media);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);mediaAspect=video?media.videoWidth/media.videoHeight:media.naturalWidth/media.naturalHeight;ready=true;}catch(e){ready=false;status.hidden=false;status.textContent='Unable to load this media format.';}}
+function clearMedia(){if(media instanceof HTMLVideoElement){media.pause();media.removeAttribute('src');media.load();}if(url)URL.revokeObjectURL(url);media=null;url=null;ready=false;status.hidden=true;}
+$('file').onchange=e=>{const file=e.target.files[0];if(!file)return;clearMedia();url=URL.createObjectURL(file);if(file.type.startsWith('video/')){const m=document.createElement('video');media=m;m.loop=true;m.muted=true;m.playsInline=true;m.onloadeddata=()=>{if(media!==m)return;upload();m.play().catch(()=>{status.hidden=false;status.textContent='Video playback unavailable.';});};m.onerror=()=>{status.hidden=false;status.textContent='Unsupported video format.';};m.src=url;}else{const m=new Image();media=m;m.onload=()=>{if(media===m)upload();};m.onerror=()=>{status.hidden=false;status.textContent='Unsupported image format.';};m.src=url;}e.target.value='';};
+$('reset').onclick=clearMedia;$('seed').onclick=()=>{seed=Math.random()*96+1;};$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(stage.requestFullscreen)stage.requestFullscreen().catch(()=>{});};if(!stage.requestFullscreen)$('full').hidden=true;
+canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&!document.fullscreenElement)return;const r=canvas.getBoundingClientRect();mouse=[(e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height];});canvas.addEventListener('pointerleave',()=>mouse=[-10,-10]);
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();running=false;status.hidden=false;status.textContent='Graphics context lost. Reload to restart.';});
+function frame(now){if(!running)return;requestAnimationFrame(frame);const dt=last?Math.min(.06,(now-last)*.001):0;last=now;if(document.hidden)return;clock+=dt*Number($('speed').value);if(media instanceof HTMLVideoElement&&media.readyState>=2)upload();
+const aspect=canvas.width/canvas.height;
+gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,tw,th);gl.useProgram(sp);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mediaTex);i(sp,'media',0);i(sp,'hasMedia',ready?1:0);i(sp,'palette',Number($('palette').value));f(sp,'t',clock);f(sp,'seed',seed);f(sp,'aspect',aspect);f(sp,'mediaAspect',mediaAspect);gl.drawArrays(gl.TRIANGLES,0,3);
+gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.bindTexture(gl.TEXTURE_2D,texture);gl.useProgram(bp);i(bp,'src',0);gl.drawArrays(gl.TRIANGLES,0,3);
+gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(pp);i(pp,'src',0);f(pp,'t',clock);f(pp,'seed',seed);f(pp,'aspect',aspect);f(pp,'erosion',Number($('erosion').value));f(pp,'size',Math.max(1.15,Math.min(3.2,canvas.width/1000*1.6)));v(pp,'texel',1/tw,1/th);v(pp,'mouse',mouse[0],mouse[1]);gl.drawArrays(gl.POINTS,0,count);gl.disable(gl.BLEND);
+}
+status.hidden=true;requestAnimationFrame(frame);
+})();
+</script></body></html>
