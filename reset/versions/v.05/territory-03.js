@@ -21,6 +21,11 @@ function createTerritory({width,height,regions,ids,seed,step=12}){
   if(p){const dir=h(id,rootId,29)<.5?-1:1;if(h(id,rootId,31)<.5)t.targetX=clamp(t.targetX+dir*pitch,-2*pitch,2*pitch);else t.targetY=clamp(t.targetY+dir*pitch,-2*pitch,2*pitch);}
   lineages.push(t);return t;
  }
+ // Hard ceiling on simultaneously reassigned native territory, not lifetime transfers.
+ const redistributionLimit=Math.floor(valid/10);
+ let redistributed=0;
+ function redistributionDelta(k,winner){return Number(lineages[winner].root!==native[k])-Number(lineages[own[k]].root!==native[k]);}
+ function canTransfer(k,winner){return redistributed+redistributionDelta(k,winner)<=redistributionLimit;}
  for(let i=0;i<regions.length;i++)create(i,-1,initial[i],0);
  function around(k,fn){for(let d=0;d<4;d++){const z=neighbors[k*4+d];if(z>=0&&own[z]>=0)fn(z);}}
  function updateMap(){
@@ -38,7 +43,8 @@ function createTerritory({width,height,regions,ids,seed,step=12}){
   return reflect(yy,r.y,r.h)*width+reflect(xx,r.x,r.w);
  }
  function transfer(k,winner,now){
-  const loser=own[k],a=lineages[winner],b=lineages[loser];if(loser===winner||loser<0)return false;
+  const loser=own[k],a=lineages[winner],b=lineages[loser];if(loser===winner||loser<0||!canTransfer(k,winner))return false;
+  redistributed+=redistributionDelta(k,winner);
   if(prev[k]===winner)stats.reclaims++;if(!memory[k])stats.remembered++;memory[k]=Math.min(65535,memory[k]+1);prev[k]=loser;last[k]=now;
   own[k]=winner;a.area++;b.area--;a.success++;b.loss++;a.reserve=clamp(a.reserve-.006);b.reserve=clamp(b.reserve+.002);stats.transfers++;
   if(!b.area)stats.extinctions++;
@@ -66,7 +72,7 @@ function createTerritory({width,height,regions,ids,seed,step=12}){
   for(let k=0;k<N;k++){
    const loser=own[k];if(loser<0||now-last[k]<16)continue;const b=lineages[loser],seen=new Set();
    around(k,z=>{
-    const winner=own[z];if(winner===loser||seen.has(winner))return;seen.add(winner);const a=lineages[winner];
+    const winner=own[z];if(winner===loser||seen.has(winner)||!canTransfer(k,winner))return;seen.add(winner);const a=lineages[winner];
     if(a.area>=cap(a)||a.area<3||now-a.born<5||(a.root!==b.root&&familyArea[a.root]>=familyCap(a.root)))return;
     let contact=0;around(k,v=>{if(own[v]===winner)contact++;});
     const diff=a.fitness-b.fitness,scar=memory[k]?Math.min(.085,memory[k]*.012):0,reclaim=prev[k]===winner?.036:0;
@@ -143,7 +149,7 @@ function createTerritory({width,height,regions,ids,seed,step=12}){
  }
  function diagnostics(){
   const a=active(),mass=a.reduce((n,t)=>n+t.area,0),changed=own.reduce((n,id,k)=>n+(id>=0&&lineages[id].root!==native[k]?1:0),0);
-  return {...stats,territories:a.length,originalTerritories:initial.filter(v=>v>0).length,coveredCells:mass,validCells:valid,changedCells:changed,changedPercent:Math.round(changed/Math.max(1,valid)*1000)/10,front:fronts.length,peakFronts,areaConserved:mass===valid,lineages:a.map(t=>({id:t.id,parent:t.parent,root:t.root,area:t.area,fitness:t.fitness}))};
+  return {...stats,territories:a.length,originalTerritories:initial.filter(v=>v>0).length,coveredCells:mass,validCells:valid,changedCells:changed,redistributionLimitCells:redistributionLimit,redistributionLimitPercent:10,changedPercent:Math.round(changed/Math.max(1,valid)*1000)/10,front:fronts.length,peakFronts,areaConserved:mass===valid,lineages:a.map(t=>({id:t.id,parent:t.parent,root:t.root,area:t.area,fitness:t.fitness}))};
  }
  updateMap();return {cols,rows,step,map,advance,sample,diagnostics,get dirty(){return dirty;},clean(){dirty=false;}};
 }
