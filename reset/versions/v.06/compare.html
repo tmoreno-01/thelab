@@ -1,0 +1,67 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff"><title>RESET — 02 / 03 comparison</title>
+<style>
+*{box-sizing:border-box}html{background:#fff;color:#111;font:13px Arial,sans-serif}body{margin:0}a{color:inherit;text-decoration:none}button,input,select{font:inherit;color:inherit}button,select,input{border:1px solid #ddd;background:transparent;border-radius:0;padding:9px 10px}button,select{cursor:pointer}button:hover:not(:disabled){border-color:#111}button:disabled{opacity:.35;cursor:default}header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid #eee}.brand{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:bold}.brand img{width:26px;height:26px}.edition,.eyebrow{font-size:10px;letter-spacing:.13em;color:#777}header nav{margin-left:auto;font-size:10px;letter-spacing:.1em}main{max-width:1800px;padding:28px 24px 60px;margin:auto}h1{font-size:18px;font-weight:normal;letter-spacing:.055em;margin:7px 0 12px}.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}.intro p{font-size:12px;color:#777;margin:0 0 10px}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding:12px 0;border-top:1px solid #eee}.field{display:flex;flex-direction:column;gap:5px;font-size:10px;color:#777;letter-spacing:.08em}.field input,.field select{font-size:12px;color:#111;letter-spacing:0}.field input{width:126px}.primary{background:#111;color:#fff;border-color:#111}.secondary{font-size:10px;letter-spacing:.08em}.time{margin-left:auto;font:12px monospace;white-space:nowrap;padding:10px 0}.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.panel{min-width:0}.art{position:relative;background:#050505;aspect-ratio:16/9;overflow:hidden}.art iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}.label{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #eee;font-size:11px;letter-spacing:.08em}.label a{color:#777;font-size:10px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding-top:12px}.metric{border-top:1px solid #ddd;padding-top:7px}.metric b{display:block;font-size:20px;font-weight:normal;font-variant-numeric:tabular-nums}.metric small{font-size:9px;letter-spacing:.07em;color:#888}.status{min-height:20px;color:#777;font-size:11px;line-height:1.5;margin:4px 0 16px}.notes{max-width:850px;font-size:12px;color:#777;line-height:1.7;margin:24px 0}.compare:fullscreen{background:#050505;color:#fff;width:100vw;height:100vh;padding:16px;display:flex;flex-direction:column;justify-content:center}.compare:fullscreen .controls,.compare:fullscreen .label{border-color:#333}.compare:fullscreen input,.compare:fullscreen select,.compare:fullscreen button{background:#111;color:#fff;border-color:#444}.compare:fullscreen .stats,.compare:fullscreen .notes{display:none}.compare:fullscreen .status{color:#aaa}.compare:fullscreen .panels{align-items:center}.compare:fullscreen .art{max-height:75vh}.compare:fullscreen .time{color:#fff}.compare:fullscreen select option{background:#111}@media(max-width:800px){main{padding:18px 12px 40px}header{padding:12px}.edition{display:none}.panels{grid-template-columns:1fr;gap:24px}.time{margin-left:0}.compare:fullscreen .panels{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></head><body><header><a class="brand" href="../../../"><img src="../../../media/lifeafterlogic-mark.svg" alt="">lab</a><span class="edition">RESET / v.06</span><nav><a href="./index.html">V6 STUDIES ↗</a></nav></header><main>
+<div class="intro"><div><div class="eyebrow">RESET / CONTROLLED COMPARISON</div><h1>02 / 03 — SAME SEED</h1></div><p>Identical starting composition. Two movement engines.</p></div>
+<section id="compare" class="compare">
+<div class="controls"><label class="field">SEED<input id="seed" type="number" min="0" max="4294967295" step="1"></label><label class="field">LAYOUT<select id="layout"></select></label><label class="field">RENDER WIDTH<select id="width"><option value="850">850 px / smooth</option><option value="1200">1200 px / full detail</option></select></label><button id="random" class="secondary">NEW SEED</button><button id="restart" class="secondary">RESTART BOTH</button><button id="pause" class="primary" disabled>PAUSE</button><button id="step" class="secondary" disabled>STEP</button><button id="share" class="secondary">COPY LINK</button><button id="full" class="secondary">FULLSCREEN</button><span class="time" id="time">00:00.00</span></div>
+<div id="status" class="status" role="status">Initialising both engines…</div>
+<div class="panels" id="panels">
+<article class="panel"><div class="art" id="art02"></div><div class="label"><span>V6-02 / INVASION IMPRINTS</span><a id="open02" href="./02.html">OPEN STUDY ↗</a></div><div class="stats" id="stats02"></div></article>
+<article class="panel"><div class="art" id="art03"></div><div class="label"><span>V6-03 / INHERITED FRONTS</span><a id="open03" href="./03.html">OPEN STUDY ↗</a></div><div class="stats" id="stats03"></div></article>
+</div><p class="notes">Both engines wait until their initial state is ready. Each frame advances both by exactly 0.05 simulated seconds. If rendering is slow, both slow down together; simulation time never catches up by skipping steps. GPU swap counts are available in 03 only. Replay fixes the seed, layout and render width in this comparison; standalone studies may use a different render resolution.</p></section></main>
+<script>
+'use strict';
+const layouts=['columns','strata','territories','continuous','woven','archipelago','faultline','monolith','register','crossroads','constellation','interlace','cantilever','offset-register','nested-core','tributaries','asymmetric-loom','open-court','longitudinal','chambers','split-axis','keystone','orthogonal-delta','counterweight','stepped-court','broken-register','nested-bands','asymmetric-crossing','buttress','braided-spines','inset-chambers','offset-courtyard','staggered-terraces','split-cantilever','faulted-spines','offset-atria','unequal-register','interlocked-courts'];
+const el=id=>document.getElementById(id),controls={seed:el('seed'),layout:el('layout'),width:el('width'),pause:el('pause'),step:el('step')};
+for(const name of layouts){const option=document.createElement('option');option.value=name;option.textContent=name.replaceAll('-',' ');controls.layout.append(option);}
+const fields=[['territories','LIVING TERRITORIES'],['fronts','ACTIVE FRONTS'],['redistributed','REDISTRIBUTED / %'],['imprinted','IMPRINTED / %'],['transfers','CELLS EXCHANGED'],['events','MOVEMENT EVENTS'],['divisions','DIVISIONS'],['pulses','ACTIVE PULSES']];
+for(const version of ['02','03'])for(const [key,label] of [...fields,...(version==='03'?[['pending','AWAITING FRONT'],['swaps','SWAPS / SAMPLED STEP']]:[])]){const box=document.createElement('div');box.className='metric';const b=document.createElement('b');b.id=version+'-'+key;b.textContent='—';const small=document.createElement('small');small.textContent=label;box.append(b,small);el('stats'+version).append(box);}
+const incoming=new URLSearchParams(location.search);function validSeed(value){return /^\d{1,10}$/.test(String(value))&&Number(value)<=4294967295;}
+function randomSeed(){return crypto.getRandomValues(new Uint32Array(1))[0];}
+controls.seed.value=validSeed(incoming.get('seed'))?Number(incoming.get('seed')):randomSeed();controls.layout.value=layouts.includes(incoming.get('layout'))?incoming.get('layout'):layouts[Math.floor(Math.random()*layouts.length)];controls.width.value=incoming.get('width')==='1200'?'1200':'850';
+let generation=0,engines=[],frames=[],ready=false,running=false,ticks=0,lastStep=0,lastStats=0,config=null;
+const status=message=>{el('status').textContent=message;};
+function clock(){const ms=ticks*50;el('time').textContent=String(Math.floor(ms/60000)).padStart(2,'0')+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(Math.floor(ms/10)%100).padStart(2,'0');}
+function buttons(){controls.pause.disabled=!ready;controls.step.disabled=!ready||running;controls.pause.textContent=running?'PAUSE':'PLAY';}
+function stats(){engines.forEach((api,i)=>{const d=api.status(),version=i?'03':'02';for(const [key] of fields){const node=el(version+'-'+key);node.textContent=d[key]??'—';}if(i){el('03-pending').textContent=d.pending??'—';el('03-swaps').textContent=d.swaps?.available?d.swaps.total:'N/A';}});}
+function stop(message){running=false;ready=false;buttons();status(message);}
+function advance(){if(!ready)return;try{const a=engines[0].step(.05),b=engines[1].step(.05);if(a!==b||a!==ticks+1)throw Error('Engine clocks diverged');ticks=a;clock();}catch(e){stop('Comparison stopped: '+e.message);}}
+function animation(now){requestAnimationFrame(animation);if(!running||!ready||document.hidden)return;if(now-lastStep<50)return;lastStep=now;advance();if(ready&&now-lastStats>=500){lastStats=now;try{stats();}catch(e){stop('Diagnostics failed: '+e.message);}}}
+requestAnimationFrame(animation);
+function reset(){
+ if(!validSeed(controls.seed.value)){controls.seed.reportValidity();status('Enter a whole-number seed between 0 and 4294967295.');return;}
+ const seed=Number(controls.seed.value),layout=controls.layout.value,width=controls.width.value;
+ config={seed,layout,width};const query=new URLSearchParams(config).toString();history.replaceState(null,'',location.pathname+'?'+query);
+ const token=++generation;ready=false;running=false;ticks=0;engines=[];frames=[];clock();buttons();status('Initialising both engines — waiting for matching starting states…');
+ for(const version of ['02','03']){
+  el('open'+version).href='./'+version+'.html?'+new URLSearchParams({seed,layout});
+  for(const node of el('stats'+version).querySelectorAll('b'))node.textContent='—';
+  const f=document.createElement('iframe');f.title='RESET v6-'+version;f.src='./v6-'+version+'.html?'+query+'&compare=1&preview=1';el('art'+version).replaceChildren(f);frames.push(f);
+ }
+ const begin=performance.now();
+ function wait(){
+  if(token!==generation)return;
+  try{
+   const api=frames.map(f=>f.contentWindow?.__resetCompare);
+   if(api.every(Boolean)){
+    const [a,b]=api.map(x=>x.initial);
+    if(a.seed!==b.seed||a.layout!==b.layout||a.W!==b.W||a.H!==b.H||a.fingerprint!==b.fingerprint||JSON.stringify(a.palette)!==JSON.stringify(b.palette)){stop('Starting states do not match. Restart both before comparing.');return;}
+    if(!a.gpu||!b.gpu){stop('GPU rendering unavailable in '+(!a.gpu&&!b.gpu?'both engines':!a.gpu?'02':'03')+'. Try restarting at 850 px or open the studies separately.');return;}
+    engines=api;api.forEach(x=>x.step(0));ready=true;running=true;lastStep=performance.now();lastStats=lastStep;buttons();stats();status('Matched starting states verified · '+a.W+' × '+a.H+' · shared simulation clock');return;
+   }
+  }catch(e){stop('Unable to initialise comparison: '+e.message);return;}
+  if(performance.now()-begin>90000){stop('Engine initialisation timed out. Restart at 850 px or open the studies separately.');return;}
+  setTimeout(wait,100);
+ }
+ wait();
+}
+el('random').addEventListener('click',()=>{controls.seed.value=randomSeed();reset();});
+el('restart').addEventListener('click',reset);controls.seed.addEventListener('keydown',e=>{if(e.key==='Enter')reset();});controls.layout.addEventListener('change',reset);controls.width.addEventListener('change',reset);
+controls.pause.addEventListener('click',()=>{if(!ready)return;running=!running;lastStep=performance.now();buttons();});
+controls.step.addEventListener('click',()=>{if(ready&&!running){advance();if(ready)stats();}});
+el('share').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);el('share').textContent='COPIED';setTimeout(()=>el('share').textContent='COPY LINK',1200);}catch(e){status('Replay link is in the address bar. Copy it there.');}});
+el('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await el('compare').requestFullscreen();}catch(e){status('Fullscreen is not available in this browser.');}});
+document.addEventListener('fullscreenchange',()=>el('full').textContent=document.fullscreenElement?'EXIT FULLSCREEN':'FULLSCREEN');
+document.addEventListener('visibilitychange',()=>{lastStep=performance.now();});reset();
+</script></body></html>
