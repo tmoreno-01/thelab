@@ -1,0 +1,68 @@
+name: Grade Separation v.13 — Crossing notation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'grade-separation/v13/render.py'
+      - 'grade-separation/v13/edit.json'
+      - '.github/workflows/grade-separation-v13.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: grade-v13
+  cancel-in-progress: false
+jobs:
+  picture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Render three movements
+        run: |
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+          pip install 'numpy<3' 'opencv-python-headless<5' pillow
+          python -m py_compile grade-separation/v13/render.py
+          python grade-separation/v13/render.py --self-test
+          python grade-separation/v13/render.py
+      - name: Assemble and verify
+        run: |
+          mkdir -p grade-separation/v13/rendered
+          cd grade-v13-parts
+          printf "file 'movement-1.mp4'\nfile 'movement-2.mp4'\nfile 'movement-3.mp4'\n" > concat.txt
+          ffmpeg -v error -y -f concat -safe 0 -i concat.txt -an -c:v copy -movflags +faststart ../grade-separation/v13/rendered/study.mp4
+          cp movement-?.mp4 ../grade-separation/v13/rendered/
+          python - <<'PY'
+          from PIL import Image,ImageDraw
+          import json,pathlib,subprocess
+          out=pathlib.Path('../grade-separation/v13/rendered')
+          canvas=Image.new('RGB',(1440,4*294),(8,8,8));d=ImageDraw.Draw(canvas)
+          files=['source.jpg']+[f'movement-{i}-{j:03d}.jpg' for i in (1,2,3) for j in (0,48,96)]
+          for k,file in enumerate(files):
+              im=Image.open(file);im.thumbnail((480,270));x=k%3*480;y=k//3*294
+              canvas.paste(im,(x,y));d.text((x+8,y+275),file,fill=(225,225,225))
+          canvas.save(out/'contact.jpg',quality=90)
+          Image.open('movement-1-096.jpg').save(out/'poster.jpg',quality=95)
+          for name,count in [('study.mp4',576),('movement-1.mp4',192),('movement-2.mp4',192),('movement-3.mp4',192)]:
+              v=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=nb_frames,width,height','-of','json',str(out/name)]))['streams'][0]
+              assert (v['width'],v['height'],int(v['nb_frames']))==(1920,1080,count),v
+          PY
+          cd ..
+          ffmpeg -v error -xerror -i grade-separation/v13/rendered/study.mp4 -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grade-v13-picture
+          path: grade-separation/v13/rendered/
+      - name: Publish study
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add grade-separation/v13/rendered/
+          git diff --cached --quiet || git commit -m "Publish v.13 crossing notation study"
+          git pull --rebase origin main
+          git push origin HEAD:main
