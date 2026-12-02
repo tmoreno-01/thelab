@@ -93,8 +93,8 @@ function createTerritory({width,height,regions,ids,seed,step=12}){
   if(h(k,winner,serial+123)>weight)return native;
   // High clarity favours the strongest musical role. Lower clarity allows
   // a restrained hybrid of the two parent grammars and the audio-selected role.
-  const blend=h(k,loser,serial+271);
-  const mode=blend<clarity*.72?candidate:(blend<clarity?Math.floor((native+candidate+1)/2)%6:native);
+  const blend=h(k,loser,serial+271),delta=((candidate-native+3+6)%6)-3,hybrid=(native+Math.round(delta*.5)+6)%6;
+  const mode=blend<clarity*.72?candidate:(blend<clarity?hybrid:native);
   if(mode!==native)sonicBirths++;
   return mode;
  }
