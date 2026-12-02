@@ -1,0 +1,68 @@
+{
+  "fps": 24,
+  "width": 1280,
+  "height": 720,
+  "studyDuration": 24,
+  "filmTarget": 90,
+  "sources": [
+    {
+      "id": "pedestrians",
+      "author": "Usman AbdulrasheedGambo",
+      "page": "https://www.pexels.com/video/aerial-view-of-urban-pedestrian-crossing-30935166/",
+      "url": "https://www.pexels.com/download/video/30935166/",
+      "download": "https://www.pexels.com/download/video/30935166/",
+      "start": 1,
+      "speed": 0.8
+    },
+    {
+      "id": "night",
+      "author": "Altaf Shah",
+      "page": "https://www.pexels.com/video/drone-footage-of-a-road-9443238/",
+      "url": "https://videos.pexels.com/video-files/9443238/9443238-uhd_3840_2160_30fps.mp4",
+      "download": "https://www.pexels.com/download/video/9443238/",
+      "start": 0.1,
+      "speed": 0.55
+    },
+    {
+      "id": "commons_ped",
+      "file": "Video Codec Test pedestrian area 1080p25.y4m.webm",
+      "author": "Taurus Media Technik",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Video_Codec_Test_pedestrian_area_1080p25.y4m.webm",
+      "start": 0,
+      "speed": 1
+    }
+  ],
+  "studies": [
+    {
+      "id": "crossing",
+      "title": "A crossing, out of time",
+      "source": "pedestrians",
+      "duration": 8,
+      "description": "The actual painted street remains fixed while several recorded moments of pedestrian movement coexist. No displaced or stretched road."
+    },
+    {
+      "id": "procession",
+      "title": "The same moment twice",
+      "source": "commons_ped",
+      "duration": 8,
+      "description": "A single real street scene, with people moving forward and backwards along their original paths. Background and shadows remain registered."
+    },
+    {
+      "id": "night",
+      "title": "After the signal",
+      "source": "night",
+      "duration": 8,
+      "description": "Moving headlights and cars accumulate into an asynchronous traffic current, embedded in one photographed street."
+    }
+  ],
+  "audio": {
+    "file": "Urban Street on a Rainy Afternoon.flac",
+    "page": "https://commons.wikimedia.org/wiki/File:Urban_Street_on_a_Rainy_Afternoon.flac",
+    "license": "CC0",
+    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "description": "Found-sound experiment: recorded traffic, filtered and re-timed; no stock music bed."
+  },
+  "notes": "Research and moving composition studies, not the final 90-second film. Keep v.11 accessible."
+}
