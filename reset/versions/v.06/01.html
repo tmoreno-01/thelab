@@ -20,7 +20,7 @@ let seed,layout,visible=true;
   }
   const query='?seed='+seed+'&layout='+encodeURIComponent(layout);history.replaceState(null,'',location.pathname+query);
   const link=document.getElementById('replayLink');link.href=location.pathname+query;link.target='_blank';link.rel='noopener';
-  for(const a of document.querySelectorAll('.history a'))if(/^\.\/0[123]\.html(?:\?|$)/.test(a.getAttribute('href')))a.href=a.getAttribute('href').split('?')[0]+query;
+  for(const a of document.querySelectorAll('.history a'))if(/^\.\/(?:0[12345678]|compare)\.html(?:\?|$)/.test(a.getAttribute('href')))a.href=a.getAttribute('href').split('?')[0]+query;
   f.src='./v6-01.html'+query;for(const id of ["territories","fronts","transfers","divisions","fragments","extinctions","remembered","reclaims","changed","local","activity","novel"])document.getElementById(id).textContent='—';document.getElementById('gpu').textContent='';
  }
 function sync(){if(f.contentWindow){f.contentWindow.postMessage({type:'study-visibility',visible:!document.hidden&&(visible||document.fullscreenElement===study)},location.origin);f.contentWindow.postMessage({type:'study-quality',fullscreen:document.fullscreenElement===study},location.origin);}}
