@@ -268,7 +268,7 @@ function composeRegionalMotif(c,m,kind,variant){
 }
 function init(){
  rng=seed||1;regions=[];currents=[];elapsed=0;epoch++;lastPaint=0;
- const target=q.has('cpu')?650:preview?850:(navigator.maxTouchPoints>0&&screen.width<800?850:1200);W=target;H=Math.round(W/aspect);
+ const target=q.has('compare')?(q.get('width')==='1200'?1200:850):q.has('cpu')?650:preview?850:(navigator.maxTouchPoints>0&&screen.width<800?850:1200);W=target;H=Math.round(W/aspect);
  canvas.width=W;canvas.height=H;source=surface();source2=surface();mask=surface();anchorCanvas=surface();
  const margin=unified?0:Math.round(Math.min(W,H)*F(.005,.045)),iw=W-2*margin,ih=H-2*margin;
  const bands=layoutRegions(margin,margin,iw,ih);passages=[];nextPassage=.25;relayStats={handoffs:0,chains:0,peakReceiving:0};
@@ -1434,5 +1434,9 @@ window.__resetDiagnostics=()=>({seed,study,layout,unified,W,H,behaviours:new Set
 if(q.has('validate'))window.__resetPixelState=()=>gpu?.inspectPixels();
 if(q.has('validate'))window.__resetAdvance=seconds=>{for(let i=0;i<Math.ceil(seconds*10);i++){update(.1);territoryFrame();}if(gpu)gpu.draw();return window.__resetDiagnostics()};
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data?.type==='study-visibility')hidden=!e.data.visible;if(e.data?.type==='study-quality'){const f=!!e.data.fullscreen;if(f!==full){full=f;}}});
-requestAnimationFrame(frame);
+if(q.has('compare')&&window.parent!==window){
+ let comparisonTick=0,fingerprint=2166136261;
+ for(const bytes of [base,ids])for(let i=0;i<bytes.length;i++)fingerprint=Math.imul(fingerprint^bytes[i],16777619)>>>0;
+ window.__resetCompare={initial:{seed,layout,W,H,fingerprint,palette:initialPalette.map(c=>c.slice()),gpu:!!gpu},step(dt){if(dt!==0&&dt!==.05)throw Error('invalid step');if(dt){update(dt);comparisonTick++;}territoryFrame();if(gpu)gpu.draw();else drawCPU();stats.frames++;return comparisonTick;},status(){const d=window.__resetDiagnostics(),t=d.territorial||{};return {tick:comparisonTick,seconds:elapsed,gpu:!!gpu,territories:t.territories,fronts:t.front,redistributed:t.changedPercent,imprinted:t.imprintedPercent,transfers:t.transfers,events:t.movementEvents??t.events,divisions:t.divisions,pulses:t.activePulses,pending:t.pendingCount,swaps:null};}};
+}else requestAnimationFrame(frame);
 </script></body></html>
