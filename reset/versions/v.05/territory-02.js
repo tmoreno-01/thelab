@@ -42,6 +42,7 @@ function createTerritory({width,height,regions,ids,seed,step=12}){
  }
  function active(){return lineages.filter(t=>t.area>0);}
  function cap(t){return Math.max(t.baseArea*1.8+12,valid*.17);}
+ function familyCap(rootId){return Math.max(initial[rootId]+valid*.18,valid*.52);}
  function tickFitness(signals){
   for(const t of active()){
    const s=signals[t.root]||{},base=initial[t.root]||1,pressure=clamp(t.area/Math.max(1,t.baseArea),0,3);
@@ -54,12 +55,12 @@ function createTerritory({width,height,regions,ids,seed,step=12}){
   }
  }
  function growth(now){
-  let best=null;
+  let best=null;const familyArea=new Int32Array(regions.length);for(const t of active())familyArea[t.root]+=t.area;
   for(let k=0;k<N;k++){
    const loser=own[k];if(loser<0||now-last[k]<12)continue;const b=lineages[loser],seen=new Set();
    around(k,z=>{
     const winner=own[z];if(winner===loser||seen.has(winner))return;seen.add(winner);const a=lineages[winner];
-    if(a.area>=cap(a)||a.area<2||now-a.born<8) return;
+    if(a.area>=cap(a)||a.area<2||now-a.born<8||(a.root!==b.root&&familyArea[a.root]>=familyCap(a.root))) return;
     let contact=0;around(k,v=>{if(own[v]===winner)contact++;});
     const diff=a.fitness-b.fitness,scar=memory[k]?Math.min(.10,memory[k]*.014):0,reclaim=prev[k]===winner?.045:0;
     const weak=b.area<Math.max(4,b.baseArea*.20)?.025:0;
@@ -70,7 +71,7 @@ function createTerritory({width,height,regions,ids,seed,step=12}){
    });
   }
   if(!best){activeFront=null;return;}
-  const {winner,loser,k}=best;const a=lineages[winner],b=lineages[loser],budget=Math.min(12,Math.max(3,Math.round(4+best.score*24)),Math.max(1,Math.floor(cap(a)-a.area)));
+  const {winner,loser,k}=best;const a=lineages[winner],b=lineages[loser],budget=Math.min(12,Math.max(3,Math.round(4+best.score*24)),Math.max(1,Math.floor(cap(a)-a.area)),a.root===b.root?12:Math.max(1,Math.floor(familyCap(a.root)-familyArea[a.root])));
   const candidates=[k],queued=new Set(candidates);let changed=0;
   for(let i=0;i<candidates.length&&changed<budget;i++){
    const z=candidates[i];if(own[z]!==loser||now-last[z]<12||!b.area)continue;
