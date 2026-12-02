@@ -1,0 +1,32 @@
+{
+  "fps": 24,
+  "width": 1920,
+  "height": 1080,
+  "duration": 24,
+  "sources": [
+    {
+      "id": "pedestrians",
+      "author": "Usman AbdulrasheedGambo",
+      "page": "https://www.pexels.com/video/aerial-view-of-urban-pedestrian-crossing-30935166/",
+      "url": "https://www.pexels.com/download/video/30935166/",
+      "download": "https://www.pexels.com/download/video/30935166/",
+      "start": 1,
+      "speed": 0.8
+    }
+  ],
+  "chapters": [
+    {
+      "title": "Notation",
+      "time": 0
+    },
+    {
+      "title": "Counterpoint",
+      "time": 8
+    },
+    {
+      "title": "Polyphony",
+      "time": 16
+    }
+  ],
+  "notes": "Refined crossing only, silent picture study. Keep v.12 available."
+}
