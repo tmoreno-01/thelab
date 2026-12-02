@@ -1,9 +1,7 @@
 name: Lab activity
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - lab-activity.json
+  # Archive classification is daily; avoid a second Pages-triggering commit
+  # after every ordinary artwork push.
   schedule:
     - cron: '23 3 * * *'
   workflow_dispatch:
@@ -20,13 +18,19 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Generate experiment activity
-        run: python3 scripts/lab-activity.py
-      - name: Save changed metadata
+      - name: Generate and save activity against current main
         run: |
-          git add lab-activity.json
-          if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update Lab experiment activity"
-          git push origin HEAD:main
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            python3 scripts/lab-activity.py
+            git add lab-activity.json
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Update Lab experiment activity"
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::Main changed repeatedly; activity update not published."
+          exit 1
