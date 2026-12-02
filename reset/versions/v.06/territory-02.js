@@ -5,7 +5,7 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 function createTerritory({width,height,regions,ids,seed,step=12}){
  const cols=Math.ceil(width/step),rows=Math.ceil(height/step),N=cols*rows;
  const own=new Int32Array(N).fill(-1),native=new Int32Array(N).fill(-1),prev=new Int32Array(N).fill(-1),last=new Float32Array(N).fill(-1000),memory=new Uint16Array(N),map=new Float32Array(N*4);
- const neighbors=new Int32Array(N*4).fill(-1),lineages=[],initial=new Int32Array(regions.length),stats={transfers:0,reclaims:0,divisions:0,fragments:0,extinctions:0,events:0,remembered:0};
+ const neighbors=new Int32Array(N*4).fill(-1),lineages=[],initial=new Int32Array(regions.length),stats={transfers:0,reclaims:0,divisions:0,fragments:0,extinctions:0,events:0,remembered:0,movementEvents:0,lastMovementMode:-1};
  let clock=0,serial=0,splitDue=19,dirty=true,valid=0,activeFront=null,fronts=[],peakFronts=0;
  const engaged=new Uint8Array(N),imprint=new Uint8Array(N),cellReserve=new Float32Array(N).fill(.5),cellPulse=new Float32Array(N).fill(.3),nextReserve=new Float32Array(N),nextPulse=new Float32Array(N);
  let localCount=0,meanPulse=0,localTotals=[];
