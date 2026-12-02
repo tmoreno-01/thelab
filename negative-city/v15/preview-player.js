@@ -1,0 +1,12 @@
+"use strict";
+const $=id=>document.getElementById(id),video=$("film"),base="https://raw.githubusercontent.com/tmoreno-01/thelab/main/negative-city/v15/rendered/",local="rendered/";
+let manifest=null,objectURL=null;
+function ready(url,poster){video.src=url;if(poster)video.poster=poster;$("screen").hidden=false;$("waiting").hidden=true;for(const k of["play","pause","restart"])$(k).disabled=false;}
+async function load(){for(const root of[local,base]){try{const r=await fetch(root+"manifest.json",{cache:"no-store"});if(!r.ok)continue;const m=await r.json();if(!m.duration||!m.music||!m.scenes)continue;manifest=m;ready(root+"film.mp4",root+"poster.jpg");$("status").textContent="Rendered film · "+m.duration+" seconds";$("technical").textContent=m.width+" × "+m.height+" / "+m.fps+" fps / stereo · "+(m.matting||"subject masks");const a=document.createElement("a");a.href=m.music.page;a.target="_blank";a.rel="noopener";a.textContent=m.music.name+" — "+m.music.author;$("music").replaceChildren(a,document.createTextNode(" · "+m.music.license));$("download").href=root+"film.mp4";$("stills").href=root+"contact.jpg";$("rushes").href=root+"rushes.jpg";if($("cuts"))$("cuts").href=root+"cuts.jpg";if($("cast"))$("cast").href=root+"cast.jpg";$("links").hidden=false;$("chapters").replaceChildren(...m.scenes.map(s=>{let o=document.createElement("option");o.value=s.start;o.textContent=s.name;return o;}));$("chapters").disabled=false;return;}catch(e){}}
+$("status").textContent="No completed render found. See render workflow or open a previous version.";}
+$("play").onclick=()=>video.play().catch(e=>$("status").textContent=e.message);$("pause").onclick=()=>video.pause();$("restart").onclick=()=>{video.currentTime=0;video.play().catch(()=>{});};$("chapters").onchange=e=>{video.currentTime=+e.target.value;};
+$("full").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $("workspace").requestFullscreen();}catch(e){}};
+$("local").onchange=e=>{let f=e.target.files[0];if(!f)return;if(objectURL)URL.revokeObjectURL(objectURL);objectURL=URL.createObjectURL(f);ready(objectURL);$("status").textContent="Local render · not uploaded";};
+video.addEventListener("error",()=>{$("status").textContent="Video playback failed. Use the MP4 link or check the render workflow.";});
+load();
+let retry=setInterval(()=>{if(manifest){clearInterval(retry);return;}load();},30000);

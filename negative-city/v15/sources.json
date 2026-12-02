@@ -1,0 +1,45 @@
+{
+  "sources": [
+    {
+      "id": "caracas",
+      "file": "Sabana Grande Caracas. People walking on the Boulevard of Sabana Grande, famous in Caracas, Venezuela.webm",
+      "author": "Vicente Quintero",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Sabana_Grande_Caracas._People_walking_on_the_Boulevard_of_Sabana_Grande%2C_famous_in_Caracas%2C_Venezuela.webm"
+    },
+    {
+      "id": "stritar",
+      "file": "Road traffic on Stritarjeva street.webm",
+      "author": "Sounds of Changes",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Road_traffic_on_Stritarjeva_street.webm"
+    },
+    {
+      "id": "ljubljana",
+      "file": "Pedestrian area Ljubljana.webm",
+      "author": "Sounds of Changes",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Pedestrian_area_Ljubljana.webm"
+    },
+    {
+      "id": "ped",
+      "file": "Video Codec Test pedestrian area 1080p25.y4m.webm",
+      "author": "Taurus Media Technik",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Video_Codec_Test_pedestrian_area_1080p25.y4m.webm"
+    }
+  ],
+  "music": {
+    "name": "Suburban Ghosts",
+    "author": "Steve Combs",
+    "file": "Steve Combs - 01 - Suburban Ghosts.ogg",
+    "page": "https://commons.wikimedia.org/wiki/File:Steve_Combs_-_01_-_Suburban_Ghosts.ogg",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "15-second excerpt; trimmed and faded at ending"
+  }
+}
