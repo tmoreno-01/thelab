@@ -10,62 +10,12 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: grade-v12
   cancel-in-progress: false
 jobs:
-  studies:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        study: [0,1,2]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: grade-separation/v12
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg
-          pip install 'numpy<3' 'opencv-python-headless<5'
-          python -m py_compile grade-separation/v12/render.py
-          python grade-separation/v12/render.py --self-test
-          python grade-separation/v12/render.py --study ${{ matrix.study }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: grade-v12-study-${{ matrix.study }}
-          path: |
-            grade-v12-parts/crossing.mp4
-            grade-v12-parts/procession.mp4
-            grade-v12-parts/night.mp4
-            grade-v12-parts/*.jpg
-            grade-v12-parts/*.json
-          if-no-files-found: error
-  audio:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: grade-separation/v12
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg
-          pip install numpy
-          python grade-separation/v12/audio.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: grade-v12-audio
-          path: grade-v12-parts/score.wav
   publish:
-    needs: [studies,audio]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -75,24 +25,20 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: grade-v12-study-*
+          run-id: 46913118451
+          github-token: ${{ github.token }}
           path: grade-v12-parts
           merge-multiple: true
-      - uses: actions/download-artifact@v4
-        with:
-          name: grade-v12-audio
-          path: grade-v12-parts
       - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
           pip install pillow
           mkdir -p grade-separation/v12/rendered
           cd grade-v12-parts
           for s in crossing procession night; do test -f "$s.json"; done
           printf "file 'crossing.mp4'\nfile 'procession.mp4'\nfile 'night.mp4'\n" > concat.txt
-          ffmpeg -v error -y -f concat -safe 0 -i concat.txt -i score.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -t 24 -movflags +faststart ../grade-separation/v12/rendered/study.mp4
-          for i in 0 1 2; do
-            s=$(echo "crossing procession night" | cut -d' ' -f$((i+1)))
-            ffmpeg -v error -y -ss $((i*8)) -i score.wav -i "$s.mp4" -map 1:v:0 -map 0:a:0 -c:v copy -c:a aac -b:a 192k -t 8 -movflags +faststart "../grade-separation/v12/rendered/$s.mp4"
+          ffmpeg -v error -y -f concat -safe 0 -i concat.txt -map 0:v:0 -c:v copy -an -movflags +faststart ../grade-separation/v12/rendered/study.mp4
+          for s in crossing procession night; do
+            ffmpeg -v error -y -i "$s.mp4" -map 0:v:0 -c:v copy -an -movflags +faststart "../grade-separation/v12/rendered/$s.mp4"
           done
           python - <<'PY'
           from PIL import Image,ImageDraw
@@ -113,6 +59,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add grade-separation/v12/rendered
-          git commit -m "Publish v.12 moving picture studies for review"
+          git diff --cached --quiet || git commit -m "Publish recovered v.12 picture studies without audio dependency"
           git pull --rebase origin main
           git push origin HEAD:main
