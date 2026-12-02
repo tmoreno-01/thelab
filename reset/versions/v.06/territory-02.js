@@ -50,8 +50,13 @@ function createTerritory({width,height,regions,ids,seed,step=12}){
   }
   cellReserve.set(nextReserve);cellPulse.set(nextPulse);
  }
+ // Limit current cross-family displacement, not lifetime transfers.
+ const redistributionLimit=Math.floor(valid*.25);let redistributed=0;
+ function delta(k,winner){return Number(lineages[winner].root!==native[k])-Number(lineages[own[k]].root!==native[k]);}
+ function canTransfer(k,winner){return redistributed+delta(k,winner)<=redistributionLimit;}
  function transfer(k,winner,now,movement){
-  const loser=own[k],a=lineages[winner],b=lineages[loser];if(loser===winner||loser<0)return false;
+  const loser=own[k],a=lineages[winner],b=lineages[loser];if(loser===winner||loser<0||!canTransfer(k,winner))return false;
+  redistributed+=delta(k,winner);
   if(prev[k]===winner)stats.reclaims++;if(!memory[k])stats.remembered++;memory[k]=Math.min(65535,memory[k]+1);prev[k]=loser;last[k]=now;
   own[k]=winner;engaged[k]=1;imprint[k]=1+movement;a.area++;b.area--;a.success++;b.loss++;a.reserve=clamp(a.reserve-.006);b.reserve=clamp(b.reserve+.002);stats.transfers++;
   if(!b.area)stats.extinctions++;
@@ -87,7 +92,7 @@ function createTerritory({width,height,regions,ids,seed,step=12}){
   for(let k=0;k<N;k++){
    const loser=own[k];if(loser<0||now-last[k]<16)continue;const b=lineages[loser],seen=new Set();
    around(k,z=>{
-    const winner=own[z];if(winner===loser||seen.has(winner))return;seen.add(winner);const a=lineages[winner];
+    const winner=own[z];if(winner===loser||seen.has(winner)||!canTransfer(k,winner))return;seen.add(winner);const a=lineages[winner];
     if(a.area>=cap(a)||a.area<3||now-a.born<5||(a.root!==b.root&&familyArea[a.root]>=familyCap(a.root)))return;
     let contact=0;around(k,v=>{if(own[v]===winner)contact++;});
     const diff=a.fitness-b.fitness,scar=memory[k]?Math.min(.085,memory[k]*.012):0,reclaim=prev[k]===winner?.036:0;
@@ -107,8 +112,8 @@ function createTerritory({width,height,regions,ids,seed,step=12}){
   }
   for(const f of selected){
    const {winner,loser,k,z}=f,a=lineages[winner],b=lineages[loser],movement=deriveMovement(winner,loser,k,now);
-   const maxPatch=major?28:19;
-   const budget=Math.min(maxPatch,Math.max(9,Math.round(9+f.score*42)),Math.max(0,Math.floor(cap(a)-a.area)),a.root===b.root?maxPatch:Math.max(0,Math.floor(familyCap(a.root)-familyArea[a.root])));
+   const maxPatch=major?22:14;
+   const budget=Math.min(maxPatch,Math.max(6,Math.round(6+f.score*33)),Math.max(0,Math.floor(cap(a)-a.area)),a.root===b.root?maxPatch:Math.max(0,Math.floor(familyCap(a.root)-familyArea[a.root])));
    const cx=k%cols,cy=k/cols|0,vertical=(z%cols)===(k%cols),style=h(winner,loser,Math.floor(now/18));
    const queue=[k],seen=new Set(queue);let changed=0;
    const priority=v=>{const dx=Math.abs(v%cols-cx),dy=Math.abs((v/cols|0)-cy),across=vertical?dx:dy,depth=vertical?dy:dx;return depth*(style>.58?1.05:1.7)+across*(style>.58?1.65:.85)+h(v,winner,Math.floor(now/12))*.45;};
@@ -166,7 +171,7 @@ function createTerritory({width,height,regions,ids,seed,step=12}){
   const a=active(),mass=a.reduce((n,v)=>n+v.area,0),changed=own.reduce((n,id,k)=>n+(id>=0&&lineages[id].root!==native[k]?1:0),0);
   let activePulses=0;const modes=new Set();
   for(let k=0;k<N;k++)if(imprint[k]){modes.add(imprint[k]-1);if(1-Math.max(0,clock-last[k])/18>.15)activePulses++;}
-  return {...stats,territories:a.length,originalTerritories:initial.filter(v=>v>0).length,coveredCells:mass,validCells:valid,changedCells:changed,changedPercent:Math.round(changed/Math.max(1,valid)*1000)/10,front:fronts.length,peakFronts,imprintedCells:localCount,imprintedPercent:Math.round(localCount/Math.max(1,valid)*1000)/10,activePulses,movementModes:modes.size,localActivity:meanPulse,areaConserved:mass===valid,lineages:a.map(v=>({id:v.id,parent:v.parent,root:v.root,area:v.area,fitness:v.fitness}))};
+  return {...stats,territories:a.length,originalTerritories:initial.filter(v=>v>0).length,coveredCells:mass,validCells:valid,changedCells:changed,redistributionLimitPercent:25,redistributionLimitCells:redistributionLimit,redistributionAccounting:redistributed===changed,changedPercent:Math.round(changed/Math.max(1,valid)*1000)/10,front:fronts.length,peakFronts,imprintedCells:localCount,imprintedPercent:Math.round(localCount/Math.max(1,valid)*1000)/10,activePulses,movementModes:modes.size,localActivity:meanPulse,areaConserved:mass===valid,lineages:a.map(v=>({id:v.id,parent:v.parent,root:v.root,area:v.area,fitness:v.fitness}))};
  }
  updateMap();return {cols,rows,step,map,advance,diagnostics,get dirty(){return dirty;},clean(){dirty=false;}};
 }
