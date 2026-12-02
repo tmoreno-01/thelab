@@ -1,0 +1,42 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "duration": 15,
+  "music": {
+    "name": "Suburban Ghosts",
+    "author": "Steve Combs",
+    "file": "Steve Combs - 01 - Suburban Ghosts.ogg",
+    "page": "https://commons.wikimedia.org/wiki/File:Steve_Combs_-_01_-_Suburban_Ghosts.ogg",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "15-second excerpt; trimmed and faded at ending"
+  },
+  "semanticMask": true,
+  "matting": "recurrent RVM",
+  "sourceCount": 4,
+  "cast": {
+    "caracas": 5,
+    "stritar": 5,
+    "ljubljana": 4,
+    "ped": 0
+  },
+  "scenes": [
+    {
+      "name": "Meeting",
+      "start": 0,
+      "end": 5
+    },
+    {
+      "name": "Staircase of time",
+      "start": 5,
+      "end": 10
+    },
+    {
+      "name": "Encounter",
+      "start": 10,
+      "end": 15
+    }
+  ],
+  "bytes": 2871339
+}
