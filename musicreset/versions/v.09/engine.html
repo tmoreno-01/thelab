@@ -1366,9 +1366,9 @@ function territoryFrame(){
  territoryNext=elapsed+1.7;
  const sums=new Float32Array(regions.length),counts=new Uint32Array(regions.length);
  for(let k=0;k<owners.length;k+=3){const id=owners[k];if(id>=0){sums[id]+=resource[k];counts[id]++;}}
- const influence=Math.min(.85,music.strength*.18*music.structure);
+ const influence=Math.min(.85,music.strength*.18*music.structure)*(1-.18*music.composure/2.5)*(1-.24*music.preservation/2.5);
  const signals=regions.map(m=>{const bias=music.active?territoryAudio[m.id]*influence:0;return {population:ecoPop[m.id]||0,energy:cl(m.energy*.65+m.roleEnergy*.20+m.tissueDrive*.15+bias),dormancy:cl(ecoRegional[m.id].dormancy-bias*.35),resource:cl((counts[m.id]?sums[m.id]/counts[m.id]:.5)+bias*.65)};});
- territorial.advance(elapsed,signals,{active:music.active&&music.strength>0&&music.invasion>0,influence:Math.min(1.5,music.strength*.35*music.invasion),bands:Array.from(music.bands),energy:music.energy,kick:music.kick,snap:music.snap,hat:music.hat,scene:music.scene,composure:music.composure,clarity:music.clarity,preservation:music.preservation});
+ territorial.advance(elapsed,signals,{active:music.active&&music.strength>0&&music.invasion>0,influence:Math.min(1.5,music.strength*.35*music.invasion)*(1-.18*music.composure/2.5)*(1-.24*music.preservation/2.5),bands:Array.from(music.bands),energy:music.energy,kick:music.kick,snap:music.snap,hat:music.hat,scene:music.scene,composure:music.composure,clarity:music.clarity,preservation:music.preservation});
 }
 function territoryCPU(frame){/* Native RESET v6-03 CPU fallback: invasion movement is GPU-only. */}
 async function createGPU(){const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true});if(!gl)return null;
