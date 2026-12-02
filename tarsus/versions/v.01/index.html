@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f6f2">
+<meta name="robots" content="noindex,nofollow">
+<title>Tarsus v.01 — LifeAfterLogic Lab</title>
+<meta name="description" content="An autonomous moving-image study of insect gait, pigment and accumulated movement.">
+<link rel="icon" type="image/svg+xml" href="../../../media/lifeafterlogic-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{font-family:"Poppins","Helvetica Neue",Helvetica,Arial,sans-serif;color:#151515;background:#f7f6f2;font-synthesis:none;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#f7f6f2}body{min-height:100svh}a{color:inherit;text-decoration:none}a:focus-visible{outline:1px solid currentColor;outline-offset:4px}
+header{height:72px;padding:0 clamp(18px,3.1vw,48px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e6e4de}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;letter-spacing:-.065em}.brand img{width:28px;height:28px;display:block}
+.meta,.eyebrow{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:#77766f}
+main{max-width:1800px;margin:auto;padding:clamp(12px,2vw,26px) clamp(12px,3.1vw,48px) 50px}
+.stage{position:relative;height:min(76svh,1040px);min-height:390px;overflow:hidden;background:#f7f6f2}canvas{display:block;width:100%;height:100%}
+.caption{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:17px 0 14px;border-bottom:1px solid #deddd7}
+h1{font-size:clamp(26px,3.3vw,43px);line-height:.95;letter-spacing:-.075em;font-weight:500;margin:0}
+.caption-copy{display:grid;gap:8px}.caption-copy p{margin:0;color:#77766f;font-size:11px;line-height:1.55}.caption .meta{white-space:nowrap;padding-bottom:3px}
+.notes{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;padding:17px 0 23px;color:#77766f;font-size:11px;line-height:1.75}.notes p{margin:0;max-width:680px}
+.history{border-top:1px solid #deddd7;padding-top:13px;display:flex;align-items:center;justify-content:space-between;gap:18px}.history h2{font-size:9px;font-weight:500;letter-spacing:.15em;text-transform:uppercase;color:#77766f;margin:0}.history a{font-size:10px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:680px){header{height:60px}.stage{height:70svh;min-height:360px}.caption{align-items:flex-start;flex-direction:column;gap:9px}.caption .meta{padding:0}.notes{grid-template-columns:1fr;gap:10px}.history{align-items:flex-start;flex-direction:column;gap:8px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../"><img src="../media/lifeafterlogic-mark.svg" alt="">lab</a><span class="meta">LifeAfterLogic / moving image research</span></header>
+<main>
+<div class="stage"><canvas id="film" aria-label="A monochrome bee walks across a pale paper surface, leaving bright pigment marks with its six feet"></canvas></div>
+<div class="caption"><div class="caption-copy"><h1>Tarsus</h1><p>An autonomous study of insect gait, pigment and accumulated movement.</p></div><span class="meta">021 / moving image · v.01 / 2026</span></div>
+<div class="notes">
+ <p>A monochrome pollinator crosses a paper field. Six articulated feet leave separate chromatic traces; each contact deposits a soft-edged mark that overlaps, spreads and settles into the surface.</p>
+ <p>The insect is treated as a moving drawing instrument. Its gait determines the composition: a small behavioural system producing an increasingly complex record of where it has been.</p>
+</div>
+<section class="history" aria-label="Version history"><h2>Version history</h2><a href="../../">v.01 — original autonomous walking-pigment study · current build</a></section>
+</main>
+<script>
+(() => {
+'use strict';
+const canvas=document.getElementById('film'),ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});
+const trail=document.createElement('canvas'),ink=trail.getContext('2d');
+const grain=document.createElement('canvas'),gctx=grain.getContext('2d');
+const TAU=Math.PI*2,colours=['#153dff','#ed6b24','#a9d72b','#ed27b7','#f2df32','#16bdb3'],dots=['#f02bb8','#f4e42b','#18c7b3','#1945ff','#ed5228','#b4e62c'];
+const legs=[
+ {side:-1,index:0,root:.16,foot:.54,phase:0,hue:0},{side:1,index:0,root:.16,foot:.54,phase:Math.PI,hue:1},
+ {side:-1,index:1,root:.015,foot:.04,phase:Math.PI,hue:2},{side:1,index:1,root:.015,foot:.04,phase:0,hue:3},
+ {side:-1,index:2,root:-.14,foot:-.52,phase:0,hue:4},{side:1,index:2,root:-.14,foot:-.52,phase:Math.PI,hue:5}
+];
+let W=0,H=0,D=1,size=180,elapsed=0,last=0,frameId=0,steps=Array(6).fill(null),seed=938217,paperPattern=null;
+const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},range=(a,b)=>a+(b-a)*random(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function makeGrain(){
+ grain.width=420;grain.height=420;gctx.clearRect(0,0,420,420);
+ for(let i=0;i<1900;i++){const x=random()*420,y=random()*420,r=range(.18,.8),a=range(.025,.10);gctx.fillStyle='rgba(69,65,54,'+a.toFixed(3)+')';gctx.beginPath();gctx.arc(x,y,r,0,Math.PI*2);gctx.fill()}
+ for(let i=0;i<130;i++){const x=random()*420,y=random()*420;gctx.strokeStyle='rgba(85,78,62,'+range(.018,.055).toFixed(3)+')';gctx.lineWidth=.35;gctx.beginPath();gctx.moveTo(x,y);gctx.lineTo(x+range(1,5),y+range(-.7,.7));gctx.stroke()}
+ paperPattern=ctx.createPattern(grain,'repeat');
+}
+function resize(){
+ const r=canvas.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);D=Math.min(2.2,window.devicePixelRatio||1);
+ canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);trail.width=canvas.width;trail.height=canvas.height;
+ ctx.setTransform(D,0,0,D,0,0);ink.setTransform(D,0,0,D,0,0);size=clamp(Math.min(W,H)*.335,112,330);steps.fill(null);makeGrain();draw();
+}
+new ResizeObserver(resize).observe(canvas);
+function poseAt(t){
+ const p=t*.155,x=W*.5+Math.sin(p)*W*.27,y=H*.51+Math.sin(p*2.02+.64)*H*.13+Math.sin(p*.47)*H*.035;
+ const vx=Math.cos(p)*.155*W*.27,vy=Math.cos(p*2.02+.64)*2.02*.155*H*.13+Math.cos(p*.47)*.47*.155*H*.035;
+ return{x,y,angle:Math.atan2(vy,vx)};
+}
+function localToWorld(pose,x,y){const c=Math.cos(pose.angle),s=Math.sin(pose.angle);return{x:pose.x+(x*c-y*s)*size,y:pose.y+(x*s+y*c)*size}}
+function organicPath(c,l,w,phase){
+ const n=12;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,wobble=1+.12*Math.sin(a*3+phase)+.055*Math.cos(a*5-phase*.7),x=Math.cos(a)*l*.5*wobble,y=Math.sin(a)*w*.5*wobble;if(i===0)c.moveTo(x,y);else c.lineTo(x,y)}c.closePath();
+}
+function stampFoot(x,y,angle,index){
+ const c=ink;c.save();c.translate(x,y);c.rotate(angle+range(-.45,.45));c.globalCompositeOperation='multiply';
+ const length=size*range(.27,.53),width=size*range(.10,.19),colour=colours[index],dot=dots[index];
+ c.globalAlpha=.79;c.fillStyle=colour;c.beginPath();organicPath(c,length,width,range(0,Math.PI*2));c.fill();
+ c.globalAlpha=.48;c.beginPath();organicPath(c,length*.70,width*1.35,range(0,Math.PI*2));c.fill();
+ c.globalAlpha=.38;c.beginPath();c.ellipse(-length*.17,width*.12,length*.26,width*.42,range(-.3,.3),0,Math.PI*2);c.fill();
+ c.globalAlpha=.9;c.fillStyle=dot;c.beginPath();c.arc(length*.24,-width*.04,range(3.5,6.5)*size/180,0,Math.PI*2);c.fill();
+ c.globalAlpha=.26;c.fillStyle=colour;
+ for(let i=0;i<13;i++){const px=range(-length*.58,length*.58),py=range(-width*.85,width*.85),r=range(.6,2.4)*size/180;c.beginPath();c.arc(px,py,r,0,Math.PI*2);c.fill()}
+ c.restore();
+}
+function legPose(def,t){
+ const phase=t*8.4+def.phase+def.index*.14,swing=Math.cos(phase)*.145,lift=Math.max(0,Math.sin(phase))*.115;
+ const footX=def.foot+swing,footY=def.side*(.48+def.index*.075)-lift,rootX=def.root,rootY=def.side*.13;
+ const kneeX=rootX+(def.index===0?.17:def.index===1?.02:-.17)+swing*.28,kneeY=def.side*(.31+def.index*.045)+lift*.32;
+ const ankleX=(kneeX+footX)*.53,ankleY=def.side*(.43+def.index*.06)-lift*.72;
+ return{phase,footX,footY,rootX,rootY,kneeX,kneeY,ankleX,ankleY,lift};
+}
+function strokeLeg(c,l,front=false){
+ const grad=c.createLinearGradient(l.rootX,l.rootY,l.footX,l.footY);grad.addColorStop(0,'#111');grad.addColorStop(.38,'#777');grad.addColorStop(.72,'#171717');grad.addColorStop(1,'#080808');
+ c.lineCap='round';c.lineJoin='round';c.strokeStyle=grad;c.lineWidth=front?.022:.018;
+ c.beginPath();c.moveTo(l.rootX,l.rootY);c.quadraticCurveTo(l.kneeX-.045,l.kneeY*.45,l.kneeX,l.kneeY);c.lineTo(l.ankleX,l.ankleY);c.lineTo(l.footX,l.footY);c.stroke();
+ for(const [x,y,r] of [[l.kneeX,l.kneeY,.027],[l.ankleX,l.ankleY,.018]]){const rg=c.createRadialGradient(x-r*.35,y-r*.45,.002,x,y,r);rg.addColorStop(0,'#ddd');rg.addColorStop(.38,'#555');rg.addColorStop(1,'#050505');c.fillStyle=rg;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+ c.strokeStyle='#151515';c.lineWidth=.009;c.beginPath();c.moveTo(l.footX,l.footY);c.quadraticCurveTo(l.footX+.045,l.footY-.012,l.footX+.075,l.footY-.035);c.stroke();
+}
+function wing(c,side,t,lower=false){
+ const flutter=Math.sin(t*19+(side>0?1.2:0)+(lower?2:0))*.045,k=lower?.78:1;c.save();c.translate(-.02,side*.035);c.rotate(side*(flutter+(lower?.13:-.10)));
+ c.beginPath();c.moveTo(.02,0);c.bezierCurveTo(-.20,-.31*side*k,-.67,-.73*side*k,-1.04,-.59*side*k);c.bezierCurveTo(-1.22,-.50*side*k,-.90,-.12*side*k,-.37,.08*side*k);c.bezierCurveTo(-.16,.12*side*k,-.03,.09*side*k,.02,0);c.closePath();
+ const grad=c.createLinearGradient(-.95,-.4*side,.05,.1*side);grad.addColorStop(0,'rgba(70,75,78,.10)');grad.addColorStop(.45,'rgba(210,214,213,.48)');grad.addColorStop(1,'rgba(255,255,255,.12)');c.fillStyle=grad;c.fill();c.strokeStyle='rgba(25,27,28,.72)';c.lineWidth=.008;c.stroke();
+ c.strokeStyle='rgba(36,39,40,.47)';c.lineWidth=.004;
+ const veins=[[[-.03,.01],[-.33,-.16*side],[-.67,-.49*side],[-1.02,-.56*side]],[[-.03,.01],[-.34,.00*side],[-.66,-.27*side],[-.87,-.39*side]],[[-.05,.02],[-.31,-.03*side],[-.57,-.16*side],[-.76,-.18*side]],[[-.32,-.14*side],[-.42,-.31*side],[-.51,-.52*side],[-.66,-.66*side]]];
+ for(const v of veins){c.beginPath();c.moveTo(v[0][0],v[0][1]);c.bezierCurveTo(v[1][0],v[1][1],v[2][0],v[2][1],v[3][0],v[3][1]);c.stroke()}c.restore();
+}
+function drawBody(c,t){
+ c.save();c.beginPath();c.moveTo(-.94,0);c.bezierCurveTo(-.91,-.20,-.75,-.30,-.51,-.29);c.bezierCurveTo(-.31,-.28,-.13,-.20,-.08,0);c.bezierCurveTo(-.13,.20,-.34,.29,-.58,.28);c.bezierCurveTo(-.82,.26,-.94,.15,-.94,0);c.closePath();
+ const abdomen=c.createLinearGradient(-.65,-.3,-.35,.31);abdomen.addColorStop(0,'#f2f2ef');abdomen.addColorStop(.22,'#777');abdomen.addColorStop(.48,'#161616');abdomen.addColorStop(.70,'#c9c9c6');abdomen.addColorStop(1,'#292929');c.fillStyle=abdomen;c.fill();c.strokeStyle='rgba(12,12,12,.8)';c.lineWidth=.012;c.stroke();c.save();c.clip();
+ const bands=[-.73,-.57,-.40,-.23];for(let i=0;i<bands.length;i++){const x=bands[i];c.fillStyle=i%2?'rgba(245,245,241,.26)':'rgba(0,0,0,.28)';c.beginPath();c.moveTo(x,-.34);c.bezierCurveTo(x+.055,-.17,x+.06,.16,x+.12,.34);c.lineTo(x+.18,.34);c.bezierCurveTo(x+.10,.10,x+.12,-.12,x+.16,-.34);c.closePath();c.fill();c.strokeStyle='rgba(12,12,12,.46)';c.lineWidth=.009;c.beginPath();c.moveTo(x+.13,-.27);c.bezierCurveTo(x+.07,-.10,x+.09,.12,x+.17,.27);c.stroke()}
+ const gloss=c.createLinearGradient(0,-.3,0,.1);gloss.addColorStop(0,'rgba(255,255,255,.52)');gloss.addColorStop(.42,'rgba(255,255,255,.04)');gloss.addColorStop(1,'rgba(0,0,0,.3)');c.fillStyle=gloss;c.fillRect(-1,-.32,1,.64);c.restore();c.restore();
+ const thorax=c.createRadialGradient(-.01,-.12,.02,.04,.02,.34);thorax.addColorStop(0,'#f0f0ed');thorax.addColorStop(.28,'#777');thorax.addColorStop(.63,'#202020');thorax.addColorStop(1,'#080808');c.fillStyle=thorax;c.beginPath();c.ellipse(.04,0,.30,.265,-.08,0,Math.PI*2);c.fill();c.strokeStyle='rgba(0,0,0,.7)';c.lineWidth=.012;c.stroke();
+ for(let i=0;i<105;i++){const a=i*2.39996,r=.18+.11*Math.sin(i*1.73),x=.04+Math.cos(a)*r,y=Math.sin(a)*r*.82;c.strokeStyle='rgba(15,15,15,'+(.20+.18*(i%4)/4)+')';c.lineWidth=.0035;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(a)*.035,y+Math.sin(a)*.035);c.stroke()}
+ const head=c.createRadialGradient(.47,-.09,.02,.47,0,.25);head.addColorStop(0,'#eeeeeb');head.addColorStop(.38,'#777');head.addColorStop(.78,'#202020');head.addColorStop(1,'#070707');c.fillStyle=head;c.beginPath();c.ellipse(.47,0,.225,.205,.08,0,Math.PI*2);c.fill();c.strokeStyle='#090909';c.lineWidth=.012;c.stroke();
+ for(const side of [-1,1]){const eye=c.createRadialGradient(.53,-side*.105,.01,.55,-side*.11,.12);eye.addColorStop(0,'#9c9c98');eye.addColorStop(.18,'#454545');eye.addColorStop(.72,'#080808');eye.addColorStop(1,'#000');c.fillStyle=eye;c.beginPath();c.ellipse(.55,side*.105,.115,.087,side*.26,0,Math.PI*2);c.fill();c.fillStyle='rgba(255,255,255,.38)';c.beginPath();c.ellipse(.585,side*.13,.022,.012,-.4,0,Math.PI*2);c.fill();c.strokeStyle='#171717';c.lineWidth=.012;c.lineCap='round';c.beginPath();c.moveTo(.60,side*.045);c.bezierCurveTo(.75,side*.12,.83,side*.25,.97,side*.31);c.stroke();c.fillStyle='#111';c.beginPath();c.arc(.97,side*.31,.014,0,Math.PI*2);c.fill()}
+ c.strokeStyle='#171717';c.lineWidth=.012;c.beginPath();c.moveTo(.61,-.015);c.quadraticCurveTo(.73,.02,.75,.10);c.stroke();
+}
+function drawBee(pose,t){
+ ctx.save();ctx.translate(pose.x,pose.y);ctx.rotate(pose.angle);ctx.scale(size,size);ctx.translate(0,Math.sin(t*16)*.012);
+ ctx.save();ctx.filter='blur(12px)';ctx.fillStyle='rgba(0,0,0,.13)';ctx.beginPath();ctx.ellipse(-.10,.10,.76,.34,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ wing(ctx,-1,t,false);wing(ctx,1,t,false);wing(ctx,-1,t,true);wing(ctx,1,t,true);
+ const poses=legs.map(d=>legPose(d,t));for(let i=0;i<poses.length;i++)strokeLeg(ctx,poses[i],legs[i].index===0);
+ drawBody(ctx,t);
+ for(let i=0;i<poses.length;i++){const l=poses[i];ctx.strokeStyle='rgba(5,5,5,.68)';ctx.lineWidth=.006;for(let j=0;j<3;j++){const u=j/3;ctx.beginPath();ctx.moveTo(l.ankleX+u*(l.footX-l.ankleX),l.ankleY+u*(l.footY-l.ankleY));ctx.lineTo(l.ankleX+u*(l.footX-l.ankleX)+.025,l.ankleY+u*(l.footY-l.ankleY)+legs[i].side*.025);ctx.stroke()}}
+ ctx.restore();
+}
+function updateFootfalls(pose,t){
+ for(let i=0;i<legs.length;i++){const d=legs[i],l=legPose(d,t),cycle=Math.floor((t*8.4+d.phase+d.index*.14)/TAU);if(steps[i]===null){steps[i]=cycle;continue}if(cycle!==steps[i]){const p=localToWorld(pose,l.footX,l.footY);stampFoot(p.x,p.y,pose.angle+d.side*.12,d.hue);steps[i]=cycle}}
+}
+function draw(){
+ ctx.setTransform(D,0,0,D,0,0);ctx.fillStyle='#f7f6f2';ctx.fillRect(0,0,W,H);
+ if(paperPattern){ctx.globalAlpha=.44;ctx.fillStyle=paperPattern;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
+ ctx.drawImage(trail,0,0,W,H);drawBee(poseAt(elapsed),elapsed);
+}
+function frame(now){
+ if(!last)last=now;const dt=Math.min(.04,(now-last)/1000);last=now;
+ if(!document.hidden){elapsed+=dt;const pose=poseAt(elapsed);updateFootfalls(pose,elapsed);ink.save();ink.globalCompositeOperation='destination-out';ink.globalAlpha=.000025;ink.fillStyle='#000';ink.fillRect(0,0,W,H);ink.restore();draw()}
+ frameId=requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange',()=>{last=0});
+window.addEventListener('resize',resize,{passive:true});
+resize();
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){cancelAnimationFrame(frameId);const pose=poseAt(0);for(let i=0;i<legs.length;i++){const l=legPose(legs[i],0),p=localToWorld(pose,l.footX,l.footY);stampFoot(p.x,p.y,pose.angle,legs[i].hue)}draw()}
+else frameId=requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
