@@ -104,6 +104,11 @@ function clearOverlay(){
  if(overlaySvg)overlaySvg.remove();if(tagRoot)tagRoot.remove();
  overlaySvg=null;tagRoot=null;annotationNodes=[];regions=[];
 }
+function regionColor(region){
+ if(currentMode==='bounds')return PALETTE[region.id%PALETTE.length];
+ const values=regions.map(r=>currentMode==='density'?Math.log1p(r.density):r.anisotropy),lo=Math.min(...values),hi=Math.max(...values),value=currentMode==='density'?Math.log1p(region.density):region.anisotropy,t=hi===lo?.5:clamp((value-lo)/(hi-lo),0,1);
+ const c=new THREE.Color().setHSL(currentMode==='density'?.54-.48*t:.14-.10*t,.88,.62);return '#'+c.getHexString();
+}
 function regionMetric(region){
  if(currentMode==='density')return 'DENSITY '+compact(region.density);
  if(currentMode==='structure')return 'H '+region.height.toFixed(1)+' · A '+region.anisotropy.toFixed(1)+'×';
@@ -120,10 +125,10 @@ function buildRegionNodes(){
  const edgePairs=[[0,1],[1,3],[3,2],[2,0],[4,5],[5,7],[7,6],[6,4],[0,4],[1,5],[2,6],[3,7]];
  for(const region of regions){
   const group=makeSvg('g',{'data-region':region.id},overlaySvg);
-  const edges=edgePairs.map(()=>makeSvg('line',{x1:0,y1:0,x2:0,y2:0,stroke:PALETTE[region.id%PALETTE.length],'stroke-width':region.id===selectedRegion?1.65:1.1,'stroke-opacity':.92,'vector-effect':'non-scaling-stroke'},group));
+  const edges=edgePairs.map(()=>makeSvg('line',{x1:0,y1:0,x2:0,y2:0,stroke:regionColor(region),'stroke-width':region.id===selectedRegion?1.65:1.1,'stroke-opacity':.92,'vector-effect':'non-scaling-stroke'},group));
   const corners=Array.from({length:8},()=>makeSvg('circle',{r:1.4,fill:PALETTE[region.id%PALETTE.length],stroke:'#061015','stroke-width':.5},group));
   const connector=makeSvg('line',{stroke:PALETTE[region.id%PALETTE.length],'stroke-width':.8,'stroke-dasharray':'2 3','stroke-opacity':.9},group);
-  const card=document.createElement('button');card.type='button';card.className='region-tag';card.style.setProperty('--region-color',PALETTE[region.id%PALETTE.length]);
+  const card=document.createElement('button');card.type='button';card.className='region-tag';card.style.setProperty('--region-color',regionColor(region));
   card.innerHTML='<span class="tag-top"><b>'+region.label+'</b><i>SCAN CLUSTER</i></span><strong class="tag-metric">'+regionMetric(region)+'</strong><span class="tag-bottom">OPACITY '+region.opacity.toFixed(2)+' <i>·</i> '+region.form+'</span>';
   card.addEventListener('click',()=>selectRegion(region.id,true));
   tagRoot.appendChild(card);
@@ -176,7 +181,10 @@ function updateSelectionStyles(){
   item.card.classList.toggle('selected',selected);
   item.group.classList.toggle('selected',selected);
   item.card.querySelector('.tag-metric').textContent=regionMetric(item.region);
-  item.card.style.setProperty('--region-color',PALETTE[item.region.id%PALETTE.length]);
+  item.card.style.setProperty('--region-color',regionColor(item.region));
+  for(const line of item.edges)line.setAttribute('stroke',regionColor(item.region));
+  for(const dot of item.corners)dot.setAttribute('fill',regionColor(item.region));
+  item.connector.setAttribute('stroke',regionColor(item.region));
  }
  for(const button of document.querySelectorAll('.region-row'))button.classList.toggle('selected',Number(button.dataset.region)===selectedRegion);
 }
@@ -218,7 +226,7 @@ function selectRegion(id,focus=false){
 function updateStats(data){
  $('statTotal').textContent=fmt(data.count);$('statSample').textContent=fmt(data.sampleCount);
  $('statRegions').textContent=fmt(regions.length);$('statOpacity').textContent=data.stats.meanOpacity.toFixed(2);
- $('stats').hidden=false;
+ $('stats').hidden=false;$('regionSection').hidden=false;$('hud').hidden=false;
  $('hudSamples').textContent=fmt(data.sampleCount);$('hudRegions').textContent=String(regions.length).padStart(2,'0');
  $('hudFile').textContent=(data.fileName||'CITY SCAN').toUpperCase();
  $('sceneName').textContent=data.fileName||'CITY PLY';
@@ -252,7 +260,7 @@ async function loadFile(file){
   if(!viewer)createViewer(bounds);
   else if(viewer.splatMesh?.scenes?.length)await viewer.removeSplatScenes(viewer.splatMesh.scenes.map((_,i)=>i),false);
   if(token!==loadToken)return;
-  clearOverlay();
+  clearOverlay();selectedRegion=-1;
   regions=analyseRegions(data,axis,bounds);
   buildOverlay();buildRegionNodes();renderRegionList();
   const url=URL.createObjectURL(file);
