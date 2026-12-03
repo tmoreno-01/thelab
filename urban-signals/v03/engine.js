@@ -82,6 +82,7 @@ function clearRegionVisuals(){
 }
 function clearRegions(){clearRegionVisuals();regions=[];}
 function fitCamera(box){
+ cameraTween=null;
  const bounds=box.clone();
  const center=bounds.getCenter(new THREE.Vector3());
  const size=bounds.getSize(new THREE.Vector3());
@@ -317,8 +318,9 @@ function updateSceneName(name,source){
  $('hudSource').textContent=name.toUpperCase();
 }
 async function loadSource({url=null,file=null,name='CITY SCAN',source='LOCAL PLY'}){
+ if(loading)return;
  const token=++loadToken;loading=true;
- sampleButton.disabled=true;fileInput.disabled=true;
+ sampleButton.disabled=true;fileInput.disabled=true;$('reloadSample').disabled=true;$('chooseFile').disabled=true;$('chooseFileLoaded').disabled=true;
  $('loadError').hidden=true;$('emptyState').hidden=false;
  $('loadTitle').textContent='LOADING CITY RECONSTRUCTION';
  $('loadDescription').textContent='Streaming Gaussian data and building the spatial view';
@@ -371,7 +373,8 @@ async function loadSource({url=null,file=null,name='CITY SCAN',source='LOCAL PLY
   setStatus('LOAD FAILED · '+(error?.message||'UNKNOWN ERROR'));
   loading=false;
  }finally{
-  sampleButton.disabled=false;fileInput.disabled=false;
+  loading=false;sampleButton.disabled=false;fileInput.disabled=false;
+  $('reloadSample').disabled=false;$('chooseFile').disabled=false;$('chooseFileLoaded').disabled=false;
  }
 }
 function loadSample(){
@@ -391,7 +394,7 @@ $('resetView').addEventListener('click',()=>{
 document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.mode)));
 $('axisSelect').addEventListener('change',()=>{
  currentAxis=$('axisSelect').value;
- if(splatMesh){
+ if(splatMesh?.isInitialized){
   splatMesh.quaternion.identity();
   if(currentAxis==='y')splatMesh.quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI/2);
   splatMesh.updateMatrixWorld(true);
