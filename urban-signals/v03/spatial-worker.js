@@ -12,12 +12,11 @@ self.onmessage=({data})=>{
    const uuv=[y*uv[2]-z*uv[1],z*uv[0]-x*uv[2],x*uv[1]-y*uv[0]];
    return [v[0]+2*(w*uv[0]+uuv[0]),v[1]+2*(w*uv[1]+uuv[1]),v[2]+2*(w*uv[2]+uuv[2])];
   };
-  const pts=new Array(sampleCount);
   let valid=0,opacitySum=0,anisotropySum=0;
   for(let i=0;i<sampleCount;i++){
    const o=i*3,q=i*4,p=point(positions[o],positions[o+1],positions[o+2]);
    if(!Number.isFinite(p[0]+p[1]+p[2]))continue;
-   pts[valid++]=p;
+   valid++;
    for(let a=0;a<3;a++){min[a]=Math.min(min[a],p[a]);max[a]=Math.max(max[a],p[a])}
    opacitySum+=opacity[i];
    const sc=[scales[o],scales[o+1],scales[o+2]],aniso=Math.max(...sc)/(Math.min(...sc)+1e-8);
@@ -26,8 +25,9 @@ self.onmessage=({data})=>{
   if(!valid)throw new Error('No valid Gaussian positions were found.');
   for(let a=0;a<3;a++)span[a]=Math.max(1e-5,max[a]-min[a]);
   for(let i=0;i<sampleCount;i++){
-   const p=pts[i];if(!p)continue;
    const o=i*3,q=i*4,alpha=opacity[i];if(alpha<.075)continue;
+   const p=point(positions[o],positions[o+1],positions[o+2]);
+   if(!Number.isFinite(p[0]+p[1]+p[2]))continue;
    const x=Math.max(0,Math.min(gx-1,Math.floor((p[0]-min[0])/span[0]*gx)));
    const y=Math.max(0,Math.min(gy-1,Math.floor((p[1]-min[1])/span[1]*gy)));
    const z=Math.max(0,Math.min(gz-1,Math.floor((p[2]-min[2])/span[2]*gz)));
