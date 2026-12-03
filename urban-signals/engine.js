@@ -95,7 +95,8 @@ function fitCamera(box){
  controls.update();sceneBounds=bounds;
 }
 function sampleMesh(mesh){
- const total=mesh.numSplats||0;
+ const source=mesh.packedSplats||mesh.extSplats;
+ const total=source?.getNumSplats?.()||mesh.numSplats||0;
  if(!total)throw new Error('The Gaussian file loaded, but it contains no splats.');
  const step=Math.max(1,Math.ceil(total/145000)),expected=Math.ceil(total/step);
  const positions=new Float32Array(expected*3),scales=new Float32Array(expected*3);
