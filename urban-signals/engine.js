@@ -44,65 +44,83 @@ function getTransformedBounds(bounds,axis){
  return {min,max};
 }
 function analyseRegions(data,axis,bounds){
- const gx=12,gy=12,gz=3,total=gx*gy*gz;
+ const gx=36,gy=36,gz=20,total=gx*gy*gz,grid=[gx,gy,gz];
  const min=bounds.min,max=bounds.max,span=max.map((v,i)=>Math.max(1e-5,v-min[i]));
- const bins=Array.from({length:total},()=>({count:0,min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity],opacity:0,anisotropy:0,colour:[0,0,0],direction:[0,0,0],directionCount:0}));
+ const cells=Array.from({length:total},()=>({count:0,min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity],opacity:0,anisotropy:0,colour:[0,0,0],direction:[0,0,0],directionCount:0}));
  const idx=(x,y,z)=>(z*gy+y)*gx+x;
  for(let i=0;i<data.sampleCount;i++){
-  const o=i*3,q=i*4,alpha=data.opacity[i];
-  if(alpha<.075)continue;
+  const o=i*3,q=i*4,alpha=data.opacity[i];if(alpha<.075)continue;
   const p=transformPoint([data.positions[o],data.positions[o+1],data.positions[o+2]],axis);
-  const x=clamp(Math.floor((p[0]-min[0])/span[0]*gx),0,gx-1);
-  const y=clamp(Math.floor((p[1]-min[1])/span[1]*gy),0,gy-1);
-  const z=clamp(Math.floor((p[2]-min[2])/span[2]*gz),0,gz-1);
-  const b=bins[idx(x,y,z)],s=[data.scales[o],data.scales[o+1],data.scales[o+2]];
-  b.count++;b.opacity+=alpha;b.anisotropy+=Math.max(...s)/(Math.min(...s)+1e-8);
-  for(let a=0;a<3;a++){b.min[a]=Math.min(b.min[a],p[a]);b.max[a]=Math.max(b.max[a],p[a]);b.colour[a]+=data.colors[o+a]}
-  const major=s.indexOf(Math.max(...s)),local=major===0?[1,0,0]:major===1?[0,1,0]:[0,0,1];
-  const dir=transformPoint(rotateVector([data.rotations[q],data.rotations[q+1],data.rotations[q+2],data.rotations[q+3]],local),axis);
-  const sign=dir[2]<0?-1:1;
-  for(let a=0;a<3;a++)b.direction[a]+=dir[a]*sign;
-  b.directionCount++;
+  const x=clamp(Math.floor((p[0]-min[0])/span[0]*gx),0,gx-1),y=clamp(Math.floor((p[1]-min[1])/span[1]*gy),0,gy-1),z=clamp(Math.floor((p[2]-min[2])/span[2]*gz),0,gz-1);
+  const cell=cells[idx(x,y,z)],sc=[data.scales[o],data.scales[o+1],data.scales[o+2]];
+  cell.count++;cell.opacity+=alpha;cell.anisotropy+=Math.max(...sc)/(Math.min(...sc)+1e-8);
+  for(let a=0;a<3;a++){cell.min[a]=Math.min(cell.min[a],p[a]);cell.max[a]=Math.max(cell.max[a],p[a]);cell.colour[a]+=data.colors[o+a]}
+  const major=sc.indexOf(Math.max(...sc)),local=major===0?[1,0,0]:major===1?[0,1,0]:[0,0,1];
+  let dir=transformPoint(rotateVector([data.rotations[q],data.rotations[q+1],data.rotations[q+2],data.rotations[q+3]],local),axis);
+  if(dir[2]<0)dir=dir.map(v=>-v);
+  for(let a=0;a<3;a++)cell.direction[a]+=dir[a];cell.directionCount++;
  }
- const threshold=Math.max(9,data.sampleCount*.000055);
- const candidates=bins.filter(b=>b.count>=threshold).sort((a,b)=>b.count-a.count).slice(0,18);
- if(candidates.length<6){
-  const fallback=bins.filter(b=>b.count>0).sort((a,b)=>b.count-a.count).slice(0,Math.min(18,bins.filter(b=>b.count>0).length));
-  candidates.splice(0,candidates.length,...fallback);
+ const populated=cells.filter(c=>c.count>0).map(c=>c.count).sort((a,b)=>a-b);
+ if(!populated.length)return [];
+ const threshold=Math.max(1,populated[Math.floor((populated.length-1)*.62)]||1);
+ let active=new Uint8Array(total),activeCount=0;
+ for(let i=0;i<total;i++)if(cells[i].count>=threshold){active[i]=1;activeCount++}
+ if(activeCount<12){active.fill(0);activeCount=0;for(let i=0;i<total;i++)if(cells[i].count>0){active[i]=1;activeCount++}}
+ const visited=new Uint8Array(total),components=[];
+ for(let seed=0;seed<total;seed++){
+  if(!active[seed]||visited[seed])continue;
+  const queue=[seed],component=[];visited[seed]=1;
+  for(let head=0;head<queue.length;head++){
+   const id=queue[head];component.push(id);
+   const x=id%gx,y=Math.floor(id/gx)%gy,z=Math.floor(id/(gx*gy));
+   for(let dz=-1;dz<=1;dz++)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    if(dx===0&&dy===0&&dz===0)continue;
+    const xx=x+dx,yy=y+dy,zz=z+dz;if(xx<0||yy<0||zz<0||xx>=gx||yy>=gy||zz>=gz)continue;
+    const ni=idx(xx,yy,zz);if(active[ni]&&!visited[ni]){visited[ni]=1;queue.push(ni)}
+   }
+  }
+  components.push(component);
  }
- const regions=candidates.map((b,i)=>{
-  const lo=b.min.map((v,a)=>v-span[a]*.007),hi=b.max.map((v,a)=>v+span[a]*.007);
-  const extent=hi.map((v,a)=>Math.max(v-lo[a],span[a]*.008));
-  const height=extent[2],footprint=Math.max(extent[0],extent[1]),volume=Math.max(1e-8,extent[0]*extent[1]*extent[2]);
-  const direction=b.direction.map(v=>v/(Math.hypot(...b.direction)||1));
-  const coherence=Math.hypot(...b.direction)/(b.directionCount||1);
-  const ratio=height/(footprint||1e-8);
-  const form=ratio>1.35?'VERTICAL':ratio<.32?'LOW / SPREAD':'COMPACT';
-  return {
-   id:i,index:i,label:'REGION '+String(i+1).padStart(2,'0'),count:b.count,
-   min:lo,max:hi,center:lo.map((v,a)=>(v+hi[a])*.5),extent,
-   height,footprint,volume,density:b.count/volume,
-   opacity:b.opacity/b.count,anisotropy:b.anisotropy/b.count,
-   colour:b.colour.map(v=>v/b.count),direction,coherence,form,
-   sourceBinCount:b.count
-  };
+ function aggregate(ids){
+  const out={indices:ids,count:0,min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity],gridMin:[Infinity,Infinity,Infinity],gridMax:[-Infinity,-Infinity,-Infinity],opacity:0,anisotropy:0,colour:[0,0,0],direction:[0,0,0],directionCount:0};
+  for(const id of ids){
+   const c=cells[id],x=id%gx,y=Math.floor(id/gx)%gy,z=Math.floor(id/(gx*gy)),g=[x,y,z];
+   out.count+=c.count;out.opacity+=c.opacity;out.anisotropy+=c.anisotropy;out.directionCount+=c.directionCount;
+   for(let a=0;a<3;a++){out.min[a]=Math.min(out.min[a],c.min[a]);out.max[a]=Math.max(out.max[a],c.max[a]);out.gridMin[a]=Math.min(out.gridMin[a],g[a]);out.gridMax[a]=Math.max(out.gridMax[a],g[a]);out.colour[a]+=c.colour[a];out.direction[a]+=c.direction[a]}
+  }
+  return out;
+ }
+ const leaves=[];
+ function subdivide(ids,depth){
+  const a=aggregate(ids),gridExtent=a.gridMax.map((v,i)=>v-a.gridMin[i]+1);
+  const needsSplit=gridExtent[0]>8||gridExtent[1]>8||gridExtent[2]>6||ids.length>75||a.count>data.sampleCount*.13;
+  if(!needsSplit||depth>=4||ids.length<5){leaves.push(a);return}
+  const norm=gridExtent.map((v,i)=>v/grid[i]),axisIndex=norm.indexOf(Math.max(...norm)),mid=(a.gridMin[axisIndex]+a.gridMax[axisIndex])*.5;
+  const left=[],right=[];
+  for(const id of ids){const c=[id%gx,Math.floor(id/gx)%gy,Math.floor(id/(gx*gy))];(c[axisIndex]<=mid?left:right).push(id)}
+  if(left.length<2||right.length<2){
+   const sorted=ids.slice().sort((ia,ib)=>{
+    const ca=[ia%gx,Math.floor(ia/gx)%gy,Math.floor(ia/(gx*gy))][axisIndex];
+    const cb=[ib%gx,Math.floor(ib/gx)%gy,Math.floor(ib/(gx*gy))][axisIndex];return ca-cb;
+   });
+   const cut=Math.floor(sorted.length*.5);left.splice(0,left.length,...sorted.slice(0,cut));right.splice(0,right.length,...sorted.slice(cut));
+  }
+  if(!left.length||!right.length){leaves.push(a);return}
+  subdivide(left,depth+1);subdivide(right,depth+1);
+ }
+ components.sort((a,b)=>b.reduce((s,id)=>s+cells[id].count,0)-a.reduce((s,id)=>s+cells[id].count,0));
+ for(const component of components)subdivide(component,0);
+ const minimum=Math.max(18,data.sampleCount*.00016);
+ const candidates=leaves.filter(a=>a.count>=minimum).sort((a,b)=>b.count-a.count).slice(0,18);
+ const selected=candidates.length>=4?candidates:leaves.filter(a=>a.count>0).sort((a,b)=>b.count-a.count).slice(0,18);
+ return selected.map((a,i)=>{
+  const pad=span.map(v=>v*.006),lo=a.min.map((v,k)=>v-pad[k]),hi=a.max.map((v,k)=>v+pad[k]);
+  const extent=hi.map((v,k)=>Math.max(v-lo[k],span[k]*.008)),height=extent[2],footprint=Math.max(extent[0],extent[1]),volume=Math.max(1e-8,extent[0]*extent[1]*extent[2]);
+  const dirLength=Math.hypot(...a.direction)||1;
+  const direction=a.direction.map(v=>v/dirLength),coherence=dirLength/(a.directionCount||1);
+  const ratio=height/(footprint||1e-8),form=ratio>1.35?'VERTICAL':ratio<.32?'LOW / SPREAD':'COMPACT';
+  return {id:i,index:i,label:'REGION '+String(i+1).padStart(2,'0'),count:a.count,min:lo,max:hi,center:lo.map((v,k)=>(v+hi[k])*.5),extent,height,footprint,volume,density:a.count/volume,opacity:a.opacity/a.count,anisotropy:a.anisotropy/a.count,colour:a.colour.map(v=>v/a.count),direction,coherence,cellCount:a.indices.length};
  });
- return regions;
-}
-function makeSvg(name,attrs,parent){
- const el=document.createElementNS(SVG,name);
- for(const [k,v] of Object.entries(attrs||{}))el.setAttribute(k,String(v));
- if(parent)parent.appendChild(el);
- return el;
-}
-function buildOverlay(){
- overlaySvg=makeSvg('svg',{class:'box-overlay','aria-hidden':'true',viewBox:'0 0 100 100',preserveAspectRatio:'none'},stage);
- overlaySvg.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:5;overflow:visible;pointer-events:none';
- tagRoot=document.createElement('div');tagRoot.className='region-tags';tagRoot.style.cssText='position:absolute;inset:0;z-index:6;pointer-events:none';stage.appendChild(tagRoot);
-}
-function clearOverlay(){
- if(overlaySvg)overlaySvg.remove();if(tagRoot)tagRoot.remove();
- overlaySvg=null;tagRoot=null;annotationNodes=[];regions=[];
 }
 function regionColor(region){
  if(currentMode==='bounds')return PALETTE[region.id%PALETTE.length];
@@ -192,7 +210,7 @@ function renderRegionList(){
  const list=$('regionList');list.innerHTML='';
  regions.slice(0,12).forEach(region=>{
   const button=document.createElement('button');button.type='button';button.className='region-row';button.dataset.region=region.id;
-  button.innerHTML='<span class="region-swatch" style="--region-color:'+PALETTE[region.id%PALETTE.length]+'"></span><span class="region-row-name"><b>'+region.label+'</b><small>'+region.form+'</small></span><strong>'+fmt(region.count)+'</strong>';
+  button.innerHTML='<span class="region-swatch" style="--region-color:'+regionColor(region)+'"></span><span class="region-row-name"><b>'+region.label+'</b><small>'+region.form+'</small></span><strong>'+fmt(region.count)+'</strong>';
   button.addEventListener('click',()=>selectRegion(region.id,true));list.appendChild(button);
  });
 }
