@@ -236,6 +236,8 @@ function selectRegion(id,focus=false){
  const region=regions.find(r=>r.id===id);if(!region)return;
  $('selectedName').textContent=region.label;$('selectedForm').textContent=region.form;
  $('selectedHeight').textContent=region.height.toFixed(2);
+ $('selectedCentre').textContent=region.center.map(v=>v.toFixed(1)).join(' / ');
+ $('selectedVolume').textContent=compact(region.volume);
  $('selectedFootprint').textContent=region.extent[0].toFixed(1)+' × '+region.extent[1].toFixed(1);
  $('selectedCount').textContent=fmt(region.count);
  $('selectedOpacity').textContent=region.opacity.toFixed(3);
@@ -274,7 +276,7 @@ function createViewer(bounds){
 }
 function updateSelectedDetailsEmpty(){
  $('selectedName').textContent='NO REGION SELECTED';$('selectedForm').textContent='—';
- for(const id of ['selectedHeight','selectedFootprint','selectedCount','selectedOpacity','selectedAnisotropy','selectedDensity'])$(id).textContent='—';
+ for(const id of ['selectedHeight','selectedCentre','selectedVolume','selectedFootprint','selectedCount','selectedOpacity','selectedAnisotropy','selectedDensity'])$(id).textContent='—';
 }
 async function loadFile(file){
  if(!file||!file.name.toLowerCase().endsWith('.ply')){setStatus('Choose a binary Gaussian PLY file.');return}
