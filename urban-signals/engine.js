@@ -177,7 +177,7 @@ async function loadFile(file){
   const url=URL.createObjectURL(file);
   try{
    setStatus('Rendering '+fmt(data.count)+' Gaussian splats…');
-   const rotation=axis==='y'?[Math.SQRT1_2,Math.SQRT1_2,0,0]:[0,0,0,1];
+   const rotation=axis==='y'?[Math.SQRT1_2,0,0,Math.SQRT1_2]:[0,0,0,1];
    await viewer.addSplatScene(url,{format:GaussianSplats3D.SceneFormat.Ply,showLoadingUI:false,progressiveLoad:false,splatAlphaRemovalThreshold:1,rotation});
   }finally{URL.revokeObjectURL(url)}
   if(token!==loadToken)return;
