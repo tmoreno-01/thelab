@@ -167,6 +167,7 @@ function updateOverlay(){
  const rect=stage.getBoundingClientRect(),w=rect.width,h=rect.height;
  if(!w||!h)return;
  viewer.camera.updateMatrixWorld();
+ const placed=[];
  overlaySvg.setAttribute('viewBox','0 0 '+w+' '+h);
  for(const item of annotationNodes){
   const {region,edges,corners,connector,card}=item,pts=getCorners(region).map(p=>projectPoint(p,w,h));
@@ -186,11 +187,18 @@ function updateOverlay(){
   let lx=clamp(left,4,w-cardWidth-8),ly=top-cardHeight-7;
   if(ly<34)ly=clamp(bottom+8,38,h-cardHeight-8);
   if(lx+cardWidth>w-4)lx=w-cardWidth-4;
+  for(let attempt=0;attempt<7;attempt++){
+   const collision=placed.some(p=>lx<p.x+p.w+7&&lx+cardWidth+7>p.x&&ly<p.y+p.h+6&&ly+cardHeight+6>p.y);
+   if(!collision)break;
+   const next=ly+cardHeight+7;
+   ly=next+cardHeight<h-34?next:clamp(top-cardHeight-7-(attempt+1)*(cardHeight+5),34,h-cardHeight-34);
+  }
+  placed.push({x:lx,y:ly,w:cardWidth,h:cardHeight});
   card.style.transform='translate3d('+Math.round(lx)+'px,'+Math.round(ly)+'px,0)';
   const anchorX=clamp(lx+cardWidth*.5,left,right),anchorY=ly<top?ly+cardHeight:ly;
   const target=pts[4];
   connector.setAttribute('x1',target.x);connector.setAttribute('y1',target.y);connector.setAttribute('x2',anchorX);connector.setAttribute('y2',anchorY);
-  connector.style.display=region.id===selectedRegion?'':'none';
+  connector.setAttribute('stroke-opacity',region.id===selectedRegion?'.95':'.28');
  }
 }
 function updateSelectionStyles(){
