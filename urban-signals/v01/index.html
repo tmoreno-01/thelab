@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f4f1">
+<meta name="robots" content="noindex,nofollow">
+<title>URBAN SIGNALS — LifeAfterLogic Lab</title>
+<meta name="description" content="A Gaussian city reconstruction analysed as a moving field of density, orientation and radiance.">
+<link rel="icon" type="image/svg+xml" href="../../media/lifeafterlogic-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--paper:#f4f4f1;--white:#fff;--ink:#171918;--muted:#777b78;--line:#e1e3df;--soft:#f0f1ed}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:"Poppins",Helvetica,Arial,sans-serif}
+body{min-height:100svh}
+button,input,select{font:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible,select:focus-visible{outline:1px solid #222;outline-offset:3px}
+.app{min-height:100svh;display:grid;grid-template-rows:72px minmax(0,1fr)}
+header{height:72px;padding:0 clamp(16px,3vw,42px);display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.78)}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;letter-spacing:-.065em}
+.brand img{width:28px;height:28px;display:block}
+.header-meta{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:#777}
+main{min-height:0;display:grid;grid-template-columns:292px minmax(0,1fr);gap:12px;padding:12px}
+.panel{min-height:0;overflow:auto;background:var(--white);border:1px solid var(--line);padding:19px 18px 17px;display:flex;flex-direction:column;gap:17px}
+.eyebrow,.section-title{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#858983}
+h1{font-size:39px;line-height:.88;letter-spacing:-.085em;font-weight:500;margin:9px 0 0}
+.intro{font-size:11px;line-height:1.65;color:#727671;margin:11px 0 0;max-width:250px}
+.section{border-top:1px solid var(--line);padding-top:13px;display:flex;flex-direction:column;gap:10px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.section-title{color:#777c76}
+.small-meta{font-size:9px;color:#a0a39d}
+.dropzone{display:flex;align-items:center;gap:10px;min-height:65px;padding:11px;border:1px dashed #c9ccc6;background:#fbfbf9;cursor:pointer;transition:background .18s,border-color .18s}
+.dropzone:hover{background:#f1f2ed;border-color:#777}
+.drop-icon{width:30px;height:30px;border:1px solid #e1e3df;border-radius:50%;display:grid;place-items:center;font-size:17px;flex:none}
+.drop-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.drop-copy strong{font-size:10px;font-weight:500}
+.drop-copy span{font-size:9px;color:#8b9089;line-height:1.45}
+input[type=file]{display:none}
+.sample-button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #242a29;background:#202725;color:#fff;padding:11px 12px;font-size:10px;text-align:left;transition:background .18s}
+.sample-button:hover{background:#39433f}
+.sample-button:disabled{opacity:.55;cursor:wait}
+.sample-button span{color:#b9c0bb;font-size:9px;white-space:nowrap}
+.axis-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10px;color:#777}
+select{background:#fff;border:1px solid var(--line);padding:7px 8px;color:#222;font-size:10px}
+.source-link{font-size:9px;color:#777;text-decoration:underline;text-underline-offset:3px;line-height:1.5}
+.mode-list{display:grid;gap:5px}
+.mode-button{display:grid;grid-template-columns:25px 1fr;align-items:center;gap:8px;width:100%;border:1px solid transparent;background:#f8f9f6;padding:9px 10px;text-align:left;color:#282d2a}
+.mode-button .number{font-size:9px;color:#a1a59e;font-variant-numeric:tabular-nums}
+.mode-button strong{font-size:10px;letter-spacing:.08em;font-weight:500}
+.mode-button.active{background:#202725;color:#fff;border-color:#202725}
+.mode-button.active .number{color:#9daea7}
+.mode-description{font-size:10px;line-height:1.6;color:#777c76;margin:2px 0 0;min-height:48px}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 8px}
+.stat{display:flex;flex-direction:column;gap:3px}
+.stat strong{font-size:17px;font-weight:500;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.stat span{font-size:8px;color:#929790;letter-spacing:.1em;text-transform:uppercase}
+#stats[hidden]{display:none}
+.status{font-size:9px;line-height:1.55;color:#767b75;overflow-wrap:anywhere;min-height:27px}
+.note{font-size:9px;line-height:1.65;color:#90958e;margin:0}
+.note strong{color:#666c66;font-weight:500}
+.work{min-width:0;display:flex;flex-direction:column;gap:10px}
+.stage{position:relative;min-width:0;height:calc(100svh - 108px);min-height:440px;max-height:1200px;overflow:hidden;background:#05090d;isolation:isolate}
+.stage canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block;z-index:1;touch-action:none}
+.empty-state{position:absolute;inset:0;z-index:2;overflow:hidden;background:#05090d}
+.empty-state[hidden]{display:none}
+.empty-state img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9}
+.empty-state:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,7,10,.34),transparent 65%),linear-gradient(0deg,rgba(3,7,10,.64),transparent 56%)}
+.empty-copy{position:absolute;z-index:1;left:clamp(20px,4vw,58px);bottom:clamp(24px,5vh,58px);color:#fff}
+.empty-copy .tag{display:block;font-size:9px;letter-spacing:.18em;color:#a8c1c4;margin-bottom:13px}
+.empty-copy strong{display:block;font-size:clamp(27px,4vw,54px);font-weight:400;line-height:.93;letter-spacing:-.075em}
+.empty-copy p{font-size:10px;line-height:1.65;color:#bdc7c5;max-width:340px;margin:14px 0 0}
+.stage-tag{position:absolute;z-index:3;top:16px;left:17px;right:17px;display:flex;justify-content:space-between;gap:10px;color:rgba(233,241,238,.72);font-size:8px;letter-spacing:.15em;text-transform:uppercase;pointer-events:none}
+.stage-status{position:absolute;z-index:3;bottom:16px;right:17px;color:rgba(233,241,238,.8);font-size:8px;letter-spacing:.12em;text-transform:uppercase;pointer-events:none;text-align:right}
+.stage.drag{outline:2px solid #6de2e5;outline-offset:-4px}
+.caption{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:3px 2px 0;color:#8a8f89;font-size:8px;letter-spacing:.11em;text-transform:uppercase;line-height:1.6}
+.caption strong{display:block;color:#555b56;font-weight:500;font-size:9px;letter-spacing:.08em;margin-top:3px}
+.caption-right{text-align:right;white-space:nowrap}
+@media(max-width:900px){main{grid-template-columns:260px minmax(0,1fr)}.panel{padding:16px 14px}h1{font-size:34px}}
+@media(max-width:680px){
+ .app{grid-template-rows:60px auto}header{height:60px}.header-meta{font-size:8px}
+ main{display:flex;flex-direction:column;padding:8px;gap:8px}
+ .work{order:-1}.stage{height:58svh;min-height:340px;max-height:none}
+ .panel{overflow:visible;padding:16px;gap:15px}
+ .panel-top{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;align-items:end}
+ .panel-top .eyebrow,.panel-top h1,.panel-top .intro{grid-column:1/-1}
+ .empty-copy{left:20px;bottom:23px}.empty-copy strong{font-size:34px}
+ .caption{font-size:7px}.caption-right{white-space:normal}
+}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.157.0/build/three.module.js","gaussian-splats-3d":"https://cdn.jsdelivr.net/npm/@mkkellogg/gaussian-splats-3d@0.4.7/build/gaussian-splats-3d.module.js"}}
+</script>
+</head>
+<body>
+<div class="app">
+<header>
+ <a class="brand" href="../../><img src="../../media/lifeafterlogic-mark.svg" alt="">lab</a>
+ <div class="header-meta">022 / Data study · v.01 · 2026</div>
+</header>
+<main>
+<aside class="panel">
+ <div class="panel-top">
+  <div class="eyebrow">022 / Gaussian city analysis</div>
+  <h1>URBAN<br>SIGNALS</h1>
+  <p class="intro">A city reconstructed as a field of data. Gaussian geometry, orientation, density and radiance become the material for a new moving-image language.</p>
+ </div>
+ <section class="section">
+  <div class="section-head"><span class="section-title">01 / City input</span><span class="small-meta">LOCAL FILE</span></div>
+  <label class="dropzone" for="fileInput">
+   <span class="drop-icon">↗</span>
+   <span class="drop-copy"><strong>Choose or drop a Gaussian PLY</strong><span>Binary 3DGS PLY · Postshot / Brush / Nerfstudio</span></span>
+  </label>
+  <input id="fileInput" type="file" accept=".ply,application/octet-stream">
+  <button class="sample-button" id="sampleButton" type="button">Load NYC test scene <span>244 MB</span></button>
+  <div class="axis-row"><label for="axisSelect">Scene up-axis</label><select id="axisSelect"><option value="z" selected>Z up · NYC sample</option><option value="y">Y up</option></select></div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px 14px"><a class="source-link" href="https://huggingface.co/jayinnn/Skyfall-GS-ply" target="_blank" rel="noopener">NYC_004 · Skyfall-GS 2025 · satellite-derived synthetic city · Apache 2.0</a><a class="source-link" href="https://huggingface.co/jayinnn/Skyfall-GS-ply/resolve/main/NYC_004_final.ply" target="_blank" rel="noopener">Direct PLY download</a></div>
+ </section>
+ <section class="section">
+  <div class="section-head"><span class="section-title">02 / Derived field</span><span class="small-meta" id="modeName">DENSITY</span></div>
+  <div class="mode-list">
+   <button class="mode-button active" data-mode="density" type="button" aria-pressed="true"><span class="number">01</span><strong>DENSITY CONTOURS</strong></button>
+   <button class="mode-button" data-mode="orientation" type="button" aria-pressed="false"><span class="number">02</span><strong>ORIENTATION FIELD</strong></button>
+   <button class="mode-button" data-mode="radiance" type="button" aria-pressed="false"><span class="number">03</span><strong>RADIANCE MAP</strong></button>
+  </div>
+  <p class="mode-description" id="modeDescription">Occupancy is accumulated into vertical slices. Contour paths expose where the reconstructed city becomes dense, sparse, continuous or fractured.</p>
+ </section>
+ <section class="section" id="stats" hidden>
+  <div class="section-head"><span class="section-title">03 / Scan readout</span><span class="small-meta" id="sceneName">CITY PLY</span></div>
+  <div class="stats-grid">
+   <div class="stat"><strong id="statTotal">—</strong><span>Total splats</span></div>
+   <div class="stat"><strong id="statSample">—</strong><span>Analysed</span></div>
+   <div class="stat"><strong id="statCells">—</strong><span>Occupied cells</span></div>
+   <div class="stat"><strong id="statAnisotropy">—</strong><span>Mean anisotropy</span></div>
+  </div>
+ </section>
+ <section class="section">
+  <div class="section-head"><span class="section-title">Readout</span><span class="small-meta">NO EXTERNAL DATA</span></div>
+  <p class="note">Each Gaussian contributes its <strong>position, scale, rotation, opacity and base colour</strong>. The system derives spatial density, directional coherence and colour distribution from those attributes.</p>
+  <p class="note">This does not infer traffic, weather or human activity. The PLY is analysed locally in your browser; the file is never uploaded.</p>
+  <div class="status" id="status" aria-live="polite">Awaiting city splat…</div>
+ </section>
+</aside>
+<section class="work">
+ <div class="stage" id="stage">
+  <div class="empty-state" id="emptyState">
+   <img src="../../media/urban-signals-preview.svg" alt="">
+   <div class="empty-copy">
+    <span class="tag">A CITY / RECONSTRUCTED AS SIGNAL</span>
+    <strong>READ THE<br>CITY DIFFERENTLY.</strong>
+    <p>Load a Gaussian city scan to extract its hidden spatial structure and turn it into moving data fields.</p>
+   </div>
+  </div>
+  <div class="stage-tag"><span>URBAN SIGNALS / 022</span><span>GAUSSIAN DATA STUDY</span></div>
+  <div class="stage-status" id="stageStatus" hidden></div>
+ </div>
+ <div class="caption">
+  <div><span>INPUT ATTRIBUTES</span><strong>POSITION / SCALE / ROTATION / OPACITY / RADIANCE</strong></div>
+  <div class="caption-right"><span>PROCESSING</span><strong>LOCAL WEBGL · NO GPU SERVER</strong></div>
+ </div>
+</section>
+</main>
+</div>
+<script type="module" src="./engine.js"></script>
+</body>
+</html>
