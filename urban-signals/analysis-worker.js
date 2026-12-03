@@ -58,7 +58,7 @@ try{
   alphaSum+=a;anisoSum+=Math.max(...si)/(Math.min(...si)+1e-9);valid++;
  }
  if(!valid)throw new Error('No valid Gaussian records could be read.');
- const result={positions,scales,rotations,colors,opacity,count,sampleCount:valid,step,bounds:{min,max},stats:{meanOpacity:alphaSum/valid,meanAnisotropy:anisoSum/valid},fileSize:file.size};
+ const result={positions:positions.slice(0,valid*3),scales:scales.slice(0,valid*3),rotations:rotations.slice(0,valid*4),colors:colors.slice(0,valid*3),opacity:opacity.slice(0,valid),count,sampleCount:valid,step,bounds:{min,max},stats:{meanOpacity:alphaSum/valid,meanAnisotropy:anisoSum/valid},fileSize:file.size};
  self.postMessage(result,[positions.buffer,scales.buffer,rotations.buffer,colors.buffer,opacity.buffer]);
 }catch(error){self.postMessage({error:error?.message||String(error)})}
 };
