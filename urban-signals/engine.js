@@ -154,7 +154,7 @@ function createViewer(bounds){
  viewer=new GaussianSplats3D.Viewer({
   rootElement:stage,threeScene:overlayScene,cameraUp:[0,0,1],
   initialCameraPosition:[center[0]+radius*1.22,center[1]-radius*1.58,center[2]+radius*.92],initialCameraLookAt:center,
-  sharedMemoryForWorkers:false,gpuAcceleratedSort:false,integerBasedSort:false,
+  sharedMemoryForWorkers:false,gpuAcceleratedSort:false,integerBasedSort:false,splatSortDistanceMapPrecision:20,
   sphericalHarmonicsDegree:1,halfPrecisionCovariancesOnGPU:true,optimizeSplatData:true,
   inMemoryCompressionLevel:1,freeIntermediateSplatData:true,
   sceneRevealMode:GaussianSplats3D.SceneRevealMode.Default,logLevel:GaussianSplats3D.LogLevel.None
