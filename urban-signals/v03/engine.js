@@ -154,7 +154,7 @@ function buildRegionNodes(){
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.BufferAttribute(vertices,3));
   const material=new THREE.LineBasicMaterial({color:regionColor(region),transparent:true,opacity:.76,depthTest:false,depthWrite:false,toneMapped:false});
-  const lines=new THREE.LineSegments(geometry,material);lines.renderOrder=50;scene.add(lines);
+  const lines=new THREE.LineSegments(geometry,material);lines.renderOrder=50;lines.visible=currentMode!=='capture';scene.add(lines);
   const card=document.createElement('button');card.type='button';card.className='annotation-card';
   card.style.setProperty('--region-colour',regionColor(region));
   const top=document.createElement('span');top.className='annotation-top';
@@ -180,7 +180,10 @@ function updateSelectionStyles(){
   item.lines.material.opacity=selected?.98:.58;
   item.card.querySelector('.annotation-metric').textContent=regionMetric(item.region);
  }
- for(const row of document.querySelectorAll('.region-row'))row.classList.toggle('selected',Number(row.dataset.region)===selectedRegion);
+ for(const row of document.querySelectorAll('.region-row')){
+  row.classList.toggle('selected',Number(row.dataset.region)===selectedRegion);
+  const region=regions[Number(row.dataset.region)];if(region)row.querySelector('.region-swatch')?.style.setProperty('--region-colour',regionColor(region));
+ }
 }
 function projectPoint(point,w,h){
  const v=new THREE.Vector3(point[0],point[1],point[2]).project(camera);
@@ -234,8 +237,8 @@ function updateStats(stats){
  $('statOpacity').textContent=stats.meanOpacity.toFixed(2);
  $('hudTotal').textContent=fmt(stats.totalSplats);
  $('hudRegions').textContent=String(regions.length).padStart(2,'0');
- $('stats').hidden=false;$('hud').hidden=false;
- $('sceneName').textContent=loadedName.toUpperCase();
+ $('stats').hidden=false;$('hud').hidden=false;$('regionListPanel').hidden=false;
+ $('regionListPanel').hidden=false;
 }
 function clearSelection(){
  selectedRegion=-1;
@@ -327,7 +330,7 @@ async function loadSource({url=null,file=null,name='CITY SCAN',source='LOCAL PLY
    splatMesh.dispose();
    splatMesh=null;
   }
-  clearRegions();clearSelection();
+  clearRegions();clearSelection();$('stats').hidden=true;$('hud').hidden=true;$('regionListPanel').hidden=true;
   const options={
    lod:true,lodAbove:500000,nonLod:false,
    onProgress:updateLoadProgress
@@ -378,6 +381,7 @@ fileInput.addEventListener('change',()=>{
 });
 sampleButton.addEventListener('click',loadSample);
 $('chooseFile').addEventListener('click',()=>fileInput.click());
+$('chooseFileLoaded').addEventListener('click',()=>fileInput.click());
 $('reloadSample').addEventListener('click',loadSample);
 $('resetView').addEventListener('click',()=>{
  if(sceneBounds)fitCamera(sceneBounds);
