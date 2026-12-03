@@ -3,216 +3,224 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f2f3f0">
+<meta name="theme-color" content="#050b10">
 <meta name="robots" content="noindex,nofollow">
-<title>URBAN SIGNALS v.02 — LifeAfterLogic Lab</title>
-<meta name="description" content="Spatial analysis of Gaussian city reconstructions. Bounding volumes, cluster measurements and urban scan data.">
+<title>URBAN SIGNALS v.03 — LifeAfterLogic Lab</title>
+<meta name="description" content="A Gaussian reconstruction of New York, read through spatial regions, density and height.">
 <link rel="icon" type="image/svg+xml" href="../media/lifeafterlogic-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--paper:#f2f3f0;--white:#fff;--ink:#171c1c;--muted:#7b8582;--line:#dfe4e0;--soft:#f7f8f5;--mono:"DM Mono",monospace;--sans:"Manrope",Arial,sans-serif}
+:root{color-scheme:dark;--bg:#050b10;--panel:rgba(7,15,20,.88);--line:rgba(166,199,194,.18);--muted:#8ba09e;--ink:#edf5f0;--mono:"DM Mono",monospace;--sans:"Manrope",Arial,sans-serif}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:var(--sans)}
-body{min-height:100svh}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans)}
+body{height:100svh;overflow:hidden}
 button,input,select{font:inherit}
 button{cursor:pointer}
 a{color:inherit;text-decoration:none}
-button:focus-visible,a:focus-visible,select:focus-visible{outline:1px solid #202929;outline-offset:3px}
-.app{min-height:100svh;display:grid;grid-template-rows:64px minmax(0,1fr)}
-header{height:64px;padding:0 clamp(16px,2.6vw,36px);display:flex;align-items:center;justify-content:space-between;gap:20px;background:#fbfcfa;border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;letter-spacing:-.075em}
-.brand img{width:26px;height:26px;display:block}
-.header-right{display:flex;align-items:center;gap:22px}
-.header-meta,.archive-link{font:9px var(--mono);letter-spacing:.11em;text-transform:uppercase;color:#78817d}
-.archive-link{text-decoration:underline;text-underline-offset:3px}
-main{min-height:0;display:grid;grid-template-columns:310px minmax(0,1fr);gap:10px;padding:10px}
-.panel{min-height:0;overflow:auto;background:var(--white);border:1px solid var(--line);padding:18px 17px 16px;display:flex;flex-direction:column;gap:15px}
-.eyebrow,.section-title{font:9px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#87918c}
-h1{font-size:38px;line-height:.9;letter-spacing:-.085em;font-weight:600;margin:8px 0 0}
-.intro{font-size:10.5px;line-height:1.65;color:#68716d;margin:10px 0 0;max-width:270px}
-.section{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:9px}
-.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.section-title{color:#69736e}
-.small-meta{font:8px var(--mono);color:#a0a9a4;letter-spacing:.08em;text-transform:uppercase}
-.dropzone{display:flex;align-items:center;gap:10px;min-height:60px;padding:10px;border:1px dashed #c9d0cb;background:#fbfcfa;cursor:pointer;transition:background .18s,border-color .18s}
-.dropzone:hover{background:#f1f5f1;border-color:#7f938b}
-.drop-icon{width:29px;height:29px;border:1px solid #dce2dd;border-radius:50%;display:grid;place-items:center;font-size:16px;flex:none}
-.drop-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
-.drop-copy strong{font-size:10px;font-weight:700}
-.drop-copy span{font:8px/1.45 var(--mono);color:#929b96}
-input[type=file]{display:none}
-.sample-button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #202a29;background:#202a29;color:#fff;padding:10px 11px;font:9px var(--mono);text-align:left;letter-spacing:.035em;transition:background .18s}
-.sample-button:hover{background:#354441}
-.sample-button:disabled{opacity:.55;cursor:wait}
-.sample-button span{color:#b9c8c1;font-size:8px;white-space:nowrap}
-.axis-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font:9px var(--mono);color:#78817d}
-select{background:#fff;border:1px solid var(--line);padding:6px 8px;color:#313a36;font:9px var(--mono)}
-.source-links{display:flex;flex-wrap:wrap;gap:6px 14px}
-.source-link{font:8px/1.5 var(--mono);color:#75807a;text-decoration:underline;text-underline-offset:3px}
-.mode-list{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-.mode-button{min-height:36px;border:1px solid #e3e8e3;background:#f8faf7;color:#67716b;padding:7px 5px;font:8px var(--mono);letter-spacing:.04em}
-.mode-button.active{background:#202a29;border-color:#202a29;color:#fff}
-.mode-description{font-size:9px;line-height:1.55;color:#7b8580;margin:0;min-height:42px}
-.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px 8px}
-.stat{display:flex;flex-direction:column;gap:2px}
-.stat strong{font:19px var(--mono);font-weight:400;letter-spacing:-.06em}
-.stat span{font:7px var(--mono);color:#909a94;letter-spacing:.1em;text-transform:uppercase}
-#stats[hidden],#regionSection[hidden],#hud[hidden]{display:none}
-.region-list{display:grid;gap:3px}
-.region-row{display:grid;grid-template-columns:7px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;padding:7px 7px;border:1px solid transparent;background:#f8faf7;text-align:left;color:#37413c}
-.region-row.selected{border-color:#c6d5ce;background:#eef4ef}
-.region-swatch{width:6px;height:25px;background:var(--region-color)}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:1px solid #8be2db;outline-offset:3px}
+.app{height:100svh;display:grid;grid-template-rows:54px minmax(0,1fr);background:var(--bg)}
+header{height:54px;padding:0 clamp(14px,2.3vw,30px);display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid rgba(169,198,193,.15);background:#070d12;position:relative;z-index:20}
+.brand{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:800;letter-spacing:-.075em}
+.brand img{width:24px;height:24px;display:block}
+.header-left,.header-right{display:flex;align-items:center;gap:16px;min-width:0}
+.header-title{font:8px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:#8ba09e;white-space:nowrap}
+.header-meta{font:8px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#6e8582;white-space:nowrap}
+.archive-link{font:8px var(--mono);color:#91a7a3;text-decoration:underline;text-underline-offset:3px}
+main{height:100%;min-height:0}
+.stage{position:relative;width:100%;height:100%;overflow:hidden;background:#050b10;isolation:isolate}
+.stage:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(3,8,12,.38),transparent 23%,transparent 72%,rgba(3,8,12,.52))}
+.stage canvas.city-canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1;display:block;touch-action:none}
+.scene-heading{position:absolute;z-index:5;top:22px;left:clamp(16px,2.3vw,32px);pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+.scene-kicker{font:8px var(--mono);letter-spacing:.17em;color:#a3c7c0;text-transform:uppercase}
+.scene-heading h1{font-size:clamp(19px,2.4vw,30px);line-height:1.03;letter-spacing:-.065em;font-weight:600;margin:7px 0 4px}
+.scene-subtitle{font:8px var(--mono);letter-spacing:.11em;color:#9bb0ad;text-transform:uppercase}
+.layer-panel{position:absolute;z-index:8;top:18px;right:clamp(14px,2.3vw,30px);display:flex;align-items:center;gap:4px;padding:5px;background:rgba(4,12,17,.8);border:1px solid var(--line);backdrop-filter:blur(12px)}
+.layer-label{font:7px var(--mono);letter-spacing:.14em;color:#819795;padding:0 9px 0 7px}
+.mode-button{border:1px solid transparent;background:transparent;color:#94a8a3;padding:8px 10px;font:8px var(--mono);letter-spacing:.08em;transition:background .15s,color .15s,border-color .15s}
+.mode-button:hover{color:#e8f5ee;background:rgba(140,196,185,.08)}
+.mode-button.active{background:#d5f0e9;color:#10211f;border-color:#d5f0e9}
+.info-chip{position:absolute;z-index:5;top:81px;left:clamp(16px,2.3vw,32px);display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid var(--line);background:rgba(5,13,18,.7);font:7px var(--mono);letter-spacing:.1em;color:#a6b9b3;backdrop-filter:blur(10px)}
+.info-dot{width:5px;height:5px;border-radius:50%;background:#8ce2d7;box-shadow:0 0 9px #8ce2d7}
+.stats{position:absolute;z-index:7;left:clamp(16px,2.3vw,32px);bottom:22px;display:flex;gap:1px;padding:1px;background:rgba(157,195,188,.22);border:1px solid rgba(157,195,188,.17);backdrop-filter:blur(14px)}
+.stats[hidden],.hud[hidden],.inspector[hidden],.region-list[hidden],.stage-status[hidden],.empty-state[hidden]{display:none}
+.stat{min-width:92px;padding:9px 12px;background:rgba(5,13,18,.9)}
+.stat strong{display:block;font:14px var(--mono);font-weight:400;letter-spacing:-.04em;color:#eff8f2}
+.stat span{display:block;margin-top:4px;font:7px var(--mono);letter-spacing:.12em;color:#829895;text-transform:uppercase}
+.hud{position:absolute;z-index:6;right:clamp(16px,2.3vw,32px);bottom:22px;display:flex;gap:5px}
+.hud[hidden]{display:none}
+.hud-cell{padding:8px 10px;min-width:84px;border:1px solid var(--line);background:rgba(5,13,18,.84);backdrop-filter:blur(12px)}
+.hud-cell span{display:block;font:7px var(--mono);letter-spacing:.12em;color:#7f9893;margin-bottom:5px}
+.hud-cell strong{font:11px var(--mono);font-weight:400;color:#e5f2eb}
+.hud-cell.file{max-width:180px}
+.hud-cell.file strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8px}
+.inspector{position:absolute;z-index:9;right:clamp(16px,2.3vw,32px);top:84px;width:230px;padding:13px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(16px);box-shadow:0 14px 45px rgba(0,0,0,.2)}
+.inspector-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.inspector-head strong{font:9px var(--mono);font-weight:500;letter-spacing:.08em}
+.inspector-head span{font:7px var(--mono);color:#8aa09b}
+.inspector-form{font:7px var(--mono);color:#8aa09b;margin:8px 0 12px;letter-spacing:.12em}
+.inspector-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.detail{display:flex;flex-direction:column;gap:4px;min-width:0}
+.detail span{font:7px var(--mono);letter-spacing:.12em;color:#78908b}
+.detail b{font:10px var(--mono);font-weight:400;color:#edf5ef;overflow-wrap:anywhere}
+.region-list{position:absolute;z-index:8;right:clamp(16px,2.3vw,32px);bottom:82px;width:230px;padding:10px;background:rgba(5,13,18,.83);border:1px solid var(--line);backdrop-filter:blur(14px)}
+.region-list-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 7px;font:7px var(--mono);letter-spacing:.13em;color:#8ba09b}
+.region-row{display:grid;grid-template-columns:5px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;padding:6px 6px;border:1px solid transparent;background:transparent;color:#dce9e2;text-align:left}
+.region-row:hover,.region-row.selected{background:rgba(133,202,188,.1);border-color:rgba(133,202,188,.25)}
+.region-swatch{height:22px;width:4px;background:var(--region-colour)}
 .region-row-name{display:flex;flex-direction:column;gap:2px;min-width:0}
-.region-row-name b{font:8px var(--mono);font-weight:500;letter-spacing:.04em}
-.region-row-name small{font-size:8px;color:#929b95}
-.region-row>strong{font:8px var(--mono);font-weight:400;color:#6d7871}
-.selected-card{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;padding:10px;background:#f7f9f6;border:1px solid #e6ebe6}
-.selected-head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #e3e8e2;padding-bottom:7px}
-.selected-head strong{font:10px var(--mono);font-weight:500}
-.selected-head span{font:8px var(--mono);color:#8b9690}
-.detail{display:flex;flex-direction:column;gap:3px}
-.detail span{font:7px var(--mono);color:#929b95;letter-spacing:.1em}
-.detail b{font:10px var(--mono);font-weight:400;color:#35403a}
-.note{font-size:8.5px;line-height:1.6;color:#909992;margin:0}
-.note strong{color:#69746e;font-weight:700}
-.status{font:8px/1.6 var(--mono);color:#6d7972;overflow-wrap:anywhere;min-height:25px}
-.work{min-width:0;display:flex;flex-direction:column;gap:8px}
-.stage{position:relative;min-width:0;height:calc(100svh - 96px);min-height:460px;max-height:1400px;overflow:hidden;background:#060b10;isolation:isolate}
-.stage canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block;z-index:1;touch-action:none}
-.empty-state{position:absolute;inset:0;z-index:2;overflow:hidden;background:#060b10}
-.empty-state[hidden]{display:none}
-.empty-state img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.94}
-.empty-state:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,8,12,.2),transparent 65%),linear-gradient(0deg,rgba(3,8,12,.72),transparent 62%)}
-.empty-copy{position:absolute;z-index:1;left:clamp(22px,4vw,58px);bottom:clamp(25px,5vh,56px);color:#fff}
-.empty-copy .tag{display:block;font:9px var(--mono);letter-spacing:.18em;color:#9edce0;margin-bottom:14px}
-.empty-copy strong{display:block;font-size:clamp(30px,4vw,55px);font-weight:500;line-height:.9;letter-spacing:-.08em}
-.empty-copy p{font-size:10px;line-height:1.7;color:#bac9ca;max-width:350px;margin:14px 0 0}
-.stage-tag{position:absolute;z-index:3;top:15px;left:16px;right:16px;display:flex;justify-content:space-between;gap:10px;color:rgba(223,236,233,.72);font:8px var(--mono);letter-spacing:.13em;text-transform:uppercase;pointer-events:none}
-.hud{position:absolute;z-index:4;right:16px;top:43px;display:flex;gap:5px;pointer-events:none}
-.hud-cell{min-width:76px;padding:8px 9px;background:rgba(7,17,23,.82);border:1px solid rgba(147,186,187,.28);backdrop-filter:blur(8px)}
-.hud-cell span{display:block;font:7px var(--mono);color:#8ba5a5;letter-spacing:.1em;margin-bottom:5px}
-.hud-cell strong{font:12px var(--mono);font-weight:400;color:#e5f2ee}
-.hud-cell.file{max-width:190px;min-width:130px}
-.hud-cell.file strong{font-size:8px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stage-status{position:absolute;z-index:7;bottom:16px;right:17px;color:rgba(226,239,235,.82);font:8px var(--mono);letter-spacing:.12em;text-transform:uppercase;pointer-events:none;text-align:right}
-.stage-legend{position:absolute;z-index:4;left:16px;bottom:15px;display:flex;align-items:center;gap:10px;color:rgba(220,235,230,.64);font:7px var(--mono);letter-spacing:.1em;pointer-events:none}
-.legend-mark{width:15px;height:10px;border:1px solid #63e4ed}
-.stage.drag{outline:2px solid #6de2e5;outline-offset:-4px}
-.region-tags{position:absolute;inset:0;z-index:6;pointer-events:none}
-.region-tag{position:absolute;top:0;left:0;min-width:140px;max-width:190px;padding:6px 8px 5px;border:1px solid color-mix(in srgb,var(--region-color) 58%,transparent);background:rgba(4,12,17,.83);color:#e7f0ec;text-align:left;pointer-events:auto;backdrop-filter:blur(7px);transform:translate3d(0,0,0);transition:background .15s,border-color .15s;box-shadow:0 2px 18px rgba(0,0,0,.16)}
-.region-tag:hover,.region-tag.selected{background:rgba(9,24,29,.96);border-color:var(--region-color)}
-.tag-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
-.tag-top b{font:8px var(--mono);font-weight:500;color:var(--region-color);letter-spacing:.06em}
-.tag-top i{font:6px var(--mono);font-style:normal;color:#829492;letter-spacing:.08em}
-.tag-metric{display:block;font:9px var(--mono);font-weight:400;color:#edf6f0;letter-spacing:.015em}
-.tag-bottom{display:block;margin-top:4px;font:6px var(--mono);color:#8da09c;letter-spacing:.055em;white-space:nowrap}
-.tag-bottom i{font-style:normal;color:#516a68}
-.caption{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:3px 2px 0;color:#89938d;font:7px/1.6 var(--mono);letter-spacing:.1em;text-transform:uppercase}
-.caption strong{display:block;color:#5f6a64;font:8px var(--mono);font-weight:400;letter-spacing:.055em;margin-top:3px}
-.caption-right{text-align:right;white-space:nowrap}
-@media(max-width:960px){main{grid-template-columns:280px minmax(0,1fr)}.panel{padding:15px 13px}h1{font-size:34px}}
+.region-row-name b{font:7px var(--mono);font-weight:500;letter-spacing:.07em}
+.region-row-name small{font:7px var(--mono);color:#80948e}
+.region-row>strong{font:8px var(--mono);font-weight:400;color:#b6c8bf}
+.annotation-tags{position:absolute;inset:0;z-index:6;pointer-events:none}
+.annotation-card{position:absolute;top:0;left:0;min-width:138px;max-width:170px;padding:6px 8px 6px;border:1px solid color-mix(in srgb,var(--region-colour) 68%,transparent);background:rgba(4,12,17,.86);color:#edf5f0;text-align:left;pointer-events:auto;backdrop-filter:blur(8px);box-shadow:0 4px 18px rgba(0,0,0,.18);transition:background .15s,border-color .15s}
+.annotation-card:hover,.annotation-card.selected{background:rgba(10,28,32,.96);border-color:var(--region-colour)}
+.annotation-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.annotation-top b{font:7px var(--mono);font-weight:500;color:var(--region-colour);letter-spacing:.08em}
+.annotation-top i{font:6px var(--mono);font-style:normal;color:#7d9690;letter-spacing:.08em}
+.annotation-metric{display:block;font:9px var(--mono);font-weight:400;color:#f1f7f2}
+.annotation-card small{display:block;margin-top:4px;font:6px var(--mono);color:#8ea49d;letter-spacing:.07em;white-space:nowrap}
+.stage-status{position:absolute;z-index:10;left:50%;bottom:17px;transform:translateX(-50%);padding:7px 10px;border:1px solid rgba(150,198,189,.22);background:rgba(4,12,17,.85);font:7px var(--mono);letter-spacing:.12em;color:#b7ccc3;white-space:nowrap;backdrop-filter:blur(12px);pointer-events:none}
+.stage-legend{position:absolute;z-index:6;left:clamp(16px,2.3vw,32px);bottom:93px;display:flex;align-items:center;gap:8px;color:#93a8a1;font:7px var(--mono);letter-spacing:.1em;pointer-events:none}
+.legend-box{width:14px;height:9px;border:1px solid #75e7e4}
+.bottom-tools{position:absolute;z-index:8;left:clamp(16px,2.3vw,32px);top:116px;display:flex;gap:5px}
+.tool-button{border:1px solid var(--line);background:rgba(5,13,18,.8);color:#b7c9c0;padding:7px 9px;font:7px var(--mono);letter-spacing:.09em;backdrop-filter:blur(10px)}
+.tool-button:hover{background:rgba(128,190,177,.13);color:#fff}
+.axis-select{border:1px solid var(--line);background:rgba(5,13,18,.8);color:#a9beb5;padding:7px 8px;font:7px var(--mono);backdrop-filter:blur(10px)}
+.empty-state{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 44%,rgba(24,55,59,.58),rgba(4,10,15,.96) 67%),linear-gradient(rgba(128,174,170,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(128,174,170,.035) 1px,transparent 1px);background-size:auto,36px 36px,36px 36px}
+.empty-card{width:min(470px,calc(100% - 34px));padding:27px;border:1px solid rgba(144,193,184,.24);background:rgba(4,12,17,.8);box-shadow:0 22px 80px rgba(0,0,0,.35);backdrop-filter:blur(18px)}
+.empty-kicker{font:8px var(--mono);letter-spacing:.17em;color:#93c9c0}
+.empty-card h2{font-size:clamp(27px,4vw,42px);line-height:.95;letter-spacing:-.075em;font-weight:600;margin:12px 0 10px}
+.empty-card p{font-size:10px;line-height:1.65;color:#9bb0aa;max-width:350px;margin:0 0 18px}
+.load-track{height:2px;background:rgba(155,191,182,.18);overflow:hidden;margin:15px 0 7px}
+.load-progress{height:100%;width:0;background:#8ce1d4;box-shadow:0 0 12px #8ce1d4;transition:width .16s}
+.load-progress-label{font:7px var(--mono);letter-spacing:.12em;color:#8da8a1;text-align:right}
+.load-actions{display:flex;gap:7px;margin-top:17px;flex-wrap:wrap}
+.sample-button{border:1px solid #d1eee6;background:#d1eee6;color:#10211e;padding:10px 13px;font:8px var(--mono);letter-spacing:.1em}
+.sample-button:hover{background:#f0fff8}
+.choose-file{border:1px solid rgba(160,201,191,.32);background:transparent;color:#c0d3ca;padding:10px 13px;font:8px var(--mono);letter-spacing:.1em}
+.choose-file:hover{background:rgba(140,200,187,.1)}
+input[type=file]{display:none}
+.load-error{font:8px/1.6 var(--mono);color:#f2a7a0;margin-top:12px}
+.load-error[hidden]{display:none}
+.drag{outline:2px solid #8ce1d4;outline-offset:-3px}
+.source-note{font:7px var(--mono);color:#829994;letter-spacing:.08em}
+@media(max-width:900px){
+ .inspector{width:205px}.region-list{width:205px}.mode-button{padding:7px 8px}
+}
 @media(max-width:680px){
- .app{grid-template-rows:58px auto}header{height:58px}.header-meta{font-size:7px}.header-right{gap:10px}
- main{display:flex;flex-direction:column;padding:7px;gap:7px}
- .work{order:-1}.stage{height:58svh;min-height:360px;max-height:none}
- .panel{overflow:visible;padding:14px;gap:13px}
- .panel-top .intro{max-width:100%}
- .empty-copy{left:19px;bottom:22px}.empty-copy strong{font-size:35px}
- .hud{top:39px;right:8px;gap:3px}.hud-cell{min-width:57px;padding:6px}.hud-cell.file{display:none}
- .stage-tag{top:12px;left:10px;right:10px;font-size:7px}
- .region-tag{min-width:116px;max-width:150px;padding:5px 6px}
- .tag-top b{font-size:7px}.tag-metric{font-size:8px}.tag-bottom{font-size:5.5px}
- .stage-legend{left:10px;bottom:10px;font-size:6px}.stage-status{right:10px;bottom:10px;font-size:6px;max-width:50%}
- .caption{font-size:6px}.caption-right{white-space:normal}
+ body{overflow:auto}.app{height:100svh;grid-template-rows:50px minmax(0,1fr)}header{height:50px;padding:0 12px}.header-title,.header-meta{display:none}.header-right{gap:9px}
+ .stage{height:100%;min-height:0}
+ .scene-heading{top:12px;left:12px}.scene-heading h1{font-size:18px}.scene-subtitle{font-size:6px}
+ .layer-panel{top:auto;bottom:12px;left:12px;right:12px;justify-content:space-between;gap:2px;padding:4px}
+ .layer-label{display:none}.mode-button{flex:1;padding:9px 4px;font-size:7px}
+ .info-chip{top:67px;left:12px;font-size:6px;padding:6px}
+ .bottom-tools{top:96px;left:12px}.tool-button,.axis-select{font-size:6px;padding:6px}
+ .stats{left:12px;bottom:62px;gap:1px}.stat{min-width:66px;padding:7px 8px}.stat strong{font-size:11px}.stat span{font-size:5.5px}
+ .hud{display:none}
+ .inspector{top:auto;bottom:116px;left:12px;right:12px;width:auto;padding:10px}
+ .inspector-grid{gap:7px 10px}.detail b{font-size:8px}
+ .region-list{display:none}
+ .stage-legend{display:none}.stage-status{bottom:65px;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;font-size:6px}
+ .annotation-card{min-width:112px;max-width:132px;padding:5px 6px}
+ .annotation-top b{font-size:6px}.annotation-metric{font-size:7px}.annotation-card small{font-size:5px}
+ .empty-card{padding:20px}.empty-card h2{font-size:31px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 <script type="importmap">
-{"imports":{"three":"https://unpkg.com/three@0.157.0/build/three.module.js","gaussian-splats-3d":"https://cdn.jsdelivr.net/npm/@mkkellogg/gaussian-splats-3d@0.4.7/build/gaussian-splats-3d.module.js"}}
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+  "@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js"
+ }
+}
 </script>
 </head>
 <body>
 <div class="app">
 <header>
- <a class="brand" href="../"><img src="../media/lifeafterlogic-mark.svg" alt="">lab</a>
- <div class="header-right"><a class="archive-link" href="./v01/">v.01 archive</a><div class="header-meta">022 / URBAN SIGNALS · V.02</div></div>
+ <div class="header-left">
+  <a class="brand" href="../"><img src="../media/lifeafterlogic-mark.svg" alt="">lab</a>
+  <span class="header-title">URBAN SIGNALS / EXPERIMENT 022 / V.03</span>
+ </div>
+ <div class="header-right">
+  <a class="archive-link" href="./v02/">v.02 archive</a>
+  <span class="header-meta">CITY RECONSTRUCTION / SPATIAL INVENTORY</span>
+ </div>
 </header>
 <main>
-<aside class="panel">
- <div class="panel-top">
-  <div class="eyebrow">022 / Gaussian city analysis</div>
-  <h1>URBAN<br>SIGNALS</h1>
-  <p class="intro">A reconstructed city, read as spatial data. The scan is divided into regions, bounded and measured in place.</p>
+<section class="stage" id="stage">
+ <div class="scene-heading">
+  <div class="scene-kicker">SKYFALL-GS / NYC_004</div>
+  <h1 id="sceneTitle">WORLD FINANCIAL CENTER</h1>
+  <div class="scene-subtitle" id="sceneSource">SATELLITE-DERIVED 3D GAUSSIAN RECONSTRUCTION</div>
  </div>
- <section class="section">
-  <div class="section-head"><span class="section-title">01 / City input</span><span class="small-meta">LOCAL FILE</span></div>
-  <label class="dropzone" for="fileInput"><span class="drop-icon">↗</span><span class="drop-copy"><strong>Choose or drop a Gaussian PLY</strong><span>Binary 3DGS PLY · Postshot / Brush / Nerfstudio</span></span></label>
+ <div class="layer-panel">
+  <span class="layer-label">DATA LAYERS</span>
+  <button class="mode-button" data-mode="capture" type="button" aria-pressed="false">PHOTO</button>
+  <button class="mode-button active" data-mode="structures" type="button" aria-pressed="true">STRUCTURES</button>
+  <button class="mode-button" data-mode="density" type="button" aria-pressed="false">DENSITY</button>
+  <button class="mode-button" data-mode="height" type="button" aria-pressed="false">HEIGHT</button>
+ </div>
+ <div class="info-chip"><span class="info-dot"></span><span id="modeName">STRUCTURES</span><span>·</span><span id="modeDescription">SPATIAL REGIONS / LIVE MEASUREMENTS</span></div>
+ <div class="bottom-tools">
+  <button class="tool-button" id="resetView" type="button">RESET VIEW</button>
+  <button class="tool-button" id="chooseFileLoaded" type="button">OPEN PLY</button>
+  <select class="axis-select" id="axisSelect" aria-label="Scene up axis"><option value="z">Z UP</option><option value="y">Y UP</option></select>
   <input id="fileInput" type="file" accept=".ply,application/octet-stream">
-  <button class="sample-button" id="sampleButton" type="button">LOAD NYC TEST SCENE <span>244 MB</span></button>
-  <div class="axis-row"><label for="axisSelect">Scene up-axis</label><select id="axisSelect"><option value="z" selected>Z up · NYC sample</option><option value="y">Y up</option></select></div>
-  <div class="source-links"><a class="source-link" href="https://huggingface.co/jayinnn/Skyfall-GS-ply" target="_blank" rel="noopener">NYC_004 · source dataset</a><a class="source-link" href="https://huggingface.co/jayinnn/Skyfall-GS-ply/resolve/main/NYC_004_final.ply" target="_blank" rel="noopener">Direct PLY download</a></div>
- </section>
- <section class="section">
-  <div class="section-head"><span class="section-title">02 / Analysis layer</span><span class="small-meta" id="modeName">BOUNDS</span></div>
-  <div class="mode-list">
-   <button class="mode-button active" data-mode="bounds" type="button" aria-pressed="true">BOUNDS</button>
-   <button class="mode-button" data-mode="density" type="button" aria-pressed="false">DENSITY</button>
-   <button class="mode-button" data-mode="structure" type="button" aria-pressed="false">STRUCTURE</button>
-  </div>
-  <p class="mode-description" id="modeDescription">Each box encloses a dense spatial region in the scan. Select a region to inspect its measured extent, sampled Gaussian count and shape.</p>
- </section>
- <section class="section" id="stats" hidden>
-  <div class="section-head"><span class="section-title">03 / Scan summary</span><span class="small-meta" id="sceneName">CITY PLY</span></div>
-  <div class="stats-grid">
-   <div class="stat"><strong id="statTotal">—</strong><span>Total splats</span></div>
-   <div class="stat"><strong id="statSample">—</strong><span>Analysed samples</span></div>
-   <div class="stat"><strong id="statRegions">—</strong><span>Spatial regions</span></div>
-   <div class="stat"><strong id="statOpacity">—</strong><span>Mean opacity</span></div>
-  </div>
- </section>
- <section class="section" id="regionSection" hidden>
-  <div class="section-head"><span class="section-title">04 / Detected regions</span><span class="small-meta">RANKED BY SAMPLES</span></div>
-  <div class="region-list" id="regionList"></div>
- </section>
- <section class="section" id="selectedSection">
-  <div class="section-head"><span class="section-title">Selected region</span><span class="small-meta" id="selectedForm">—</span></div>
-  <div class="selected-card">
-   <div class="selected-head"><strong id="selectedName">NO REGION SELECTED</strong><span>LIVE READOUT</span></div>
+ </div>
+ <div class="stats" id="stats" hidden>
+  <div class="stat"><strong id="statTotal">—</strong><span>Total Gaussians</span></div>
+  <div class="stat"><strong id="statSample">—</strong><span>Sampled</span></div>
+  <div class="stat"><strong id="statRegions">—</strong><span>Regions</span></div>
+  <div class="stat"><strong id="statOpacity">—</strong><span>Mean opacity</span></div>
+ </div>
+ <div class="hud" id="hud" hidden>
+  <div class="hud-cell"><span>SCENE SOURCE</span><strong id="hudSource">—</strong></div>
+  <div class="hud-cell"><span>REGIONS</span><strong id="hudRegions">—</strong></div>
+  <div class="hud-cell"><span>GAUSSIANS</span><strong id="hudTotal">—</strong></div>
+ </div>
+ <div class="inspector" id="inspector" hidden>
+  <div class="inspector-head"><strong id="selectedName">STRUCTURE 01</strong><span>LIVE READOUT</span></div>
+  <div class="inspector-form" id="selectedForm">—</div>
+  <div class="inspector-grid">
    <div class="detail"><span>HEIGHT</span><b id="selectedHeight">—</b></div>
-   <div class="detail"><span>CENTRE XYZ</span><b id="selectedCentre">—</b></div>
    <div class="detail"><span>FOOTPRINT</span><b id="selectedFootprint">—</b></div>
+   <div class="detail"><span>CENTRE XYZ</span><b id="selectedCentre">—</b></div>
    <div class="detail"><span>VOLUME</span><b id="selectedVolume">—</b></div>
-   <div class="detail"><span>SAMPLES</span><b id="selectedCount">—</b></div>
+   <div class="detail"><span>SPLATS</span><b id="selectedCount">—</b></div>
    <div class="detail"><span>OPACITY</span><b id="selectedOpacity">—</b></div>
    <div class="detail"><span>ANISOTROPY</span><b id="selectedAnisotropy">—</b></div>
    <div class="detail"><span>DENSITY</span><b id="selectedDensity">—</b></div>
   </div>
- </section>
- <section class="section">
-  <div class="section-head"><span class="section-title">Method</span><span class="small-meta">LOCAL ANALYSIS</span></div>
-  <p class="note">Boxes enclose <strong>spatial clusters</strong> formed from Gaussian positions. Measurements come from the scan's positions, scales, rotations and opacity.</p>
-  <p class="note">These are geometric regions, not AI object-recognition labels. Dimensions use the PLY's native scene units; they are not assumed to be metres.</p>
-  <div class="status" id="status" aria-live="polite">AWAITING CITY SCAN…</div>
- </section>
-</aside>
-<section class="work">
- <div class="stage" id="stage">
-  <div class="empty-state" id="emptyState">
-   <img src="../media/urban-signals-preview.svg" alt="">
-   <div class="empty-copy"><span class="tag">URBAN SCAN / SPATIAL INTELLIGENCE</span><strong>THE CITY,<br>MEASURED IN PLACE.</strong><p>Load a Gaussian city reconstruction to locate dense regions, draw bounding volumes and read their spatial properties.</p></div>
-  </div>
-  <div class="stage-tag"><span id="stageTagLeft">URBAN SIGNALS / 022</span><span id="stageTagRight">SPATIAL ANALYSIS / V.02</span></div>
-  <div class="hud" id="hud" hidden>
-   <div class="hud-cell"><span>ANALYSED</span><strong id="hudSamples">—</strong></div>
-   <div class="hud-cell"><span>REGIONS</span><strong id="hudRegions">—</strong></div>
-   <div class="hud-cell file"><span>SCAN SOURCE</span><strong id="hudFile">—</strong></div>
-  </div>
-  <div class="stage-legend"><span class="legend-mark"></span><span>SPATIAL BOUNDING VOLUME</span><span>·</span><span>LIVE MEASUREMENTS</span></div>
-  <div class="stage-status" id="stageStatus" hidden></div>
  </div>
- <div class="caption"><div><span>INPUT</span><strong>3D GAUSSIAN POSITIONS / SCALE / ROTATION / OPACITY</strong></div><div class="caption-right"><span>OUTPUT</span><strong>REGION BOUNDS · SPATIAL METRICS · WEBGL</strong></div></div>
+ <div class="region-list" id="regionListPanel" hidden>
+  <div class="region-list-head"><span>SPATIAL REGIONS</span><span>SELECT TO FOCUS</span></div>
+  <div id="regionList"></div>
+ </div>
+ <div class="stage-legend"><span class="legend-box"></span><span>SPATIAL REGION BOUNDING VOLUME</span><span>·</span><span>MEASUREMENTS FROM GAUSSIAN ATTRIBUTES</span></div>
+ <div class="stage-status" id="stageStatus" hidden></div>
+ <div id="status" hidden></div>
+ <div id="stageTagRight" hidden>SPATIAL INVENTORY / V.03</div>
+ <div class="empty-state" id="emptyState">
+  <div class="empty-card">
+   <div class="empty-kicker">LIFEAFTERLOGIC / URBAN SIGNALS 022</div>
+   <h2 id="loadTitle">A CITY,<br>READ AS DATA.</h2>
+   <p id="loadDescription">A photographic Gaussian reconstruction with spatial analysis layers. Loading the World Financial Center scene from Skyfall-GS.</p>
+   <div class="load-track"><div class="load-progress" id="loadProgress"></div></div>
+   <div class="load-progress-label" id="loadProgressLabel">PREPARING SCENE</div>
+   <div class="load-actions">
+    <button class="sample-button" id="sampleButton" type="button">LOAD NYC CITY SCAN · 244 MB</button>
+    <button class="choose-file" id="reloadSample" type="button">RETRY SAMPLE</button>
+    <button class="choose-file" id="chooseFile" type="button">USE MY PLY</button>
+   </div>
+   <div class="load-error" id="loadError" hidden></div>
+   <div class="source-note" id="sourceNote">SOURCE: SKYFALL-GS / WORLD FINANCIAL CENTER / NYC_004</div>
+  </div>
+ </div>
 </section>
 </main>
 </div>
