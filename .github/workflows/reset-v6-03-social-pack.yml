@@ -1,0 +1,137 @@
+name: RESET v6-03 Social pack — Inherited Fronts
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/reset-v6-03-social-pack.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {format: portrait, width: 1080, height: 1920, native_w: 270, native_h: 480, coarse: 1.8, capture_density: 0.78, cell: 4, character: monumental, seed: 628031, layout: monolith, colour: 1}
+          - {format: portrait, width: 1080, height: 1920, native_w: 216, native_h: 384, coarse: 1.8, capture_density: 0.80, cell: 4, character: sparse, seed: 914063, layout: offset-courtyard, colour: 1}
+          - {format: portrait, width: 1080, height: 1920, native_w: 270, native_h: 480, coarse: 1.9, capture_density: 0.80, cell: 4, character: monumental, seed: 706039, layout: counterweight, colour: 1}
+          - {format: portrait, width: 1080, height: 1920, native_w: 216, native_h: 384, coarse: 1.9, capture_density: 0.83, cell: 4, character: monumental, seed: 416603, layout: staggered-terraces, colour: 1}
+          - {format: landscape, width: 1920, height: 1080, native_w: 640, native_h: 360, coarse: 1.4, capture_density: 0.88, cell: 4, character: monumental, seed: 730619, layout: counterweight, colour: 1}
+          - {format: landscape, width: 1920, height: 1080, native_w: 640, native_h: 360, coarse: 1.45, capture_density: 0.90, cell: 4, character: sparse, seed: 862031, layout: offset-register, colour: 1}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      FORMAT: ${{ matrix.format }}
+      WIDTH: ${{ matrix.width }}
+      HEIGHT: ${{ matrix.height }}
+      SEED: ${{ matrix.seed }}
+      LAYOUT: ${{ matrix.layout }}
+      NATIVE_W: ${{ matrix.native_w }}
+      NATIVE_H: ${{ matrix.native_h }}
+      COARSE: ${{ matrix.coarse }}
+      CAPTURE_DENSITY: ${{ matrix.capture_density }}
+      CAPTURE_CELL: ${{ matrix.cell }}
+      CAPTURE_CHARACTER: ${{ matrix.character }}
+      COLOUR: ${{ matrix.colour }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser and encoder
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install pillow numpy --quiet
+      - name: Start capture-only RESET v6-03 renderer
+        run: |
+          test -f reset/versions/v.06/social-capture.html
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/reset-server.log 2>&1 &
+          mkdir -p "pack/reels/seed-$SEED-coarse" "pack/stills/seed-$SEED-coarse"
+      - name: Render 40 seconds of actual RESET at 30 fps
+        run: |
+          node <<'NODE'
+          const {chromium}=require('playwright');
+          const fs=require('node:fs');
+          const {spawn}=require('node:child_process');
+          const {once}=require('node:events');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const w=+process.env.WIDTH,h=+process.env.HEIGHT,nw=+process.env.NATIVE_W,nh=+process.env.NATIVE_H,coarse=+process.env.COARSE,cell=+process.env.CAPTURE_CELL,format=process.env.FORMAT;
+            const fps=30,frames=40*fps,seed=+process.env.SEED,layout=process.env.LAYOUT;
+            const dir='pack/reels/seed-'+seed+'-coarse',stills='pack/stills/seed-'+seed+'-coarse';
+            const browser=await chromium.launch({args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+            let enc;
+            try{
+              const p=await browser.newPage({viewport:{width:nw,height:nh},deviceScaleFactor:1});
+              p.on('pageerror',e=>console.error('PAGE ERROR',e.message));
+              await p.goto('http://127.0.0.1:8765/reset/versions/v.06/social-capture.html?study=10&seed='+seed+'&layout='+layout+'&captureW='+nw+'&captureH='+nh+'&captureCell='+cell+'&captureCoarse='+coarse+'&captureDensity='+process.env.CAPTURE_DENSITY+'&captureCharacter='+process.env.CAPTURE_CHARACTER+'&captureMaxPitch=24&colour='+process.env.COLOUR,{timeout:240000});
+              await p.waitForFunction(()=>window.__socialInfo?.().gpu,null,{timeout:240000});
+              const info=await p.evaluate(()=>window.__socialInfo());
+              assert.equal(info.width,nw);assert.equal(info.height,nh);assert.equal(info.seed,seed);assert.equal(info.layout,layout);assert.equal(w/nw,h/nh);assert.ok(Number.isInteger(w/nw)&&w/nw>=3);
+              // Warm up the actual evolving artwork; no frame duplication or optical interpolation.
+              for(let j=0;j<60;j++)await p.evaluate(()=>window.__socialStep(1/30));
+              const file=dir+'/RESET-seed-'+seed+'-v6-03-'+w+'x'+h+'-40s.mp4';
+              enc=spawn('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','image2pipe','-framerate','30','-c:v','png','-i','pipe:0','-an','-vf','scale='+w+':'+h+':flags=neighbor','-c:v','libx264','-preset','medium','-crf','19','-maxrate','12M','-bufsize','24M','-profile:v','high','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-movflags','+faststart',file],{stdio:['pipe','inherit','inherit']});
+              const done=once(enc,'close');
+              for(let i=0;i<frames;i++){
+                const data=await p.evaluate(()=>{window.__socialStep(1/30);return document.querySelector('#art').toDataURL('image/png').split(',')[1]});
+                const png=Buffer.from(data,'base64');
+                if([180,450,720,1020].includes(i))fs.writeFileSync('/tmp/reset-reel-frame-'+i+'.png',png);
+                if(!enc.stdin.write(png))await once(enc.stdin,'drain');
+                if(i%60===0)console.log('Frame',i,'/',frames,format);
+              }
+              enc.stdin.end();const [code]=await done;assert.equal(code,0);
+              const final=await p.evaluate(()=>window.__socialInfo());assert.ok(final.elapsed>=41.9);
+              fs.writeFileSync(dir+'/capture.json',JSON.stringify({source:'RESET v6-03 final, real engine with inherited fronts; export-only coarse parameters',seed,layout,format,width:w,height:h,nativeWidth:nw,nativeHeight:nh,coarseScale:coarse,captureCell:cell,captureCharacter:process.env.CAPTURE_CHARACTER,captureDensity:+process.env.CAPTURE_DENSITY,outputPixelSize:w/nw,fps,frames,duration:40,simulation:final},null,2));
+            }finally{if(enc&&!enc.stdin.destroyed)enc.stdin.destroy();await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - name: Extract two lossless stills and verify video
+        run: |
+          python3 - <<'PY'
+          import os,json,subprocess
+          from pathlib import Path
+          from PIL import Image
+          w,h=int(os.environ['WIDTH']),int(os.environ['HEIGHT'])
+          nw,nh=int(os.environ['NATIVE_W']),int(os.environ['NATIVE_H'])
+          seed=os.environ['SEED']
+          dest=Path('pack/stills')/('seed-'+seed+'-coarse')
+          for n,f in enumerate((450,1020),1):
+              im=Image.open('/tmp/reset-reel-frame-%d.png'%f).convert('RGB')
+              assert im.size==(nw,nh)
+              im.resize((w*2,h*2),Image.Resampling.NEAREST).save(dest/('RESET-v6-03-'+seed+'-still-'+str(n)+'.png'))
+          p=next(Path('pack').rglob('*.mp4'))
+          v=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_streams','-of','json',str(p)]))['streams'][0]
+          assert (v['width'],v['height'])==(w,h),v
+          assert v['codec_name']=='h264' and v['nb_frames']=='1200' and abs(float(v['duration'])-40)<.001 and v['avg_frame_rate']=='30/1',v
+          assert len(list(dest.glob('*.png')))==2
+          print(p,v['width'],v['height'],v['duration'],v['nb_frames'])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RESET-v6-03-clip-${{ matrix.seed }}
+          path: pack/
+          if-no-files-found: error
+          retention-days: 14
+  pack:
+    needs: capture
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: RESET-v6-03-clip-*
+          path: RESET-social-pack
+          merge-multiple: true
+      - run: |
+          test "$(find RESET-social-pack -name '*.mp4' | wc -l)" -eq 6
+          test "$(find RESET-social-pack -name '*.png' | wc -l)" -eq 12
+          printf 'RESET / LifeAfterLogic — v6-03 Inherited Fronts social pack\nFour 40-second portrait 1080x1920 H.264 videos: two 4x pixels, two 5x pixels. Two 40-second landscape 1920x1080 H.264 videos: 3x pixels for LinkedIn and Facebook. All 30 fps; integer nearest-neighbour upscale; capture-only wider spacing and reduced fill. Twelve lossless PNG stills from exact reel frames. Includes capture metadata. Production artwork untouched.\n' > RESET-social-pack/README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RESET-v6-03-Social-pack
+          path: RESET-social-pack/
+          retention-days: 14
+          if-no-files-found: error
