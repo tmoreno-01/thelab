@@ -302,8 +302,8 @@ function updateLoadProgress(event){
  if(event?.lengthComputable&&event.total>0){
   const percent=clamp(event.loaded/event.total*100,0,100);
   bar.style.width=percent.toFixed(1)+'%';
-  label.textContent=percent.toFixed(0)+'% · '+formatBytes(event.loaded)+' / '+formatBytes(event.total);
-  setStatus('LOADING CITY SPLAT · '+percent.toFixed(0)+'%');
+  if(percent>=99.9){label.textContent='FILE RECEIVED · BUILDING SCENE';setStatus('FILE RECEIVED · DECODING GAUSSIANS AND BUILDING LEVEL OF DETAIL…')}
+  else{label.textContent=percent.toFixed(0)+'% · '+formatBytes(event.loaded)+' / '+formatBytes(event.total);setStatus('LOADING CITY SPLAT · '+percent.toFixed(0)+'%')}
  }else if(event?.loaded){
   label.textContent=formatBytes(event.loaded)+' RECEIVED';
   setStatus('LOADING CITY SPLAT · '+formatBytes(event.loaded)+' RECEIVED');
@@ -344,12 +344,13 @@ async function loadSource({url=null,file=null,name='CITY SCAN',source='LOCAL PLY
   if(token!==loadToken)return;
   $('loadProgress').style.width='100%';$('loadProgressLabel').textContent='SCENE DECODED';
   setStatus('CITY SPLAT RENDERED · EXTRACTING SPATIAL DATA…');
-  const rawBounds=mesh.getBoundingBox(true);
+  mesh.quaternion.identity();
+  if(currentAxis==='y')mesh.quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI/2);
   mesh.updateMatrixWorld(true);
-  const worldBounds=rawBounds.clone().applyMatrix4(mesh.matrixWorld);
-  fitCamera(worldBounds);
   const sample=sampleMesh(mesh);
   const analysis=await analyseSample(sample);
+  const worldBounds=new THREE.Box3(new THREE.Vector3(...analysis.bounds.min),new THREE.Vector3(...analysis.bounds.max));
+  fitCamera(worldBounds);
   if(token!==loadToken)return;
   regions=analysis.regions||[];lastStats=analysis.stats;
   updateSceneName(name,source);
@@ -393,10 +394,10 @@ $('axisSelect').addEventListener('change',()=>{
   splatMesh.quaternion.identity();
   if(currentAxis==='y')splatMesh.quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI/2);
   splatMesh.updateMatrixWorld(true);
-  const bounds=splatMesh.getBoundingBox(true).clone().applyMatrix4(splatMesh.matrixWorld);
-  fitCamera(bounds);
   const sample=sampleMesh(splatMesh);
   analyseSample(sample).then(result=>{
+   const bounds=new THREE.Box3(new THREE.Vector3(...result.bounds.min),new THREE.Vector3(...result.bounds.max));
+   fitCamera(bounds);
    regions=result.regions||[];lastStats=result.stats;updateStats(result.stats);buildRegionNodes();
    if(regions.length)selectRegion(0,false);
    setStatus('AXIS UPDATED · '+regions.length+' SPATIAL REGIONS');
