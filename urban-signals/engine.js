@@ -319,7 +319,7 @@ function updateSceneName(name,source){
 }
 async function loadSource({url=null,file=null,name='CITY SCAN',source='LOCAL PLY'}){
  if(loading)return;
- const token=++loadToken;loading=true;
+ const token=++loadToken;loading=true;let sceneLoaded=false;
  sampleButton.disabled=true;fileInput.disabled=true;$('reloadSample').disabled=true;$('chooseFile').disabled=true;$('chooseFileLoaded').disabled=true;
  $('loadError').hidden=true;$('emptyState').hidden=false;
  $('loadTitle').textContent='LOADING CITY RECONSTRUCTION';
@@ -345,6 +345,7 @@ async function loadSource({url=null,file=null,name='CITY SCAN',source='LOCAL PLY
   splatMesh=mesh;scene.add(mesh);
   await mesh.initialized;
   if(token!==loadToken)return;
+  sceneLoaded=true;$('emptyState').hidden=true;$('stageStatus').hidden=false;
   $('loadProgress').style.width='100%';$('loadProgressLabel').textContent='SCENE DECODED';
   setStatus('CITY SPLAT RENDERED · EXTRACTING SPATIAL DATA…');
   mesh.quaternion.identity();
@@ -359,7 +360,6 @@ async function loadSource({url=null,file=null,name='CITY SCAN',source='LOCAL PLY
   updateSceneName(name,source);
   updateStats(analysis.stats);
   buildRegionNodes();
-  $('emptyState').hidden=true;$('stageStatus').hidden=false;
   $('sourceNote').textContent=source;
   if(regions.length)selectRegion(0,false);
   $('stageTagRight').textContent='SPATIAL INVENTORY / V.03';
@@ -367,10 +367,17 @@ async function loadSource({url=null,file=null,name='CITY SCAN',source='LOCAL PLY
   loading=false;
  }catch(error){
   console.error(error);
-  $('loadTitle').textContent='CITY SCAN COULD NOT LOAD';
-  $('loadDescription').textContent=error?.message||'The Gaussian scene could not be decoded.';
-  $('loadError').hidden=false;
-  setStatus('LOAD FAILED · '+(error?.message||'UNKNOWN ERROR'));
+  if(sceneLoaded){
+   $('loadError').hidden=true;
+   setStatus('CITY RENDERED · SPATIAL ANALYSIS FAILED · '+(error?.message||'UNKNOWN ERROR'));
+  }else{
+   $('emptyState').hidden=false;
+   $('loadTitle').textContent='CITY SCAN COULD NOT LOAD';
+   $('loadDescription').textContent=error?.message||'The Gaussian scene could not be decoded.';
+   $('loadError').hidden=false;
+   $('loadError').textContent='Try the local PLY upload if the remote dataset cannot be reached.';
+   setStatus('LOAD FAILED · '+(error?.message||'UNKNOWN ERROR'));
+  }
   loading=false;
  }finally{
   loading=false;sampleButton.disabled=false;fileInput.disabled=false;
