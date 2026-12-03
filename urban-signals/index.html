@@ -41,6 +41,8 @@ main{height:100%;min-height:0}
 .mode-button{border:1px solid transparent;background:transparent;color:#94a8a3;padding:8px 10px;font:8px var(--mono);letter-spacing:.08em;transition:background .15s,color .15s,border-color .15s}
 .mode-button:hover{color:#e8f5ee;background:rgba(140,196,185,.08)}
 .mode-button.active{background:#d5f0e9;color:#10211f;border-color:#d5f0e9}
+.info-chip #modeDescription{display:inline-block;max-width:270px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.method-note{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font:6px/1.55 var(--mono);letter-spacing:.08em;color:#7e9690}
 .info-chip{position:absolute;z-index:5;top:81px;left:clamp(16px,2.3vw,32px);display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid var(--line);background:rgba(5,13,18,.7);font:7px var(--mono);letter-spacing:.1em;color:#a6b9b3;backdrop-filter:blur(10px)}
 .info-dot{width:5px;height:5px;border-radius:50%;background:#8ce2d7;box-shadow:0 0 9px #8ce2d7}
 .stats{position:absolute;z-index:7;left:clamp(16px,2.3vw,32px);bottom:22px;display:flex;gap:1px;padding:1px;background:rgba(157,195,188,.22);border:1px solid rgba(157,195,188,.17);backdrop-filter:blur(14px)}
@@ -118,7 +120,7 @@ input[type=file]{display:none}
  .info-chip{top:67px;left:12px;font-size:6px;padding:6px}
  .bottom-tools{top:96px;left:12px}.tool-button,.axis-select{font-size:6px;padding:6px}
  .stats{left:12px;bottom:62px;gap:1px}.stat{min-width:66px;padding:7px 8px}.stat strong{font-size:11px}.stat span{font-size:5.5px}
- .hud{display:none}
+ .hud{display:none}.info-chip #modeDescription{display:none}
  .inspector{top:auto;bottom:116px;left:12px;right:12px;width:auto;padding:10px}
  .inspector-grid{gap:7px 10px}.detail b{font-size:8px}
  .region-list{display:none}
@@ -196,6 +198,7 @@ input[type=file]{display:none}
    <div class="detail"><span>ANISOTROPY</span><b id="selectedAnisotropy">—</b></div>
    <div class="detail"><span>DENSITY</span><b id="selectedDensity">—</b></div>
   </div>
+  <div class="method-note">REGIONS ARE GEOMETRIC CLUSTERS, NOT SEMANTIC BUILDING LABELS · DIMENSIONS IN NATIVE SCENE UNITS</div>
  </div>
  <div class="region-list" id="regionListPanel" hidden>
   <div class="region-list-head"><span>SPATIAL REGIONS</span><span>SELECT TO FOCUS</span></div>
