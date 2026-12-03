@@ -82,14 +82,14 @@ function setupGaussians(){
  for(let i=0;i<points.length;i++){const p=points[i],j=i*4;data[j]=half(p.color[0]);data[j+1]=half(p.color[1]);data[j+2]=half(p.color[2]);data[j+3]=half(p.alpha)}
  tex.unlock();
  container.aabb=new pc.BoundingBox(new pc.Vec3(-1.5,2,24),new pc.Vec3(18,5,18));
+ updateGaussians();
  const entity=new pc.Entity('synthetic population');entity.addComponent('gsplat',{resource:container,unified:true});app.root.addChild(entity);
- updateGaussians()
 }
 function updateGaussians(){
  const tex=container.getTexture('dataCenter'),data=tex.lock(),centers=container.centers;
  for(const a of actors){a.pose=pose(a);a.cs=Math.cos(a.heading);a.sn=Math.sin(a.heading)}
  for(let i=0;i<points.length;i++){const p=points[i],a=p.a,b=a.pose[p.part],c=Math.cos(b[3]),s=Math.sin(b[3]);
- const x=p.x+b[0],y=p.y*c-p.z*s+b[1],z=p.y*s+p.z*c+b[2],wx=a.x+x*a.cs+z*a.sn,wy=a.y+y,wz=a.z-x*a.sn+z*a.cs,j=i*4,k=i*3;
+ const x=p.x+b[0],y=p.y*c-p.z*s+b[1],z=p.y*s+p.z*c+b[2],wx=a.x+x*a.cs+z*a.sn,wy=a.y+y*(a.kind==='pedestrian'?a.height:1),wz=a.z-x*a.sn+z*a.cs,j=i*4,k=i*3;
  data[j]=wx;data[j+1]=wy;data[j+2]=wz;data[j+3]=p.s;
  centers[k]=wx;centers[k+1]=wy;centers[k+2]=wz
  }
@@ -129,7 +129,7 @@ function simulate(dt){
  }
 }
 const vec=new pc.Vec3(),screen=new pc.Vec3();
-function proj(x,y,z){vec.set(x,y,z);camera.camera.worldToScreen(vec,screen);return [screen.x*w/device.width,screen.y*h/device.height,screen.z]}
+function proj(x,y,z){vec.set(x,y,z);camera.camera.worldToScreen(vec,screen);return [screen.x,screen.y,screen.z]}
 function visible(p){return p[2]>0&&p[0]>-80&&p[0]<w+80&&p[1]>-50&&p[1]<h+50}
 function line(a,b,col,width=.7){if(a[2]<=0||b[2]<=0)return;ctx.strokeStyle=col;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
 function mark(x,y,r,col){ctx.strokeStyle=col;ctx.lineWidth=.7;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke()}
@@ -198,7 +198,8 @@ function resize(){
 }
 function loadScene(url){return new Promise((resolve,reject)=>{
  const asset=new pc.Asset('Artillery Passage','gsplat',{url});
- asset.on('error',reject);asset.ready(()=>resolve(asset));app.assets.add(asset);app.assets.load(asset)
+ const timer=setTimeout(()=>reject(new Error('Scene index download timed out')),18000);
+ asset.on('error',e=>{clearTimeout(timer);reject(e)});asset.ready(()=>{clearTimeout(timer);resolve(asset)});app.assets.add(asset);app.assets.load(asset)
 })}
 async function boot(){
  try{
@@ -210,7 +211,7 @@ async function boot(){
   camera.setPosition(-2.1,5.8,36.6);camera.lookAt(-2.0,1.7,26.1);
   resize();new ResizeObserver(resize).observe(stage);app.start();
   $('loadingText').textContent='Streaming photographic reconstruction';
-  let asset;try{asset=await loadScene(SRC);assetChoice=SRC}catch{asset=await loadScene(RAW);assetChoice=RAW}
+  let asset;try{asset=await loadScene(RAW);assetChoice=RAW}catch{asset=await loadScene(SRC);assetChoice=SRC}
   const splat=new pc.Entity('Artillery Passage');splat.addComponent('gsplat',{asset,unified:true});splat.setLocalEulerAngles(0,0,180);app.root.addChild(splat);
   let settled=0,initialized=false;
   const ready=()=>{if(initialized)return;initialized=true;try{setupGaussians();loaded=true;$('loading').hidden=true;$('register').hidden=false;app.on('update',update)}catch(e){fail(e)}};
@@ -220,7 +221,7 @@ async function boot(){
    settled=isReady&&loading===0?settled+1:0;if(settled>=8)ready()
   });
   // Keep the capture visible if the renderer doesn't emit readiness on this device.
-  setTimeout(()=>{if(!initialized){$('loadingText').textContent='Preparing moving Gaussian layer';ready()}},22000);
+  setTimeout(()=>{if(!initialized){$('loadingText').textContent='Scene chunks are still loading. The moving layer will start when the capture is ready.';$('retry').hidden=false}},25000);
  }catch(e){fail(e)}
 }
 function update(dt){if(document.hidden)return;dt=Math.min(.075,dt);t+=dt;simulate(dt);frame+=dt;if(frame>=1/30){frame=0;updateGaussians();draw()}}
