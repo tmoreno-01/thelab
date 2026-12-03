@@ -72,14 +72,15 @@ function buildOverlay(){
  tagRoot=document.createElement('div');tagRoot.className='annotation-tags';tagRoot.style.cssText='position:absolute;inset:0;z-index:6;pointer-events:none';
  stage.appendChild(tagRoot);
 }
-function clearRegions(){
+function clearRegionVisuals(){
  for(const item of regionObjects){
   scene?.remove(item.lines);item.lines.geometry.dispose();item.lines.material.dispose();
  }
- regionObjects=[];regions=[];tagNodes=[];
+ regionObjects=[];tagNodes=[];
  if(overlaySvg)overlaySvg.innerHTML='';
  if(tagRoot)tagRoot.innerHTML='';
 }
+function clearRegions(){clearRegionVisuals();regions=[];}
 function fitCamera(box){
  const bounds=box.clone();
  const center=bounds.getCenter(new THREE.Vector3());
@@ -142,7 +143,7 @@ function getCorners(region){
  return [[a[0],a[1],a[2]],[b[0],a[1],a[2]],[a[0],b[1],a[2]],[b[0],b[1],a[2]],[a[0],a[1],b[2]],[b[0],a[1],b[2]],[a[0],b[1],b[2]],[b[0],b[1],b[2]]];
 }
 function buildRegionNodes(){
- clearRegions();
+ clearRegionVisuals();
  if(!scene||!regions.length)return;
  regions.forEach(region=>{
   const corners=getCorners(region),vertices=new Float32Array(EDGE_PAIRS.length*6);
