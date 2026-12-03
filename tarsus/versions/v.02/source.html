@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3f2ed">
+<meta name="robots" content="noindex,nofollow">
+<title>Tarsus — LifeAfterLogic Lab</title>
+<meta name="description" content="A photoreal moving-image study of insect gait, chromatic pressure and the traces of movement.">
+<link rel="icon" type="image/svg+xml" href="../media/lifeafterlogic-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{font-family:"Poppins","Helvetica Neue",Helvetica,Arial,sans-serif;color:#171717;background:#f3f2ed;font-synthesis:none;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#f3f2ed}body{min-height:100svh}a{color:inherit;text-decoration:none}a:focus-visible{outline:1px solid currentColor;outline-offset:4px}
+header{height:72px;padding:0 clamp(18px,3.1vw,48px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e3e1db}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;letter-spacing:-.065em}.brand img{width:28px;height:28px;display:block}
+.meta{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:#77766f}
+main{max-width:1800px;margin:auto;padding:clamp(12px,2vw,26px) clamp(12px,3.1vw,48px) 50px}
+.stage{position:relative;height:min(76svh,1040px);min-height:390px;overflow:hidden;background:#f3f2ed}
+canvas{display:block;width:100%;height:100%;outline:none}
+.fallback{position:absolute;inset:0;display:grid;place-items:center;padding:24px;color:#77766f;font-size:12px;text-align:center}
+.caption{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:17px 0 14px;border-bottom:1px solid #deddd7}
+h1{font-size:clamp(26px,3.3vw,43px);line-height:.95;letter-spacing:-.075em;font-weight:500;margin:0}
+.caption-copy{display:grid;gap:8px}.caption-copy p{margin:0;color:#77766f;font-size:11px;line-height:1.55}.caption .meta{white-space:nowrap;padding-bottom:3px}
+.notes{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;padding:17px 0 23px;color:#77766f;font-size:11px;line-height:1.75}.notes p{margin:0;max-width:700px}
+.history{border-top:1px solid #deddd7;padding-top:13px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.history h2{font-size:9px;font-weight:500;letter-spacing:.15em;text-transform:uppercase;color:#77766f;margin:0}
+.history-links{display:flex;gap:22px;flex-wrap:wrap}.history a{font-size:10px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:680px){header{height:60px}.stage{height:70svh;min-height:360px}.caption{align-items:flex-start;flex-direction:column;gap:9px}.caption .meta{padding:0}.notes{grid-template-columns:1fr;gap:10px}.history{align-items:flex-start;flex-direction:column;gap:10px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../"><img src="../media/lifeafterlogic-mark.svg" alt="">lab</a><span class="meta">LifeAfterLogic / moving image research</span></header>
+<main>
+<div class="stage"><canvas id="film" aria-label="A photorealistic monochrome bee walks across a pale mineral surface, leaving fine coloured pressure marks and particulate trails"></canvas><div class="fallback" id="fallback" hidden>This study requires WebGL in a modern browser.</div></div>
+<div class="caption"><div class="caption-copy"><h1>Tarsus</h1><p>A study of insect gait, chromatic pressure and the traces of movement.</p></div><span class="meta">021 / moving image · v.02 / 2026</span></div>
+<div class="notes">
+ <p>A monochrome bee crosses a pale mineral surface in a slow, close tracking shot. Each footfall registers as a small chromatic pressure event: fine pigment, concentric marks and particles pressed into the ground.</p>
+ <p>The colour is not painted onto the insect or laid down as broad strokes. It behaves like an artificial measurement system, recording the six-legged gait as a delicate, accumulating notation that disperses behind the moving body.</p>
+</div>
+<section class="history" aria-label="Version history"><h2>Version history</h2><div class="history-links"><a href="./versions/v.02/">v.02 — photoreal gait study</a><a href="./versions/v.01/">v.01 — original pigment study</a></div></section>
+</main>
+<script type="module">
+const fallback=document.getElementById("fallback");
+import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(THREE=>startStudy(THREE)).catch(error=>{
+ fallback.hidden=false;
+ console.error("Tarsus could not load its 3D renderer",error);
+});
+function startStudy(THREE){
+"use strict";
+const canvas=document.getElementById("film");
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.18;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xf3f2ed);
+scene.fog=new THREE.Fog(0xf3f2ed,12,25);
+const camera=new THREE.PerspectiveCamera(35,1,.1,60);
+camera.position.set(0,5.0,9.2);
+camera.lookAt(0,.48,0);
+scene.add(new THREE.HemisphereLight(0xffffff,0xb9b5ad,2.0));
+const key=new THREE.DirectionalLight(0xfffdf7,3.0);
+key.position.set(-3.8,7.5,4.5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+key.shadow.camera.left=-7;key.shadow.camera.right=7;key.shadow.camera.top=7;key.shadow.camera.bottom=-7;
+key.shadow.bias=-.00022;key.shadow.normalBias=.025;key.shadow.radius=5;scene.add(key);
+const fill=new THREE.DirectionalLight(0xdce6f2,1.25);fill.position.set(4,3,-5);scene.add(fill);
+const rim=new THREE.DirectionalLight(0xffffff,1.7);rim.position.set(-1,5,-6);scene.add(rim);
+let seed=813771;
+const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+const range=(a,b)=>a+(b-a)*rand();
+function makeSurfaceTexture(){
+ const c=document.createElement("canvas");c.width=1024;c.height=1024;
+ const x=c.getContext("2d");x.fillStyle="#f0efea";x.fillRect(0,0,1024,1024);
+ for(let i=0;i<24000;i++){
+  const px=rand()*1024,py=rand()*1024,r=range(.25,1.25),a=range(.012,.065);
+  x.fillStyle="rgba(82,78,69,"+a.toFixed(3)+")";x.beginPath();x.arc(px,py,r,0,Math.PI*2);x.fill();
+ }
+ for(let i=0;i<420;i++){
+  const px=rand()*1024,py=rand()*1024;
+  x.strokeStyle="rgba(92,87,78,"+range(.018,.045).toFixed(3)+")";x.lineWidth=.45;
+  x.beginPath();x.moveTo(px,py);x.lineTo(px+range(2,10),py+range(-1,1));x.stroke();
+ }
+ const texture=new THREE.CanvasTexture(c);texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;
+ texture.repeat.set(7,7);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();return texture;
+}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshPhysicalMaterial({map:makeSurfaceTexture(),color:0xffffff,roughness:.86,clearcoat:.12,clearcoatRoughness:.82}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.035;ground.receiveShadow=true;scene.add(ground);
+const bee=new THREE.Group();scene.add(bee);
+const UP=new THREE.Vector3(0,1,0);
+function makeSphere(parent,radii,position,material,segments=40){
+ const m=new THREE.Mesh(new THREE.SphereGeometry(1,segments,Math.max(16,Math.floor(segments*.66))),material);
+ m.scale.set(radii[0],radii[1],radii[2]);m.position.set(position[0],position[1],position[2]);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function addFur(parent,center,radii,count,lightness,lengthMin,lengthMax){
+ const geo=new THREE.CylinderGeometry(.0018,.0037,1,4,1);
+ const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96,vertexColors:true});
+ const hairs=new THREE.InstancedMesh(geo,mat,count);hairs.frustumCulled=false;
+ const p=new THREE.Vector3(),n=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(1,1,1),m4=new THREE.Matrix4();
+ for(let i=0;i<count;i++){
+  const u=rand()*2-1,a=rand()*Math.PI*2,r=Math.sqrt(1-u*u);
+  const d=new THREE.Vector3(r*Math.cos(a),u,r*Math.sin(a));
+  n.set(d.x/radii[0],d.y/radii[1],d.z/radii[2]).normalize();
+  const len=range(lengthMin,lengthMax);
+  p.set(center[0]+d.x*radii[0],center[1]+d.y*radii[1],center[2]+d.z*radii[2]).addScaledVector(n,len*.38);
+  q.setFromUnitVectors(UP,n);s.set(1,len,1);m4.compose(p,q,s);hairs.setMatrixAt(i,m4);
+  const v=lightness+range(-.16,.14);hairs.setColorAt(i,new THREE.Color().setRGB(v,v,v));
+ }
+ hairs.instanceMatrix.needsUpdate=true;if(hairs.instanceColor)hairs.instanceColor.needsUpdate=true;parent.add(hairs);return hairs;
+}
+const abdomenMat=new THREE.MeshPhysicalMaterial({color:0x252628,roughness:.48,metalness:.025,clearcoat:.3,clearcoatRoughness:.42});
+const thoraxMat=new THREE.MeshPhysicalMaterial({color:0x777775,roughness:.9});
+const headMat=new THREE.MeshPhysicalMaterial({color:0x777875,roughness:.82});
+const stripeMat=new THREE.MeshStandardMaterial({color:0x9b9b97,roughness:.78});
+makeSphere(bee,[.88,.39,.39],[-.64,.78,0],abdomenMat,56);
+for(const x of [-.34,-.62,-.88]){
+ const band=new THREE.Mesh(new THREE.TorusGeometry(.335,.037,9,64),stripeMat);
+ band.rotation.y=Math.PI/2;band.scale.set(1,1.12,1.12);band.position.set(x,.78,0);band.castShadow=true;bee.add(band);
+}
+makeSphere(bee,[.47,.42,.41],[.16,.78,0],thoraxMat,56);
+makeSphere(bee,[.30,.30,.31],[.82,.82,0],headMat,48);
+addFur(bee,[.16,.78,0],[.47,.42,.41],2100,.69,.025,.065);
+addFur(bee,[-.64,.78,0],[.86,.38,.38],1450,.35,.018,.052);
+addFur(bee,[.82,.82,0],[.30,.30,.31],650,.67,.015,.038);
+const eyeMat=new THREE.MeshPhysicalMaterial({color:0x111315,roughness:.24,metalness:.08,clearcoat:.85,clearcoatRoughness:.2});
+const facetMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.34,vertexColors:true});
+for(const side of [-1,1]){
+ const centre=new THREE.Vector3(.83,.86,side*.265),radii=[.145,.17,.085];
+ makeSphere(bee,radii,[centre.x,centre.y,centre.z],eyeMat,40);
+ const facets=new THREE.InstancedMesh(new THREE.SphereGeometry(.0048,6,5),facetMat,310);
+ const p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),mat=new THREE.Matrix4();
+ for(let i=0;i<310;i++){
+  const z=side*range(.08,1),a=rand()*Math.PI*2,rr=Math.sqrt(1-z*z);
+  const d=new THREE.Vector3(rr*Math.cos(a),rr*Math.sin(a),z);
+  p.set(centre.x+d.x*radii[0]*1.005,centre.y+d.y*radii[1]*1.005,centre.z+d.z*radii[2]*1.005);
+  s.setScalar(range(.65,1.2));mat.compose(p,q,s);facets.setMatrixAt(i,mat);
+  const v=range(.09,.28);facets.setColorAt(i,new THREE.Color().setRGB(v,v,v));
+ }
+ facets.instanceMatrix.needsUpdate=true;if(facets.instanceColor)facets.instanceColor.needsUpdate=true;bee.add(facets);
+ const antennaCurve=new THREE.CatmullRomCurve3([
+  new THREE.Vector3(1.00,1.02,side*.13),new THREE.Vector3(1.15,1.25,side*.19),
+  new THREE.Vector3(1.43,1.34,side*.24),new THREE.Vector3(1.64,1.27,side*.27)
+ ]);
+ const antenna=new THREE.Mesh(new THREE.TubeGeometry(antennaCurve,36,.011,8,false),new THREE.MeshStandardMaterial({color:0x161819,roughness:.42}));
+ antenna.castShadow=true;bee.add(antenna);
+ const tip=new THREE.Mesh(new THREE.SphereGeometry(.016,10,8),new THREE.MeshStandardMaterial({color:0x111315,roughness:.4}));
+ tip.position.copy(antennaCurve.getPoint(1));bee.add(tip);
+ const mandibleCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(1.02,.66,side*.07),new THREE.Vector3(1.13,.57,side*.09),new THREE.Vector3(1.20,.61,side*.12)]);
+ bee.add(new THREE.Mesh(new THREE.TubeGeometry(mandibleCurve,18,.018,7,false),new THREE.MeshStandardMaterial({color:0x18191a,roughness:.52})));
+}
+const wingMaterial=new THREE.MeshPhysicalMaterial({color:0xe5e9e8,roughness:.19,metalness:.06,transparent:true,opacity:.43,side:THREE.DoubleSide,depthWrite:false,clearcoat:1,clearcoatRoughness:.1});
+const veinMaterial=new THREE.MeshStandardMaterial({color:0x646d70,transparent:true,opacity:.48,roughness:.4});
+const wings=[];
+function makeWing(side,scale=1,offset=0){
+ const rig=new THREE.Group();rig.position.set(.10-offset,1.09,side*.13);rig.rotation.x=side*Math.PI/2;bee.add(rig);
+ const shape=new THREE.Shape();shape.moveTo(0,0);shape.bezierCurveTo(-.18,.13,-.52,.52,-.98,.46);
+ shape.bezierCurveTo(-1.18,.42,-1.10,.12,-.76,-.07);shape.bezierCurveTo(-.38,-.22,-.12,-.12,0,0);
+ const geom=new THREE.ShapeGeometry(shape,24);const membrane=new THREE.Mesh(geom,wingMaterial);membrane.scale.set(scale,scale,1);membrane.castShadow=false;rig.add(membrane);
+ const veins=[
+  [[-.03,.01],[-.32,.16],[-.65,.39],[-1.02,.44]],
+  [[-.04,0],[-.38,.04],[-.73,.18],[-1.10,.25]],
+  [[-.05,-.01],[-.32,-.09],[-.57,-.05],[-.79,-.02]],
+  [[-.28,.13],[-.42,.30],[-.58,.43],[-.77,.48]],
+  [[-.53,.12],[-.70,.25],[-.85,.34],[-.98,.40]]
+ ];
+ for(const pts of veins){
+  const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0]*scale,p[1]*scale,.004)));
+  rig.add(new THREE.Mesh(new THREE.TubeGeometry(curve,24,.0035,5,false),veinMaterial));
+ }
+ wings.push({rig,side,offset});
+}
+for(const side of [-1,1]){makeWing(side,1,0);makeWing(side,.76,-.12)}
+const legMat=new THREE.MeshStandardMaterial({color:0x191b1c,roughness:.43,metalness:.04});
+const jointMat=new THREE.MeshPhysicalMaterial({color:0x282a2b,roughness:.32,clearcoat:.55});
+const legs=[];
+const xRoots=[-.43,.02,.43],directions=[-1,0,1];
+function makeBone(radiusTop,radiusBottom){
+ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radiusTop,radiusBottom,1,9,1),legMat);mesh.castShadow=true;bee.add(mesh);return mesh;
+}
+function setBone(mesh,a,b){
+ const delta=b.clone().sub(a);mesh.position.copy(a).add(b).multiplyScalar(.5);
+ mesh.quaternion.setFromUnitVectors(UP,delta.clone().normalize());mesh.scale.set(1,delta.length(),1);
+}
+for(const side of [-1,1]){
+ for(let index=0;index<3;index++){
+  const root=new THREE.Vector3(xRoots[index],.53,side*.23);
+  const bones=[makeBone(.022,.031),makeBone(.014,.021),makeBone(.007,.013)];
+  const knee=new THREE.Mesh(new THREE.SphereGeometry(.029,12,9),jointMat);
+  const ankle=new THREE.Mesh(new THREE.SphereGeometry(.019,10,8),jointMat);
+  const foot=new THREE.Mesh(new THREE.SphereGeometry(.022,12,8),legMat);foot.scale.set(1.4,.65,.8);bee.add(knee,ankle,foot);
+  const phase=((side===1?0:.5)+(index===1?.5:0))%1;
+  legs.push({side,index,root,bones,knee,ankle,foot,phase,prevPhase:null,lastWorld:null,hue:[0x1e4dff,0xe66a32,0x9ccf35,0xd83db5,0xe6cf38,0x24b8b5][(side===1?index:index+3)]});
+ }
+}
+const palette=[0x1e4dff,0xe66a32,0x9ccf35,0xd83db5,0xe6cf38,0x24b8b5];
+const marks=[],trackLines=[];
+function makeFootfall(world,leg,time){
+ const colour=palette[(leg.side===1?leg.index:leg.index+3)%6];
+ const group=new THREE.Group();group.position.set(world.x,.008,world.z);group.rotation.y=rand()*Math.PI*2;scene.add(group);
+ const baseMat=new THREE.MeshBasicMaterial({color:colour,transparent:true,opacity:.26,depthWrite:false});
+ const base=new THREE.Mesh(new THREE.CircleGeometry(.052,28),baseMat);base.rotation.x=-Math.PI/2;base.scale.set(1.45,.72,1);group.add(base);
+ const ringMat=new THREE.MeshBasicMaterial({color:colour,transparent:true,opacity:.82,side:THREE.DoubleSide,depthWrite:false});
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.034,.042,32),ringMat);ring.rotation.x=-Math.PI/2;ring.position.y=.004;group.add(ring);
+ const innerMat=new THREE.MeshBasicMaterial({color:colour,transparent:true,opacity:.72,side:THREE.DoubleSide,depthWrite:false});
+ const inner=new THREE.Mesh(new THREE.RingGeometry(.012,.015,24),innerMat);inner.rotation.x=-Math.PI/2;inner.position.y=.005;group.add(inner);
+ const dotMat=new THREE.MeshBasicMaterial({color:colour,transparent:true,opacity:.96});
+ const dot=new THREE.Mesh(new THREE.SphereGeometry(.008,10,7),dotMat);dot.position.y=.013;group.add(dot);
+ const grains=[];
+ for(let i=0;i<12;i++){
+  const a=rand()*Math.PI*2,r=range(.025,.10),s=range(.0015,.0045);
+  const grain=new THREE.Mesh(new THREE.SphereGeometry(s,5,4),new THREE.MeshBasicMaterial({color:colour,transparent:true,opacity:range(.32,.75)}));
+  grain.position.set(Math.cos(a)*r,.006+rand()*.003,Math.sin(a)*r*.65);group.add(grain);grains.push(grain);
+ }
+ marks.push({group,baseMat,ringMat,innerMat,dotMat,birth:time});
+ if(leg.lastWorld){
+  const points=[leg.lastWorld.clone(),new THREE.Vector3(world.x,.011,world.z)];
+  const geometry=new THREE.BufferGeometry().setFromPoints(points);
+  const material=new THREE.LineBasicMaterial({color:colour,transparent:true,opacity:.22,depthWrite:false});
+  const line=new THREE.Line(geometry,material);scene.add(line);trackLines.push({line,material,birth:time});
+ }
+ leg.lastWorld=new THREE.Vector3(world.x,.011,world.z);
+ if(marks.length>360){const old=marks.shift();scene.remove(old.group);old.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose()})}
+ if(trackLines.length>480){const old=trackLines.shift();scene.remove(old.line);old.line.geometry.dispose();old.material.dispose()}
+}
+function updateMarks(time){
+ for(let i=marks.length-1;i>=0;i--){
+  const m=marks[i],age=time-m.birth,fade=age<18?1:Math.max(0,1-(age-18)/25);
+  m.baseMat.opacity=.25*fade;m.dotMat.opacity=.94*fade;
+  m.ringMat.opacity=.8*Math.max(0,1-age/1.05);
+  m.innerMat.opacity=.66*Math.max(0,1-age/.75);
+  const expansion=1+Math.min(age,1)*1.5;m.group.children[1].scale.set(expansion,expansion,1);
+  if(fade<=0){scene.remove(m.group);m.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose()});marks.splice(i,1)}
+ }
+ for(let i=trackLines.length-1;i>=0;i--){
+  const l=trackLines[i],fade=Math.max(0,1-(time-l.birth)/42);l.material.opacity=.19*fade;
+  if(fade<=0){scene.remove(l.line);l.line.geometry.dispose();l.material.dispose();trackLines.splice(i,1)}
+ }
+}
+function updateLeg(leg,time){
+ const p=(time*1.32+leg.phase)%1;
+ const stance=.68;let stride,lift;
+ if(p<stance){const u=p/stance;stride=.19-u*.38;lift=0}
+ else{const u=(p-stance)/(1-stance);stride=-.19+u*.38;lift=Math.sin(Math.PI*u)*.145}
+ const dir=directions[leg.index],root=leg.root;
+ const footX=xRoots[leg.index]+dir*.34+stride;
+ const foot=new THREE.Vector3(footX,.042+lift,leg.side*(.64+leg.index*.018));
+ const knee=new THREE.Vector3(xRoots[leg.index]+dir*.17+stride*.28,.285+lift*.38,leg.side*.46);
+ const ankle=new THREE.Vector3(footX-dir*.075,.135+lift*.58,leg.side*.57);
+ setBone(leg.bones[0],root,knee);setBone(leg.bones[1],knee,ankle);setBone(leg.bones[2],ankle,foot);
+ leg.knee.position.copy(knee);leg.ankle.position.copy(ankle);leg.foot.position.copy(foot);
+ if(leg.prevPhase!==null&&p<leg.prevPhase&&leg.prevPhase>.68){
+  bee.updateMatrixWorld(true);const world=leg.foot.getWorldPosition(new THREE.Vector3());makeFootfall(world,leg,time);
+ }
+ leg.prevPhase=p;
+}
+const clock=new THREE.Clock();let elapsed=0,active=true;
+function resize(){
+ const rect=canvas.parentElement.getBoundingClientRect();const w=Math.max(1,rect.width),h=Math.max(1,rect.height);
+ renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+const observer=new ResizeObserver(resize);observer.observe(canvas.parentElement);window.addEventListener("resize",resize,{passive:true});resize();
+document.addEventListener("visibilitychange",()=>{active=!document.hidden;clock.getDelta()});
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);if(!active)return;elapsed+=dt;
+ const x=1.72*Math.sin(elapsed*.125),z=.46*Math.sin(elapsed*.19);
+ const dx=1.72*.125*Math.cos(elapsed*.125),dz=.46*.19*Math.cos(elapsed*.19);
+ bee.position.set(x,.018+Math.sin(elapsed*5.4)*.014,z);
+ bee.rotation.y=-Math.atan2(dz,dx);
+ bee.rotation.z=.012*Math.sin(elapsed*2.1);
+ for(const w of wings){const flap=Math.sin(elapsed*34+(w.side>0?0:1.4)+(w.offset?1.1:0))*.13;w.rig.rotation.x=w.side*(Math.PI/2+flap)}
+ for(const leg of legs)updateLeg(leg,elapsed);
+ updateMarks(elapsed);
+ camera.position.x+=(x*.23-camera.position.x)*.018;
+ camera.position.z=9.2+.10*Math.sin(elapsed*.11);
+ camera.lookAt(x*.15,.48,0);
+ renderer.render(scene,camera);
+}
+animate();
+}
+</script>
+</body>
+</html>
