@@ -184,10 +184,10 @@ function buildGround(){
  for(const sx of [-1,1])for(const sz of [-1,1]){
   const slab=new THREE.Mesh(new THREE.BoxGeometry(16,.25,16),materials.concrete);slab.position.set(sx*16.1,-.045,sz*16.1);slab.receiveShadow=true;slab.castShadow=true;scene.add(slab);
   for(let i=0;i<7;i++){
-   const p=sx<0?-23.2+i*2.1:-23.2+i*2.1;
+   const p=sx*(10.6+i*2.1);
    addBox(.025,.012,15.2,materials.curb,p,.087,sz*16.1);
   }
-  for(let i=0;i<7;i++)addBox(15.2,.012,.025,materials.curb,sx*16.1,.087,sz<0?-23.2+i*2.1:-23.2+i*2.1);
+  for(let i=0;i<7;i++)addBox(15.2,.012,.025,materials.curb,sx*16.1,.087,sz*(10.6+i*2.1));
  }
  const curbMat=new THREE.MeshStandardMaterial({color:0x777a75,roughness:.86});
  for(const sign of [-1,1]){
@@ -210,35 +210,36 @@ function buildGround(){
  hatch.position.set(-5,.034,4.7);scene.add(hatch);
  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;addCylinder(.012,.012,.025,materials.metal,-5+Math.cos(a)*.48,.055,4.7+Math.sin(a)*.48,6)}
 }
-function building(cx,cz,w,d,h,seed){
- const wall=seed%2?materials.wallA:materials.wallB;
- addBox(w,h,d,wall,cx,.08+h/2,cz);
- const inwardX=cx>0?cx-w/2-.035:cx+w/2+.035;
- const inwardZ=cz>0?cz-d/2-.035:cz+d/2+.035;
- const xSide=cx>0?-1:1,zSide=cz>0?-1:1;
- const floors=Math.floor(h/2.35),cols=Math.max(3,Math.floor(w/1.55));
- for(let f=0;f<floors;f++){
-  const y=.8+f*2.25;
-  for(let c=0;c<cols;c++){
-   const offset=(c-(cols-1)/2)*(w/(cols+.6));
-   const lit=((c*7+f*11+seed*3)%9)<3;
-   const wm=lit?materials.glassWarm:materials.glass;
-   addBox(.055,1.22,.92,wm,inwardX,y,cz+offset);
-   addBox(.92,1.22,.055,wm,cx+offset,y,inwardZ);
-   addBox(.08,1.34,.08,materials.frame,inwardX+xSide*.025,y,cz+offset-.51);
-   addBox(.08,1.34,.08,materials.frame,inwardX+xSide*.025,y,cz+offset+.51);
-   addBox(1.02,.055,.08,materials.frame,inwardX+xSide*.025,y-.67,cz+offset);
-   addBox(1.02,.055,.08,materials.frame,inwardX+xSide*.025,y+.67,cz+offset);
-   addBox(1.02,1.34,.08,materials.frame,cx+offset,y,inwardZ+zSide*.025);
-   addBox(.055,1.34,1.02,materials.frame,cx+offset,y,inwardZ+zSide*.025);
+function facadeTexture(seed){
+ const c=document.createElement("canvas");c.width=512;c.height=512;
+ const x=c.getContext("2d");x.fillStyle=seed%2?"#566164":"#656d6b";x.fillRect(0,0,512,512);
+ let state=seed*971+17;const rnd=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
+ for(let y=18,row=0;y<500;y+=59,row++){
+  for(let x0=18,col=0;x0<500;x0+=59,col++){
+   const lit=rnd()<.27;
+   x.fillStyle=lit?"rgba(218,187,139,"+(0.32+rnd()*.36).toFixed(2)+")":"rgba(13,26,31,"+(0.62+rnd()*.22).toFixed(2)+")";
+   x.fillRect(x0,y,39,40);
+   x.fillStyle="rgba(224,230,224,.22)";x.fillRect(x0,y,39,2);
+   x.fillStyle="rgba(12,20,22,.58)";x.fillRect(x0+37,y,2,42);
+   if(rnd()<.3){x.fillStyle="rgba(238,225,194,.12)";x.fillRect(x0+4,y+4,4,31);}
   }
  }
- for(let f=0;f<Math.floor(h/2.3);f++)addBox(w+.22,.10,d+.22,materials.frame,cx,.35+f*2.25,cz);
- addBox(w+.35,.18,d+.35,materials.frame,cx,.08+h,cz);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(w*.24,.55,d*.2),materials.metal);roof.position.set(cx,.42+h,cz);scene.add(roof);
- for(let i=0;i<3;i++)addBox(.16,.55,.16,materials.metal,cx-w*.3+i*w*.3,.42+h,cz+d*.28);
- const awning=addBox(w*.8,.18,.8,materials.frame,cx,.72,cz+(cz>0?-d*.5:d*.5));
- awning.castShadow=true;
+ for(let y=0;y<512;y+=59){x.fillStyle="rgba(25,31,31,.6)";x.fillRect(0,y,512,5);}
+ for(let x0=0;x0<512;x0+=59){x.fillStyle="rgba(26,32,32,.48)";x.fillRect(x0,0,5,512);}
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=4;return tex;
+}
+function building(cx,cz,w,d,h,seed){
+ const facade=new THREE.MeshStandardMaterial({map:facadeTexture(seed),roughness:.46,metalness:.24});
+ const roofMat=new THREE.MeshStandardMaterial({color:seed%2?0x858a83:0x747c7b,roughness:.86});
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[facade,facade,roofMat,roofMat,facade,facade]);
+ mesh.position.set(cx,.08+h/2,cz);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
+ for(let f=1;f<Math.floor(h/2.5);f++)addBox(w+.12,.075,d+.12,materials.frame,cx,.08+f*2.5,cz);
+ addBox(w+.34,.2,d+.34,materials.frame,cx,.08+h,cz);
+ addBox(w*.26,.48,d*.22,materials.metal,cx,.42+h,cz);
+ for(let i=0;i<3;i++)addBox(.18,.55,.18,materials.metal,cx-w*.3+i*w*.3,.42+h,cz+d*.28);
+ const shopMat=new THREE.MeshPhysicalMaterial({color:0x3b5051,roughness:.18,metalness:.22,emissive:0x30251b,emissiveIntensity:.28});
+ addBox(w*.72,2.25,.07,shopMat,cx,.08+1.15,cz+(cz>0?-d/2-.045:d/2+.045));
+ addBox(.07,2.25,d*.72,shopMat,cx+(cx>0?-w/2-.045:w/2+.045),.08+1.15,cz);
 }
 function tree(x,z,scale){
  const trunk=addCylinder(.12*scale,.17*scale,2.6*scale,materials.trunk,x,.12+1.3*scale,z,9);
@@ -334,7 +335,7 @@ function route(a,initial){
  a.axis=rand()<.52?"x":"z";a.sign=rand()<.5?1:-1;a.lane=range(-4.35,4.35);
  a.progress=initial?rand():0;a.speed=range(.78,1.18);a.cadence=range(7.1,9.1);a.stride=range(.16,.27);
  a.phase=range(0,Math.PI*2);a.lanePhase=range(0,Math.PI*2);
- a.echoX=0;a.echoZ=0;a.echoUntil=0;a.lastCell="";
+ a.echoX=0;a.echoZ=0;a.echoUntil=0;a.lastCell="";a.avoidX=0;a.avoidZ=0;
 }
 function createAgents(){
  agents.length=0;
@@ -423,6 +424,26 @@ function updateMemoryAndTransfer(){
   nextPrune=elapsed+8;
  }
 }
+function updateAvoidance(){
+ const bins=new Map();
+ for(const a of agents){
+  const p=position(a),bx=Math.floor(p.x/.9),bz=Math.floor(p.z/.9),key=bx+":"+bz;
+  if(!bins.has(key))bins.set(key,[]);bins.get(key).push(a);
+ }
+ for(const a of agents){
+  const bx=Math.floor(a.x/.9),bz=Math.floor(a.z/.9);let rx=0,rz=0;
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+   const list=bins.get((bx+dx)+":"+(bz+dz));if(!list)continue;
+   for(const b of list){
+    if(a===b)continue;
+    const vx=a.x-b.x,vz=a.z-b.z,d2=vx*vx+vz*vz;
+    if(d2>0.0001&&d2<.72*.72){const d=Math.sqrt(d2),force=(.72-d)/.72;rx+=vx/d*force;rz+=vz/d*force;}
+   }
+  }
+  a.avoidX=lerp(a.avoidX,clamp(rx*.12,-.2,.2),.24);
+  a.avoidZ=lerp(a.avoidZ,clamp(rz*.12,-.2,.2),.24);
+ }
+}
 let influence=0;
 function setObject(mesh,index,x,y,z,yaw,sx,sy,sz,rx){
  dummy.position.set(x,y,z);dummy.rotation.set(rx||0,yaw||0,0);dummy.scale.set(sx===undefined?1:sx,sy===undefined?1:sy,sz===undefined?1:sz);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
@@ -432,7 +453,7 @@ function segment(mesh,index,ax,ay,az,bx,by,bz,radius){
  const length=dir.length();if(length<.001){setObject(mesh,index,ax,ay,az,0,.001,.001,.001);return;}
  dummy.position.copy(va).add(vb).multiplyScalar(.5);
  dummy.quaternion.setFromUnitVectors(up,dir.multiplyScalar(1/length));
- dummy.scale.set(radius,length,radius);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
+ dummy.scale.set(1,length,1);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
 }
 function updatePeople(dt){
  for(const a of agents){
@@ -497,6 +518,7 @@ function animate(now){
   elapsed+=dt;influence=clamp((elapsed-8)/43,0,1);
   socialTimer+=dt;
   if(socialTimer>.38){updateMemoryAndTransfer();socialTimer=0;}
+  updateAvoidance();
   updatePeople(dt);
   statsTimer+=dt;if(statsTimer>.8){updateReadout();statsTimer=0;}
   camera.position.x=cameraHome.x+Math.sin(elapsed*.022)*.24;
