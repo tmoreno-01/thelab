@@ -309,6 +309,7 @@ const hairColours=[0x1b1b19,0x30241e,0x4b3729,0x6b5038,0x77766e,0xb4a17f,0x27292
 const shoeColours=[0x202426,0x3a3c3a,0x77766d,0xd2d0c7,0x4c4c48];
 const torsoGeo=new THREE.CylinderGeometry(.15,.205,.68,9,1);
 const headGeo=new THREE.SphereGeometry(.112,12,10);
+const neckGeo=new THREE.CylinderGeometry(.055,.068,.17,8,1);
 const hairGeo=new THREE.SphereGeometry(.118,12,8,0,Math.PI*2,0,Math.PI*.64);
 const armGeo=new THREE.CylinderGeometry(.052,.064,1,8,1);
 const legGeo=new THREE.CylinderGeometry(.064,.074,1,8,1);
@@ -320,6 +321,7 @@ function instanced(geo,mat,count){
 }
 const torsoMesh=instanced(torsoGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88}),COUNT);
 const headMesh=instanced(headGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8}),COUNT);
+const neckMesh=instanced(neckGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.84}),COUNT);
 const hairMesh=instanced(hairGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95}),COUNT);
 const armMesh=instanced(armGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9}),COUNT*2);
 const legMesh=instanced(legGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.92}),COUNT*4);
@@ -347,13 +349,14 @@ function createAgents(){
   route(a,true);agents.push(a);
   torsoMesh.setColorAt(i,new THREE.Color(coat));
   headMesh.setColorAt(i,new THREE.Color(skin));
+  neckMesh.setColorAt(i,new THREE.Color(skin));
   hairMesh.setColorAt(i,new THREE.Color(hair));
   for(let s=0;s<2;s++)armMesh.setColorAt(i*2+s,new THREE.Color(coat));
   for(let l=0;l<4;l++)legMesh.setColorAt(i*4+l,new THREE.Color(pants));
   for(let s=0;s<2;s++)shoeMesh.setColorAt(i*2+s,new THREE.Color(shoe));
   bagMesh.setColorAt(i,new THREE.Color(bagColour));
  }
- for(const mesh of [torsoMesh,headMesh,hairMesh,armMesh,legMesh,shoeMesh,bagMesh])if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+ for(const mesh of [torsoMesh,headMesh,neckMesh,hairMesh,armMesh,legMesh,shoeMesh,bagMesh])if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
 }
 createAgents();
 function position(a){
@@ -472,6 +475,7 @@ function updatePeople(dt){
   const h=a.height,bodyY=h*.54;
   setObject(torsoMesh,a.id,x,bodyY,z,yaw,1,h/1.72,1);
   const headTurn=active===4?Math.sin(elapsed*3+a.phase)*.48:active===2?-.18:0;
+  setObject(neckMesh,a.id,x,h*.77,z,yaw,1,1,1);
   setObject(headMesh,a.id,x+forwardX*.015,h*.875,z+forwardZ*.015,yaw+headTurn,1,1,1);
   setObject(hairMesh,a.id,x+forwardX*.012,h*.91,z+forwardZ*.012,yaw+headTurn,1,1,1);
   for(let sideIndex=0;sideIndex<2;sideIndex++){
@@ -495,7 +499,7 @@ function updatePeople(dt){
   else setObject(bagMesh,a.id,x,h*.5,z,yaw,.001,.001,.001);
   setObject(shadowMesh,a.id,x,.018,z,0,.78,.42,1,-Math.PI/2);
  }
- for(const mesh of [torsoMesh,headMesh,hairMesh,armMesh,legMesh,shoeMesh,bagMesh,shadowMesh])mesh.instanceMatrix.needsUpdate=true;
+ for(const mesh of [torsoMesh,headMesh,neckMesh,hairMesh,armMesh,legMesh,shoeMesh,bagMesh,shadowMesh])mesh.instanceMatrix.needsUpdate=true;
 }
 function updateReadout(){
  let imprinted=0;for(const a of agents)if(a.gesture>0)imprinted++;
