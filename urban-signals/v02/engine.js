@@ -183,7 +183,7 @@ function updateOverlay(){
   }
   for(let i=0;i<corners.length;i++){corners[i].setAttribute('cx',pts[i].x);corners[i].setAttribute('cy',pts[i].y);corners[i].setAttribute('r',region.id===selectedRegion?2:1.3)}
   const cardWidth=card.offsetWidth||158,cardHeight=card.offsetHeight||45;
-  let lx=clamp(left,w-cardWidth-8),ly=top-cardHeight-7;
+  let lx=clamp(left,4,w-cardWidth-8),ly=top-cardHeight-7;
   if(ly<34)ly=clamp(bottom+8,38,h-cardHeight-8);
   if(lx+cardWidth>w-4)lx=w-cardWidth-4;
   card.style.transform='translate3d('+Math.round(lx)+'px,'+Math.round(ly)+'px,0)';
