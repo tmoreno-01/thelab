@@ -165,10 +165,10 @@ input[type=file]{display:none}
   <button class="mode-button" data-mode="density" type="button" aria-pressed="false">DENSITY</button>
   <button class="mode-button" data-mode="height" type="button" aria-pressed="false">HEIGHT</button>
  </div>
- <div class="info-chip"><span class="info-dot"></span><span id="modeName">STRUCTURES</span><span>·</span><span>ONE SCAN / MULTIPLE READS</span></div>
+ <div class="info-chip"><span class="info-dot"></span><span id="modeName">STRUCTURES</span><span>·</span><span id="modeDescription">SPATIAL REGIONS / LIVE MEASUREMENTS</span></div>
  <div class="bottom-tools">
   <button class="tool-button" id="resetView" type="button">RESET VIEW</button>
-  <button class="tool-button" id="chooseFile" type="button">OPEN PLY</button>
+  <button class="tool-button" id="chooseFileLoaded" type="button">OPEN PLY</button>
   <select class="axis-select" id="axisSelect" aria-label="Scene up axis"><option value="z">Z UP</option><option value="y">Y UP</option></select>
   <input id="fileInput" type="file" accept=".ply,application/octet-stream">
  </div>
@@ -203,6 +203,8 @@ input[type=file]{display:none}
  </div>
  <div class="stage-legend"><span class="legend-box"></span><span>SPATIAL REGION BOUNDING VOLUME</span><span>·</span><span>MEASUREMENTS FROM GAUSSIAN ATTRIBUTES</span></div>
  <div class="stage-status" id="stageStatus" hidden></div>
+ <div id="status" hidden></div>
+ <div id="stageTagRight" hidden>SPATIAL INVENTORY / V.03</div>
  <div class="empty-state" id="emptyState">
   <div class="empty-card">
    <div class="empty-kicker">LIFEAFTERLOGIC / URBAN SIGNALS 022</div>
