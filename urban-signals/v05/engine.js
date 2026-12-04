@@ -1,17 +1,18 @@
 import * as pc from 'https://cdn.jsdelivr.net/npm/playcanvas@2.23.3/build/playcanvas.mjs';
 import * as THREE from 'three';
-import { GVRM } from 'https://cdn.jsdelivr.net/gh/naruya/gaussian-vrm@main/gvrm-format/gvrm.js';
+import { GVRM } from './gvrm-compact.js';
 
 const $=id=>document.getElementById(id),stage=$('stage'),city=$('city'),avatarCanvas=$('avatars');
 const mobile=matchMedia('(pointer:coarse)').matches,testMode=new URLSearchParams(location.search).has('test'),SCENE='https://willeastcott.github.io/splat-walk/scene/lod-meta.json';
-const FILES=['sample4','sample5','sample9'].map(n=>'https://raw.githubusercontent.com/tmoreno-01/lifeafterlogic/urban-signals-assets/urban-signals/v05/avatars/'+n+'.gvrm');
+const FILES=['sample4','sample5','sample9'].map(n=>'https://raw.githubusercontent.com/naruya/gaussian-vrm/f6f552a24f7c2b7fb0d8c73f9c0b5581273b1e4c/assets/'+n+'.gvrm');
 const PALETTE=[0xd5c4a4,0x9eb3a4,0xb58f78,0xb9c2a0],TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,rand=(a,b)=>a+Math.random()*(b-a);
 const FLOOR=[[12,1.08],[14,1.09],[17,1.08],[20,1.09],[23,1.10],[26,1.02],[29,.96],[32,.91],[36,.91]];
 const ROUTE=[[12,1.61],[17,1.82],[20.6,1.5],[23.4,1.13],[26,1.55],[28.4,2.15],[30.5,2.15]];
 const interp=(tab,z)=>{if(z<=tab[0][0])return tab[0][1];for(let i=1;i<tab.length;i++){const a=tab[i-1],b=tab[i];if(z<=b[0])return mix(a[1],b[1],(z-a[0])/(b[0]-a[0]))}return tab.at(-1)[1]};
 const ground=z=>interp(FLOOR,z),streetX=z=>-interp(ROUTE,z);
-let pcApp,pcDevice,pcCamera,renderer,scene,camera,ready=false,added=false,settled=0;
+let pcApp,pcDevice,pcCamera,renderer,scene,camera,ready=false,added=false,settled=0,loadingTotal=0,sceneAttached=false,citySettled=false,failed=false;
+window.urbanSignalsState={city:false,avatars:0,ready:false,frames:0,error:null};
 let agents=[],echoes=[],links=[],density,contours=[],t=0,last=0,lastCity=0,lastTrail=0,lastContour=0,lastDeposit=0,eventUntil=0;
 const GW=52,GH=112,X0=-4.25,X1=.15,Z0=12.5,Z1=33.2;
 const setStatus=(a,b,p)=>{$('loadingTitle').textContent=a;$('loadingText').textContent=b;if(p!==undefined)$('progressFill').style.width=clamp(p,0,100)+'%'};
@@ -22,8 +23,8 @@ function resize(){
  if(renderer&&camera){renderer.setPixelRatio(Math.min(devicePixelRatio||1,testMode?1:(mobile?1.1:1.6)));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 }
 function setupThree(){
- scene=new THREE.Scene();scene.background=null;camera=new THREE.PerspectiveCamera(55,1,.12,180);
- camera.position.set(-2.2,4.35,36.1);camera.lookAt(-2.05,1.18,23.0);
+ scene=new THREE.Scene();scene.background=null;camera=new THREE.PerspectiveCamera(50,1,.12,180);
+ camera.position.set(-2.35,8.9,36.1);camera.lookAt(-1.9,1.4,25.4);
  renderer=new THREE.WebGLRenderer({canvas:avatarCanvas,alpha:true,antialias:false,powerPreference:'high-performance',premultipliedAlpha:false});
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;renderer.autoClear=true;
  scene.add(new THREE.AmbientLight(0xffffff,.8));makeShadows();makeContours();resize()
@@ -80,14 +81,14 @@ function pose(a){
  bone(b,'leftUpperLeg',.34*s*active);bone(b,'rightUpperLeg',-.34*s*active);
  bone(b,'leftLowerLeg',.58*Math.max(0,-s)*active);bone(b,'rightLowerLeg',.58*Math.max(0,s)*active);
  bone(b,'leftFoot',-.14*Math.max(0,s)*active);bone(b,'rightFoot',-.14*Math.max(0,-s)*active);
- bone(b,'leftUpperArm',0,0,.13*Math.sin(a.phase+Math.PI)*active);bone(b,'rightUpperArm',0,0,.13*Math.sin(a.phase)*active);
+ bone(b,'leftUpperArm',.23*Math.sin(a.phase+Math.PI)*active,0,-.90);bone(b,'rightUpperArm',.23*Math.sin(a.phase)*active,0,.90);
  bone(b,'leftLowerArm',.10+.07*Math.sin(a.phase+Math.PI));bone(b,'rightLowerArm',.10+.07*Math.sin(a.phase));
  bone(b,'spine',-.018*active+.018*Math.sin(a.phase*2),0,.012*Math.sin(a.phase));
  bone(b,'chest',.012*Math.sin(a.phase*2));bone(b,'head',0,.012*Math.sin(a.phase*.5),.008*Math.sin(a.phase));
  bone(b,'hips',0,.018*Math.sin(a.phase),.012*Math.sin(a.phase*2))
 }
 function makeAgent(gvrm,i){
- const dir=i%2===0?1:-1,z=rand(14.5,30.4),lane=(i%3-1)*.25+rand(-.08,.08),x=streetX(z)+lane,group=gvrm.character.currentVrm.scene;
+ const dir=i%2===0?1:-1,z=25.2+i*2.05,lane=(i%3-1)*.25+rand(-.08,.08),x=streetX(z)+lane,group=gvrm.character.currentVrm.scene;
  const rot0=group.rotation0?.y||0;group.position.set(x,ground(z),z);group.rotation.y=(dir>0?0:Math.PI)+rot0;
  const a={id:i,gvrm,group,bones:bonesFor(gvrm),dir,z,x,y:ground(z),lane,speed:rand(.62,1.02),speedNow:0,phase:rand(0,TAU),style:i%3,inherit:0,copyTimer:rand(7,15),pause:rand(.5,3),dist:0,trail:[],lastTrail:0,lastEcho:0,shadow:shadow(),line:null,glow:null,colour:PALETTE[i%4]};
  a.shadow.position.set(x,a.y+.025,z);agents.push(a)
@@ -121,7 +122,7 @@ function simulate(dt){
   }
   a.y=ground(a.z);a.phase+=dt*(1.15+a.speedNow*4.4);
   const target=(a.dir>0?0:Math.PI)+(a.group.rotation0?.y||0);a.group.rotation.y+=Math.atan2(Math.sin(target-a.group.rotation.y),Math.cos(target-a.group.rotation.y))*(1-Math.exp(-dt*4));
-  a.group.position.set(a.x,a.y+.018*Math.sin(a.phase*2)*(a.speedNow>.08?1:.12),a.z);pose(a);a.gvrm.update();
+  a.group.position.set(a.x,a.y+.018*Math.sin(a.phase*2)*(a.speedNow>.08?1:.12),a.z);pose(a);a.gvrm.character.currentVrm.humanoid.update();a.group.updateMatrixWorld(true);a.gvrm.update();
   a.shadow.position.set(a.x,a.y+.024,a.z);a.shadow.material.opacity=.65+Math.min(.2,a.speedNow*.12);
   if(t-a.lastTrail>.12){a.lastTrail=t;a.trail.push({x:a.x,z:a.z});if(a.trail.length>140)a.trail.shift();if(t-a.lastEcho>2.2){a.lastEcho=t;echo(a.x,a.z)}}
   if(a.copyTimer<=0){const near=agents.filter(b=>b!==a&&Math.hypot(a.x-b.x,a.z-b.z)<1.25);
@@ -137,44 +138,47 @@ function simulate(dt){
  for(let i=echoes.length-1;i>=0;i--){const e=echoes[i];e.userData.age+=dt;const q=e.userData.age/2.5;e.scale.setScalar(1+q*5);e.material.opacity=.42*(1-q);if(q>=1){scene.remove(e);e.geometry.dispose();e.material.dispose();echoes.splice(i,1)}}
 }
 async function loadAvatars(){
- const count=testMode?3:(mobile?3:6);
+ const count=testMode?1:(mobile?2:3);
  for(let i=0;i<count;i++){
   setStatus('A street remembers.','Loading captured figure '+(i+1)+' / '+count,50+(i/count)*45);
-  const g=await GVRM.load(FILES[i%3],scene,camera,renderer,'sample'+[4,5,9][i%3]+'.gvrm');makeAgent(g,i);renderer.render(scene,camera)
+  const g=await Promise.race([GVRM.load(FILES[i%3],scene,camera,renderer,'sample'+[4,5,9][i%3]+'.gvrm'),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Captured figure '+(i+1)+' timed out')),90000))]);makeAgent(g,i);window.urbanSignalsState.avatars=agents.length;renderer.render(scene,camera)
  }
 }
 async function loadStatic(){
  pcDevice=await pc.createGraphicsDevice(city,{deviceTypes:[pc.DEVICETYPE_WEBGL2],antialias:false,alpha:false,powerPreference:'high-performance'});
  const opts=new pc.AppOptions();opts.graphicsDevice=pcDevice;opts.componentSystems=[pc.CameraComponentSystem,pc.GSplatComponentSystem];opts.resourceHandlers=[pc.GSplatHandler,pc.TextureHandler,pc.JsonHandler];
  pcApp=new pc.AppBase(city);pcApp.init(opts);pcApp.setCanvasFillMode(pc.FILLMODE_NONE);pcApp.setCanvasResolution(pc.RESOLUTION_AUTO);pcApp.autoRender=false;
- const gs=pcApp.scene.gsplat;gs.radialSorting=true;gs.splatBudget=testMode?800000:0;gs.lodUnderfillLimit=0;
- pcCamera=new pc.Entity('fixed street camera');pcCamera.addComponent('camera',{clearColor:new pc.Color(.79,.80,.77),fov:55,nearClip:.12,farClip:180,gammaCorrection:pc.GAMMA_SRGB,toneMapping:pc.TONEMAP_LINEAR});
- pcApp.root.addChild(pcCamera);pcCamera.setPosition(-2.2,4.35,36.1);pcCamera.lookAt(-2.05,1.18,23.0);
- const asset=new pc.Asset('Artillery Passage','gsplat',{url:SCENE});pcApp.assets.add(asset);
- asset.ready(()=>{const splat=new pc.Entity('photographic street');splat.addComponent('gsplat',{asset,unified:true});splat.setLocalEulerAngles(0,0,180);pcApp.root.addChild(splat)});
- asset.on('error',fail);
+ const gs=pcApp.scene.gsplat;gs.radialSorting=true;gs.splatBudget=testMode?350000:(mobile?1000000:0);gs.lodUnderfillLimit=0;
+ pcCamera=new pc.Entity('fixed street camera');pcCamera.addComponent('camera',{clearColor:new pc.Color(.79,.80,.77),fov:50,nearClip:.12,farClip:180,gammaCorrection:pc.GAMMA_SRGB,toneMapping:pc.TONEMAP_LINEAR});
+ pcApp.root.addChild(pcCamera);pcCamera.setPosition(-2.35,8.9,36.1);pcCamera.lookAt(-1.9,1.4,25.4);
+ resize();
+ const attach=asset=>{if(sceneAttached)return;sceneAttached=true;const splat=new pc.Entity('photographic street');splat.addComponent('gsplat',{asset,unified:true});splat.setLocalEulerAngles(0,0,180);pcApp.root.addChild(splat);pcApp.renderNextFrame=true;
+  window.urbanSignalsState.city=true;setStatus('A street remembers.','Streaming the street and preparing captured figures',40);
+  if(!added){added=true;afterScene()}
+ };
  pcApp.systems.gsplat.on('frame:ready',(cam,layer,isReady,loading)=>{
-  if(added)return;const total=Math.max(loadingTotal,loading||0);loadingTotal=total;const remain=loading||0;
-  if(total)setStatus('A street remembers.','Streaming the photographic reconstruction · '+Math.round(100*(total-remain)/total)+'%',Math.min(48,48*(total-remain)/total));
-  settled=remain===0?settled+1:0;
-  if(settled>=8&&asset.resource){added=true;loadedScene=true;afterScene()}
+  if(!sceneAttached)return;loadingTotal=Math.max(loadingTotal,loading||0);
+  settled=loading===0?settled+1:0;if(settled>=8){citySettled=true;window.urbanSignalsState.citySettled=true}
  });
- pcApp.on('update',()=>{if(!added)pcApp.renderNextFrame=true});
- pcApp.start();pcApp.assets.load(asset);pcApp.renderNextFrame=true
+ pcApp.on('update',()=>{if(!citySettled)pcApp.renderNextFrame=true});
+ pcApp.start();
+ function fetchScene(url){return new Promise((resolve,reject)=>{const asset=new pc.Asset('Artillery Passage','gsplat',{url});const timer=setTimeout(()=>reject(new Error('Street index timed out')),20000);asset.on('error',e=>{clearTimeout(timer);reject(e)});asset.ready(()=>{clearTimeout(timer);resolve(asset)});pcApp.assets.add(asset);pcApp.assets.load(asset)})}
+ let asset;try{asset=await fetchScene(SCENE)}catch{asset=await fetchScene('https://raw.githubusercontent.com/willeastcott/splat-walk/main/public/scene/lod-meta.json')}
+ attach(asset);
 }
 async function afterScene(){
- try{setStatus('A street remembers.','Preparing the moving Gaussian figures',50);await loadAvatars();ready=true;$('loading').hidden=true;$('register').hidden=false;event('THE STREET BEGINS TO REMEMBER')}
+ try{setStatus('A street remembers.','Preparing the moving Gaussian figures',50);await loadAvatars();ready=true;window.urbanSignalsState.ready=true;$('loading').hidden=true;$('register').hidden=false;event('THE STREET BEGINS TO REMEMBER')}
  catch(e){fail(e)}
 }
-function fail(e){console.error(e);$('loading').hidden=false;$('loadingTitle').textContent='The field could not initialise';$('loadingText').textContent=e?.message||String(e);$('retry').hidden=false}
+function fail(e){failed=true;window.urbanSignalsState.error=e?.message||String(e);console.error(e);$('loading').hidden=false;$('loadingTitle').textContent='The field could not initialise';$('loadingText').textContent=e?.message||String(e);$('retry').hidden=false}
 function frame(dt){
- t+=dt;simulate(dt);renderer.render(scene,camera);
- if(pcApp&&t-lastCity>1/30){pcApp.renderNextFrame=true;lastCity=t}
+ t+=dt;simulate(dt);renderer.render(scene,camera);window.urbanSignalsState.frames++;
+ if(pcApp&&!citySettled&&t-lastCity>1/30){pcApp.renderNextFrame=true;lastCity=t}
  if(t>eventUntil)$('event').classList.remove('visible')
 }
-function loop(now){if(!last)last=now;const dt=Math.min(.05,(now-last)/1000);last=now;if(ready)frame(dt);else if(pcApp)pcApp.renderNextFrame=true;requestAnimationFrame(loop)}
+function loop(now){if(!last)last=now;const dt=Math.min(.05,(now-last)/1000);last=now;if(ready&&!failed){try{frame(dt)}catch(e){fail(e)}}else if(pcApp&&!citySettled&&!failed)pcApp.renderNextFrame=true;requestAnimationFrame(loop)}
 function start(){
  $('retry').onclick=()=>location.reload();new ResizeObserver(resize).observe(stage);window.addEventListener('resize',resize);
- setupThree();loadStatic().catch(fail);setTimeout(()=>{if(!ready){$('loadingText').textContent='The reconstruction is taking longer than expected. The scene may still be streaming.';$('retry').hidden=false}},120000);requestAnimationFrame(loop)
+ window.addEventListener('unhandledrejection',e=>{if(!failed)fail(e.reason)});setupThree();loadStatic().catch(fail);setTimeout(()=>{if(!ready&&!failed){$('loadingText').textContent='The reconstruction is taking longer than expected. The scene may still be streaming.';$('retry').hidden=false}},120000);requestAnimationFrame(loop)
 }
 start();
