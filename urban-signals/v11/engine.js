@@ -92,7 +92,8 @@ function makeField(meta,lo,hi,sc,col,quats){
     q.neighbors=[];q.depth=(q.x-camFrom[0])*f[0]+(q.y-camFrom[1])*f[1]+(q.z-camFrom[2])*f[2];
     q.lateral=(q.x-camFrom[0])*r[0]+(q.y-camFrom[1])*r[1]+(q.z-camFrom[2])*r[2];
   }
-  depthMin=Math.min(...all.map(p=>p.depth));depthMax=Math.max(...all.map(p=>p.depth));
+  depthMin=Infinity;depthMax=-Infinity;
+  for(const p of all){depthMin=Math.min(depthMin,p.depth);depthMax=Math.max(depthMax,p.depth);}
   points=all.filter(q=>q.n>=2||q.seed>.58).sort((a,b)=>b.weight-a.weight||a.seed-b.seed).slice(0,22000);
   const keep=new Map(points.map((p,i)=>[key(...p.ijk),i]));edges=[];
   for(let i=0;i<points.length;i++){
@@ -204,7 +205,7 @@ void modifySplatColor(vec3 center, inout vec4 color){
   float d=dot(center-uScanOrigin,uScanDirection);
   float beam=exp(-(d*d)/(uScanWidth*uScanWidth));
   float a=urbanGlow(center,uUrbanA),b=urbanGlow(center,uUrbanB),c=urbanGlow(center,uUrbanC);
-  vec3 night=color.rgb*vec3(0.58,0.68,0.82)*uNight;
+  vec3 night=color.rgb*vec3(0.48,0.60,0.78)*uNight;
   vec3 scan=vec3(0.42,0.82,0.78)*beam*uScanGain;
   vec3 local=vec3(0.22,0.66,0.61)*a+vec3(0.82,0.48,0.20)*b+vec3(0.32,0.48,0.86)*c;
   color.rgb=clamp(night+scan+local,0.0,1.0);
@@ -212,7 +213,7 @@ void modifySplatColor(vec3 center, inout vec4 color){
   m.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('gsplatModifyVS',chunk);
   m.setParameter('uScanOrigin',new Float32Array(camFrom));
   m.setParameter('uScanDirection',new Float32Array(f));
-  m.setParameter('uScanWidth',.42);m.setParameter('uScanGain',0);m.setParameter('uNight',.94);
+  m.setParameter('uScanWidth',.42);m.setParameter('uScanGain',0);m.setParameter('uNight',.90);
   for(const key of ['uUrbanA','uUrbanB','uUrbanC'])m.setParameter(key,new Float32Array([0,0,0,0]));
   m.update();lightMaterial=m;
 }
@@ -225,7 +226,7 @@ function applyLight(active){
   lightMaterial.setParameter('uScanDirection',new Float32Array(f));
   lightMaterial.setParameter('uScanWidth',.34+.10*Math.sin(t*.17)**2);
   lightMaterial.setParameter('uScanGain',(.55+.28*Math.sin(t*.22)**2)*(smooth(t/2)*(1-smooth((t-57)/3))));
-  lightMaterial.setParameter('uNight',.92);
+  lightMaterial.setParameter('uNight',.90);
   const groups=[0,1,2].map(i=>active.filter(e=>e.shape===i).sort((a,b)=>energy(b,t)-energy(a,t))[0]);
   ['uUrbanA','uUrbanB','uUrbanC'].forEach((key,i)=>{
     const e=groups[i],k=e?energy(e,t)*.72:0;
@@ -353,7 +354,7 @@ async function init(){
   status('Reading the captured Gaussian positions and orientations…');
   await loadData(new URL('0_4/meta.json',url).href);
   try{installLight()}catch(e){console.warn('Splat illumination shader unavailable',e)}
-  app.renderNextFrame=true;ready=true;state.ready=true;state.captureGaussians=4999591;
+  app.renderNextFrame=true;ready=true;state.ready=true;state.captureGaussians=state.sourceCount;
   $('seek').disabled=false;$('pause').disabled=false;$('sound').disabled=false;$('loading').hidden=true;$('play').hidden=false;
   $('black').style.opacity='.18';setTime(0);
   if(new URLSearchParams(location.search).has('test'))begin(false);
