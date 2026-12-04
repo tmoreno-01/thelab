@@ -10,37 +10,152 @@
 .version-button[aria-current="page"]{background:#20201f;border-color:#20201f;color:#f5f4f0}
 .version-button small{font-size:9px;letter-spacing:.08em;text-transform:uppercase;opacity:.72}
 @media(max-width:650px){.version-switcher{gap:7px}.version-switcher-label{width:100%;margin:0 0 3px}.version-button{flex:1;min-width:75px;padding:0 10px}}
+
+.status-inner{width:min(520px,90%);display:flex;flex-direction:column;align-items:center;gap:9px}
+.progress-track{width:100%;height:2px;background:#464540;margin:9px 0 2px;overflow:hidden}
+.progress-fill{height:100%;width:0;background:#e8e5dc;transition:width .18s}
+.progress-label{font-size:10px;color:#a5a39a;letter-spacing:.04em;line-height:1.5}
+.status button{margin:4px auto 0;color:#ddd;border-color:#777;background:transparent}
+.status button:hover{background:#292927}
+.controls label{display:flex;align-items:center;gap:7px;font-size:11px;color:#555}
+.controls input{accent-color:#333;width:100px}
+.status-inner #message{max-width:470px}
+@media(max-width:650px){.stage{aspect-ratio:1}.controls{gap:8px}.controls button{flex:1}.controls label{width:100%;padding:5px 0}.controls input{flex:1}}
 </style></head><body>
 <header><a class="brand" id="home" href="../"><img id="logo" alt="" src="../media/lifeafterlogic-mark.svg">lab</a><span class="meta">024 / Neural systems / 2026</span></header>
-<main><div class="stage" id="stage"><canvas id="art" width="224" height="224" aria-label="Live neural image with self-trained hereditary memory"></canvas><div class="status" id="status"><div id="message" role="status">Loading local neural network…<br>Single neural voice + a self-training memory network.</div><button id="retry" hidden>Retry</button></div></div>
-<div class="caption"><div><h1>Inheritance</h1><p>An image shaped by the things it used to be.</p></div><span class="meta">v.03 / learned inheritance</span></div>
-<div class="controls"><button id="seed" disabled>New lineage</button><button id="pause" disabled>Pause</button><button id="full">Fullscreen</button><label>Mutation <input id="gain" type="range" min=".55" max="1.65" step=".05" value="1" style="width:90px;accent-color:#333"></label><span class="stats" id="stats">Initialising network</span></div>
-<div class="notes"><div><p>A single image-to-image network continually rewrites its own output. A second, original neural network learns compressed representations of selected earlier images through online gradient descent. It reconstructs imperfect memories between those earlier states and feeds them back into the next image.</p><p>Instead of changing models, the lineage adapts its mutation rate when successive images become too similar. New structures emerge through spatial displacement, learned recollection and small inputs of fresh information.</p></div><div><p>Local inference: <a href="https://huggingface.co/onnxmodelzoo/udnie-9">Udnie</a> (~6.6 MB weights) with a custom 32-unit coordinate neural memory trained on this session's images. The pretrained model stays fixed; the memory model's weights really update. No remote inference, MP4 or model changes. The memory is reset for each lineage.</p><p>v.03 is an exploratory neural artwork, not an unrestricted text-to-image generator. Inspired by <a href="https://liutingchun.com/works/steering-through-the-inner-residue/">Steering Through the Inner Residue</a>.</p></div></div><nav class="version-switcher" aria-label="Switch experiment version"><span class="version-switcher-label">Versions</span><a class="version-button" href="./versions/v.01/"><span>v.01</span></a><a class="version-button" href="./versions/v.02/"><span>v.02</span></a><a class="version-button" href="./versions/v.03/" aria-current="page"><span>v.03</span><small>Viewing</small></a></nav></main>
+<main><div class="stage" id="stage"><canvas id="art" width="512" height="512" aria-label="Autonomous evolving diffusion image lineage"></canvas><div class="status" id="status"><div class="status-inner"><div id="message" role="status">A new image lineage is ready to begin.</div><div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progress"></div></div><div class="progress-label" id="progress-label">First use downloads approximately 400 MB. Files are cached by your browser.</div><button id="start">Load model &amp; begin · ~400 MB</button><button id="retry" hidden>Retry</button></div></div>
+<div class="caption"><div><h1>Inheritance</h1><p>A visual imagination that keeps becoming something else.</p></div><span class="meta">v.04 / autonomous imagination</span></div>
+<div class="controls"><button id="new" disabled>New lineage</button><button id="pause" disabled>Pause</button><button id="full">Fullscreen</button><label>Drift <input id="drift" type="range" min=".35" max="1.5" step=".05" value=".85"></label><span class="stats" id="stats">Waiting for model</span></div>
+<div class="notes"><div><p>Each generation is newly synthesised by a compact diffusion model, rather than repeatedly filtering the same pixels. An open-ended visual grammar moves between organisms, landscapes, objects, structures, people and abstraction. Fragments of earlier generations return later, recombined with unfamiliar subjects.</p><p>While the next image is generated, a local WebGL field keeps the current image moving. New images arrive through a soft, spatially varied transition instead of a hard cut.</p></div><div><p>Local text-to-image inference using <a href="https://huggingface.co/utkucoban/NanoDiffuser">NanoDiffuser</a>: approximately 400.5 MB of model assets, downloaded only after you start and cached by the browser. Runs on the visitor's WebGPU device; no inference server or MP4 playback.</p><p>The pretrained model remains fixed. Hereditary variation lives in the evolving prompt ancestry and random latent seeds, not online weight training. Requires WebGPU with shader-f16 support. Performance and image quality vary by device.</p><p>The model weights retain their OpenRAIL++ licence and use restrictions. Review the <a href="https://huggingface.co/utkucoban/NanoDiffuser">model card and licence</a> before commercial deployment.</p></div></div><nav class="version-switcher" aria-label="Switch experiment version"><span class="version-switcher-label">Versions</span><a class="version-button" href="./versions/v.01/"><span>v.01</span></a><a class="version-button" href="./versions/v.02/"><span>v.02</span></a><a class="version-button" href="./versions/v.03/"><span>v.03</span></a><a class="version-button" href="./versions/v.04/" aria-current="page"><span>v.04</span><small>Current</small></a></nav></main>
 <script>'use strict';
-const $=id=>document.getElementById(id),archived=location.pathname.includes('/versions/'),N=224,P=N*N;
+const $=id=>document.getElementById(id);
+const archived=location.pathname.includes('/versions/');
+const workerUrl=archived?'worker.js':'versions/v.04/worker.js';
 if(archived){$('home').href='../../../';$('logo').src='../../../media/lifeafterlogic-mark.svg';}
-const ctx=$('art').getContext('2d',{alpha:false}),image=ctx.createImageData(N,N);
-let worker=null,ready=false,busy=false,paused=false,epoch=0,token=0,shown=null,from=null,target=null,at=0,duration=900,lastArrival=0,avg=850,raf=0,provider='',generation=0,lastRender=0;
-const smooth=t=>t*t*(3-2*t),clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
-function interpolate(now){if(!target)return;let t=from?smooth(clamp((now-at)/duration,0,1)):1;for(let i=0;i<target.length;i++)shown[i]=from?from[i]+(target[i]-from[i])*t:target[i];}
-function render(now){raf=requestAnimationFrame(render);if(paused||document.hidden||!target||now-lastRender<32)return;lastRender=now;interpolate(now);for(let i=0;i<P;i++){for(let c=0;c<3;c++)image.data[4*i+c]=shown[c*P+i];image.data[4*i+3]=255;}ctx.putImageData(image,0,0);}
-function request(){if(!ready||busy||paused||document.hidden)return;busy=true;worker.postMessage({type:'step',epoch,gain:Number($('gain').value)});}
-function restart(){epoch++;generation=0;lastArrival=0;worker.postMessage({type:'reset',epoch,seed:crypto.getRandomValues(new Uint32Array(1))[0]});busy=false;request();}
-function fail(err){ready=false;busy=false;worker?.terminate();worker=null;$('status').hidden=false;$('message').textContent='Local network error: '+String(err).slice(0,200);$('retry').hidden=false;$('seed').disabled=true;$('pause').disabled=true;}
-function boot(){const my=++token;$('status').hidden=false;$('retry').hidden=true;$('message').textContent='Loading neural network…';ready=false;busy=false;
-try{worker=new Worker(archived?'worker.js':'versions/v.03/worker.js');}catch(e){fail(e.message);return;}
-worker.onerror=e=>{if(my===token)fail(e.message);};
-worker.onmessage=e=>{if(my!==token)return;const d=e.data;if(d.type==='status'){$('message').textContent=d.message;return;}if(d.type==='error'){fail(d.message);return;}
-if(d.type==='ready'){provider=d.provider;ready=true;paused=false;$('seed').disabled=false;$('pause').disabled=false;$('pause').textContent='Pause';restart();return;}
-if(d.type!=='result'||d.epoch!==epoch)return;busy=false;const now=performance.now(),next=new Float32Array(d.buffer);if(next.length!==3*P||!Number.isFinite(next[0])){fail('Invalid neural output');return;}
-if(shown){interpolate(now);from=shown.slice();}else{shown=next.slice();from=null;}
-if(lastArrival)avg=.75*avg+.25*(now-lastArrival);else avg=d.ms||850;lastArrival=now;target=next;at=now;duration=clamp(avg*1.12,180,10000);generation=d.gen;$('status').hidden=true;
-$('stats').textContent='GEN '+String(d.gen).padStart(4,'0')+' / LEARNING '+d.updates.toLocaleString()+' / MEMORY '+d.archive+' / CHANGE '+d.change.toFixed(1)+' / '+provider+' · '+Math.round(d.ms)+'ms';
-request();
-};worker.postMessage({type:'init'});}
-$('seed').onclick=()=>{if(ready)restart();};
-$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';if(!paused){if(shown)from=shown.slice();at=performance.now();request();}};
-$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('stage').requestFullscreen)await $('stage').requestFullscreen();else $('stage').scrollIntoView({behavior:'smooth'});}catch(e){}};
-$('retry').onclick=boot;document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(shown)from=shown.slice();at=performance.now();request();}});
-addEventListener('pagehide',()=>{worker?.terminate();cancelAnimationFrame(raf);});addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-raf=requestAnimationFrame(render);boot();</script></body></html>
+const canvas=$('art');
+let gl,program,vao,texA,texB,fromTex,toTex,uniforms,hasFrame=false,transitionActive=false,transitionStart=0,transitionDuration=1200,frameClock=performance.now();
+let worker=null,ready=false,busy=false,paused=false,failed=false,generation=0,averageMs=2600,token=0,pendingNewLineage=false,lastSubject='',memory=[],currentMotif='',lastBlobUrl=null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const choose=a=>a[Math.floor(Math.random()*a.length)];
+function compile(type,source){const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh)||'Shader compilation failed');return sh;}
+function initGraphics(){
+ gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+ if(!gl)throw new Error('This prototype needs WebGL 2 for its continuous image transitions.');
+ const vertex=['#version 300 es','precision highp float;','out vec2 vUv;','void main(){','vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));','vUv=p*0.5;','gl_Position=vec4(p-1.0,0.0,1.0);','}'].join('\n');
+ const fragment=[
+ '#version 300 es','precision highp float;','in vec2 vUv;','out vec4 fragColor;',
+ 'uniform sampler2D uFrom;','uniform sampler2D uTo;','uniform float uMix;','uniform float uTime;','uniform float uDrift;',
+ 'float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}',
+ 'float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);}',
+ 'float fbm(vec2 p){float v=0.0,a=0.5;for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+vec2(13.1,7.7);a*=0.5;}return v;}',
+ 'void main(){',
+ 'vec2 uv=vec2(vUv.x,1.0-vUv.y);float t=uTime;',
+ 'float n1=fbm(uv*vec2(3.4,5.2)+vec2(t*0.017,-t*0.013));',
+ 'float n2=fbm(uv*vec2(5.7,3.1)+vec2(-t*0.011,t*0.019));',
+ 'vec2 flow=vec2(n1-0.5,n2-0.5);',
+ 'vec2 pa=clamp(uv+flow*(0.003+uDrift*0.005),0.001,0.999);',
+ 'vec2 pb=clamp(uv-flow*(0.004+uDrift*0.006),0.001,0.999);',
+ 'float field=fbm(uv*5.0+vec2(t*0.007,-t*0.009));',
+ 'float amount=0.0;if(uMix>=0.0){float threshold=1.16-uMix*1.32;amount=smoothstep(threshold-0.16,threshold+0.16,field);}',
+ 'vec3 a=texture(uFrom,pa).rgb;vec3 b=texture(uTo,pb).rgb;',
+ 'vec3 colour=mix(a,b,amount);float grain=fbm(uv*vec2(53.0,47.0)+vec2(t*0.02,-t*0.017))-0.5;',
+ 'colour+=grain*0.012;fragColor=vec4(colour,1.0);','}'
+ ].join('\n');
+ const vs=compile(gl.VERTEX_SHADER,vertex),fs=compile(gl.FRAGMENT_SHADER,fragment);
+ program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||'Shader link failed');
+ gl.deleteShader(vs);gl.deleteShader(fs);
+ vao=gl.createVertexArray();gl.bindVertexArray(vao);
+ uniforms={from:gl.getUniformLocation(program,'uFrom'),to:gl.getUniformLocation(program,'uTo'),mix:gl.getUniformLocation(program,'uMix'),time:gl.getUniformLocation(program,'uTime'),drift:gl.getUniformLocation(program,'uDrift')};
+ const makeTexture=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,512,512,0,gl.RGBA,gl.UNSIGNED_BYTE,null);return t;};
+ texA=makeTexture();texB=makeTexture();fromTex=texA;toTex=texB;
+ gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0.08,0.08,0.075,1);
+}
+function drawFrame(now){
+ if(!gl)return;
+ let mixValue=-1;
+ if(transitionActive){const p=clamp((now-transitionStart)/transitionDuration,0,1);if(p>=1){const swap=fromTex;fromTex=toTex;toTex=swap;transitionActive=false;}else mixValue=p;}
+ gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(program);gl.bindVertexArray(vao);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,fromTex);gl.uniform1i(uniforms.from,0);
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,toTex);gl.uniform1i(uniforms.to,1);
+ gl.uniform1f(uniforms.mix,mixValue);gl.uniform1f(uniforms.time,(now-frameClock)*0.001);gl.uniform1f(uniforms.drift,Number($('drift').value));
+ gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function render(now){drawFrame(now);requestAnimationFrame(render);}
+function upload(texture,bitmap){gl.bindTexture(gl.TEXTURE_2D,texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);}
+async function showImage(blob,ms){
+ const bitmap=await createImageBitmap(blob);
+ try{
+  if(!hasFrame){upload(texA,bitmap);upload(texB,bitmap);fromTex=texA;toTex=texB;hasFrame=true;transitionActive=false;}
+  else{
+   const now=performance.now();drawFrame(now);
+   if(transitionActive){gl.bindTexture(gl.TEXTURE_2D,fromTex);gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGBA,0,0,512,512,0);transitionActive=false;}
+   upload(toTex,bitmap);transitionStart=now;transitionDuration=clamp(ms*0.42,420,1400);transitionActive=true;
+  }
+ }finally{bitmap.close();}
+}
+const subjects=[
+ 'an unfamiliar animal moving through its natural habitat','a solitary figure crossing an immense salt plain','a cluster of strange organisms growing together','a coastal settlement at the edge of an estuary','a monumental sculpture made from folded surfaces','a dense forest ecosystem after heavy rain','a flock of birds crossing a low cloud bank','a group of people gathered around an unknown object','an enormous flowering structure opening in the landscape','a strange machine slowly being reclaimed by moss','a city built into the walls of a deep ravine','a collection of ordinary objects arranged like a landscape','a field of delicate mechanical forms','a vast underground chamber containing a shallow lake','a river delta seen from high above','an unfamiliar plant species growing through concrete','a weather system gathering over a remote coastline','a quiet domestic object transformed by organic growth','a procession moving through a flooded street','an intricate textile-like organism suspended in space','a mineral formation split by a narrow river','a tree growing through the remains of a building','a series of translucent vessels filled with shifting matter','an underwater garden of coral-like structures','a room opening onto an impossible landscape','a strange natural phenomenon in an open field','a human-made structure floating on dark water','a close study of fungi, spores and delicate fibres','a vast landscape interrupted by a single geometric form','an unfamiliar species emerging from a field of wildflowers','a monumental architectural fragment surrounded by water','an abstract arrangement of fluid, folded forms','a weathered object resting among black volcanic stones','a group of figures moving through an overgrown passage'
+];
+const settings=['beneath a pale open sky','along an industrial shoreline','inside a vast flooded space','in a dense humid forest','at the meeting point of land and sea','within an unfamiliar natural habitat','on a wind-scoured plateau','among overgrown concrete structures','in a mineral cavern','above a dark reflective surface','under a low winter sun','across a broad salt flat','inside a quiet room lit by one window','beneath the surface of clear water','in a field of tall grasses','at the edge of a sleeping city','within a vast white expanse','among layered geological forms','under a heavy sky before rain','in a place that feels both ancient and newly formed'];
+const materials=['translucent amber','wet stone','oxidised metal','pale porcelain','iridescent membrane','dark glass','salt crystals','woven fibres','weathered paper','smoke and fine dust','ice and mineral deposits','soft organic tissue','polished wood','ceramic fragments','lichen and moss','liquid metal','frosted glass','fine sand','folded fabric','layered translucent material','black volcanic rock','delicate translucent shells'];
+const transformations=['interwoven with','partially transformed into','growing through','folding around','emerging from','suspended within','eroding into','reassembling as','interrupted by','repeating as','encased in','unfolding through'];
+const treatments=['A cinematic photograph','A natural-history photograph','A richly textured fine-art image','A sculptural still life','A macro photographic study','An expansive landscape photograph','A dreamlike documentary image','An architectural study','A tactile painterly image','A precise editorial photograph','An atmospheric photographic scene','A surreal image with convincing physical detail'];
+const lighting=['soft directional light and deep atmospheric distance','low evening light with subtle reflected colour','bright overcast light revealing delicate surfaces','hard sunlight and long, precise shadows','diffuse light passing through mist','a narrow band of warm light against cooler shadow','a luminous sky and restrained natural colour'];
+const compositions=['a carefully balanced composition with a strong sense of scale','an intimate viewpoint with layered depth','an expansive composition with a small point of human scale','a close, tactile arrangement of forms','an unusual viewpoint that reveals unexpected relationships','a quiet composition with complex spatial detail'];
+function buildPrompt(){
+ let subject=choose(subjects.filter(s=>s!==lastSubject));lastSubject=subject;
+ const setting=choose(settings),material=choose(materials),treatment=choose(treatments),transformation=choose(transformations);
+ const inherited=memory.length&&Math.random()<0.78?memory[Math.floor(Math.pow(Math.random(),1.55)*memory.length)]:null;
+ const returnLine=inherited?'A distant visual trace of '+inherited+' returns, transformed and displaced within the new scene.':'Unexpected forms emerge naturally from the scene.';
+ const prompt=treatment+' of '+subject+', '+setting+'. The forms are '+transformation+' '+material+'. '+returnLine+' '+choose(lighting)+', '+choose(compositions)+'. Highly detailed, coherent forms, rich material qualities, no text, no watermark.';
+ const motif=choose([subject,material,setting]);memory.push(motif);if(memory.length>18)memory.shift();
+ return {prompt,motif,inherited,seed:crypto.getRandomValues(new Uint32Array(1))[0]};
+}
+function setStatus(message,pct){
+ $('message').textContent=message;
+ if(pct!==undefined&&pct!==null){$('progress').style.width=clamp(pct,0,100)+'%';$('progress-label').textContent=Math.round(pct)+'% downloaded';}
+ else if(message){$('progress-label').textContent=message;}
+}
+function showError(message){
+ failed=true;ready=false;busy=false;$('status').hidden=false;$('message').textContent=message;$('progress-label').textContent='Check WebGPU support and try again.';$('start').hidden=true;$('retry').hidden=false;$('new').disabled=true;$('pause').disabled=true;
+}
+function start(){
+ const my=++token;failed=false;$('start').hidden=true;$('retry').hidden=true;$('status').hidden=false;$('progress').style.width='0%';setStatus('Checking WebGPU and loading model assets…',0);
+ try{worker=new Worker(workerUrl,{type:'module'});}catch(e){showError(e.message);return;}
+ worker.onerror=e=>{if(my===token)showError(e.message||'The model worker failed to start.');};
+ worker.onmessage=async e=>{
+  if(my!==token)return;const d=e.data;
+  if(d.type==='progress'){setStatus(d.message,d.pct);if(ready)$('stats').textContent=d.message;return;}
+  if(d.type==='error'){showError(d.message||'Generation failed.');return;}
+  if(d.type==='ready'){ready=true;$('new').disabled=false;$('pause').disabled=false;$('pause').textContent='Pause';$('progress').style.width='100%';$('progress-label').textContent='Model loaded in this browser.';$('message').textContent='Creating the first image…';requestNext();return;}
+  if(d.type==='result'){
+   busy=false;
+   if(pendingNewLineage){pendingNewLineage=false;requestNext();return;}
+   try{await showImage(d.blob,d.ms);}catch(err){showError('Could not display generated image: '+err.message);return;}
+   generation++;averageMs=averageMs*.65+d.ms*.35;$('status').hidden=true;
+   $('stats').textContent='GEN '+String(generation).padStart(3,'0')+' / '+Math.round(d.ms)+'ms / '+(currentMotif.length>34?currentMotif.slice(0,34)+'…':currentMotif);
+   if(!paused&&!document.hidden)requestNext();
+  }
+ };
+ worker.postMessage({type:'init'});
+}
+function requestNext(){
+ if(!ready||busy||paused||document.hidden||failed)return;
+ busy=true;const item=buildPrompt();currentMotif=item.inherited?'↶ '+item.inherited:item.motif;
+ $('stats').textContent='GENERATING '+String(generation+1).padStart(3,'0')+' / '+(currentMotif.length>38?currentMotif.slice(0,38)+'…':currentMotif);
+ worker.postMessage({type:'generate',prompt:item.prompt,seed:item.seed});
+}
+function newLineage(){
+ memory=[];lastSubject='';generation=0;pendingNewLineage=true;
+ $('stats').textContent='NEW LINEAGE / ancestry cleared';
+ if(!busy){pendingNewLineage=false;requestNext();}
+}
+$('start').onclick=start;$('retry').onclick=()=>{worker?.terminate();worker=null;start();};
+$('new').onclick=newLineage;
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';if(!paused)requestNext();};
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('stage').requestFullscreen();}catch(e){$('stage').scrollIntoView({behavior:'smooth'});}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestNext();});
+addEventListener('pagehide',()=>{worker?.terminate();if(lastBlobUrl)URL.revokeObjectURL(lastBlobUrl);});
+try{initGraphics();requestAnimationFrame(render);}catch(e){showError(e.message);}
+</script></body></html>
