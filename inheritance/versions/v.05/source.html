@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Inheritance — LifeAfterLogic Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4f0;color:#20201f;font:12px Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit}header{height:70px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #deddd6;padding:0 clamp(15px,3vw,48px)}.brand{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:700;letter-spacing:-.07em;text-decoration:none}.brand img{width:28px}.meta{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#75746f}main{max-width:1500px;margin:auto;padding:clamp(12px,2.5vw,36px)}.stage{position:relative;background:#141413;display:grid;place-items:center;aspect-ratio:16/10;overflow:hidden;isolation:isolate}.stage canvas{width:100%;height:100%;object-fit:contain;display:block;image-rendering:auto;max-height:80vh}.stage:fullscreen{width:100%;height:100%;aspect-ratio:auto}.stage:fullscreen canvas{max-height:100vh}.status{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#e6e4db;background:#141413;padding:24px;line-height:1.6;letter-spacing:.04em}.status[hidden]{display:none}.status button{margin:15px auto 0;color:#ddd;border-color:#777;background:transparent}.status button[hidden]{display:none}.caption{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:20px 0 16px;border-bottom:1px solid #d8d6ce}h1{font-size:clamp(29px,4vw,52px);letter-spacing:-.07em;font-weight:500;margin:0;line-height:1}p{line-height:1.7;color:#666;max-width:650px;margin:10px 0}.controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap;border-bottom:1px solid #d8d6ce;padding:12px 0}button{font:inherit;font-size:11px;padding:8px 12px;border:1px solid #c8c6bd;background:transparent;cursor:pointer;color:#333}button:hover{background:#deddd5}button:disabled{opacity:.45;cursor:default}button:focus-visible,a:focus-visible{outline:2px solid #555;outline-offset:3px}.stats{margin-left:auto;font:10px ui-monospace,monospace;color:#6c6b64;line-height:1.5}.notes{display:grid;grid-template-columns:1fr 1fr;gap:30px;padding:8px 0 12px}.history{border-top:1px solid #d8d6ce;padding-top:14px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}.history a{font-size:11px}@media(max-width:650px){header{height:58px}.stage{aspect-ratio:1}.notes{grid-template-columns:1fr;gap:0}.caption{align-items:flex-start;flex-direction:column}.stats{margin-left:0;width:100%}.meta{font-size:9px}}
+
+.version-switcher{border-top:1px solid #d8d6ce;margin-top:26px;padding:18px 0 8px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.version-switcher-label{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#77756e;margin-right:8px}
+.version-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 15px;border:1px solid #c9c7bf;border-radius:2px;text-decoration:none;font:inherit;font-size:11px;color:#333;background:transparent;transition:background .18s,border-color .18s}
+.version-button:hover{background:#e7e5de;border-color:#aaa89f}
+.version-button[aria-current="page"]{background:#20201f;border-color:#20201f;color:#f5f4f0}
+.version-button small{font-size:9px;letter-spacing:.08em;text-transform:uppercase;opacity:.72}
+@media(max-width:650px){.version-switcher{gap:7px}.version-switcher-label{width:100%;margin:0 0 3px}.version-button{flex:1;min-width:75px;padding:0 10px}}
+
+.status-inner{width:min(520px,90%);display:flex;flex-direction:column;align-items:center;gap:9px}
+.progress-track{width:100%;height:2px;background:#464540;margin:9px 0 2px;overflow:hidden}
+.progress-fill{height:100%;width:0;background:#e8e5dc;transition:width .18s}
+.progress-label{font-size:10px;color:#a5a39a;letter-spacing:.04em;line-height:1.5}
+.status button{margin:4px auto 0;color:#ddd;border-color:#777;background:transparent}
+.status button:hover{background:#292927}
+.controls label{display:flex;align-items:center;gap:7px;font-size:11px;color:#555}
+.controls input{accent-color:#333;width:100px}
+.status-inner #message{max-width:470px}
+@media(max-width:650px){.stage{aspect-ratio:1}.controls{gap:8px}.controls button{flex:1}.controls label{width:100%;padding:5px 0}.controls input{flex:1}}
+</style></head><body>
+<header><a class="brand" id="home" href="../"><img id="logo" alt="" src="../media/lifeafterlogic-mark.svg">lab</a><span class="meta">024 / Neural systems / 2026</span></header>
+<main><div class="stage" id="stage"><canvas id="art" width="512" height="512" aria-label="Autonomous evolving diffusion image lineage"></canvas><div class="status" id="status"><div class="status-inner"><div id="message" role="status">A new image lineage is ready to begin.</div><div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progress"></div></div><div class="progress-label" id="progress-label">Reuses the v.04 model cache. First use requires approximately 400 MB.</div><button id="start">Load model &amp; begin · ~400 MB</button><button id="retry" hidden>Retry</button></div></div></div>
+<div class="caption"><div><h1>Inheritance</h1><p>An image inherits the structure of its past.</p></div><span class="meta">v.05 / continuous lineage</span></div>
+<div class="controls"><button id="new" disabled>New lineage</button><button id="pause" disabled>Pause</button><button id="full">Fullscreen</button><label>Drift <input id="drift" type="range" min=".35" max="1.5" step=".05" value=".85"></label><span class="stats" id="stats">Waiting for model</span></div>
+<div class="notes"><div><p>Each image is generated by the same diffusion model. The next generation inherits most of its noise field and gradually changes the conditioning representation, with occasional local recollection of older noise fields. Subjects change over many generations, rather than independently every frame.</p><p>Image transitions use estimated local motion between consecutive generated frames. Motion compensation is approximate, not a video diffusion model.</p></div><div><p><a href="https://huggingface.co/utkucoban/NanoDiffuser">NanoDiffuser</a> runs entirely on this device. Existing v.04 cached weights are reused; new downloads run concurrently. GPU inference sessions remain loaded where memory allows, falling back to sequential sessions if needed. The original model is still approximately 400 MB and requires WebGPU with shader-f16.</p><p>No server inference or video assets. The model weights remain fixed under their upstream licence. v.04 is preserved for comparison, including its original triangular rendering defect.</p></div></div><nav class="version-switcher" aria-label="Switch experiment version"><span class="version-switcher-label">Versions</span><a class="version-button" href="./versions/v.01/"><span>v.01</span></a><a class="version-button" href="./versions/v.02/"><span>v.02</span></a><a class="version-button" href="./versions/v.03/"><span>v.03</span></a><a class="version-button" href="./versions/v.04/"><span>v.04</span></a><a class="version-button" href="./versions/v.05/" aria-current="page"><span>v.05</span><small>Viewing</small></a></nav></main>
+<script>'use strict';
+const $=id=>document.getElementById(id);
+const archived=location.pathname.includes('/versions/');
+const workerUrl=archived?'worker.js':'versions/v.05/worker.js';
+if(archived){$('home').href='../../../';$('logo').src='../../../media/lifeafterlogic-mark.svg';}
+const canvas=$('art');
+let gl,program,vao,texA,texB,fromTex,toTex,uniforms,flowA,flowB,hasFrame=false,transitionActive=false,transitionStart=0,transitionDuration=1200,frameClock=performance.now();
+let worker=null,ready=false,busy=false,paused=false,failed=false,generation=0,averageMs=2600,token=0,pendingNewLineage=false,lastSubject='',memory=[],currentMotif='',gene=null,age=0,span=10,lastBlobUrl=null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const choose=a=>a[Math.floor(Math.random()*a.length)];
+function compile(type,source){const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh)||'Shader compilation failed');return sh;}
+function initGraphics(){
+ gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+ if(!gl)throw new Error('This prototype needs WebGL 2 for its continuous image transitions.');
+ const vertex=['#version 300 es','precision highp float;','out vec2 vUv;','void main(){','vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));','vUv=p;','gl_Position=vec4(p*2.0-1.0,0.0,1.0);','}'].join('\n');
+ const fragment=[
+ '#version 300 es','precision highp float;','in vec2 vUv;','out vec4 fragColor;',
+ 'uniform sampler2D uFrom;','uniform sampler2D uTo;','uniform sampler2D uFlowA;','uniform sampler2D uFlowB;','uniform float uMix;','uniform float uTime;','uniform float uDrift;',
+ 'void main(){',
+ 'vec2 uv=vUv;float s=clamp(uMix,0.0,1.0);float t=s*s*(3.0-2.0*s);',
+ 'vec2 f=(texture(uFlowA,uv).rg*255.0-128.0)/24.0/64.0;',
+ 'vec2 b=(texture(uFlowB,uv).rg*255.0-128.0)/24.0/64.0;',
+ 'vec2 aUv=clamp(uv-t*f,0.001,0.999);vec2 bUv=clamp(uv-(1.0-t)*b,0.001,0.999);',
+ 'vec3 a=texture(uFrom,aUv).rgb;vec3 c=texture(uTo,bUv).rgb;',
+ 'vec3 col=mix(a,c,t);fragColor=vec4(col,1.0);','}'
+ ].join('\n');
+ const vs=compile(gl.VERTEX_SHADER,vertex),fs=compile(gl.FRAGMENT_SHADER,fragment);
+ program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||'Shader link failed');
+ gl.deleteShader(vs);gl.deleteShader(fs);
+ vao=gl.createVertexArray();gl.bindVertexArray(vao);
+ uniforms={from:gl.getUniformLocation(program,'uFrom'),to:gl.getUniformLocation(program,'uTo'),mix:gl.getUniformLocation(program,'uMix'),time:gl.getUniformLocation(program,'uTime'),drift:gl.getUniformLocation(program,'uDrift'),flowA:gl.getUniformLocation(program,'uFlowA'),flowB:gl.getUniformLocation(program,'uFlowB')};
+ const makeTexture=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,512,512,0,gl.RGBA,gl.UNSIGNED_BYTE,null);return t;};
+ texA=makeTexture();texB=makeTexture();flowA=makeTexture();flowB=makeTexture();setFlow(null,null);fromTex=texA;toTex=texB;
+ gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0.08,0.08,0.075,1);
+}
+function drawFrame(now){
+ if(!gl)return;
+ let mixValue=0;
+ if(transitionActive){const p=clamp((now-transitionStart)/transitionDuration,0,1);if(p>=1){const swap=fromTex;fromTex=toTex;toTex=swap;transitionActive=false;}else mixValue=p;}
+ gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(program);gl.bindVertexArray(vao);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,fromTex);gl.uniform1i(uniforms.from,0);
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,toTex);gl.uniform1i(uniforms.to,1);
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,flowA);gl.uniform1i(uniforms.flowA,2);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,flowB);gl.uniform1i(uniforms.flowB,3);
+ gl.uniform1f(uniforms.mix,mixValue);gl.uniform1f(uniforms.time,(now-frameClock)*0.001);gl.uniform1f(uniforms.drift,Number($('drift').value));
+ gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function render(now){if(!paused&&!document.hidden&&hasFrame)drawFrame(now);requestAnimationFrame(render);}
+function upload(texture,bitmap){gl.bindTexture(gl.TEXTURE_2D,texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);}
+function setFlow(a,b){
+ const neutral=new Uint8Array(16*16*4);for(let i=0;i<neutral.length;i+=4){neutral[i]=128;neutral[i+1]=128;neutral[i+3]=255;}
+ // Flow grid is computed in top-down image coordinates. Reverse rows for the GL texture.
+ for(const [texture,data] of [[flowA,a],[flowB,b]]){const src=data||neutral,flipped=new Uint8Array(src.length);for(let y=0;y<16;y++)flipped.set(src.subarray(y*64,(y+1)*64),(15-y)*64);gl.bindTexture(gl.TEXTURE_2D,texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,16,16,0,gl.RGBA,gl.UNSIGNED_BYTE,flipped);}
+}
+async function showImage(blob,ms,forward,backward){
+ const bitmap=await createImageBitmap(blob,{imageOrientation:"flipY"});
+ try{
+  if(!hasFrame){upload(texA,bitmap);upload(texB,bitmap);fromTex=texA;toTex=texB;hasFrame=true;transitionActive=false;setFlow(null,null);drawFrame(performance.now());}
+  else{
+   const now=performance.now();drawFrame(now);
+   if(transitionActive){gl.bindTexture(gl.TEXTURE_2D,fromTex);gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGBA,0,0,512,512,0);transitionActive=false;forward=null;backward=null;}
+   upload(toTex,bitmap);setFlow(forward,backward);transitionStart=now;transitionDuration=clamp(averageMs*.97,420,18000);transitionActive=true;
+  }
+ }finally{bitmap.close();}
+}
+const subjects=[
+ 'an unfamiliar animal moving through its natural habitat','a solitary figure crossing an immense salt plain','a cluster of strange organisms growing together','a coastal settlement at the edge of an estuary','a monumental sculpture made from folded surfaces','a dense forest ecosystem after heavy rain','a flock of birds crossing a low cloud bank','a group of people gathered around an unknown object','an enormous flowering structure opening in the landscape','a strange machine slowly being reclaimed by moss','a city built into the walls of a deep ravine','a collection of ordinary objects arranged like a landscape','a field of delicate mechanical forms','a vast underground chamber containing a shallow lake','a river delta seen from high above','an unfamiliar plant species growing through concrete','a weather system gathering over a remote coastline','a quiet domestic object transformed by organic growth','a procession moving through a flooded street','an intricate textile-like organism suspended in space','a mineral formation split by a narrow river','a tree growing through the remains of a building','a series of translucent vessels filled with shifting matter','an underwater garden of coral-like structures','a room opening onto an impossible landscape','a strange natural phenomenon in an open field','a human-made structure floating on dark water','a close study of fungi, spores and delicate fibres','a vast landscape interrupted by a single geometric form','an unfamiliar species emerging from a field of wildflowers','a monumental architectural fragment surrounded by water','an abstract arrangement of fluid, folded forms','a weathered object resting among black volcanic stones','a group of figures moving through an overgrown passage'
+];
+const settings=['beneath a pale open sky','along an industrial shoreline','inside a vast flooded space','in a dense humid forest','at the meeting point of land and sea','within an unfamiliar natural habitat','on a wind-scoured plateau','among overgrown concrete structures','in a mineral cavern','above a dark reflective surface','under a low winter sun','across a broad salt flat','inside a quiet room lit by one window','beneath the surface of clear water','in a field of tall grasses','at the edge of a sleeping city','within a vast white expanse','among layered geological forms','under a heavy sky before rain','in a place that feels both ancient and newly formed'];
+const materials=['translucent amber','wet stone','oxidised metal','pale porcelain','iridescent membrane','dark glass','salt crystals','woven fibres','weathered paper','smoke and fine dust','ice and mineral deposits','soft organic tissue','polished wood','ceramic fragments','lichen and moss','liquid metal','frosted glass','fine sand','folded fabric','layered translucent material','black volcanic rock','delicate translucent shells'];
+const transformations=['interwoven with','partially transformed into','growing through','folding around','emerging from','suspended within','eroding into','reassembling as','interrupted by','repeating as','encased in','unfolding through'];
+const treatments=['A cinematic photograph','A natural-history photograph','A richly textured fine-art image','A sculptural still life','A macro photographic study','An expansive landscape photograph','A dreamlike documentary image','An architectural study','A tactile painterly image','A precise editorial photograph','An atmospheric photographic scene','A surreal image with convincing physical detail'];
+const lighting=['soft directional light and deep atmospheric distance','low evening light with subtle reflected colour','bright overcast light revealing delicate surfaces','hard sunlight and long, precise shadows','diffuse light passing through mist','a narrow band of warm light against cooler shadow','a luminous sky and restrained natural colour'];
+const compositions=['a carefully balanced composition with a strong sense of scale','an intimate viewpoint with layered depth','an expansive composition with a small point of human scale','a close, tactile arrangement of forms','an unusual viewpoint that reveals unexpected relationships','a quiet composition with complex spatial detail'];
+function buildPrompt(){
+ if(!gene){gene={subject:choose(subjects),setting:choose(settings),material:choose(materials),treatment:choose(treatments),light:choose(lighting),composition:choose(compositions)};age=0;span=8+Math.floor(Math.random()*7);}
+ let inherited=null;
+ if(age>=span){
+  memory.push({...gene});if(memory.length>18)memory.splice(1,1);
+  const key=choose(['subject','subject','material','setting','light','composition','treatment']);
+  const pool={subject:subjects,setting:settings,material:materials,treatment:treatments,light:lighting,composition:compositions}[key];
+  if(memory.length>2&&Math.random()<.28){const old=choose(memory.slice(0,-1));gene[key]=old[key];inherited=old[key];}
+  else gene[key]=choose(pool.filter(x=>x!==gene[key]));
+  age=0;span=8+Math.floor(Math.random()*7);
+ }
+ age++;
+ const prompt=gene.treatment+' of '+gene.subject+', '+gene.setting+', '+gene.material+', '+gene.light+', '+gene.composition+', rich physical detail';
+ return {prompt,motif:gene.subject,inherited,seed:crypto.getRandomValues(new Uint32Array(1))[0]};
+}
+function setStatus(message,pct){
+ $('message').textContent=message;
+ if(pct!==undefined&&pct!==null){$('progress').style.width=clamp(pct,0,100)+'%';$('progress-label').textContent=Math.round(pct)+'% downloaded';}
+ else if(message){$('progress-label').textContent=message;}
+}
+function showError(message){
+ failed=true;ready=false;busy=false;$('status').hidden=false;$('message').textContent=message;$('progress-label').textContent='Check WebGPU support and try again.';$('start').hidden=true;$('retry').hidden=false;$('new').disabled=true;$('pause').disabled=true;
+}
+function start(){
+ const my=++token;failed=false;paused=false;gene=null;age=0;memory=[];generation=0;$('start').hidden=true;$('retry').hidden=true;$('status').hidden=false;$('progress').style.width='0%';setStatus('Checking WebGPU and loading model assets…',0);
+ try{worker=new Worker(workerUrl,{type:'module'});}catch(e){showError(e.message);return;}
+ worker.onerror=e=>{if(my===token)showError(e.message||'The model worker failed to start.');};
+ worker.onmessage=async e=>{
+  if(my!==token)return;const d=e.data;
+  if(d.type==='progress'){setStatus(d.message,d.pct);if(ready)$('stats').textContent=d.message;return;}
+  if(d.type==='error'){showError(d.message||'Generation failed.');return;}
+  if(d.type==='ready'){ready=true;$('new').disabled=false;$('pause').disabled=false;$('pause').textContent='Pause';$('progress').style.width='100%';$('progress-label').textContent='Model loaded in this browser.';$('message').textContent='Creating the first image…';requestNext();return;}
+  if(d.type==='result'){
+   if(pendingNewLineage){busy=false;worker.postMessage({type:'reset'});}
+   if(pendingNewLineage){pendingNewLineage=false;requestNext();return;}
+   try{await showImage(d.blob,d.ms,d.forward,d.backward);}catch(err){showError('Could not display generated image: '+err.message);return;}
+   busy=false;generation++;averageMs=averageMs*.65+d.ms*.35;$('status').hidden=true;
+   $('stats').textContent='GEN '+String(generation).padStart(3,'0')+' / '+Math.round(d.ms)+'ms / DNA '+d.ancestors+' / '+(currentMotif.length>34?currentMotif.slice(0,34)+'…':currentMotif);
+   if(!paused&&!document.hidden)requestNext();
+  }
+ };
+ worker.postMessage({type:'init'});
+}
+function requestNext(){
+ if(!ready||busy||paused||document.hidden||failed)return;
+ busy=true;const item=buildPrompt();currentMotif=item.inherited?'↶ '+item.inherited:item.motif;
+ $('stats').textContent='GENERATING '+String(generation+1).padStart(3,'0')+' / '+(currentMotif.length>38?currentMotif.slice(0,38)+'…':currentMotif);
+ worker.postMessage({type:'generate',prompt:item.prompt,seed:item.seed,amount:.075+Number($('drift').value)*.11});
+}
+function newLineage(){
+ memory=[];lastSubject='';gene=null;age=0;generation=0;pendingNewLineage=true;
+ $('stats').textContent='NEW LINEAGE / ancestry cleared';
+ if(!busy){pendingNewLineage=false;worker.postMessage({type:'reset'});requestNext();}
+}
+$('start').onclick=start;$('retry').onclick=()=>{worker?.terminate();worker=null;start();};
+$('new').onclick=newLineage;
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';if(!paused){transitionStart=performance.now();requestNext();}};
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('stage').requestFullscreen();}catch(e){$('stage').scrollIntoView({behavior:'smooth'});}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestNext();});
+addEventListener('pagehide',()=>{worker?.terminate();if(lastBlobUrl)URL.revokeObjectURL(lastBlobUrl);});
+try{initGraphics();requestAnimationFrame(render);}catch(e){showError(e.message);}
+</script></body></html>
