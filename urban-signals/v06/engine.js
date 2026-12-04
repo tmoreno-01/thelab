@@ -1,12 +1,20 @@
 import * as pc from 'https://cdn.jsdelivr.net/npm/playcanvas@2.23.3/build/playcanvas.mjs';
 import * as THREE from 'three';
 import { GVRM } from '../v05/gvrm-compact.js';
+import { UrbanScore } from './score.js';
 
 const $=id=>document.getElementById(id),stage=$('stage'),city=$('city'),avatarCanvas=$('avatars');
 const mobile=matchMedia('(pointer:coarse)').matches,testMode=new URLSearchParams(location.search).has('test'),SCENE='https://willeastcott.github.io/splat-walk/scene/lod-meta.json';
 const FILES=['sample4','sample5','sample9'].map(n=>'https://raw.githubusercontent.com/naruya/gaussian-vrm/f6f552a24f7c2b7fb0d8c73f9c0b5581273b1e4c/assets/'+n+'.gvrm');
 const WALK='https://raw.githubusercontent.com/naruya/gaussian-vrm/f6f552a24f7c2b7fb0d8c73f9c0b5581273b1e4c/assets/Walking.fbx';
 const lightCanvas=$('lightField'),light=lightCanvas.getContext('2d');
+let score=null,playing=false,ended=false,shotIndex=-1,fadeStart=-100,clockOrigin=0;
+const DURATION=180,SHOTS=[
+ {from:[-2.7,4.9,35.8],to:[-2.35,4.4,33.2],target:[-1.55,1.65,24.2],fov:36},
+ {from:[-1.8,3.65,32.8],to:[-1.65,3.0,29.3],target:[-1.6,1.42,20.0],fov:39},
+ {from:[-2.5,4.2,35.1],to:[-1.9,3.15,30.4],target:[-1.5,1.65,23.2],fov:37}
+];
+const dissolve=$('dissolve'),dc=dissolve.getContext('2d');
 let fieldW=1,fieldH=1,fieldDpr=1,signals=[],memoryTick=0,fieldClock=0,exchanges=0;
 const PALETTE=[0xd5c4a4,0x9eb3a4,0xb58f78,0xb9c2a0],TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,rand=(a,b)=>a+Math.random()*(b-a);
@@ -29,7 +37,7 @@ function resize(){
 function setupThree(){
  scene=new THREE.Scene();scene.background=null;camera=new THREE.PerspectiveCamera(36,1,.12,180);
  camera.position.set(-2.7,4.9,35.8);camera.lookAt(-1.25,1.75,24.0);
- renderer=new THREE.WebGLRenderer({canvas:avatarCanvas,alpha:true,antialias:false,powerPreference:'high-performance',premultipliedAlpha:false});
+ renderer=new THREE.WebGLRenderer({canvas:avatarCanvas,alpha:true,antialias:false,powerPreference:'high-performance',premultipliedAlpha:false,preserveDrawingBuffer:true});
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;renderer.autoClear=true;
  scene.add(new THREE.AmbientLight(0xffffff,.8));makeShadows();density=new Float32Array(GW*GH);resize()
 }
@@ -80,7 +88,8 @@ function syncAvatar(a,dt){
  ch.currentMixer.update(dt);
  vrm.update(dt);
  a.group.updateMatrixWorld(true);
- const skin=vrm.scene.children[ch.skinnedMeshIndex];
+ const skin=vrm.scene.children[2]?.isSkinnedMesh?vrm.scene.children[2]:vrm.scene.getObjectByProperty('isSkinnedMesh',true);
+ if(!skin?.skeleton)throw Error('Gaussian avatar skeleton not found');
  skin.skeleton.update();
  if(skin.skeleton.boneTexture)skin.skeleton.boneTexture.needsUpdate=true;
  const q=a.group.quaternion.clone().multiply(a.group.quaternion0.clone().invert());
@@ -120,7 +129,7 @@ function simulate(dt){
   if(a.pause>0){a.pause=Math.max(0,a.pause-dt);a.speedNow=mix(a.speedNow,0,1-Math.exp(-dt*3))}
   else{a.speedNow=mix(a.speedNow,a.speed,1-Math.exp(-dt*2.8));a.z+=a.dir*a.speedNow*dt;a.dist+=a.speedNow*dt;
    const amp=a.style===0?.08:a.style===1?.22:.14;a.x=mix(a.x,streetX(a.z)+a.lane+Math.sin(t*.38+a.id*1.3)*amp,1-Math.exp(-dt*2.1));
-   if(a.z>32.2||a.z<17.2){a.dir*=-1;a.pause=0;a.speed=rand(.62,1.02);a.lane=clamp(a.lane+rand(-.14,.14),-.45,.45);event('A ROUTE REVERSES')}
+   if(a.z>32.2||a.z<17.2){a.z=clamp(a.z,17.2,32.2);a.dir*=-1;a.pause=0;a.speed=rand(.62,1.02);a.lane=clamp(a.lane+rand(-.14,.14),-.45,.45);event('A ROUTE REVERSES')}
   }
   a.y=ground(a.z);a.phase+=dt*(1.15+a.speedNow*4.4);
   const target=(a.dir>0?0:Math.PI)+(a.group.rotation0?.y||0);a.group.rotation.y+=Math.atan2(Math.sin(target-a.group.rotation.y),Math.cos(target-a.group.rotation.y))*(1-Math.exp(-dt*4));
@@ -158,12 +167,12 @@ async function loadAvatars(){
   for(const track of clip.tracks)if(track.name.endsWith('.position')){
    for(let j=0;j<track.values.length;j+=3){track.values[j]=track.values[0];track.values[j+2]=track.values[2]}
   }
-  action.time=(i*.31)%clip.duration;g.character.currentMixer.update(0);
+  action.reset().setEffectiveWeight(1).play();action.time=(i*.31)%clip.duration;g.character.currentMixer.update(0);
   makeAgent(g,i);window.urbanSignalsState.avatars=agents.length;window.urbanSignalsState.walkTracks=clip.tracks.length;renderer.render(scene,camera)
  }
 }
 async function loadStatic(){
- pcDevice=await pc.createGraphicsDevice(city,{deviceTypes:[pc.DEVICETYPE_WEBGL2],antialias:false,alpha:false,powerPreference:'high-performance'});
+ pcDevice=await pc.createGraphicsDevice(city,{deviceTypes:[pc.DEVICETYPE_WEBGL2],antialias:false,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
  const opts=new pc.AppOptions();opts.graphicsDevice=pcDevice;opts.componentSystems=[pc.CameraComponentSystem,pc.GSplatComponentSystem];opts.resourceHandlers=[pc.GSplatHandler,pc.TextureHandler,pc.JsonHandler];
  pcApp=new pc.AppBase(city);pcApp.init(opts);pcApp.setCanvasFillMode(pc.FILLMODE_NONE);pcApp.setCanvasResolution(pc.RESOLUTION_AUTO);pcApp.autoRender=false;
  const gs=pcApp.scene.gsplat;gs.radialSorting=true;gs.splatBudget=testMode?350000:(mobile?1000000:0);gs.lodUnderfillLimit=0;
@@ -185,16 +194,48 @@ async function loadStatic(){
  attach(asset);
 }
 async function afterScene(){
- try{setStatus('A street remembers.','Preparing the moving Gaussian figures',50);await loadAvatars();ready=true;window.urbanSignalsState.ready=true;$('loading').hidden=true;$('register').hidden=false;event('THE STREET BEGINS TO REMEMBER')}
+ try{setStatus('A street remembers.','Preparing the moving Gaussian figures',50);const data=await fetch(new URL('./scan-field.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Scan metadata unavailable');return r.json()});score=new UrbanScore(data.nodes,ground);await loadAvatars();ready=true;window.urbanSignalsState.ready=true;$('loading').hidden=true;$('register').hidden=false;updateCamera(0);if(testMode)begin(false);else $('playPanel').hidden=false;}
  catch(e){fail(e)}
 }
 function fail(e){failed=true;window.urbanSignalsState.error=e?.message||String(e);console.error(e);$('loading').hidden=false;$('loadingTitle').textContent='The field could not initialise';$('loadingText').textContent=e?.message||String(e);$('retry').hidden=false}
-function frame(dt){
- t+=dt;simulate(dt);renderer.render(scene,camera);renderLight();window.urbanSignalsState.frames++;
- if(pcApp&&!citySettled&&t-lastCity>1/30){pcApp.renderNextFrame=true;lastCity=t}
- if(t>eventUntil)$('event').classList.remove('visible')
+function freezeOutgoing(){
+ try{
+  dissolve.width=city.width;dissolve.height=city.height;
+  dc.clearRect(0,0,dissolve.width,dissolve.height);
+  dc.filter=getComputedStyle(city).filter;dc.drawImage(city,0,0,dissolve.width,dissolve.height);
+  dc.filter=getComputedStyle(avatarCanvas).filter;dc.drawImage(avatarCanvas,0,0,dissolve.width,dissolve.height);
+  dc.filter='none';dc.drawImage(lightCanvas,0,0,dissolve.width,dissolve.height);
+  fadeStart=t;
+ }catch(e){console.warn('Dissolve snapshot unavailable',e);fadeStart=-100}
 }
-function loop(now){if(!last)last=now;const dt=Math.min(.05,(now-last)/1000);last=now;if(ready&&!failed){try{frame(dt)}catch(e){fail(e)}}else if(pcApp&&!citySettled&&!failed)pcApp.renderNextFrame=true;requestAnimationFrame(loop)}
+function ease(v){v=clamp(v,0,1);return v*v*(3-2*v)}
+function updateCamera(time){
+ const index=Math.min(2,Math.floor(time/60)),u=clamp((time-index*60)/60,0,1),q=SHOTS[index];
+ if(index!==shotIndex){if(shotIndex>=0)freezeOutgoing();shotIndex=index}
+ const pos=q.from.map((v,i)=>mix(v,q.to[i],u));
+ camera.position.set(...pos);camera.fov=q.fov;camera.lookAt(...q.target);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+ if(pcCamera){pcCamera.setPosition(...pos);pcCamera.lookAt(...q.target);pcCamera.camera.fov=q.fov;pcApp.renderNextFrame=true}
+ dissolve.style.opacity=String(1-ease((time-fadeStart)/8));
+ const endFade=1-ease((time-170)/10),startFade=ease(time/5);
+ $('blackout').style.opacity=String(1-startFade*endFade);
+}
+async function begin(sound){
+ if(playing||ended)return;
+ $('playPanel').hidden=true;playing=true;clockOrigin=performance.now();last=clockOrigin;
+ if(sound&&score){try{const on=await score.toggle();$('sound').textContent=on?'Sound on':'Sound off'}catch(e){$('sound').textContent='Sound unavailable'}}
+}
+function frame(dt){
+ const next=Math.min(DURATION,(performance.now()-clockOrigin)/1000);
+ // Fixed-length presentation, even when the display drops frames.
+ const step=Math.min(.25,Math.max(0,next-t));t=next;
+ simulate(step);score?.update(step,t,agents,exchanges);updateCamera(t);
+ renderer.render(scene,camera);renderLight();window.urbanSignalsState.frames++;
+ $('elapsed').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
+ $('timeline').style.width=(t/DURATION*100)+'%';
+ if(t>eventUntil)$('event').classList.remove('visible');
+ if(t>=DURATION){playing=false;ended=true;score?.finish();$('replay').hidden=false}
+}
+function loop(now){const dt=Math.min(.05,(now-(last||now))/1000);last=now;if(ready&&playing&&!failed){try{frame(dt)}catch(e){fail(e)}}else if(pcApp&&!citySettled&&!failed)pcApp.renderNextFrame=true;requestAnimationFrame(loop)}
 
 const tmp=new THREE.Vector3(),pal=['192,230,222','237,191,121','166,183,245','222,151,178'];
 function project(x,y,z){tmp.set(x,y,z).project(camera);return [(tmp.x*.5+.5)*fieldW,(.5-tmp.y*.5)*fieldH,tmp.z]}
@@ -258,13 +299,18 @@ function renderLight(){
    pixel(pt,c,.22+.29*Math.pow(.5+.5*Math.sin(a.phase+i*.6),3),i%7===0?1.7:.8)
   }
  }
+ score?.draw({ctx:light,project,stroke,pixel,bloom,groundP,h:fieldH,t});
  light.globalCompositeOperation='source-over';
  // Minimal readout outside the image; all numbers describe this simulation.
  $('fieldReadout').textContent=String(agents.length).padStart(2,'0')+' walkers / '+String(exchanges).padStart(3,'0')+' inherited exchanges / '+Math.round(density.reduce((sum,v)=>sum+v,0))+' field energy';
 }
 
 function start(){
- $('retry').onclick=()=>location.reload();new ResizeObserver(resize).observe(stage);window.addEventListener('resize',resize);
+ $('retry').onclick=()=>location.reload();$('replay').onclick=()=>location.reload();
+ $('playSound').onclick=()=>begin(true);$('playSilent').onclick=()=>begin(false);
+ $('sound').onclick=async()=>{if(!score||!playing)return;try{const on=await score.toggle();$('sound').textContent=on?'Sound on':'Sound off'}catch(e){$('sound').textContent='Sound unavailable'}};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)window.hiddenAt=performance.now();else if(window.hiddenAt&&playing){clockOrigin+=performance.now()-window.hiddenAt;window.hiddenAt=0}});
+ new ResizeObserver(resize).observe(stage);window.addEventListener('resize',resize);
  window.addEventListener('unhandledrejection',e=>{if(!failed)fail(e.reason)});setupThree();loadStatic().catch(fail);setTimeout(()=>{if(!ready&&!failed){$('loadingText').textContent='The reconstruction is taking longer than expected. The scene may still be streaming.';$('retry').hidden=false}},120000);requestAnimationFrame(loop)
 }
 start();
