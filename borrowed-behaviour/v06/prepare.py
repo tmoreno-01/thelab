@@ -173,53 +173,51 @@ if not plate_candidates:raise RuntimeError("No registered photographic plate can
 # Segment people only, not moving cars or rectangular temporal regions.
 model=YOLO("yolo11m-seg.pt")
 def detect(im, plate_mask=False, tracking=False):
-    # ByteTrack assigns persistent IDs while the segmentation model supplies
-    # the actual photographic alpha matte for each detected pedestrian.
-    kwargs=dict(classes=[0],conf=.22,iou=.50,imgsz=1280,retina_masks=True,device="cpu",verbose=False)
+    # Dense crossings need a higher NMS IoU and larger detection cap so nearby
+    # pedestrians are not suppressed as duplicates.
+    kwargs=dict(classes=[0],conf=.12,iou=.75,imgsz=1280,max_det=600,
+                retina_masks=True,device="cpu",verbose=False)
     result=(model.track(im,persist=True,tracker="bytetrack.yaml",**kwargs)[0]
             if tracking else model.predict(im,**kwargs)[0])
     occupied=np.zeros((H,W),np.uint8)
     if result.masks is None or result.boxes is None:return occupied if plate_mask else []
     masks=result.masks.data.cpu().numpy()
     scores=result.boxes.conf.cpu().numpy()
+    boxes=result.boxes.xyxy.cpu().numpy()
     ids=(result.boxes.id.cpu().numpy().astype(int)
          if tracking and result.boxes.id is not None else None)
     out=[]
-    for k,(score,mask) in enumerate(zip(scores,masks)):
-        if score<.22:continue
+    for k,(score,mask,box) in enumerate(zip(scores,masks,boxes)):
+        if score<.12:continue
         a=mask.astype(np.float32)
         if a.shape!=(H,W):a=cv2.resize(a,(W,H),interpolation=cv2.INTER_LINEAR)
-        binary=a>.30
+        binary=a>.24
         if plate_mask:
             occupied=np.maximum(occupied,binary.astype(np.uint8)*255)
             continue
         if tracking and ids is None:continue
-        ys,xs=np.where(a>.40)
-        if len(xs)<24:continue
-        l,r=max(0,int(xs.min())-2),min(W,int(xs.max())+3)
-        u,b=max(0,int(ys.min())-2),min(H,int(ys.max())+3)
+        x1,y1,x2,y2=map(float,box)
+        l=max(0,int(math.floor(x1))-2);r=min(W,int(math.ceil(x2))+2)
+        u=max(0,int(math.floor(y1))-2);b=min(H,int(math.ceil(y2))+2)
         h=b-u;w=r-l
-        if not 9<=h<=220 or not .08<w/h<1.35:continue
-        body=binary[u:b,l:r]
-        upper=body[int(h*.15):int(h*.55),:]
-        lower=body[int(h*.58):,:]
-        if not upper.any() or not lower.any():continue
-        if lower.mean()<.008 or lower.mean()>upper.mean()*4.0:continue
-        # Keep all meaningful components: a person's bag, legs or separated
-        # limbs should not be discarded just because the matte is fragmented.
-        alpha=np.clip((a[u:b,l:r]-.22)/.62,0,1)
-        n,labels,stats,_=cv2.connectedComponentsWithStats((alpha>.32).astype(np.uint8))
+        if not 8<=h<=250 or not .07<w/h<1.55:continue
+        crop=a[u:b,l:r]
+        if int(np.count_nonzero(crop>.24))<18:continue
+        # Retain the segmentation matte inside the detector's person box.
+        # Do not demand visible legs: dense crowds naturally occlude lower bodies.
+        alpha=np.clip((crop-.18)/.68,0,1)
+        n,labels,stats,_=cv2.connectedComponentsWithStats((alpha>.30).astype(np.uint8))
         if n>1:
-            areas=stats[1:,4]
-            largest=int(areas.max())
+            areas=stats[1:,4];largest=int(areas.max())
             keep=np.zeros((h,w),np.uint8)
             for component in range(1,n):
-                if stats[component,4]>=max(5,largest*.035):
+                if stats[component,4]>=max(4,largest*.025):
                     keep[labels==component]=1
             alpha*=keep
-        alpha=cv2.GaussianBlur(alpha,(0,0),.45)
-        rgba=np.dstack((cv2.cvtColor(im[u:b,l:r],cv2.COLOR_BGR2RGB),np.clip(alpha*255,0,255).astype(np.uint8)))
-        fx=float(np.median(xs[ys>=np.percentile(ys,90)]));fy=float(ys.max())
+        alpha=cv2.GaussianBlur(alpha,(0,0),.4)
+        rgba=np.dstack((cv2.cvtColor(im[u:b,l:r],cv2.COLOR_BGR2RGB),
+                        np.clip(alpha*255,0,255).astype(np.uint8)))
+        fx=(x1+x2)*.5;fy=min(float(H-1),y2)
         out.append(dict(x=fx,y=fy,h=h,w=w,ax=fx-l,ay=fy-u,rgba=rgba,
                         score=float(score),track_id=int(ids[k]) if tracking and ids is not None else -1))
     if plate_mask:return cv2.dilate(occupied,np.ones((7,7),np.uint8))
@@ -238,18 +236,18 @@ for q in valid:
         tr.append((q,p))
     if q%16==0:print("Tracked frame",q,"/",valid[-1],"detections",len(parts),"active IDs",len(active),flush=True)
 def quality(tr):
-    if len(tr)<5:return -1
+    if len(tr)<4:return -1
     a,b=tr[0][1],tr[-1][1];span=tr[-1][0]-tr[0][0]+1
     d=math.hypot(b["x"]-a["x"],b["y"]-a["y"])
     travel=sum(math.hypot(y["x"]-x["x"],y["y"]-x["y"]) for (_,x),(_,y) in zip(tr,tr[1:]))
     heights=np.array([p["h"] for _,p in tr])
-    if d<2.5 or travel>5.0*d or len(tr)/span<.40:return -1
-    if travel/span>np.median(heights)*1.25 or heights.max()/heights.min()>2.8:return -1
+    if d<1.5 or travel>5.5*d or len(tr)/span<.35:return -1
+    if travel/span>np.median(heights)*1.5 or heights.max()/heights.min()>3.0:return -1
     if any(math.hypot(y["x"]-x["x"],y["y"]-x["y"])>max(12,x["h"]*1.05)*(j-i) for (i,x),(j,y) in zip(tr,tr[1:])):return -1
-    if np.median(heights)<9:return -1
+    if np.median(heights)<7:return -1
     return min(len(tr),56)*1.5+min(d,100)*.08+np.mean([x["score"] for _,x in tr])*12
 good=sorted((tr for tr in tracks if quality(tr)>0),key=quality,reverse=True)
-print("Track diagnostics: total",len(tracks),"length>=5",sum(len(t)>=5 for t in tracks),"quality passed",len(good),flush=True)
+print("Track diagnostics: total",len(tracks),"length>=4",sum(len(t)>=4 for t in tracks),"quality passed",len(good),flush=True)
 if len(good)<5:raise RuntimeError("Too few reliable anonymous movement tracks; no fake actors substituted")
 # Balance directions and image locations, rather than duplicating just the top track.
 selected=[]; bins={}
