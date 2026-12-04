@@ -375,7 +375,7 @@ async function init(){
   const splat=new pc.Entity('photographic Gaussian environment');
   splat.addComponent('gsplat',{asset:a,unified:true});splat.setLocalEulerAngles(0,0,180);app.root.addChild(splat);
   status('Reading the captured Gaussian positions and orientations…');
-  await loadData(url);
+  await loadData(RAW+'lod-meta.json');
   try{installLight()}catch(e){console.warn('Splat illumination shader unavailable',e)}
   app.renderNextFrame=true;ready=true;state.ready=true;state.captureGaussians=state.sourceCount;
   $('seek').disabled=false;$('pause').disabled=false;$('sound').disabled=false;$('loading').hidden=true;$('play').hidden=false;
