@@ -33,6 +33,11 @@ button:hover{border-color:#111}
 .art iframe{display:block;width:100%;height:100%;border:0;background:#050505}
 .open-link{display:inline-block;margin-top:10px;font-size:9px;letter-spacing:.11em;color:#777}
 .open-link:hover{color:#111}
+.density-control{display:grid;grid-template-columns:minmax(0,320px) auto;align-items:center;gap:7px 16px;max-width:440px;margin-top:15px}
+.density-control label{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#555}
+.density-control output{font-size:11px;font-variant-numeric:tabular-nums;text-align:right;color:#555}
+.density-control input{grid-column:1/-1;width:100%;margin:0;min-height:28px;accent-color:#111;cursor:pointer;touch-action:pan-y}
+.density-hint{grid-column:1/-1;display:flex;justify-content:space-between;font-size:9px;letter-spacing:.04em;color:#888}
 footer{margin-top:42px;padding-top:14px;border-top:1px solid #eee;font-size:10px;letter-spacing:.08em;color:#999}
 @media(max-width:700px){
  header{padding:12px 14px}
@@ -61,7 +66,7 @@ footer{margin-top:42px;padding-top:14px;border-top:1px solid #eee;font-size:10px
   </div>
   <div class="actions"><button id="new-seed" type="button">NEW COMPOSITION ↻</button></div>
  </div>
- <p class="spec">4:1 FORMAT · 3840 × 960 DESKTOP · 1920 × 480 IPAD · 1280 × 320 IPHONE. Both versions use the same starting seed and layout, so the comparison stays focused on pixel scale.</p>
+ <p class="spec">4:1 FORMAT · 3840 × 960 DESKTOP · 1920 × 480 IPAD · 1280 × 320 IPHONE. Both versions use the same starting seed. Adjust either pixel density independently; releasing the slider restarts that version with the same seed.</p>
  <section class="versions" aria-label="RESET superwide pixel comparisons">
   <article class="version" data-visible="0" data-loaded="0">
    <div class="version-head">
@@ -69,6 +74,11 @@ footer{margin-top:42px;padding-top:14px;border-top:1px solid #eee;font-size:10px
     <span class="version-meta">3840 × 960 / 4:1 MASTER</span>
    </div>
    <div class="art"><iframe title="RESET SUPERWIDE — Large Pixels" data-pixel="large" allow="fullscreen"></iframe></div>
+   <div class="density-control">
+    <label for="density-large">Pixel density</label><output for="density-large">100%</output>
+    <input id="density-large" type="range" min="50" max="250" step="5" value="100" aria-label="Large version pixel density">
+    <div class="density-hint"><span>Larger pixels</span><span>Finer pixels</span></div>
+   </div>
    <a class="open-link" data-open-pixel="large" target="_blank" rel="noopener">OPEN LARGE VERSION ↗</a>
   </article>
   <article class="version" data-visible="0" data-loaded="0">
@@ -77,6 +87,11 @@ footer{margin-top:42px;padding-top:14px;border-top:1px solid #eee;font-size:10px
     <span class="version-meta">3840 × 960 / 4:1 MASTER</span>
    </div>
    <div class="art"><iframe title="RESET SUPERWIDE — Dense Pixels" data-pixel="dense" allow="fullscreen"></iframe></div>
+   <div class="density-control">
+    <label for="density-dense">Pixel density</label><output for="density-dense">180%</output>
+    <input id="density-dense" type="range" min="50" max="250" step="5" value="180" aria-label="Dense version pixel density">
+    <div class="density-hint"><span>Larger pixels</span><span>Finer pixels</span></div>
+   </div>
    <a class="open-link" data-open-pixel="dense" target="_blank" rel="noopener">OPEN DENSE VERSION ↗</a>
   </article>
  </section>
@@ -91,6 +106,7 @@ function engineURL(section,preview=true){
  const url=new URL('../versions/v.06/v6-03.html',location.href);
  url.searchParams.set('superwide','1');
  url.searchParams.set('pixel',section.querySelector('iframe').dataset.pixel);
+ url.searchParams.set('pixelDensity',section.querySelector('input[type=range]').value);
  url.searchParams.set('seed',String(seed));
  if(preview)url.searchParams.set('preview','1');else url.searchParams.delete('preview');
  return url.href;
@@ -101,12 +117,15 @@ function sendVisibility(section,visible){
 }
 function loadSection(section){
  const frame=section.querySelector('iframe');
- section.dataset.loaded='0';
+ const nextURL=engineURL(section,true);
+ if(section.dataset.requested===nextURL&&(section.dataset.loaded==='1'||section.dataset.loaded==='loading'))return;
+ section.dataset.requested=nextURL;
+ section.dataset.loaded='loading';
  frame.addEventListener('load',()=>{
   section.dataset.loaded='1';
   sendVisibility(section,section.dataset.visible==='1');
  },{once:true});
- frame.src=engineURL(section,true);
+ frame.src=nextURL;
 }
 function syncOpenLinks(){
  for(const link of document.querySelectorAll('[data-open-pixel]')){
@@ -119,19 +138,30 @@ const observer=('IntersectionObserver'in window)?new IntersectionObserver(entrie
   const section=entry.target,visible=entry.isIntersecting;
   section.dataset.visible=visible?'1':'0';
   const frame=section.querySelector('iframe');
-  if(visible&&section.dataset.loaded!=='1')loadSection(section);
+  if(visible&&section.dataset.loaded==='0')loadSection(section);
   else sendVisibility(section,visible);
  }
 },{rootMargin:'120px 0px',threshold:.01}):null;
 if(observer)sections.forEach(section=>observer.observe(section));
 else sections.forEach(section=>{section.dataset.visible='1';loadSection(section);});
+for(const section of sections){
+ const slider=section.querySelector('input[type=range]');
+ const output=section.querySelector('output');
+ slider.addEventListener('input',()=>{output.value=slider.value+'%';});
+ slider.addEventListener('change',()=>{
+  output.value=slider.value+'%';
+  syncOpenLinks();
+  if(section.dataset.visible==='1')loadSection(section);
+  else {section.dataset.loaded='0';section.dataset.requested='';section.querySelector('iframe').removeAttribute('src');}
+ });
+}
 document.getElementById('new-seed').addEventListener('click',()=>{
  seed=randomSeed();
  syncOpenLinks();
  for(const section of sections){
   const frame=section.querySelector('iframe');
   if(section.dataset.visible==='1')loadSection(section);
-  else{section.dataset.loaded='0';frame.removeAttribute('src');}
+  else{section.dataset.loaded='0';section.dataset.requested='';frame.removeAttribute('src');}
  }
 });
 document.addEventListener('visibilitychange',()=>{

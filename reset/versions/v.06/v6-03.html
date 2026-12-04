@@ -19,7 +19,9 @@ const characters=[
  {name:'sparse',density:.72,scale:1.36,quiet:.38,detail:.10,speed:.77,split:1,anchor:.50,library:[1,6,8,13,17,18,21,22],order:[7,0,9,3,6,4,8,5,1,2]}
 ];
 const character=characters[(Math.imul(seed^seed>>>16,0x45d9f3b)>>>0)%characters.length];
-const superwide=q.has('superwide'),pixelMode=q.get('pixel')==='dense'?'dense':'large',pixelScale=superwide&&pixelMode==='dense'?.56:1;
+const superwide=q.has('superwide'),pixelMode=q.get('pixel')==='dense'?'dense':'large';
+const requestedDensity=Number(q.get('pixelDensity')),pixelDensity=superwide&&q.has('pixelDensity')&&Number.isFinite(requestedDensity)?Math.max(50,Math.min(250,requestedDensity)):null;
+const pixelScale=!superwide?1:pixelDensity!==null?100/pixelDensity:pixelMode==='dense'?.56:1;
 const superwideViewport=Math.max(window.innerWidth||0,screen.width||0),superwideTarget=superwideViewport<700?1280:(navigator.maxTouchPoints>0&&superwideViewport<1600?1920:3840);
 const aspect=superwide?4:pick(mode===0?[1,1.08,1.25,1.55,1.78]:mode===1?[1,1.16,1.4,1.6,1.92]:[1,1.12,1.33,1.6,1.85]),cellSize=superwide?(superwideTarget>=3000?8:superwideTarget>=1800?6:4):I(4,6);
 const temperaments=[
