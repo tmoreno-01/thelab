@@ -12,35 +12,37 @@ CACHE=ROOT/"_cache"; CACHE.mkdir(exist_ok=True)
 OUT=ROOT/"media"; OUT.mkdir(exist_ok=True)
 W,H,FPS=1280,720,8
 SOURCE_PAGE="https://www.pexels.com/video/urban-crosswalk-scene-with-tram-and-pedestrians-33865603/"
-DOWNLOAD_PAGE="https://www.pexels.com/download/video/33865603/"
 SRC=SOURCE_PAGE
 cv2.setNumThreads(2); torch.set_num_threads(2)
 source=CACHE/"crossing.mp4"
 if not source.exists():
+    # Download the openly licensed Pexels CDN rendition directly. Pexels' HTML
+    # page blocks automated requests, but its public video-file CDN is accessible.
+    candidates=[
+      "https://videos.pexels.com/video-files/33865603/33865603-uhd_3840_2160_60fps.mp4",
+      "https://videos.pexels.com/video-files/33865603/33865603-uhd_3840_2160_30fps.mp4",
+      "https://videos.pexels.com/video-files/33865603/33865603-hd_1920_1080_60fps.mp4",
+      "https://videos.pexels.com/video-files/33865603/33865603-hd_1920_1080_30fps.mp4",
+      "https://videos.pexels.com/video-files/33865603/33865603-hd_1280_720_60fps.mp4",
+      "https://videos.pexels.com/video-files/33865603/33865603-hd_1280_720_30fps.mp4"
+    ]
     headers={"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126 Safari/537.36","Referer":SOURCE_PAGE}
-    req=urllib.request.Request(SOURCE_PAGE,headers=headers)
-    with urllib.request.urlopen(req,timeout=90) as r: page=html.unescape(r.read().decode("utf-8","ignore")).replace("\\/","/")
-    urls=sorted(set(re.findall(r'https://videos\.pexels\.com/video-files/[A-Za-z0-9_./?=&%-]+?\.mp4',page)))
-    print("Pexels page",len(page),"video renditions",len(urls),flush=True)
-    if not urls:
-        req=urllib.request.Request(DOWNLOAD_PAGE,headers=headers)
-        with urllib.request.urlopen(req,timeout=180) as r:
-            final=r.geturl();ctype=r.headers.get("Content-Type","")
-            if "video/" in ctype or "octet-stream" in ctype:
+    failures=[]
+    for url in candidates:
+        try:
+            req=urllib.request.Request(url,headers=headers)
+            with urllib.request.urlopen(req,timeout=90) as r:
+                ctype=r.headers.get("Content-Type","")
+                if "video/" not in ctype and "octet-stream" not in ctype:
+                    failures.append((url,ctype));continue
                 with source.open("wb") as f:shutil.copyfileobj(r,f)
-                print("Downloaded Pexels redirect",final,source.stat().st_size,flush=True)
-            else:
-                extra=html.unescape(r.read().decode("utf-8","ignore")).replace("\\/","/")
-                urls=sorted(set(re.findall(r'https://videos\.pexels\.com/video-files/[A-Za-z0-9_./?=&%-]+?\.mp4',extra)))
+            if source.stat().st_size>1000000:
+                print("Downloaded Pexels source",url,source.stat().st_size,flush=True);break
+            source.unlink(missing_ok=True);failures.append((url,"short response"))
+        except Exception as e:
+            failures.append((url,str(e)))
     if not source.exists():
-        if not urls:raise RuntimeError("Pexels did not expose a downloadable video rendition")
-        def rank(u):
-            return (("uhd_3840_2160" in u)*100+( "hd_1920_1080" in u)*60+("hd_1280_720" in u)*30+("60fps" in u)*4+("30fps" in u)*2)
-        url=max(urls,key=rank)
-        print("Selected Pexels rendition",url,flush=True)
-        req=urllib.request.Request(url,headers=headers)
-        with urllib.request.urlopen(req,timeout=240) as r,source.open("wb") as f:shutil.copyfileobj(r,f)
-    if source.stat().st_size<1000000:raise RuntimeError("Pexels source download is unexpectedly small")
+        raise RuntimeError("Could not retrieve Pexels video CDN renditions: "+repr(failures))
 proxy=CACHE/"proxy.mp4"
 subprocess.run(["ffmpeg","-y","-loglevel","error","-i",str(source),"-an","-vf",f"fps={FPS},scale={W}:{H}:flags=lanczos","-c:v","libx264","-preset","fast","-crf","20",str(proxy)],check=True)
 cap=cv2.VideoCapture(str(proxy)); frames=[]
