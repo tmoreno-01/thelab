@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>RESET / SUPERWIDE — LifeAfterLogic Lab</title>
+<style>
+*{box-sizing:border-box}
+html{background:#fff;color:#111;font:13px Arial,sans-serif}
+body{margin:0;min-height:100vh}
+a{color:inherit;text-decoration:none}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px;border-bottom:1px solid #eee}
+header .brand{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:bold}
+header img{width:26px;height:26px}
+.header-link,.eyebrow{font-size:10px;letter-spacing:.13em;color:#888}
+main{max-width:1800px;margin:auto;padding:42px 24px 64px}
+.intro{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:28px}
+.kicker{margin:0 0 11px;font-size:10px;letter-spacing:.17em;text-transform:uppercase;color:#999}
+h1{font-size:clamp(30px,4.5vw,52px);font-weight:normal;letter-spacing:-.06em;line-height:1;margin:0 0 12px}
+.description{max-width:590px;font-size:12px;line-height:1.75;color:#777;margin:0}
+.actions{display:flex;align-items:center;gap:10px;flex:none}
+button{appearance:none;border:1px solid #ddd;background:#fff;padding:10px 12px;font:10px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+button:hover{border-color:#111}
+.spec{margin:0 0 30px;padding:12px 0;border-top:1px solid #eee;border-bottom:1px solid #eee;font-size:10px;line-height:1.7;letter-spacing:.06em;color:#888}
+.versions{display:grid;gap:34px}
+.version{min-width:0}
+.version-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:12px}
+.version-title{margin:0 0 5px;font-size:22px;font-weight:normal;letter-spacing:-.04em}
+.version-copy{margin:0;font-size:11px;line-height:1.6;color:#888}
+.version-meta{font-size:9px;letter-spacing:.1em;color:#999;text-align:right;white-space:nowrap}
+.art{position:relative;width:100%;aspect-ratio:4/1;overflow:hidden;background:#050505}
+.art iframe{display:block;width:100%;height:100%;border:0;background:#050505}
+.open-link{display:inline-block;margin-top:10px;font-size:9px;letter-spacing:.11em;color:#777}
+.open-link:hover{color:#111}
+footer{margin-top:42px;padding-top:14px;border-top:1px solid #eee;font-size:10px;letter-spacing:.08em;color:#999}
+@media(max-width:700px){
+ header{padding:12px 14px}
+ main{padding:30px 14px 42px}
+ .intro{display:block}
+ .actions{margin-top:18px}
+ .version-head{align-items:flex-start;display:block}
+ .version-meta{text-align:left;margin-top:7px;white-space:normal}
+ .versions{gap:28px}
+ .version-title{font-size:19px}
+ .spec{margin-bottom:24px}
+}
+</style>
+</head>
+<body>
+<header>
+ <a class="brand" href="../"><img src="../../media/lifeafterlogic-mark.svg" alt="">lab</a>
+ <a class="header-link" href="../">BACK TO RESET ↗</a>
+</header>
+<main>
+ <div class="intro">
+  <div>
+   <p class="kicker">RESET / V.06.03 / FORMAT STUDY</p>
+   <h1>SUPERWIDE</h1>
+   <p class="description">A 4:1 panoramic adaptation of the RESET evolutionary system. Two live versions explore different pixel scales while retaining the original movement, territorial exchange and feedback behaviour.</p>
+  </div>
+  <div class="actions"><button id="new-seed" type="button">NEW COMPOSITION ↻</button></div>
+ </div>
+ <p class="spec">4:1 FORMAT · 3840 × 960 DESKTOP · 1920 × 480 IPAD · 1280 × 320 IPHONE. Both versions use the same starting seed and layout, so the comparison stays focused on pixel scale.</p>
+ <section class="versions" aria-label="RESET superwide pixel comparisons">
+  <article class="version" data-visible="0" data-loaded="0">
+   <div class="version-head">
+    <div><p class="eyebrow">01 / LARGE PIXELS</p><h2 class="version-title">Large Pixels</h2><p class="version-copy">Broader, more defined structures with a stronger sense of rhythm and scale</p></div>
+    <span class="version-meta">3840 × 960 / 4:1 MASTER</span>
+   </div>
+   <div class="art"><iframe title="RESET SUPERWIDE — Large Pixels" data-pixel="large" allow="fullscreen"></iframe></div>
+   <a class="open-link" data-open-pixel="large" target="_blank" rel="noopener">OPEN LARGE VERSION ↗</a>
+  </article>
+  <article class="version" data-visible="0" data-loaded="0">
+   <div class="version-head">
+    <div><p class="eyebrow">02 / DENSE PIXELS</p><h2 class="version-title">Dense Pixels</h2><p class="version-copy">A finer construction with smaller marks and more intricate internal detail</p></div>
+    <span class="version-meta">3840 × 960 / 4:1 MASTER</span>
+   </div>
+   <div class="art"><iframe title="RESET SUPERWIDE — Dense Pixels" data-pixel="dense" allow="fullscreen"></iframe></div>
+   <a class="open-link" data-open-pixel="dense" target="_blank" rel="noopener">OPEN DENSE VERSION ↗</a>
+  </article>
+ </section>
+ <footer>RESET / SUPERWIDE · V6–03 · LIVE EVOLUTIONARY RENDERS</footer>
+</main>
+<script>
+'use strict';
+const sections=[...document.querySelectorAll('.version')];
+let seed=20261204;
+function randomSeed(){if(crypto&&crypto.getRandomValues)return crypto.getRandomValues(new Uint32Array(1))[0]||1;return Math.floor(Math.random()*4294967295)||1;}
+function engineURL(section,preview=true){
+ const url=new URL('../versions/v.06/v6-03.html',location.href);
+ url.searchParams.set('superwide','1');
+ url.searchParams.set('pixel',section.querySelector('iframe').dataset.pixel);
+ url.searchParams.set('seed',String(seed));
+ if(preview)url.searchParams.set('preview','1');else url.searchParams.delete('preview');
+ return url.href;
+}
+function sendVisibility(section,visible){
+ const frame=section.querySelector('iframe');
+ if(frame.contentWindow)frame.contentWindow.postMessage({type:'study-visibility',visible:!!visible&&document.visibilityState==='visible'},location.origin);
+}
+function loadSection(section){
+ const frame=section.querySelector('iframe');
+ section.dataset.loaded='0';
+ frame.addEventListener('load',()=>{
+  section.dataset.loaded='1';
+  sendVisibility(section,section.dataset.visible==='1');
+ },{once:true});
+ frame.src=engineURL(section,true);
+}
+function syncOpenLinks(){
+ for(const link of document.querySelectorAll('[data-open-pixel]')){
+  const section=link.closest('.version');
+  link.href=engineURL(section,false);
+ }
+}
+const observer=('IntersectionObserver'in window)?new IntersectionObserver(entries=>{
+ for(const entry of entries){
+  const section=entry.target,visible=entry.isIntersecting;
+  section.dataset.visible=visible?'1':'0';
+  const frame=section.querySelector('iframe');
+  if(visible&&section.dataset.loaded!=='1')loadSection(section);
+  else sendVisibility(section,visible);
+ }
+},{rootMargin:'120px 0px',threshold:.01}):null;
+if(observer)sections.forEach(section=>observer.observe(section));
+else sections.forEach(section=>{section.dataset.visible='1';loadSection(section);});
+document.getElementById('new-seed').addEventListener('click',()=>{
+ seed=randomSeed();
+ syncOpenLinks();
+ for(const section of sections){
+  const frame=section.querySelector('iframe');
+  if(section.dataset.visible==='1')loadSection(section);
+  else{section.dataset.loaded='0';frame.removeAttribute('src');}
+ }
+});
+document.addEventListener('visibilitychange',()=>{
+ for(const section of sections)sendVisibility(section,section.dataset.visible==='1');
+});
+window.addEventListener('pagehide',()=>{for(const section of sections)sendVisibility(section,false);});
+syncOpenLinks();
+</script>
+</body>
+</html>
