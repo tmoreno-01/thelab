@@ -140,6 +140,12 @@ input[type=file]{display:none}
  }
 }
 </script>
+<style>
+.version-nav{display:flex;gap:7px;flex-wrap:wrap;margin:26px 0 16px}
+.version-nav a,.version-nav span{display:inline-flex;align-items:center;justify-content:center;min-width:43px;padding:7px 10px;border:1px solid #303b37;border-radius:2px;color:#aab8b1;font:10px/1 ui-monospace,monospace;letter-spacing:.045em;transition:background .18s,border-color .18s,color .18s}
+.version-nav a:hover{background:#1b2925;border-color:#71877b;text-decoration:none;color:#e5eee9}
+.version-nav span[aria-current="page"]{background:#d5e4dc;color:#101814;border-color:#d5e4dc}
+</style>
 </head>
 <body>
 <div class="app">
@@ -225,6 +231,7 @@ input[type=file]{display:none}
   </div>
  </div>
 </section>
+<nav class="version-nav" aria-label="Urban Signals versions"><a href="../v01/">v.01</a><a href="../v02/">v.02</a><span aria-current="page">v.03</span><a href="../v04/">v.04</a><a href="../v05/">v.05</a><a href="../v06/">v.06</a><a href="../v07/">v.07</a><a href="../v08/">v.08</a><a href="../v09/">v.09</a><a href="../v10/">v.10</a><a href="../v11/">v.11</a></nav>
 </main>
 </div>
 <script type="module" src="./engine.js"></script>
