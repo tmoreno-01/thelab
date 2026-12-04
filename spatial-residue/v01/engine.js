@@ -32,7 +32,7 @@ function skeleton(f,t){
 }
 function world(f,x,y,z){return [f.x+Math.cos(f.yaw)*x+Math.sin(f.yaw)*z,floor-y,f.z-Math.sin(f.yaw)*x+Math.cos(f.yaw)*z]}
 function installLight(){
- mat=app.scene.gsplat.material;mat.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('gsplatModifyVS',\`
+ mat=app.scene.gsplat.material;mat.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('gsplatModifyVS',`
  uniform float uTime,uAmbient,uPower;
  uniform vec4 uGhostA,uGhostB,uCellA,uCellB;
  void modifySplatCenter(inout vec3 center){}
@@ -44,17 +44,17 @@ function installLight(){
  float a=localPulse(p,uGhostA,.24),b=localPulse(p,uGhostB,.24);
  float c=localPulse(p,uCellA,.15),d=localPulse(p,uCellB,.19);
  vec3 light=vec3(.34,.87,.73)*a+vec3(1.,.45,.18)*b+vec3(.76,.41,1.)*c+vec3(.72,.95,.32)*d;
- float wave=exp(-pow((p.z-(2.4-uTime*.44))/.085,2.0))*.10;
+ float delta=(p.z-(2.4-uTime*.44))/.085; float wave=exp(-delta*delta)*.10;
  light+=vec3(.70,.80,.74)*wave;
  vec3 response=pow(clamp(base,0.0,1.0),vec3(.57));
  col.rgb=clamp(dark+uPower*light*(.025+response*1.15),0.,1.);
- }\`);
+ }`);
  for(const k of ['uGhostA','uGhostB','uCellA','uCellB'])mat.setParameter(k,new Float32Array(4));mat.setParameter('uTime',0);mat.setParameter('uAmbient',.24);mat.setParameter('uPower',1);mat.update();
 }
 function setupParticles(){
- particleMat=new pc.ShaderMaterial({uniqueName:'ResiduePoints',attributes:{aPosition:pc.SEMANTIC_POSITION,aColor:pc.SEMANTIC_COLOR},vertexGLSL:\`
- attribute vec3 aPosition;attribute vec4 aColor;uniform mat4 matrix_viewProjection;varying vec4 vColor;void main(){gl_Position=matrix_viewProjection*vec4(aPosition,1.);gl_PointSize=clamp(1.4+4.6/max(gl_Position.w,.25),1.2,7.);vColor=aColor;}\`,fragmentGLSL:\`
- varying vec4 vColor;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float a=exp(-r*r*5.)*(1.-smoothstep(.65,1.,r));gl_FragColor=vec4(vColor.rgb,vColor.a*a);}\`});
+ particleMat=new pc.ShaderMaterial({uniqueName:'ResiduePoints',attributes:{aPosition:pc.SEMANTIC_POSITION,aColor:pc.SEMANTIC_COLOR},vertexGLSL:`
+ attribute vec3 aPosition;attribute vec4 aColor;uniform mat4 matrix_viewProjection;varying vec4 vColor;void main(){gl_Position=matrix_viewProjection*vec4(aPosition,1.);gl_PointSize=clamp(1.4+4.6/max(gl_Position.w,.25),1.2,7.);vColor=aColor;}`,fragmentGLSL:`
+ varying vec4 vColor;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float a=exp(-r*r*5.)*(1.-smoothstep(.65,1.,r));gl_FragColor=vec4(vColor.rgb,vColor.a*a);}`});
  particleMat.blendType=pc.BLEND_ADDITIVEALPHA;particleMat.depthWrite=false;particleMat.depthTest=true;particleMat.update();
  particleMesh=new pc.Mesh(device);particleMesh.setPositions(new Float32Array([0,0,0]));particleMesh.setColors(new Float32Array([0,0,0,0]));particleMesh.update(pc.PRIMITIVE_POINTS);
  const e=new pc.Entity('3D residue particles');particleInstance=new pc.MeshInstance(particleMesh,particleMat,e);particleInstance.cull=false;e.addComponent('render',{meshInstances:[particleInstance],layers:[pc.LAYERID_IMMEDIATE]});app.root.addChild(e);
