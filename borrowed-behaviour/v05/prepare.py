@@ -28,7 +28,6 @@ cap.release()
 if len(frames)<48:raise RuntimeError("Source too short")
 # Select a locally coherent shot, not frames from the entire video against one midpoint.
 # Match static architecture with mutual SIFT matches; validate spatial support and residuals.
-import itertools
 cv2.setRNGSeed(427)
 def small(im):return cv2.cvtColor(cv2.resize(im,(640,360),interpolation=cv2.INTER_AREA),cv2.COLOR_BGR2GRAY)
 gray=[small(im) for im in frames]
@@ -38,14 +37,36 @@ features={}
 def feat(i):
     if i not in features:features[i]=sift.detectAndCompute(gray[i],None)
     return features[i]
+def translation_fallback(i,j):
+    # Fixed-camera or mild-pan fallback: consensus of independent textured image tiles.
+    aa=gray[i].astype(np.float32);bb=gray[j].astype(np.float32)
+    shifts=[]
+    for y in (16,106,196):
+        for x in (16,168,320,472):
+            a=aa[y:y+128,x:x+144];b=bb[y:y+128,x:x+144]
+            if a.std()<12 or b.std()<12:continue
+            win=cv2.createHanningWindow((a.shape[1],a.shape[0]),cv2.CV_32F)
+            (dx,dy),response=cv2.phaseCorrelate(a.copy(),b.copy(),win)
+            if response>.22 and abs(dx)<40 and abs(dy)<40:shifts.append((dx,dy,x,y))
+    if len(shifts)<4:return None
+    xy=np.asarray(shifts,dtype=np.float32);centre=np.median(xy[:,:2],axis=0)
+    good=np.linalg.norm(xy[:,:2]-centre,axis=1)<2.5
+    if good.sum()<4 or np.ptp(xy[good,2])<145 or np.ptp(xy[good,3])<70:return None
+    dx,dy=np.median(xy[good,:2],axis=0)
+    mat=np.array([[1.,0.,dx],[0.,1.,dy],[0.,0.,1.]])
+    warp=cv2.warpPerspective(aa,mat,(640,360))
+    mask=cv2.warpPerspective(np.ones((360,640),np.uint8),mat,(640,360))>0
+    residual=float(np.median(np.abs(warp-bb)[mask]))
+    if residual>17:return None
+    return mat,.45+.03*int(good.sum())-.025*residual,residual
 def estimate(i,j):
     if i==j:return np.eye(3,dtype=np.float64),1.,0.
     ka,da=feat(i);kb,db=feat(j)
-    if da is None or db is None:return None
+    if da is None or db is None:return translation_fallback(i,j)
     forward=[m for pair in matcher.knnMatch(da,db,k=2) if len(pair)==2 for m,n in [pair] if m.distance<.77*n.distance]
     reverse={m.queryIdx:m.trainIdx for pair in matcher.knnMatch(db,da,k=2) if len(pair)==2 for m,n in [pair] if m.distance<.80*n.distance}
     good=[m for m in forward if reverse.get(m.trainIdx)==m.queryIdx]
-    if len(good)<15:return None
+    if len(good)<15:return translation_fallback(i,j)
     src=np.float32([ka[m.queryIdx].pt for m in good]);dst=np.float32([kb[m.trainIdx].pt for m in good])
     # Similarity is less prone to fitting moving groups; homography is a guarded fallback.
     affine,mask=cv2.estimateAffinePartial2D(src,dst,method=cv2.RANSAC,ransacReprojThreshold=2.2,maxIters=2500,confidence=.995)
@@ -74,7 +95,7 @@ def estimate(i,j):
         if residual>23:continue
         score=n/len(good)+.035*len(tiles)-residual*.025
         if best is None or score>best[0]:best=(score,mat,residual)
-    return None if best is None else (best[1],best[0],best[2])
+    return translation_fallback(i,j) if best is None else (best[1],best[0],best[2])
 # Search the footage for a stable 12–18 second shot, using sampled anchors first.
 window=min(len(frames),FPS*16)
 centres=list(range(window//2,len(frames)-window//2+1,max(FPS*5,1)))
