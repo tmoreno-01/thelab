@@ -273,7 +273,7 @@ function renderField(){
   applyLight(active);
   const chapter=t<20?0:t<43?1:2;
   // The scan beam is positioned from actual splat centres in its cross-section.
-  const scanPoints=points.filter(p=>visible(p)&&p.scan>.24);
+  const scanPoints=points.filter(p=>visible(p)&&p.scan>.15);
   state.scanPoints=scanPoints.length;state.scanLateral=scanLateral;state.depthRange=[depthMin,depthMax];state.lateralRange=[lateralMin,lateralMax];
   if(scanPoints.length){
     let sx=0,sy=0,minX=w,maxX=0,minY=h,maxY=0;
