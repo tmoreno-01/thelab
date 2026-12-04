@@ -36,7 +36,7 @@ export class MotionField{
   }catch(e){this.error=e.message;this.samples=[]}
  }
  draw(ctx,w,h,t,alpha,flow,note){
-  const aspect=this.video.videoWidth/this.video.videoHeight||16/9,scale=Math.max(w/aspect,h),vw=scale*aspect,vh=scale,ox=(w-vw)/2,oy=(h-vh)/2;
+  const aspect=this.video.videoWidth/this.video.videoHeight||16/9,scale=Math.max(w/aspect,h),vw=scale*aspect,vh=scale,ox=(w-vw)/2,oy=(h-vh)*.70;
   ctx.globalCompositeOperation='lighter';
   for(const p of this.samples){
    const age=t-p.at,k=alpha*p.strength*p.confidence*Math.max(0,1-age/1.6);if(k<.025)continue;
