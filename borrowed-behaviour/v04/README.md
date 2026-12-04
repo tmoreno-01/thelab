@@ -1,0 +1,3 @@
+V.04 — Behavioural lineages
+
+The offline prepare.py extracts short anonymous pedestrian motion tracks, reconstructs a registered photographic background and generates transparent WebP atlases. The browser engine independently plays each actor, transfers correlated rhythm genes locally, and preserves a spatial trace of behaviour. No identity recognition. Known limitations: source-derived track quality and occlusion depend on segmentation; individual gestures are retimed rather than pose-transferred. Media preparation is required before playback. Source and adapted photographic assets: Basile Morin, Shibuya Crossing, Tokyo, Japan (video), CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Shibuya_Crossing,_Tokyo,_Japan_(video).webm .
