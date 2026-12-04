@@ -97,7 +97,7 @@ function makeField(map,sourceCount,read,voxel){
     q.lateral=(q.x-camFrom[0])*r[0]+(q.y-camFrom[1])*r[1]+(q.z-camFrom[2])*r[2];
   }
   const eligible=all.filter(q=>q.n>=2||q.seed>.58);
-  const d0=Math.min(...eligible.map(p=>p.depth)),d1=Math.max(...eligible.map(p=>p.depth)),range=Math.max(.01,d1-d0);
+  let d0=Infinity,d1=-Infinity;for(const p of eligible){d0=Math.min(d0,p.depth);d1=Math.max(d1,p.depth)}const range=Math.max(.01,d1-d0);
   const buckets=Array.from({length:36},()=>[]);
   for(const q of eligible){const i=clamp(Math.floor((q.depth-d0)/range*36),0,35);buckets[i].push(q)}
   points=[];
