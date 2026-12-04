@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - '.github/workflows/borrowed-behaviour-source-check.yml'
+      - 'borrowed-behaviour/v06/source_probe.py'
   workflow_dispatch:
 permissions:
   contents: read
