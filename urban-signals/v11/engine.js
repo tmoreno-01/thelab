@@ -58,33 +58,37 @@ function axes(bytes,o,logs){
   return {major:rot[order[0]],minor:rot[order[2]],mid:rot[order[1]],length:Math.exp(logs[order[0]]),width:Math.exp(logs[order[1]])};
 }
 
-function makeField(meta,lo,hi,sc,col,quats){
-  if(meta.version!==2)throw Error('Unsupported SOG encoding');
-  const map=new Map(),voxel=.085,key=(a,b,c)=>a+','+b+','+c;let read=0;
-  for(let i=0;i<meta.count;i++){
+function addShard(meta,data,map,stats,shardIndex,voxel){
+  if(meta.version!==2)throw Error('Unsupported SOG encoding in shard '+shardIndex);
+  const [lo,hi,sc,col,quats]=data,key=(a,b,c)=>a+','+b+','+c;
+  const step=meta.count>900000?2:1;
+  for(let i=0;i<meta.count;i+=step){
     const o=i*4;
     if(lo[o+3]!==255||hi[o+3]!==255||sc[o+3]!==255)continue;
-    const p=[0,1,2].map(a=>decodeAxis(lo[o+a],hi[o+a],meta.means.mins[a],meta.means.maxs[a]));
+    const p=[0,1,2].map(axis=>decodeAxis(lo[o+axis],hi[o+axis],meta.means.mins[axis],meta.means.maxs[axis]));
     const x=-p[0],y=-p[1],z=p[2],alpha=col[o+3]/255;
     if(!Number.isFinite(x+y+z)||alpha<.17||y<.65||y>8||z<23||z>45||x< -5||x>18)continue;
-    const c=cameraCoordinates(x,y,z);
-    if(c[2]<.9||c[2]>25||Math.abs(c[0])>c[2]*1.25||Math.abs(c[1])>c[2]*.41)continue;
+    const camera=cameraCoordinates(x,y,z);
+    if(camera[2]<.9||camera[2]>25||Math.abs(camera[0])>camera[2]*1.25||Math.abs(camera[1])>camera[2]*.41)continue;
     const logs=[meta.scales.codebook[sc[o]],meta.scales.codebook[sc[o+1]],meta.scales.codebook[sc[o+2]]];
     const max=Math.max(...logs),min=Math.min(...logs),size=Math.exp(max);
     if(!Number.isFinite(size)||size>.55||size<.0006)continue;
     const basis=axes(quats,o,logs);if(!basis)continue;
-    read++;
+    stats.read++;
+    const globalIndex=shardIndex*4194304+i;
     const ijk=[Math.floor(x/voxel),Math.floor(y/voxel),Math.floor(z/voxel)],k=key(...ijk);
     let q=map.get(k);
-    if(!q){q={x,y,z,ijk,n:0,a:0,s:0,anis:0,lum:0,seed:hash(i,3),sample:i,nearest:Infinity};map.set(k,q)}
+    if(!q){q={x,y,z,ijk,n:0,a:0,s:0,anis:0,lum:0,seed:hash(globalIndex,3),sample:globalIndex,nearest:Infinity};map.set(k,q)}
     q.n++;
     q.lum+=clamp(.5+.28209479*(.2126*meta.sh0.codebook[col[o]]+.7152*meta.sh0.codebook[col[o+1]]+.0722*meta.sh0.codebook[col[o+2]]),0,1);
     q.a+=alpha;q.s+=size;q.anis+=Math.min(5,max-min);
     const cx=(ijk[0]+.5)*voxel,cy=(ijk[1]+.5)*voxel,cz=(ijk[2]+.5)*voxel;
     const d=(x-cx)**2+(y-cy)**2+(z-cz)**2;
-    if(d<q.nearest){q.nearest=d;q.x=x;q.y=y;q.z=z;q.sample=i;q.basis=basis}
+    if(d<q.nearest){q.nearest=d;q.x=x;q.y=y;q.z=z;q.sample=globalIndex;q.basis=basis}
   }
-  if(read<500||map.size<60)throw Error('Too few decoded scan samples in this view');
+}
+function makeField(map,sourceCount,read,voxel){
+  if(read<500||map.size<60)throw Error('Too few decoded scan samples in the captured view');
   const all=[...map.values()];
   for(const q of all){
     q.a/=q.n;q.lum/=q.n;q.s/=q.n;q.anis/=q.n;
@@ -92,10 +96,20 @@ function makeField(meta,lo,hi,sc,col,quats){
     q.neighbors=[];q.depth=(q.x-camFrom[0])*f[0]+(q.y-camFrom[1])*f[1]+(q.z-camFrom[2])*f[2];
     q.lateral=(q.x-camFrom[0])*r[0]+(q.y-camFrom[1])*r[1]+(q.z-camFrom[2])*r[2];
   }
+  const eligible=all.filter(q=>q.n>=2||q.seed>.58);
+  const d0=Math.min(...eligible.map(p=>p.depth)),d1=Math.max(...eligible.map(p=>p.depth)),range=Math.max(.01,d1-d0);
+  const buckets=Array.from({length:36},()=>[]);
+  for(const q of eligible){const i=clamp(Math.floor((q.depth-d0)/range*36),0,35);buckets[i].push(q)}
+  points=[];
+  const quota=Math.ceil(22000/buckets.length);
+  for(const bucket of buckets){
+    bucket.sort((a,b)=>b.weight-a.weight||a.seed-b.seed);
+    points.push(...bucket.slice(0,quota));
+  }
+  points=points.slice(0,22000);
   depthMin=Infinity;depthMax=-Infinity;
-  for(const p of all){depthMin=Math.min(depthMin,p.depth);depthMax=Math.max(depthMax,p.depth);}
-  points=all.filter(q=>q.n>=2||q.seed>.58).sort((a,b)=>b.weight-a.weight||a.seed-b.seed).slice(0,22000);
-  const keep=new Map(points.map((p,i)=>[key(...p.ijk),i]));edges=[];
+  for(const p of points){depthMin=Math.min(depthMin,p.depth);depthMax=Math.max(depthMax,p.depth)}
+  const key=(a,b,c)=>a+','+b+','+c,keep=new Map(points.map((p,i)=>[key(...p.ijk),i]));edges=[];
   for(let i=0;i<points.length;i++){
     const a=points[i],candidates=[];
     for(let dz=-2;dz<=2;dz++)for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
@@ -109,8 +123,6 @@ function makeField(meta,lo,hi,sc,col,quats){
     a.neighbors=candidates.filter(([j])=>Math.abs(a.basis.minor.reduce((v,n,k)=>v+n*points[j].basis.minor[k],0))>.60).slice(0,5);
     for(const [j,d] of a.neighbors)if(j>i&&hash(a.sample,points[j].sample)>.47)edges.push({a:i,b:j,d});
   }
-  // A geodesic-like surface distance gives the returning signal a route through
-  // neighbouring measured cells rather than an arbitrary screen-space path.
   const candidates=points.map((p,i)=>({p,i})).filter(({p})=>p.y<1.6&&p.n>=3);
   const root=(candidates.sort((a,b)=>Math.abs(a.p.depth-2)+Math.abs(a.p.lateral)-Math.abs(b.p.depth-2)-Math.abs(b.p.lateral))[0]||{i:0}).i;
   const dist=new Float32Array(points.length);dist.fill(Infinity);dist[root]=0;const queue=[[root,0]];
@@ -127,7 +139,6 @@ function makeField(meta,lo,hi,sc,col,quats){
     q.connected=Number.isFinite(dist[i]);
   }
   score=compose(points,voxel);
-  // Boundaries are the exposed cells of each measured cross-section.
   for(const e of score.events){
     if(e.boundary?.length)continue;
     const cells=new Map();
@@ -142,18 +153,26 @@ function makeField(meta,lo,hi,sc,col,quats){
     }
   }
   instrument=new Instrument(score);
-  Object.assign(state,{samples:read,nodes:points.length,edges:edges.length,sourceCount:meta.count,events:score.events.length,covered:score.covered});
+  Object.assign(state,{samples:read,nodes:points.length,edges:edges.length,sourceCount,shards:5,events:score.events.length,covered:score.covered});
   $('data').textContent=read.toLocaleString('en-GB')+' sampled Gaussians / '+points.length.toLocaleString('en-GB')+' occupied cells / '+score.events.length+' measured events';
 }
 async function loadData(url){
-  const meta=await(await fetchOK(url)).json(),base=new URL('.',url);
-  const paths=[...meta.means.files,...meta.scales.files,...meta.sh0.files,...meta.quats.files];
-  if(paths.length!==5)throw Error('Unexpected SOG texture layout');
-  status('Reading captured positions, orientations and surface density…');
-  const data=await Promise.all(paths.map(p=>pixels(new URL(p,base))));
-  if(data.some(d=>d.length<meta.count*4))throw Error('Incomplete Gaussian texture');
-  makeField(meta,...data);
+  const lod=await(await fetchOK(url)).json();
+  if(lod.version!==1||!Array.isArray(lod.filenames)||!lod.filenames.length)throw Error('Unsupported spatial Gaussian index');
+  const base=new URL('.',url),map=new Map(),voxel=.085,stats={read:0};
+  for(let shard=0;shard<lod.filenames.length;shard++){
+    const shardUrl=new URL(lod.filenames[shard],base);
+    status('Reading spatial capture '+(shard+1)+' / '+lod.filenames.length+' — positions, orientations and density…');
+    const meta=await(await fetchOK(shardUrl.href)).json(),shardBase=new URL('.',shardUrl);
+    const paths=[...meta.means.files,...meta.scales.files,...meta.sh0.files,...meta.quats.files];
+    if(paths.length!==5)throw Error('Unexpected Gaussian texture layout in shard '+shard);
+    const data=await Promise.all(paths.map(p=>pixels(new URL(p,shardBase))));
+    if(data.some(d=>d.length<meta.count*4))throw Error('Incomplete Gaussian texture in shard '+shard);
+    addShard(meta,data,map,stats,shard,voxel);
+  }
+  makeField(map,lod.count,stats.read,voxel);
 }
+
 
 function resize(){
   const rect=stage.getBoundingClientRect();w=Math.max(1,rect.width);h=Math.max(1,rect.height);dpr=Math.min(devicePixelRatio||1,2);
@@ -353,7 +372,7 @@ async function init(){
   const splat=new pc.Entity('photographic Gaussian environment');
   splat.addComponent('gsplat',{asset:a,unified:true});splat.setLocalEulerAngles(0,0,180);app.root.addChild(splat);
   status('Reading the captured Gaussian positions and orientations…');
-  await loadData(new URL('0_4/meta.json',url).href);
+  await loadData(url);
   try{installLight()}catch(e){console.warn('Splat illumination shader unavailable',e)}
   app.renderNextFrame=true;ready=true;state.ready=true;state.captureGaussians=state.sourceCount;
   $('seek').disabled=false;$('pause').disabled=false;$('sound').disabled=false;$('loading').hidden=true;$('play').hidden=false;
