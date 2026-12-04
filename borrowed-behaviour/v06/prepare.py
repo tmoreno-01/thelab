@@ -4,13 +4,14 @@ os.environ["OMP_NUM_THREADS"]="2"
 os.environ["MKL_NUM_THREADS"]="2"
 os.environ["OPENBLAS_NUM_THREADS"]="2"
 import pathlib, urllib.request, subprocess, math, json, shutil, re, html, urllib.parse
-import cv2, numpy as np, torch
+import cv2, numpy as np, torch, imageio_ffmpeg
 from PIL import Image
 from torchvision.models.detection import maskrcnn_resnet50_fpn_v2, MaskRCNN_ResNet50_FPN_V2_Weights
 ROOT=pathlib.Path(__file__).resolve().parent
 CACHE=ROOT/"_cache"; CACHE.mkdir(exist_ok=True)
 OUT=ROOT/"media"; OUT.mkdir(exist_ok=True)
 W,H,FPS=1280,720,8
+FFMPEG=imageio_ffmpeg.get_ffmpeg_exe()
 SOURCE_PAGE="https://www.pexels.com/video/urban-crosswalk-scene-with-tram-and-pedestrians-33865603/"
 DETAILS_API="https://pexels-scraper.omkar.cloud/pexels/videos/details?video=33865603"
 SRC=SOURCE_PAGE
@@ -32,7 +33,7 @@ if not source.exists():
     with urllib.request.urlopen(req,timeout=240) as r,source.open("wb") as f:shutil.copyfileobj(r,f)
     if source.stat().st_size<1000000:raise RuntimeError("Pexels video download is unexpectedly small")
 proxy=CACHE/"proxy.mp4"
-subprocess.run(["ffmpeg","-y","-loglevel","error","-i",str(source),"-an","-vf",f"fps={FPS},scale={W}:{H}:flags=lanczos","-c:v","libx264","-preset","fast","-crf","20",str(proxy)],check=True)
+subprocess.run([FFMPEG,"-y","-loglevel","error","-i",str(source),"-an","-vf",f"fps={FPS},scale={W}:{H}:flags=lanczos","-c:v","libx264","-preset","fast","-crf","20",str(proxy)],check=True)
 cap=cv2.VideoCapture(str(proxy)); frames=[]
 while True:
     ok,im=cap.read()
