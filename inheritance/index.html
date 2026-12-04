@@ -4,79 +4,90 @@
 *{box-sizing:border-box}body{margin:0;background:#f5f4f0;color:#20201f;font:12px Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit}header{height:70px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #deddd6;padding:0 clamp(15px,3vw,48px)}.brand{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:700;letter-spacing:-.07em;text-decoration:none}.brand img{width:28px}.meta{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#75746f}main{max-width:1500px;margin:auto;padding:clamp(12px,2.5vw,36px)}.stage{position:relative;background:#141413;display:grid;place-items:center;aspect-ratio:16/10;overflow:hidden;isolation:isolate}.stage canvas{width:100%;height:100%;object-fit:contain;display:block;image-rendering:auto;max-height:80vh}.stage:fullscreen{width:100%;height:100%;aspect-ratio:auto}.stage:fullscreen canvas{max-height:100vh}.status{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#e6e4db;background:#141413;padding:24px;line-height:1.6;letter-spacing:.04em}.status[hidden]{display:none}.status button{margin:15px auto 0;color:#ddd;border-color:#777;background:transparent}.status button[hidden]{display:none}.caption{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:20px 0 16px;border-bottom:1px solid #d8d6ce}h1{font-size:clamp(29px,4vw,52px);letter-spacing:-.07em;font-weight:500;margin:0;line-height:1}p{line-height:1.7;color:#666;max-width:650px;margin:10px 0}.controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap;border-bottom:1px solid #d8d6ce;padding:12px 0}button{font:inherit;font-size:11px;padding:8px 12px;border:1px solid #c8c6bd;background:transparent;cursor:pointer;color:#333}button:hover{background:#deddd5}button:disabled{opacity:.45;cursor:default}button:focus-visible,a:focus-visible{outline:2px solid #555;outline-offset:3px}.stats{margin-left:auto;font:10px ui-monospace,monospace;color:#6c6b64;line-height:1.5}.notes{display:grid;grid-template-columns:1fr 1fr;gap:30px;padding:8px 0 12px}.history{border-top:1px solid #d8d6ce;padding-top:14px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}.history a{font-size:11px}@media(max-width:650px){header{height:58px}.stage{aspect-ratio:1}.notes{grid-template-columns:1fr;gap:0}.caption{align-items:flex-start;flex-direction:column}.stats{margin-left:0;width:100%}.meta{font-size:9px}}
 </style></head><body>
 <header><a class="brand" id="home" href="../"><img id="logo" alt="" src="../media/lifeafterlogic-mark.svg">lab</a><span class="meta">024 / Neural systems / 2026</span></header>
-<main><div class="stage" id="stage"><canvas id="art" width="224" height="224" aria-label="Live recursive neural image with ancestral memory"></canvas><div class="status" id="status"><div id="message" role="status">Loading local neural network…<br>One compact model; no video or server inference.</div><button id="retry" hidden>Retry</button></div></div>
-<div class="caption"><div><h1>Inheritance</h1><p>An image shaped by the things it used to be.</p></div><span class="meta">v.01 / neural recursion + ancestral memory</span></div>
-<div class="controls"><button id="seed" disabled>New lineage</button><button id="pause" disabled>Pause</button><button id="full">Fullscreen</button><span class="stats" id="stats">Initialising network</span></div>
-<div class="notes"><div><p>A neural network continually reinterprets its previous image. A bounded archive holds selected earlier states. Regions of the current image periodically inherit fragments from distant ancestors, which are fed into the next neural inference rather than placed over the finished image.</p><p>Each lineage begins with a new seed. The archive preserves visually distinct states and gives distant generations a chance to return. Memory exists only in this browser session.</p></div><div><p>v.01 uses a pretrained <a href="https://huggingface.co/onnxmodelzoo/udnie-9">Udnie image-to-image network</a> (approximately 6.6 MB, BSD-3-Clause, ONNX Model Zoo / PyTorch fast neural style). ONNX Runtime Web runs inference locally, preferring WebGPU and falling back to WebAssembly. The runtime requires a separate one-time download. This is neural style transfer, not a text-to-image diffusion model.</p><p>Inspired by the recursive approach of <a href="https://liutingchun.com/works/steering-through-the-inner-residue/">Steering Through the Inner Residue</a>; the spatial ancestral archive and feedback system are specific to this experiment. No MP4s or remote inference.</p></div></div>
-<div class="history"><span class="meta">Version history</span><a id="version" href="./versions/v.01/">v.01 — recursive neural image and ancestral memory (current)</a></div></main>
+<main><div class="stage" id="stage"><canvas id="art" width="224" height="224" aria-label="Live recursive neural image with ancestral memory"></canvas><div class="status" id="status"><div id="message" role="status">Loading local neural network…<br>Compact neural models; no video or server inference.</div><button id="retry" hidden>Retry</button></div></div>
+<div class="caption"><div><h1>Inheritance</h1><p>An image shaped by the things it used to be.</p></div><span class="meta">v.02 / competing attractors</span></div>
+<div class="controls"><button id="seed" disabled>New lineage</button><button id="pause" disabled>Pause</button><button id="full">Fullscreen</button><label>Mutation <input id="gain" type="range" min=".55" max="1.65" step=".05" value="1" style="width:90px;accent-color:#333"></label><span class="stats" id="stats">Initialising network</span></div>
+<div class="notes"><div><p>When the image begins to repeat itself, distant visual ancestors return and spread through its surface. Their fragments are fed into the neural network, not placed over its output.</p><p>Three neural networks have different visual attractors. A lineage moves between them as its trajectory settles. Inherited regions grow and decay; mutation responds to measured change between successive outputs.</p></div><div><p>Local ONNX Runtime Web inference: <a href="https://huggingface.co/onnxmodelzoo/udnie-9">Udnie</a>, <a href="https://huggingface.co/onnxmodelzoo/mosaic-9">Mosaic</a> and <a href="https://huggingface.co/onnxmodelzoo/pointilism-9">Pointilism</a> (approximately 6.73 MB each, loaded on demand, plus runtime). These are image-to-image style networks, not diffusion models.</p><p>Inspired by the promptless feedback and attractors in <a href="https://liutingchun.com/works/steering-through-the-inner-residue/">Steering Through the Inner Residue</a> by Ting-Chun Liu and Leon-Etienne Kühr. Adaptive destabilisation and spatial inheritance are our own extension. No MP4s or server inference.</p></div></div>
+<div class="history"><span class="meta">Version history</span><a id="version" href="./versions/v.02/">v.02 — competing attractors (current)</a><a id="oldVersion" href="./versions/v.01/">v.01 — initial recursive feedback</a></div></main>
 <script>
 'use strict';
 const archived=location.pathname.includes('/versions/');
-if(archived){document.getElementById('home').href='../../../';document.getElementById('logo').src='../../../media/lifeafterlogic-mark.svg';document.getElementById('version').href='./';}
+if(archived){document.getElementById('home').href='../../../';document.getElementById('logo').src='../../../media/lifeafterlogic-mark.svg';document.getElementById('version').href='./';document.getElementById('oldVersion').href='../v.01/';}
 const $=id=>document.getElementById(id), N=224,P=N*N, canvas=$('art'), ctx=canvas.getContext('2d',{alpha:false}), status=$('status'), message=$('message'),stats=$('stats');
-let worker=null,ready=false,paused=false,working=false,epoch=0,generation=0,current=null,previous=null,frameStart=0,frameDuration=700,lastRequest=0,ancestry=[],lastAncestor=null,provider='',seedValue=0,rng=Math.random,timer=0,runToken=0,raf=0;
+let model='udnie',requested='udnie',dwell=0,quiet=0,energy=18,fronts=[],eventName='DRIFT',lastNovelty=0,modelNotice='',frameMask=new Float32Array(P);let worker=null,ready=false,paused=false,working=false,epoch=0,generation=0,current=null,previous=null,frameStart=0,frameDuration=700,lastRequest=0,ancestry=[],lastAncestor=null,provider='',seedValue=0,rng=Math.random,timer=0,runToken=0,raf=0;
 const image=ctx.createImageData(N,N), blendMask=new Float32Array(P);
 const clamp=(x,a=0,b=255)=>Math.max(a,Math.min(b,x)), smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 function randomFor(s){return ()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
 function seedImage(){
  const colors=[[20,21,26],[46,57,60],[113,111,94],[184,151,116],[210,208,183],[96,83,111]];
- const fields=Array.from({length:6},()=>({x:rng()*N,y:rng()*N,s:22+rng()*65,c:colors[Math.floor(rng()*colors.length)]}));
+ const fields=Array.from({length:10},()=>({x:rng()*N,y:rng()*N,s:12+rng()*58,c:colors[Math.floor(rng()*colors.length)]}));
  const out=new Float32Array(3*P),phase=rng()*6.283;
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;let sum=.15,v=[14,17,20];for(const f of fields){const dx=x-f.x,dy=y-f.y;const z=Math.exp(-(dx*dx+dy*dy)/(2*f.s*f.s))*(.55+.45*Math.sin(dx*.067+dy*.047+phase));sum+=z;for(let c=0;c<3;c++)v[c]+=f.c[c]*z;}const grain=(rng()-.5)*23;for(let c=0;c<3;c++)out[c*P+i]=clamp(v[c]/sum+grain);}
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;let sum=.15,v=[14,17,20];for(const f of fields){const dx=x-f.x,dy=y-f.y;const z=Math.exp(-(dx*dx+dy*dy)/(2*f.s*f.s))*(.55+.45*Math.sin(dx*.067+dy*.047+phase));sum+=z;for(let c=0;c<3;c++)v[c]+=f.c[c]*z;}const grain=(rng()-.5)*12+18*Math.sin(x*.08+y*.11+phase)*Math.sin(y*.15-x*.035);for(let c=0;c<3;c++)out[c*P+i]=clamp(v[c]/sum+grain);}
  return out;
 }
 function sample(buf,c,x,y){x=(x%N+N)%N;y=(y%N+N)%N;const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b,k=c*P;const a1=(a+1)%N,b1=(b+1)%N;return (buf[k+b*N+a]*(1-u)+buf[k+b*N+a1]*u)*(1-v)+(buf[k+b1*N+a]*(1-u)+buf[k+b1*N+a1]*u)*v;}
 function novelty(a,b){let d=0;for(let i=0;i<a.length;i+=113)d+=Math.abs(a[i]-b[i]);return d/Math.ceil(a.length/113);}
-function preserve(buf){
- if(!ancestry.length || (generation%7===0&&novelty(buf,ancestry[ancestry.length-1].data)>7)){
-  ancestry.push({gen:generation,data:buf.slice()});
-  if(ancestry.length>18)ancestry.splice(1+Math.floor(rng()*(ancestry.length-2)),1);
- }
+function preserve(buf,force=false){
+ if(!ancestry.length||force||(generation%3===0&&ancestry.every(a=>novelty(buf,a.data)>10))){
+ ancestry.push({gen:generation,data:buf.slice(),model});
+ if(ancestry.length>20){let idx=1,near=Infinity;for(let i=1;i<ancestry.length-2;i++){let d=novelty(ancestry[i].data,ancestry[i+1].data);if(d<near){near=d;idx=i;}}ancestry.splice(idx,1);}
+ }}
+const models=['udnie','mosaic','pointilism'];
+function ancestor(exclude){
+ const ranked=ancestry.filter(a=>generation-a.gen>=3&&a!==exclude).map(a=>({a,score:novelty(current,a.data)+Math.min(18,(generation-a.gen)*.35)+(a.model!==model?14:0)+rng()*12})).sort((a,b)=>b.score-a.score);
+ return ranked.length?ranked[Math.floor(rng()*Math.min(3,ranked.length))].a:null;
+}
+function birth(old,rupture){
+ if(!old)return;const a=rng()*6.283;
+ fronts.push({old,x:25+rng()*(N-50),y:25+rng()*(N-50),vx:(rng()-.5)*7,vy:(rng()-.5)*7,sx:rupture?40+rng()*36:18+rng()*23,sy:rupture?27+rng()*37:12+rng()*26,age:0,life:rupture?8+Math.floor(rng()*6):5+Math.floor(rng()*6),co:Math.cos(a),si:Math.sin(a),scale:.65+rng()*.9,ox:rng()*N,oy:rng()*N,phase:rng()*6.283,amp:rupture?.95:.75});
+ if(fronts.length>4)fronts.shift();
 }
 function buildInput(){
- const out=new Float32Array(3*P);
- const ageCandidates=ancestry.filter(a=>generation-a.gen>=4);
- const inherit=ageCandidates.length>0 && (generation%4===0 || rng()<.18);
- const old=inherit?ageCandidates[Math.floor(Math.pow(rng(),1.8)*ageCandidates.length)]:null;
- lastAncestor=old?old.gen:null;
- const mx=rng()*N,my=rng()*N,sx=18+rng()*43,sy=15+rng()*50,rot=rng()*Math.PI,co=Math.cos(rot),si=Math.sin(rot),ph=rng()*Math.PI*2;
- const offsetX=(rng()-.5)*N*.65,offsetY=(rng()-.5)*N*.65;
+ const out=new Float32Array(3*P),gain=Number($('gain').value);
+ const rupture=generation>=3&&(quiet>=2||dwell>=12||generation%11===7);
+ eventName=rupture?'RUPTURE':fronts.length?'INHERITANCE':'DRIFT';requested=model;
+ if((rupture&&dwell>=4)||dwell>=13){requested=models[(models.indexOf(model)+1+(rng()<.30?1:0))%3];eventName='ATTRACTOR SHIFT';}
+ if(generation>=3&&(rupture||!fronts.length||generation%4===0)){const a=ancestor(null);birth(a,rupture);if(rupture)birth(ancestor(a),true);}
+ fronts=fronts.filter(f=>{f.age++;f.x+=f.vx;f.y+=f.vy;f.sx*=1.065;f.sy*=1.045;return f.age<=f.life;});
+ lastAncestor=fronts.length?fronts[fronts.length-1].old.gen:null;
+ const phase=generation*.61+seedValue%97,amp=(4+Math.max(0,17-energy)*.65+(rupture?10:0))*gain;
+ const theta=Math.sin(phase*.19)*.028*gain,sc=1+Math.cos(phase*.27)*.025*gain,co=Math.cos(theta),si=Math.sin(theta);
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-  const i=y*N+x,dx=x-mx,dy=y-my,a=dx*co+dy*si,b=-dx*si+dy*co;
-  const envelope=Math.exp(-.5*(a*a/(sx*sx)+b*b/(sy*sy)));
-  const lobes=.65+.35*Math.sin(a*.11+b*.08+ph);
-  const m=old?(.72*envelope*lobes):0;
-  const u=x+1.1*Math.sin(y*.043+ph)+envelope*2.4*Math.sin(a*.12+ph);
-  const v=y+1.1*Math.cos(x*.039+ph)+envelope*2.4*Math.cos(b*.10+ph);
-  const noise=(rng()-.5)*(2+7*envelope);
-  blendMask[i]=.45+.55*envelope;
-  for(let c=0;c<3;c++){let z=sample(current,c,u,v);if(old)z=z*(1-m)+sample(old.data,c,x+offsetX,y+offsetY)*m;out[c*P+i]=clamp(z+noise);}
- }
- return out;
+ const i=y*N+x,dx=x-N*.5,dy=y-N*.5;
+ let u=N*.5+(dx*co-dy*si)*sc+amp*(Math.sin(y*.047+phase)+.55*Math.sin((x+y)*.083-phase*.67)),v=N*.5+(dx*si+dy*co)*sc+amp*(Math.cos(x*.039-phase*.87)+.5*Math.cos((x-y)*.071+phase));
+ const patches=[];let total=0;
+ for(const f of fronts){const qx=x-f.x,qy=y-f.y,a=qx*f.co+qy*f.si,b=-qx*f.si+qy*f.co;
+ const shape=Math.exp(-.5*(a*a/(f.sx*f.sx)+b*b/(f.sy*f.sy))),boundary=.72+.18*Math.sin(a*.16+b*.08+f.phase+f.age*.53)+.10*Math.cos(b*.2-f.phase);
+ const w=smooth((shape*boundary-.12)/.55)*Math.min(1,f.age/2,(f.life-f.age+1)/3)*f.amp*Math.min(1.15,gain);
+ if(w>.008){patches.push([f,w,a,b]);total+=w;u+=w*7*Math.sin(b*.09+phase);v+=w*7*Math.cos(a*.08-phase);}}
+ const strength=Math.min(.96,total);blendMask[i]=.3+.7*Math.max(strength,.5+.5*Math.sin(x*.025+y*.019+phase));
+ const noise=(rng()-.5)*4*gain,pulse=rupture?12*gain*Math.sin(x*.065+y*.031+phase)*Math.cos(y*.08-x*.06):0;
+ for(let c=0;c<3;c++){let z=sample(current,c,u,v),memory=0;if(total>0){for(const [f,w,a,b] of patches)memory+=w*sample(f.old.data,c,f.ox+a*f.scale,f.oy+b*f.scale);z=z*(1-strength)+memory/total*strength;}out[c*P+i]=clamp(z+noise+pulse);}
+ }return out;
 }
-function showStats(ms){stats.textContent='GEN '+String(generation).padStart(4,'0')+'  /  ARCHIVE '+ancestry.length+'  /  '+(lastAncestor===null?'NO RECALL':'ANCESTOR '+String(lastAncestor).padStart(4,'0'))+'  /  '+provider+(ms?' · '+Math.round(ms)+'ms':'');}
+function showStats(ms){stats.textContent='GEN '+String(generation).padStart(4,'0')+' / '+model.toUpperCase()+' / '+eventName+' / CHANGE '+lastNovelty.toFixed(1)+' / ARCHIVE '+ancestry.length+(lastAncestor===null?'':' / RECALL '+lastAncestor)+' / '+provider+(ms?' · '+Math.round(ms)+'ms':'')+(modelNotice?' / '+modelNotice:'');}
 function render(now){
  raf=requestAnimationFrame(render);if(!current||document.hidden)return;
  let t=previous?smooth((now-frameStart)/frameDuration):1;
- for(let i=0;i<P;i++){let local=previous?smooth(clamp(t*1.28-(1-blendMask[i])*.28,0,1)):1;for(let c=0;c<3;c++){let k=c*P+i;image.data[4*i+c]=previous?previous[k]*(1-local)+current[k]*local:current[k];}image.data[4*i+3]=255;}
+ for(let i=0;i<P;i++){let local=previous?smooth(clamp(t*1.35-(1-frameMask[i])*.35,0,1)):1;for(let c=0;c<3;c++){let k=c*P+i;image.data[4*i+c]=previous?previous[k]*(1-local)+current[k]*local:current[k];}image.data[4*i+3]=255;}
  ctx.putImageData(image,0,0);
 }
 function schedule(ms=0){clearTimeout(timer);if(!paused&&!document.hidden&&ready&&!working)timer=setTimeout(step,ms);}
-function step(){if(!ready||paused||working||document.hidden)return;working=true;lastRequest=performance.now();const input=buildInput();worker.postMessage({type:'infer',epoch,buffer:input.buffer},[input.buffer]);}
-function newLineage(){epoch++;seedValue=crypto.getRandomValues(new Uint32Array(1))[0];rng=randomFor(seedValue);generation=0;ancestry=[];lastAncestor=null;current=seedImage();previous=null;preserve(current);showStats();schedule();}
+function step(){if(!ready||paused||working||document.hidden)return;working=true;lastRequest=performance.now();const input=buildInput();worker.postMessage({type:'infer',epoch,model:requested,buffer:input.buffer},[input.buffer]);}
+function newLineage(){epoch++;seedValue=crypto.getRandomValues(new Uint32Array(1))[0];rng=randomFor(seedValue);generation=0;ancestry=[];fronts=[];lastAncestor=null;dwell=0;quiet=0;energy=18;lastNovelty=0;eventName='DRIFT';modelNotice='';requested=model;current=seedImage();previous=null;preserve(current);showStats();schedule();}
 function fail(e){ready=false;working=false;clearTimeout(timer);if(worker)worker.terminate();worker=null;status.hidden=false;message.textContent='Local neural inference could not start. '+String(e).slice(0,220);$('retry').hidden=false;$('seed').disabled=true;$('pause').disabled=true;stats.textContent='Network unavailable';}
 function boot(){
  const token=++runToken;status.hidden=false;$('retry').hidden=true;message.textContent='Loading the local neural network…';ready=false;working=false;
- try{worker=new Worker(archived?'worker.js':'versions/v.01/worker.js');}catch(e){fail(e.message);return;}
+ try{worker=new Worker(archived?'worker.js':'versions/v.02/worker.js');}catch(e){fail(e.message);return;}
  worker.onerror=e=>{if(token===runToken)fail(e.message||'Worker failed');};
  worker.onmessage=e=>{if(token!==runToken)return;const d=e.data;
- if(d.type==='status'){message.textContent=d.message;return;}
+ if(d.type==='status'){message.textContent=d.message;if(current&&generation>0){modelNotice=d.message;showStats();}return;}
  if(d.type==='error'){fail(d.message);return;}
  if(d.type==='ready'){provider=d.provider;ready=true;paused=false;$('pause').textContent='Pause';$('seed').disabled=false;$('pause').disabled=false;status.hidden=false;message.textContent='First neural generation…';newLineage();return;}
  if(d.type==='result'){working=false;if(d.epoch!==epoch){schedule();return;}
  const buf=new Float32Array(d.buffer);if(buf.length!==3*P||!Number.isFinite(buf[0])){fail('Invalid neural output');return;}
  for(let i=0;i<buf.length;i++)buf[i]=clamp(Number.isFinite(buf[i])?buf[i]:current[i]);
- previous=current;current=buf;generation++;preserve(current);frameStart=performance.now();frameDuration=Math.max(420,Math.min(1600,d.ms*.8+350));status.hidden=true;showStats(d.ms);schedule(frameDuration+50);
+ const changed=d.model!==model;lastNovelty=novelty(current,buf);energy=energy*.65+lastNovelty*.35;quiet=energy<13?quiet+1:0;if(changed){preserve(current,true);model=d.model;dwell=0;quiet=0;energy=22;eventName='ATTRACTOR SHIFT';}else dwell++;provider=d.provider||provider;modelNotice=d.notice||'';previous=current;current=buf;generation++;preserve(current,changed||lastNovelty>32);frameMask.set(blendMask);frameStart=performance.now();frameDuration=Math.max(360,Math.min(1100,d.ms*.45+430));status.hidden=true;showStats(d.ms);schedule(Math.max(90,frameDuration-Math.min(250,d.ms)));
  }};
  worker.postMessage({type:'init'});
 }
