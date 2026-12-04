@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GVRM } from 'https://cdn.jsdelivr.net/gh/naruya/gaussian-vrm@main/gvrm-format/gvrm.js';
 
 const $=id=>document.getElementById(id),stage=$('stage'),city=$('city'),avatarCanvas=$('avatars');
-const mobile=matchMedia('(pointer:coarse)').matches,SCENE='https://willeastcott.github.io/splat-walk/scene/lod-meta.json';
+const mobile=matchMedia('(pointer:coarse)').matches,testMode=new URLSearchParams(location.search).has('test'),SCENE='https://willeastcott.github.io/splat-walk/scene/lod-meta.json';
 const FILES=['sample4','sample5','sample9'].map(n=>'https://raw.githubusercontent.com/tmoreno-01/lifeafterlogic/urban-signals-assets/urban-signals/v05/avatars/'+n+'.gvrm');
 const PALETTE=[0xd5c4a4,0x9eb3a4,0xb58f78,0xb9c2a0],TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,rand=(a,b)=>a+Math.random()*(b-a);
@@ -18,8 +18,8 @@ const setStatus=(a,b,p)=>{$('loadingTitle').textContent=a;$('loadingText').textC
 function event(s){$('eventText').textContent=s;$('event').classList.add('visible');eventUntil=t+4.5}
 function resize(){
  const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
- if(pcApp){pcDevice.maxPixelRatio=Math.min(devicePixelRatio||1,mobile?1.35:1.9,2160/h);pcApp.resizeCanvas(w,h);pcApp.renderNextFrame=true}
- if(renderer&&camera){renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.1:1.6));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+ if(pcApp){pcDevice.maxPixelRatio=Math.min(devicePixelRatio||1,testMode?1:(mobile?1.35:1.9),2160/h);pcApp.resizeCanvas(w,h);pcApp.renderNextFrame=true}
+ if(renderer&&camera){renderer.setPixelRatio(Math.min(devicePixelRatio||1,testMode?1:(mobile?1.1:1.6)));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 }
 function setupThree(){
  scene=new THREE.Scene();scene.background=null;camera=new THREE.PerspectiveCamera(55,1,.12,180);
@@ -137,7 +137,7 @@ function simulate(dt){
  for(let i=echoes.length-1;i>=0;i--){const e=echoes[i];e.userData.age+=dt;const q=e.userData.age/2.5;e.scale.setScalar(1+q*5);e.material.opacity=.42*(1-q);if(q>=1){scene.remove(e);e.geometry.dispose();e.material.dispose();echoes.splice(i,1)}}
 }
 async function loadAvatars(){
- const count=mobile?3:6;
+ const count=testMode?3:(mobile?3:6);
  for(let i=0;i<count;i++){
   setStatus('A street remembers.','Loading captured figure '+(i+1)+' / '+count,50+(i/count)*45);
   const g=await GVRM.load(FILES[i%3],scene,camera,renderer,'sample'+[4,5,9][i%3]+'.gvrm');makeAgent(g,i);renderer.render(scene,camera)
@@ -147,7 +147,7 @@ async function loadStatic(){
  pcDevice=await pc.createGraphicsDevice(city,{deviceTypes:[pc.DEVICETYPE_WEBGL2],antialias:false,alpha:false,powerPreference:'high-performance'});
  const opts=new pc.AppOptions();opts.graphicsDevice=pcDevice;opts.componentSystems=[pc.CameraComponentSystem,pc.GSplatComponentSystem];opts.resourceHandlers=[pc.GSplatHandler,pc.TextureHandler,pc.JsonHandler];
  pcApp=new pc.AppBase(city);pcApp.init(opts);pcApp.setCanvasFillMode(pc.FILLMODE_NONE);pcApp.setCanvasResolution(pc.RESOLUTION_AUTO);pcApp.autoRender=false;
- const gs=pcApp.scene.gsplat;gs.radialSorting=true;gs.splatBudget=0;gs.lodUnderfillLimit=0;
+ const gs=pcApp.scene.gsplat;gs.radialSorting=true;gs.splatBudget=testMode?800000:0;gs.lodUnderfillLimit=0;
  pcCamera=new pc.Entity('fixed street camera');pcCamera.addComponent('camera',{clearColor:new pc.Color(.79,.80,.77),fov:55,nearClip:.12,farClip:180,gammaCorrection:pc.GAMMA_SRGB,toneMapping:pc.TONEMAP_LINEAR});
  pcApp.root.addChild(pcCamera);pcCamera.setPosition(-2.2,4.35,36.1);pcCamera.lookAt(-2.05,1.18,23.0);
  const asset=new pc.Asset('Artillery Passage','gsplat',{url:SCENE});pcApp.assets.add(asset);
@@ -175,6 +175,6 @@ function frame(dt){
 function loop(now){if(!last)last=now;const dt=Math.min(.05,(now-last)/1000);last=now;if(ready)frame(dt);else if(pcApp)pcApp.renderNextFrame=true;requestAnimationFrame(loop)}
 function start(){
  $('retry').onclick=()=>location.reload();new ResizeObserver(resize).observe(stage);window.addEventListener('resize',resize);
- setupThree();loadStatic().catch(fail);requestAnimationFrame(loop)
+ setupThree();loadStatic().catch(fail);setTimeout(()=>{if(!ready){$('loadingText').textContent='The reconstruction is taking longer than expected. The scene may still be streaming.';$('retry').hidden=false}},120000);requestAnimationFrame(loop)
 }
 start();
