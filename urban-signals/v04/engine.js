@@ -216,9 +216,9 @@ async function boot(){
   let settled=0,initialized=false;
   const ready=()=>{if(initialized)return;initialized=true;try{setupGaussians();loaded=true;$('loading').hidden=true;$('register').hidden=false;app.on('update',update)}catch(e){fail(e)}};
   app.systems.gsplat.on('frame:ready',(cam,layer,isReady,loading)=>{
-   if(initialized||cam!==camera.camera.camera&&cam!==camera.camera)return;
+   if(initialized)return;
    progress=Math.max(progress,loading||0);if(progress)$('loadingText').textContent='Streaming photographic reconstruction · '+Math.max(0,progress-loading)+' / '+progress;
-   settled=isReady&&loading===0?settled+1:0;if(settled>=8)ready()
+   settled=loading===0?settled+1:0;if(settled>=8)ready()
   });
   // Keep the capture visible if the renderer doesn't emit readiness on this device.
   setTimeout(()=>{if(!initialized){$('loadingText').textContent='Scene chunks are still loading. The moving layer will start when the capture is ready.';$('retry').hidden=false}},25000);
