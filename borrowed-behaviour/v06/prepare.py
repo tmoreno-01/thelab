@@ -172,89 +172,84 @@ del registered,gray,features,coverage
 if not plate_candidates:raise RuntimeError("No registered photographic plate candidates")
 # Segment people only, not moving cars or rectangular temporal regions.
 model=YOLO("yolo11m-seg.pt")
-def detect(im, plate_mask=False):
-    # YOLO segmentation is substantially faster on CPU than Mask R-CNN and
-    # preserves instance masks for pedestrians at different depths.
-    result=model.predict(im,classes=[0],conf=.30,iou=.50,imgsz=1280,retina_masks=True,device="cpu",verbose=False)[0]
-    out=[];occupied=np.zeros((H,W),np.uint8);masks=[]
-    if result.masks is not None and result.boxes is not None:
-        scores=result.boxes.conf.cpu().numpy()
-        for score,mask in zip(scores,result.masks.data.cpu().numpy()):
-            if score<.30:continue
-            a=mask.astype(np.float32)
-            if a.shape!=(H,W):a=cv2.resize(a,(W,H),interpolation=cv2.INTER_LINEAR)
-            masks.append((float(score),a))
-            occupied=np.maximum(occupied,(a>.22).astype(np.uint8)*255)
-    if plate_mask:return cv2.dilate(occupied,np.ones((9,9),np.uint8))
-    for score,a in masks:
-        if score<.43:continue
-        ys,xs=np.where(a>.45)
-        if len(xs)<32:continue
+def detect(im, plate_mask=False, tracking=False):
+    # ByteTrack assigns persistent IDs while the segmentation model supplies
+    # the actual photographic alpha matte for each detected pedestrian.
+    kwargs=dict(classes=[0],conf=.22,iou=.50,imgsz=1280,retina_masks=True,device="cpu",verbose=False)
+    result=(model.track(im,persist=True,tracker="bytetrack.yaml",**kwargs)[0]
+            if tracking else model.predict(im,**kwargs)[0])
+    occupied=np.zeros((H,W),np.uint8)
+    if result.masks is None or result.boxes is None:return occupied if plate_mask else []
+    masks=result.masks.data.cpu().numpy()
+    scores=result.boxes.conf.cpu().numpy()
+    ids=(result.boxes.id.cpu().numpy().astype(int)
+         if tracking and result.boxes.id is not None else None)
+    out=[]
+    for k,(score,mask) in enumerate(zip(scores,masks)):
+        if score<.22:continue
+        a=mask.astype(np.float32)
+        if a.shape!=(H,W):a=cv2.resize(a,(W,H),interpolation=cv2.INTER_LINEAR)
+        binary=a>.30
+        if plate_mask:
+            occupied=np.maximum(occupied,binary.astype(np.uint8)*255)
+            continue
+        if tracking and ids is None:continue
+        ys,xs=np.where(a>.40)
+        if len(xs)<24:continue
         l,r=max(0,int(xs.min())-2),min(W,int(xs.max())+3)
         u,b=max(0,int(ys.min())-2),min(H,int(ys.max())+3)
         h=b-u;w=r-l
-        if not 12<=h<=200 or not .10<w/h<1.10 or l<3 or r>W-3 or u<3 or b>H-3:continue
-        if not .14<len(xs)/(w*h)<.96:continue
-        body=a[u:b,l:r]>.45
-        lower=body[int(h*.62):,:];upper=body[int(h*.18):int(h*.52),:]
-        if not lower.any() or not upper.any():continue
-        if lower.mean()<.025 or lower.mean()>upper.mean()*2.4:continue
-        if body[-max(2,h//14):].sum()<max(1,h*.012):continue
-        overlap=0.
-        for _,other in masks:
-            if other is a:continue
-            overlap=max(overlap,float(np.sum((other[u:b,l:r]>.45)&body))/max(1,int(body.sum())))
-        if overlap>.55:continue
+        if not 9<=h<=220 or not .08<w/h<1.35:continue
+        body=binary[u:b,l:r]
+        upper=body[int(h*.15):int(h*.55),:]
+        lower=body[int(h*.58):,:]
+        if not upper.any() or not lower.any():continue
+        if lower.mean()<.008 or lower.mean()>upper.mean()*4.0:continue
+        # Keep all meaningful components: a person's bag, legs or separated
+        # limbs should not be discarded just because the matte is fragmented.
+        alpha=np.clip((a[u:b,l:r]-.22)/.62,0,1)
+        n,labels,stats,_=cv2.connectedComponentsWithStats((alpha>.32).astype(np.uint8))
+        if n>1:
+            areas=stats[1:,4]
+            largest=int(areas.max())
+            keep=np.zeros((h,w),np.uint8)
+            for component in range(1,n):
+                if stats[component,4]>=max(5,largest*.035):
+                    keep[labels==component]=1
+            alpha*=keep
+        alpha=cv2.GaussianBlur(alpha,(0,0),.45)
+        rgba=np.dstack((cv2.cvtColor(im[u:b,l:r],cv2.COLOR_BGR2RGB),np.clip(alpha*255,0,255).astype(np.uint8)))
         fx=float(np.median(xs[ys>=np.percentile(ys,90)]));fy=float(ys.max())
-        alpha=np.clip((a[u:b,l:r]-.18)/.68,0,1)
-        alpha=cv2.GaussianBlur(alpha,(0,0),.55)
-        n,labels,stats,_=cv2.connectedComponentsWithStats((alpha>.40).astype(np.uint8))
-        if n<2:continue
-        k=1+np.argmax(stats[1:,4]);keep=cv2.dilate((labels==k).astype(np.uint8),np.ones((3,3),np.uint8))
-        alpha=(alpha*keep*255).astype(np.uint8)
-        rgba=np.dstack((cv2.cvtColor(im[u:b,l:r],cv2.COLOR_BGR2RGB),alpha))
-        hsv=cv2.cvtColor(im[u:b,l:r],cv2.COLOR_BGR2HSV);desc=[]
-        for lo,hi in ((.20,.55),(.55,.85)):
-            mm=np.zeros((h,w),np.uint8);mm[int(h*lo):int(h*hi)]=body[int(h*lo):int(h*hi)]*255
-            hist=cv2.calcHist([hsv],[0,1],mm,[12,8],[0,180,0,256]).ravel()
-            desc.append(hist/max(1,hist.sum()))
-        out.append(dict(x=fx,y=fy,h=h,w=w,ax=fx-l,ay=fy-u,rgba=rgba,score=float(score),appearance=np.concatenate(desc)))
+        out.append(dict(x=fx,y=fy,h=h,w=w,ax=fx-l,ay=fy-u,rgba=rgba,
+                        score=float(score),track_id=int(ids[k]) if tracking and ids is not None else -1))
+    if plate_mask:return cv2.dilate(occupied,np.ones((7,7),np.uint8))
     return out
-tracks=[]
+# Track the whole registered shot as one continuous sequence. ByteTrack handles
+# crossings and temporary occlusion far better than greedy nearest-neighbour links.
+tracks=[];active={}
 for q in valid:
-    parts=detect(frames[q]); pairs=[]
-    for j,tr in enumerate(tracks):
-        last,aa=tr[-1]; gap=q-last
-        if not 0<gap<=4:continue
-        vx=vy=0.
-        if len(tr)>1:
-            p,bb=tr[-2]; dt=max(1,last-p);vx=(aa["x"]-bb["x"])/dt;vy=(aa["y"]-bb["y"])/dt
-        for k,b in enumerate(parts):
-            dist=math.hypot(b["x"]-aa["x"]-vx*gap,b["y"]-aa["y"]-vy*gap)
-            step=math.hypot(b["x"]-aa["x"],b["y"]-aa["y"])
-            color=float(np.abs(b["appearance"]-aa["appearance"]).sum()/4)
-            if step<=max(10,aa["h"]*.78)*gap and dist<max(10,aa["h"]*.68)*gap and .55<b["h"]/aa["h"]<1.70 and color<1.20:
-                pairs.append((dist+abs(math.log(b["h"]/aa["h"]))*aa["h"]+color*aa["h"]*.4,j,k))
-    usedj=set();usedk=set()
-    for _,j,k in sorted(pairs):
-        if j in usedj or k in usedk:continue
-        tracks[j].append((q,parts[k]));usedj.add(j);usedk.add(k)
-    for k,p in enumerate(parts):
-        if k not in usedk:tracks.append([(q,p)])
-    if q%40==0:print("Segmented",q,"/",len(frames),flush=True)
+    parts=detect(frames[q],tracking=True)
+    for p in parts:
+        tid=p["track_id"]
+        if tid<0:continue
+        tr=active.get(tid)
+        if tr is None or q-tr[-1][0]>4:
+            tr=[];tracks.append(tr);active[tid]=tr
+        tr.append((q,p))
+    if q%16==0:print("Tracked frame",q,"/",valid[-1],"detections",len(parts),"active IDs",len(active),flush=True)
 def quality(tr):
-    if len(tr)<4:return -1
+    if len(tr)<5:return -1
     a,b=tr[0][1],tr[-1][1];span=tr[-1][0]-tr[0][0]+1
     d=math.hypot(b["x"]-a["x"],b["y"]-a["y"])
     travel=sum(math.hypot(y["x"]-x["x"],y["y"]-x["y"]) for (_,x),(_,y) in zip(tr,tr[1:]))
     heights=np.array([p["h"] for _,p in tr])
-    if d<4 or travel>4.2*d or len(tr)/span<.48:return -1
-    if travel/span>np.median(heights)*.95 or heights.max()/heights.min()>2.2:return -1
-    if any(math.hypot(y["x"]-x["x"],y["y"]-x["y"])>max(10,x["h"]*.88)*(j-i) for (i,x),(j,y) in zip(tr,tr[1:])):return -1
-    if np.median([x["h"] for _,x in tr])<10:return -1
-    return min(len(tr),56)*1.6+min(d,100)*.06+np.mean([x["score"] for _,x in tr])*20
+    if d<2.5 or travel>5.0*d or len(tr)/span<.40:return -1
+    if travel/span>np.median(heights)*1.25 or heights.max()/heights.min()>2.8:return -1
+    if any(math.hypot(y["x"]-x["x"],y["y"]-x["y"])>max(12,x["h"]*1.05)*(j-i) for (i,x),(j,y) in zip(tr,tr[1:])):return -1
+    if np.median(heights)<9:return -1
+    return min(len(tr),56)*1.5+min(d,100)*.08+np.mean([x["score"] for _,x in tr])*12
 good=sorted((tr for tr in tracks if quality(tr)>0),key=quality,reverse=True)
-print("Track diagnostics: total",len(tracks),"length>=4",sum(len(t)>=4 for t in tracks),"quality passed",len(good),flush=True)
+print("Track diagnostics: total",len(tracks),"length>=5",sum(len(t)>=5 for t in tracks),"quality passed",len(good),flush=True)
 if len(good)<5:raise RuntimeError("Too few reliable anonymous movement tracks; no fake actors substituted")
 # Balance directions and image locations, rather than duplicating just the top track.
 selected=[]; bins={}
@@ -308,7 +303,7 @@ for idx,tr in enumerate(selected):
     a,b=sequence[0],sequence[-1]
     manifest.append(dict(id=idx,frames=sequence,angle=math.atan2(b["y"]-a["y"],b["x"]-a["x"]),length=math.hypot(b["x"]-a["x"],b["y"]-a["y"])))
 flush()
-data=dict(width=W,height=H,fps=FPS,atlases=page,tracks=manifest,source=SRC,license="Pexels License",author="SHOX ART",registration=dict(anchor=anchor,first=valid[0],last=valid[-1],frames=len(valid),crop=[ix,iy]),plate_quality=dict(frame=plate_frame,initial_person_coverage=initial,unrecovered_fraction=unknown))
+data=dict(width=W,height=H,fps=FPS,atlases=page,tracks=manifest,source=SRC,license="CC BY-SA 4.0",author="Basile Morin",registration=dict(anchor=anchor,first=valid[0],last=valid[-1],frames=len(valid),crop=[ix,iy]),plate_quality=dict(frame=plate_frame,initial_person_coverage=initial,unrecovered_fraction=unknown))
 (OUT/"library.json").write_text(json.dumps(data,separators=(",",":")))
 assert len(manifest)>=5 and page>0
 print("Published library",len(manifest),"tracks",page,"atlases",flush=True)
