@@ -12,37 +12,25 @@ CACHE=ROOT/"_cache"; CACHE.mkdir(exist_ok=True)
 OUT=ROOT/"media"; OUT.mkdir(exist_ok=True)
 W,H,FPS=1280,720,8
 SOURCE_PAGE="https://www.pexels.com/video/urban-crosswalk-scene-with-tram-and-pedestrians-33865603/"
+DETAILS_API="https://pexels-scraper.omkar.cloud/pexels/videos/details?video=33865603"
 SRC=SOURCE_PAGE
 cv2.setNumThreads(2); torch.set_num_threads(2)
 source=CACHE/"crossing.mp4"
 if not source.exists():
-    # Download the openly licensed Pexels CDN rendition directly. Pexels' HTML
-    # page blocks automated requests, but its public video-file CDN is accessible.
-    candidates=[
-      "https://videos.pexels.com/video-files/33865603/33865603-uhd_3840_2160_60fps.mp4",
-      "https://videos.pexels.com/video-files/33865603/33865603-uhd_3840_2160_30fps.mp4",
-      "https://videos.pexels.com/video-files/33865603/33865603-hd_1920_1080_60fps.mp4",
-      "https://videos.pexels.com/video-files/33865603/33865603-hd_1920_1080_30fps.mp4",
-      "https://videos.pexels.com/video-files/33865603/33865603-hd_1280_720_60fps.mp4",
-      "https://videos.pexels.com/video-files/33865603/33865603-hd_1280_720_30fps.mp4"
-    ]
+    # Resolve the exact public Pexels CDN rendition through its no-signup
+    # metadata endpoint; the Pexels HTML page itself rejects automated requests.
+    req=urllib.request.Request(DETAILS_API,headers={"User-Agent":"LifeAfterLogic-Lab/1.0"})
+    with urllib.request.urlopen(req,timeout=90) as r: meta=json.load(r)
+    files=meta.get("video",{}).get("files",[])
+    files=[f for f in files if f.get("file_type")=="video/mp4" and f.get("link")]
+    if not files:raise RuntimeError("Pexels metadata returned no MP4 renditions")
+    file=max(files,key=lambda f:(int(f.get("width",0)>=1920),int(f.get("width",0)),float(f.get("fps",0))))
+    url=file["link"]
+    print("Pexels source",meta.get("title"),"by",meta.get("photographer",{}).get("name"),"rendition",file.get("width"),"x",file.get("height"),file.get("fps"),url,flush=True)
     headers={"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126 Safari/537.36","Referer":SOURCE_PAGE}
-    failures=[]
-    for url in candidates:
-        try:
-            req=urllib.request.Request(url,headers=headers)
-            with urllib.request.urlopen(req,timeout=90) as r:
-                ctype=r.headers.get("Content-Type","")
-                if "video/" not in ctype and "octet-stream" not in ctype:
-                    failures.append((url,ctype));continue
-                with source.open("wb") as f:shutil.copyfileobj(r,f)
-            if source.stat().st_size>1000000:
-                print("Downloaded Pexels source",url,source.stat().st_size,flush=True);break
-            source.unlink(missing_ok=True);failures.append((url,"short response"))
-        except Exception as e:
-            failures.append((url,str(e)))
-    if not source.exists():
-        raise RuntimeError("Could not retrieve Pexels video CDN renditions: "+repr(failures))
+    req=urllib.request.Request(url,headers=headers)
+    with urllib.request.urlopen(req,timeout=240) as r,source.open("wb") as f:shutil.copyfileobj(r,f)
+    if source.stat().st_size<1000000:raise RuntimeError("Pexels video download is unexpectedly small")
 proxy=CACHE/"proxy.mp4"
 subprocess.run(["ffmpeg","-y","-loglevel","error","-i",str(source),"-an","-vf",f"fps={FPS},scale={W}:{H}:flags=lanczos","-c:v","libx264","-preset","fast","-crf","20",str(proxy)],check=True)
 cap=cv2.VideoCapture(str(proxy)); frames=[]
