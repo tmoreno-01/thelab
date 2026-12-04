@@ -1,0 +1,230 @@
+{
+  "clips": [
+    {
+      "slug": "toronto",
+      "title": "Toronto / Yonge\u2013Dundas diagonal crossing",
+      "file": "toronto.mp4",
+      "poster": "toronto.jpg",
+      "duration": 40.0,
+      "validated": true,
+      "source_start": 0.0,
+      "page": "https://commons.wikimedia.org/wiki/File:DiagonalCrosswalkYongeDundas.webm",
+      "author": "Raysonho @ Open Grid Scheduler / Grid Engine",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    },
+    {
+      "slug": "times-square",
+      "title": "New York / Times Square from above",
+      "file": "times-square.mp4",
+      "poster": "times-square.jpg",
+      "duration": 11.75,
+      "validated": true,
+      "source_start": 20.5,
+      "page": "https://commons.wikimedia.org/wiki/File:Time-lapse_looking_down_on_42nd_and_7th_in_Times_Square.ogv",
+      "author": "Steven Kelley from New York, United States",
+      "license": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "slug": "ljubljana-old",
+      "title": "Ljubljana / Old Square",
+      "file": "ljubljana-old.mp4",
+      "poster": "ljubljana-old.jpg",
+      "duration": 17.25,
+      "validated": true,
+      "source_start": 2.5,
+      "page": "https://commons.wikimedia.org/wiki/File:Pedestrian_area_%E2%80%93_during_delivery_time.webm",
+      "author": "Sounds of Changes",
+      "license": "https://creativecommons.org/licenses/by/3.0"
+    },
+    {
+      "slug": "ljubljana-town",
+      "title": "Ljubljana / town squares",
+      "file": "ljubljana-town.mp4",
+      "poster": "ljubljana-town.jpg",
+      "duration": 10.25,
+      "validated": true,
+      "source_start": 21.5,
+      "page": "https://commons.wikimedia.org/wiki/File:Ljubljana_Time-lapse_-_Town_Square,_Stritar_Street,_Pre%C5%A1eren_Square,_Slovenska_cesta.webm",
+      "author": "Tadej Zlahtic",
+      "license": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "slug": "paris-chateaudun",
+      "title": "Paris / Rue de Ch\u00e2teaudun",
+      "file": "paris-chateaudun.mp4",
+      "poster": "paris-chateaudun.jpg",
+      "duration": 31.25,
+      "validated": true,
+      "source_start": 17.25,
+      "page": "https://commons.wikimedia.org/wiki/File:Rue_de_Ch%C3%A2teaudun,_Paris_June_2012.ogv",
+      "author": "madlag",
+      "license": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "slug": "paris-courcelles",
+      "title": "Paris / Rue de Courcelles",
+      "file": "paris-courcelles.mp4",
+      "poster": "paris-courcelles.jpg",
+      "duration": 35.0,
+      "validated": true,
+      "source_start": 0.0,
+      "page": "https://commons.wikimedia.org/wiki/File:Rue_de_Courcelles,_Paris_April_2009.ogv",
+      "author": "Michal Osmenda",
+      "license": "https://creativecommons.org/licenses/by-sa/2.0"
+    },
+    {
+      "slug": "paris-snow-06",
+      "title": "Paris / snow study 06",
+      "file": "paris-snow-06.mp4",
+      "poster": "paris-snow-06.jpg",
+      "duration": 37.0,
+      "validated": true,
+      "source_start": 0.0,
+      "page": "https://commons.wikimedia.org/wiki/File:2013-01-20_neige,_Paris_06.ogv",
+      "author": "Coyau",
+      "license": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "slug": "paris-snow-07",
+      "title": "Paris / snow study 07",
+      "file": "paris-snow-07.mp4",
+      "poster": "paris-snow-07.jpg",
+      "duration": 38.5,
+      "validated": true,
+      "source_start": 0.0,
+      "page": "https://commons.wikimedia.org/wiki/File:2013-01-20_neige,_Paris_07.ogv",
+      "author": "Coyau",
+      "license": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "slug": "stockholm-central",
+      "title": "Stockholm / central station",
+      "file": "stockholm-central.mp4",
+      "poster": "stockholm-central.jpg",
+      "duration": 6.0,
+      "validated": true,
+      "source_start": 0.0,
+      "page": "https://commons.wikimedia.org/wiki/File:Centralstationen_timelapse.webm",
+      "author": "Jan Ainali",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "slug": "stockholm-market",
+      "title": "Stockholm / station Christmas market",
+      "file": "stockholm-market.mp4",
+      "poster": "stockholm-market.jpg",
+      "duration": 7.75,
+      "validated": true,
+      "source_start": 0.0,
+      "page": "https://commons.wikimedia.org/wiki/File:Stockholm_Central_station_Time-lapse_Christmas_market.webm",
+      "author": "Jan Ainali",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "slug": "stockholm-hall",
+      "title": "Stockholm / station hall",
+      "file": "stockholm-hall.mp4",
+      "poster": "stockholm-hall.jpg",
+      "duration": 10.0,
+      "validated": true,
+      "source_start": 0.0,
+      "page": "https://commons.wikimedia.org/wiki/File:Stockholm_Central_station_Time-lapse.webm",
+      "author": "Jan Ainali",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "slug": "mexico-bellas",
+      "title": "Mexico City / Palacio de Bellas Artes",
+      "file": "mexico-bellas.mp4",
+      "poster": "mexico-bellas.jpg",
+      "duration": 19.75,
+      "validated": true,
+      "source_start": 0.0,
+      "page": "https://commons.wikimedia.org/wiki/File:Palacio_de_Bellas_Artes,_Mexico_City,_MX_-_timelapse_-_2025-11-28.webm",
+      "author": "User:Fuzheado",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "slug": "quito",
+      "title": "Quito / Plaza del Teatro",
+      "file": "quito.mp4",
+      "poster": "quito.jpg",
+      "duration": 24.0,
+      "validated": true,
+      "source_start": 0.0,
+      "page": "https://commons.wikimedia.org/wiki/File:Timelapse_de_la_Plaza_del_Teatro,_Quito.webm",
+      "author": "Mart\u00edn Vasco",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "slug": "rotterdam",
+      "title": "Rotterdam / station square",
+      "file": "rotterdam.mp4",
+      "poster": "rotterdam.jpg",
+      "duration": 24.25,
+      "validated": true,
+      "source_start": 7.5,
+      "page": "https://commons.wikimedia.org/wiki/File:Rotterdam_Centraal_-_Moments_Contained_by_Thomas_J_Price_-_timelapse.webm",
+      "author": "Sandra Fauconnier",
+      "license": "https://creativecommons.org/licenses/by/4.0"
+    }
+  ],
+  "rejected": [
+    {
+      "slug": "singapore",
+      "reason": "No continuous stationary shot of at least 5.75 seconds"
+    },
+    {
+      "slug": "shibuya-2008",
+      "reason": "No continuous stationary shot of at least 5.75 seconds"
+    },
+    {
+      "slug": "shibuya-2009",
+      "reason": "No continuous stationary shot of at least 5.75 seconds"
+    },
+    {
+      "slug": "shibuya-4k",
+      "reason": "Source exceeds download budget"
+    },
+    {
+      "slug": "ljubljana-market",
+      "reason": "No continuous stationary shot of at least 5.75 seconds"
+    },
+    {
+      "slug": "ljubljana-river",
+      "reason": "No continuous stationary shot of at least 5.75 seconds"
+    },
+    {
+      "slug": "mexico-madero",
+      "reason": "No continuous stationary shot of at least 5.75 seconds"
+    },
+    {
+      "slug": "mexico-unam",
+      "reason": "No continuous stationary shot of at least 5.75 seconds"
+    },
+    {
+      "slug": "trafalgar",
+      "reason": "No continuous stationary shot of at least 5.75 seconds"
+    },
+    {
+      "slug": "waterloo",
+      "reason": "Encoded shot failed stability recheck"
+    },
+    {
+      "slug": "liverpool-st",
+      "reason": "No continuous stationary shot of at least 5.75 seconds"
+    },
+    {
+      "slug": "alexandria",
+      "reason": "No continuous stationary shot of at least 5.75 seconds"
+    },
+    {
+      "slug": "hong-kong",
+      "reason": "No continuous stationary shot of at least 5.75 seconds"
+    },
+    {
+      "slug": "crossing",
+      "reason": "No continuous stationary shot of at least 5.75 seconds"
+    }
+  ]
+}
