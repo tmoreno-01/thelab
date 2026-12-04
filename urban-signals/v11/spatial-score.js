@@ -9,22 +9,23 @@ export function compose(points,voxel=.085){
   const depths=points.map(p=>p.depth).sort((a,b)=>a-b);
   const heights=points.map(p=>p.y).sort((a,b)=>a-b);
   const laterals=points.map(p=>p.lateral).sort((a,b)=>a-b);
-  const d0=depths[Math.floor(depths.length*.025)],d1=depths[Math.floor(depths.length*.975)];
+  const d0=laterals[Math.floor(laterals.length*.025)],d1=laterals[Math.floor(laterals.length*.975)];
+  const z0=depths[Math.floor(depths.length*.025)],z1=depths[Math.floor(depths.length*.975)];
   const y0=heights[Math.floor(heights.length*.025)],y1=heights[Math.floor(heights.length*.975)];
-  const x0=laterals[Math.floor(laterals.length*.025)],x1=laterals[Math.floor(laterals.length*.975)];
+  const x0=d0,x1=d1;
   const dRange=Math.max(.01,d1-d0),yRange=Math.max(.01,y1-y0),xRange=Math.max(.01,x1-x0);
   const events=[],slices=[],sliceCount=27;
   const covered=new Set();
   for(let i=0;i<sliceCount;i++){
     const lo=d0+dRange*i/sliceCount,hi=d0+dRange*(i+1)/sliceCount;
-    const section=points.filter(p=>p.depth>=lo&&(p.depth<hi||i===sliceCount-1));
+    const section=points.filter(p=>p.lateral>=lo&&(p.lateral<hi||i===sliceCount-1));
     const groups=[[],[],[]];
     for(const p of section){
       const band=clamp(Math.floor((p.y-y0)/yRange*3),0,2);
       groups[band].push(p);
     }
     const time=4+(i/(sliceCount-1))*47;
-    const slice={time,depth:(lo+hi)*.5,count:section.length,events:[]};
+    const slice={time,lateral:(lo+hi)*.5,count:section.length,events:[]};
     for(let band=0;band<3;band++){
       const g=groups[band];if(g.length<5)continue;
       const cells=new Map();
@@ -55,24 +56,24 @@ export function compose(points,voxel=.085){
       const velocity=clamp((.022+Math.log1p(density)*.0055)*(.65+.35*opacity),.028,.105);
       const duration=clamp(1.8+Math.sqrt(area)*.8,2.0,5.0);
       const pan=clamp(((anchor.lateral-x0)/xRange)*1.7-.85,-.82,.82);
-      const e={id:events.length,time:time+band*.13,band,shape:orientation,midi,velocity,duration,area,density,count:g.length,opacity,anis,scale,luminance,normalY,center,anchor,boundary,members:g,pan,depth:(lo+hi)*.5};
+      const e={id:events.length,time:time+band*.13,band,shape:orientation,midi,velocity,duration,area,density,count:g.length,opacity,anis,scale,luminance,normalY,center,anchor,boundary,members:g,pan,lateral:(lo+hi)*.5};
       events.push(e);slice.events.push(e);for(const p of g)covered.add(p);
     }
     slices.push(slice);
   }
   // A final, quieter return pass revisits high-density cells in reverse depth order.
-  const returnPoints=points.filter(p=>p.n>=4).sort((a,b)=>b.depth-a.depth);
+  const returnPoints=points.filter(p=>p.n>=4).sort((a,b)=>b.lateral-a.lateral);
   for(let i=0;i<Math.min(18,returnPoints.length);i++){
     const p=returnPoints[Math.floor(i/18*(returnPoints.length-1))];
     const time=52+i*.36;
     events.push({id:events.length,time,band:1,shape:0,midi:ROOT+SCALE[(i*3)%SCALE.length]+12,
       velocity:.018+p.weight*.018,duration:2.2,area:voxel*voxel*p.n,density:p.n,
       count:p.n,opacity:p.a,anis:p.anis,scale:p.s,luminance:p.lum,normalY:Math.abs(p.basis.minor[1]),
-      center:[p.x,p.y,p.z],anchor:p,boundary:[p],members:[p],pan:clamp((p.lateral-x0)/xRange*1.6-.8,-.8,.8),depth:p.depth});
+      center:[p.x,p.y,p.z],anchor:p,boundary:[p],members:[p],pan:clamp((p.lateral-x0)/xRange*1.6-.8,-.8,.8),lateral:p.lateral});
   }
   events.sort((a,b)=>a.time-b.time);
   events.forEach((e,i)=>e.id=i);
-  return {events,slices,ranges:{depth:[d0,d1],height:[y0,y1],lateral:[x0,x1]},covered:covered.size};
+  return {events,slices,ranges:{depth:[z0,z1],height:[y0,y1],lateral:[d0,d1]},covered:covered.size};
 }
 
 export function energy(e,t){
