@@ -20,7 +20,7 @@ const characters=[
 ];
 const character=characters[(Math.imul(seed^seed>>>16,0x45d9f3b)>>>0)%characters.length];
 const superwide=q.has('superwide'),pixelMode=q.get('pixel')==='dense'?'dense':'large';
-const requestedDensity=Number(q.get('pixelDensity')),pixelDensity=superwide&&q.has('pixelDensity')&&Number.isFinite(requestedDensity)?Math.max(50,Math.min(250,requestedDensity)):null;
+const requestedDensity=Number(q.get('pixelDensity')),pixelDensity=superwide&&q.has('pixelDensity')&&Number.isFinite(requestedDensity)?Math.max(10,Math.min(1000,requestedDensity)):null;
 const pixelScale=!superwide?1:pixelDensity!==null?100/pixelDensity:pixelMode==='dense'?.56:1;
 const superwideViewport=Math.max(window.innerWidth||0,screen.width||0),superwideTarget=superwideViewport<700?1280:(navigator.maxTouchPoints>0&&superwideViewport<1600?1920:3840);
 const aspect=superwide?4:pick(mode===0?[1,1.08,1.25,1.55,1.78]:mode===1?[1,1.16,1.4,1.6,1.92]:[1,1.12,1.33,1.6,1.85]),cellSize=superwide?(superwideTarget>=3000?8:superwideTarget>=1800?6:4):I(4,6);
@@ -150,7 +150,7 @@ function layoutRegions(x,y,w,h){
 function hashPixel(x,y,k){let n=Math.imul(x+((seed&65535)^k),374761393)+Math.imul(y+((seed>>>16)^k),668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296}
 function globalPattern(c,variant){
  // A single unbroken rectilinear substrate, not a mosaic of panels.
- const unit=Math.max(1,Math.round(W/700)),pitch=Math.max(4,Math.round((layout==='interlace'?11:layout==='constellation'?6:8)*unit/density*pixelScale)),image=c.createImageData(W,H),d=image.data;
+ const baseUnit=Math.max(1,Math.round(W/700)),unit=superwide&&pixelDensity!==null?Math.max(1,Math.round(baseUnit*(pixelDensity<50?Math.sqrt(50/pixelDensity):pixelDensity>250?250/pixelDensity:1))):baseUnit,pitch=Math.max(superwide&&pixelDensity>250?2:4,Math.round((layout==='interlace'?11:layout==='constellation'?6:8)*baseUnit/density*pixelScale)),image=c.createImageData(W,H),d=image.data;
  const band=I(5,11)*pitch,block=I(3,7)*pitch;
  const rowOffsets=Array.from({length:Math.ceil(H/band)+2},()=>I(-3,3)*pitch);
  const colOffsets=Array.from({length:Math.ceil(W/block)+2},()=>I(-3,3)*pitch);
@@ -282,7 +282,7 @@ function init(){
  for(const m of regions){m.phase=F(0,TAU);m.axis=m.w>m.h*1.4?0:m.h>m.w*1.4?1:m.axis;m.pitch=Math.max(3,Math.round(I(4,Math.max(5,Math.round(W/90)))*character.scale*F(.67,1.7)/(density*character.density)));if(R()<character.detail)m.pitch=Math.max(3,Math.round(m.pitch*.55));if(R()<.23)m.pitch+=I(2,9);m.weight=R()<.18?2:1;m.pad=I(1,Math.max(1,Math.min(4,Math.floor(Math.min(m.w,m.h)*.06))));m.fill=F(.55,.98);m.frame=R()<.15;m.anchor=R()<.17&&Math.min(m.w,m.h)>24;m.kind=pick(grammars[m.group]);if(m.kind===5||m.kind===14)m.kind=pick([0,1,6,7,11,12,13]);m.alt=pick(grammars[m.group].filter(k=>k!==m.kind&&k!==5&&k!==14));m.speed=F(.45,1.45);m.resist=F(.34,1.0);m.memory=0;m.energy=0;m.phaseNow=m.phase;m.pig=0;m.pigTarget=0;m.hold=0;m.color=I(0,2);m.refractory=0;m.edges=[];m.grammar=pick(motifBehaviors[m.kind]||[4,7,10]);m.signature=m.grammar;m.pigPhase=F(0,TAU);m.idle=R()<.38?F(.07,.19):F(.008,.05);
  if(R()<(layout==='archipelago'?.30:character.quiet)){m.kind=R()<.65?1:17;m.fill=F(.04,.30);m.frame=false;m.anchor=false;m.quietIntent=true;}
  if(['cantilever','nested-core','open-court','keystone'].includes(layout)&&m.group===3){m.kind=layout==='open-court'?1:pick([2,3,7,8,10,12]);m.fill=layout==='open-court'?.11:F(.55,.92);m.pitch=I(8,20);m.frame=false;m.anchor=false;}
- if(layout==='monolith'&&m.group===1){m.kind=pick([1,2,3,8]);m.fill=F(.36,.85);m.pitch=I(5,16);m.frame=false;m.pad=1;}if(superwide)m.pitch=Math.max(3,Math.round(m.pitch*pixelScale));if(!unified){composeRegionalMotif(source,m,m.kind,0);composeRegionalMotif(source2,m,m.alt,1);}
+ if(layout==='monolith'&&m.group===1){m.kind=pick([1,2,3,8]);m.fill=F(.36,.85);m.pitch=I(5,16);m.frame=false;m.pad=1;}if(superwide){m.pitch=Math.max(pixelDensity>250?2:3,Math.round(m.pitch*pixelScale));if(pixelDensity!==null&&pixelDensity<50)m.weight=Math.max(1,Math.round(m.weight*Math.sqrt(50/pixelDensity)));}if(!unified){composeRegionalMotif(source,m,m.kind,0);composeRegionalMotif(source2,m,m.alt,1);}
  const id=m.id+1;mask.fillStyle='rgb('+id+',0,0)';mask.fillRect(m.x,m.y,m.w,m.h);}
  if(unified){globalPattern(source,0);globalPattern(source2,1);if(character.name==='monumental'||character.name==='sparse'||character.name==='mechanical'){for(const m of regions){if(hashPixel(m.id,3,94)<.38){for(const c of [source,source2]){box(c,m.x,m.y,m.w,m.h,0);composeRegionalMotif(c,m,character.name==='sparse'?17:m.kind,c===source?0:1);}}}}}
  composeRoutes();composeHierarchy();

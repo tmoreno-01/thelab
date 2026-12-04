@@ -35,7 +35,10 @@ button:hover{border-color:#111}
 .open-link:hover{color:#111}
 .density-control{display:grid;grid-template-columns:minmax(0,320px) auto;align-items:center;gap:7px 16px;max-width:440px;margin-top:15px}
 .density-control label{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#555}
-.density-control output{font-size:11px;font-variant-numeric:tabular-nums;text-align:right;color:#555}
+.density-control output{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;color:#111}
+.density-control input[type=number]{grid-column:2;width:92px;min-height:32px;border:1px solid #ddd;background:#fff;padding:5px 7px;font:inherit;font-size:15px;font-variant-numeric:tabular-nums;text-align:right}
+.density-control .density-value{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-weight:500}
+.density-control input[type=range]{grid-column:1/-1}
 .density-control input{grid-column:1/-1;width:100%;margin:0;min-height:28px;accent-color:#111;cursor:pointer;touch-action:pan-y}
 .density-hint{grid-column:1/-1;display:flex;justify-content:space-between;font-size:9px;letter-spacing:.04em;color:#888}
 footer{margin-top:42px;padding-top:14px;border-top:1px solid #eee;font-size:10px;letter-spacing:.08em;color:#999}
@@ -66,7 +69,7 @@ footer{margin-top:42px;padding-top:14px;border-top:1px solid #eee;font-size:10px
   </div>
   <div class="actions"><button id="new-seed" type="button">NEW COMPOSITION ↻</button></div>
  </div>
- <p class="spec">4:1 FORMAT · 3840 × 960 DESKTOP · 1920 × 480 IPAD · 1280 × 320 IPHONE. Both versions use the same starting seed. Adjust either pixel density independently; releasing the slider restarts that version with the same seed.</p>
+ <p class="spec">4:1 FORMAT · 3840 × 960 DESKTOP · 1920 × 480 IPAD · 1280 × 320 IPHONE. Both versions use the same starting seed. Adjust either density from 10% to 1,000% or enter an exact percentage. Releasing the slider restarts that version with the same seed; its open-version link retains your percentage.</p>
  <section class="versions" aria-label="RESET superwide pixel comparisons">
   <article class="version" data-visible="0" data-loaded="0">
    <div class="version-head">
@@ -75,9 +78,9 @@ footer{margin-top:42px;padding-top:14px;border-top:1px solid #eee;font-size:10px
    </div>
    <div class="art"><iframe title="RESET SUPERWIDE — Large Pixels" data-pixel="large" allow="fullscreen"></iframe></div>
    <div class="density-control">
-    <label for="density-large">Pixel density</label><output for="density-large">100%</output>
-    <input id="density-large" type="range" min="50" max="250" step="5" value="100" aria-label="Large version pixel density">
-    <div class="density-hint"><span>Larger pixels</span><span>Finer pixels</span></div>
+    <label for="density-large">Pixel density</label><div class="density-value"><input type="number" min="10" max="1000" step="1" value="100" aria-label="large exact pixel density percentage"><span>%</span></div>
+    <input id="density-large" type="range" min="10" max="1000" step="1" value="100" aria-label="Large version pixel density">
+    <div class="density-hint"><span>10% / Larger pixels</span><span>1,000% / Finer pixels</span></div>
    </div>
    <a class="open-link" data-open-pixel="large" target="_blank" rel="noopener">OPEN LARGE VERSION ↗</a>
   </article>
@@ -88,9 +91,9 @@ footer{margin-top:42px;padding-top:14px;border-top:1px solid #eee;font-size:10px
    </div>
    <div class="art"><iframe title="RESET SUPERWIDE — Dense Pixels" data-pixel="dense" allow="fullscreen"></iframe></div>
    <div class="density-control">
-    <label for="density-dense">Pixel density</label><output for="density-dense">180%</output>
-    <input id="density-dense" type="range" min="50" max="250" step="5" value="180" aria-label="Dense version pixel density">
-    <div class="density-hint"><span>Larger pixels</span><span>Finer pixels</span></div>
+    <label for="density-dense">Pixel density</label><div class="density-value"><input type="number" min="10" max="1000" step="1" value="180" aria-label="dense exact pixel density percentage"><span>%</span></div>
+    <input id="density-dense" type="range" min="10" max="1000" step="1" value="180" aria-label="Dense version pixel density">
+    <div class="density-hint"><span>10% / Larger pixels</span><span>1,000% / Finer pixels</span></div>
    </div>
    <a class="open-link" data-open-pixel="dense" target="_blank" rel="noopener">OPEN DENSE VERSION ↗</a>
   </article>
@@ -105,6 +108,7 @@ function randomSeed(){if(crypto&&crypto.getRandomValues)return crypto.getRandomV
 function engineURL(section,preview=true){
  const url=new URL('../versions/v.06/v6-03.html',location.href);
  url.searchParams.set('superwide','1');
+ url.searchParams.set('densityRevision','2');
  url.searchParams.set('pixel',section.querySelector('iframe').dataset.pixel);
  url.searchParams.set('pixelDensity',section.querySelector('input[type=range]').value);
  url.searchParams.set('seed',String(seed));
@@ -146,10 +150,16 @@ if(observer)sections.forEach(section=>observer.observe(section));
 else sections.forEach(section=>{section.dataset.visible='1';loadSection(section);});
 for(const section of sections){
  const slider=section.querySelector('input[type=range]');
- const output=section.querySelector('output');
- slider.addEventListener('input',()=>{output.value=slider.value+'%';});
+ const exact=section.querySelector('input[type=number]');
+ slider.addEventListener('input',()=>{exact.value=slider.value;});
+ exact.addEventListener('change',()=>{
+  const value=exact.value.trim()===''?Number(slider.value):Number(exact.value);
+  slider.value=String(Math.max(10,Math.min(1000,Math.round(Number.isFinite(value)?value:Number(slider.value)))));
+  exact.value=slider.value;
+  slider.dispatchEvent(new Event('change'));
+ });
  slider.addEventListener('change',()=>{
-  output.value=slider.value+'%';
+  exact.value=slider.value;
   syncOpenLinks();
   if(section.dataset.visible==='1')loadSection(section);
   else {section.dataset.loaded='0';section.dataset.requested='';section.querySelector('iframe').removeAttribute('src');}
