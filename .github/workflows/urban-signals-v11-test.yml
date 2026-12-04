@@ -50,8 +50,21 @@ jobs:
             await page.screenshot({path:'urban-signals-v11-preview.png'});
             if(!state?.ready||state.time<30||state.frames<5||state.error||state.events<10||state.sourceCount<4000000||state.shards!==5||!state.lightInstalled||state.scanPoints<20) throw Error('Study did not reach a rendered animated state: '+JSON.stringify(state));
             if(!data.includes('measured events')) throw Error('Spatial readout missing: '+data);
+            await page.locator('#sound').click();
+            await page.waitForFunction(()=>document.querySelector('#sound')?.textContent.trim()==='Sound on',{},{timeout:60000});
+            await page.locator('#pause').click();
+            await page.locator('#seek').evaluate(el=>{el.value='42';el.dispatchEvent(new Event('input',{bubbles:true}));});
+            const seekTime=await page.evaluate(()=>window.urbanSignalsState?.time);
+            if(Math.abs(seekTime-42)>.25) throw Error('Seeking did not update the composition time: '+seekTime);
+            await page.locator('#pause').click();
+            await page.waitForFunction(()=>window.urbanSignalsState?.time>42.5,{},{timeout:30000});
+            await page.locator('#pause').click();
+            await page.locator('#seek').evaluate(el=>{el.value='60';el.dispatchEvent(new Event('input',{bubbles:true}));});
+            await page.waitForFunction(()=>document.querySelector('#replay')&&!document.querySelector('#replay').hidden,{},{timeout:10000});
+            await page.locator('#replay').click();
+            await page.waitForFunction(()=>window.urbanSignalsState?.time<1,{},{timeout:10000});
             if(errors.length) throw Error(errors.join('\\n'));
-            console.log('Gaussian environment, measured spatial field and one-minute playback rendered.');
+            console.log('Gaussian environment, spatial scan, audio toggle, seeking and replay verified.');
           } finally { await browser.close(); }
           JS
       - uses: actions/upload-artifact@v4
