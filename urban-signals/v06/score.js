@@ -19,29 +19,46 @@ export class UrbanScore{
    }
   }
  }
+ // Original generative score: a quiet harmonic bed, spatial bell voices,
+ // and rain/footfall transients. No samples or external music service.
  async toggle(){
-  if(!this.audio){
-   const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio unavailable');
-   const ac=new C(),bus=ac.createGain(),dry=ac.createGain(),delay=ac.createDelay(2),fb=ac.createGain(),wet=ac.createGain(),filter=ac.createBiquadFilter();
-   bus.gain.value=.19;dry.gain.value=.8;delay.delayTime.value=.43;fb.gain.value=.29;wet.gain.value=.35;filter.type='lowpass';filter.frequency.value=2100;
-   bus.connect(dry);dry.connect(ac.destination);bus.connect(delay);delay.connect(filter);filter.connect(fb);fb.connect(delay);filter.connect(wet);wet.connect(ac.destination);
-   const drone=ac.createOscillator(),drone2=ac.createOscillator(),dg=ac.createGain(),df=ac.createBiquadFilter();drone.type='sine';drone2.type='triangle';drone.frequency.value=55;drone2.frequency.value=82.41;dg.gain.value=.035;df.type='lowpass';df.frequency.value=260;drone.connect(dg);drone2.connect(dg);dg.connect(df);df.connect(bus);drone.start();drone2.start();
-   this.audio={ac,bus,drone,drone2,dg,df};
+  if(this.audio){const ac=this.audio.ac;if(ac.state==='running'){await ac.suspend();return false}await ac.resume();return true}
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio unavailable');
+  const ac=new C(),bus=ac.createGain(),master=ac.createGain(),reverb=ac.createConvolver(),wet=ac.createGain(),dry=ac.createGain(),comp=ac.createDynamicsCompressor();
+  master.gain.value=.65;bus.gain.value=.8;dry.gain.value=.65;wet.gain.value=.48;
+  comp.threshold.value=-18;comp.ratio.value=3;comp.attack.value=.06;comp.release.value=.8;
+  const ir=ac.createBuffer(2,Math.floor(ac.sampleRate*5.5),ac.sampleRate);
+  let q=314159;for(let ch=0;ch<2;ch++){const data=ir.getChannelData(ch);for(let i=0;i<data.length;i++){q=(Math.imul(q,1664525)+1013904223)>>>0;const u=i/data.length;data[i]=(q/4294967296*2-1)*Math.pow(1-u,3.8)*Math.min(1,u*80)}}
+  reverb.buffer=ir;bus.connect(dry);dry.connect(comp);bus.connect(reverb);reverb.connect(wet);wet.connect(comp);comp.connect(master);master.connect(ac.destination);
+  const pad=ac.createGain(),filter=ac.createBiquadFilter(),voices=[];pad.gain.value=.0001;filter.type='lowpass';filter.frequency.value=520;filter.Q.value=.3;pad.connect(filter);filter.connect(bus);
+  const chord=this.harmony(this.time);
+  for(let i=0;i<5;i++){
+   const gain=ac.createGain(),pan=ac.createStereoPanner();gain.gain.value=i===0?.16:.075;pan.pan.value=[0,-.55,.55,-.28,.28][i];gain.connect(pan);pan.connect(pad);
+   const o=ac.createOscillator(),o2=ac.createOscillator(),g2=ac.createGain();o.type='sine';o2.type='triangle';o.frequency.value=chord[i];o2.frequency.value=chord[i];o2.detune.value=(i%2?1:-1)*4.5;g2.gain.value=.20;
+   o.connect(gain);o2.connect(g2);g2.connect(gain);o.start();o2.start();voices.push({o,o2})
   }
-  const ac=this.audio.ac;if(ac.state==='running'){await ac.suspend();return false}await ac.resume();return true
+  this.audio={ac,bus,master,pad,filter,voices,section:-1};
+  await ac.resume();return true
+ }
+ harmony(t){
+  // D minor / suspended ninth colours; common tones connect the movements.
+  const chords=[[38,50,57,60,64],[34,50,57,60,65],[41,53,60,64,67],[36,48,55,62,65],[38,50,57,64,69],[38,50,57,60,64]];
+  const k=Math.min(5,Math.floor(t/30));return chords[k].map(n=>440*2**((n-69)/12))
  }
  note(x,z,energy,kind='rain'){
-  const a=this.audio;if(!a||a.ac.state!=='running'||this.time-this.lastNote<(kind==='rain'?.10:.03))return;
-  this.lastNote=this.time;const now=a.ac.currentTime,notes=[0,3,5,7,10,12,15,17,19],degree=Math.floor(Math.abs(z*2.1+x*3.7))%notes.length;
-  const freq=110*2**((notes[degree]+(kind==='rain'?12:0))/12),o=a.ac.createOscillator(),g=a.ac.createGain(),p=a.ac.createStereoPanner();
-  o.type=kind==='rain'?'sine':'triangle';o.frequency.setValueAtTime(freq*(kind==='rain'?1.08:1),now);o.frequency.exponentialRampToValueAtTime(freq,now+.22);
-  const amp=kind==='rain'?.013+.025*energy:.055;g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(amp,now+.018);g.gain.exponentialRampToValueAtTime(.0001,now+(kind==='rain'?.65:2.5));
-  p.pan.value=clamp((x+2)/4,-.9,.9);o.connect(g);g.connect(p);p.connect(a.bus);o.start(now);o.stop(now+3);o.onended=()=>{o.disconnect();g.disconnect();p.disconnect()}
+  const a=this.audio;if(!a||a.ac.state!=='running'||this.time-this.lastNote<(kind==='rain'?.19:.07))return;
+  this.lastNote=this.time;const ac=a.ac,now=ac.currentTime,notes=[0,3,5,7,10,12,15,17],root=this.harmony(this.time)[0]*4,degree=Math.floor(Math.abs(z*2.1+x*3.7))%notes.length;
+  const freq=root*2**(notes[degree]/12)*(kind==='rain'?2:1),o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner(),partial=ac.createOscillator(),pg=ac.createGain();
+  o.type='sine';partial.type='sine';o.frequency.value=freq;partial.frequency.value=freq*(kind==='rain'?2.01:1.5);pg.gain.value=.13;
+  const amp=kind==='rain'?.012+.017*energy:.07,dur=kind==='rain'?1.25:4.2;
+  g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(amp,now+.045);g.gain.exponentialRampToValueAtTime(.0001,now+dur);
+  p.pan.value=clamp((x+2)/3,-.8,.8);o.connect(g);partial.connect(pg);pg.connect(g);g.connect(p);p.connect(a.bus);o.start(now);partial.start(now);o.stop(now+dur+.1);partial.stop(now+dur+.1);o.onended=()=>{o.disconnect();partial.disconnect();pg.disconnect();g.disconnect();p.disconnect()}
  }
+ finish(){if(this.audio){const a=this.audio;a.master.gain.setTargetAtTime(0,a.ac.currentTime,.6)}}
  update(dt,t,agents,exchanges){
   this.time=t;
   // Weather cycle is authored, not presented as observed weather.
-  this.rain=.13+.87*smooth((Math.sin(t/58-.7)+1)*.5);
+  this.rain=.035+.965*smooth((t-67)/35)*(1-smooth((t-139)/31));
   this.acc+=dt*(12+100*this.rain);
   while(this.acc>=1){
    this.acc--;const z=between(17.8,34.2),x=-1.8+between(-2.2,2.2),g=this.ground(z);
@@ -58,8 +75,14 @@ export class UrbanScore{
   this.impacts=this.impacts.filter(d=>t-d.at<3.3);
   if(this.audio?.ac.state==='running'){
    const a=this.audio,now=a.ac.currentTime,mean=agents.reduce((v,b)=>v+b.speedNow,0)/Math.max(1,agents.length);
-   a.df.frequency.setTargetAtTime(140+this.rain*450+mean*100,now,.7);a.dg.gain.setTargetAtTime(.024+this.rain*.025,now,.9);
+   const section=Math.min(5,Math.floor(t/30)),envelope=smooth(t/14)*(1-smooth((t-166)/14));
+   if(section!==a.section){a.section=section;const chord=this.harmony(t);a.voices.forEach((v,i)=>{v.o.frequency.setTargetAtTime(chord[i],now,2.2);v.o2.frequency.setTargetAtTime(chord[i],now,2.4)})}
+   a.filter.frequency.setTargetAtTime(350+this.rain*800+mean*85,now,.9);
+   a.pad.gain.setTargetAtTime((.20+.12*this.rain)*envelope,now,1.2);
+   a.master.gain.setTargetAtTime(.65*envelope,now,.6);
    if(exchanges!==(this.exchanges||0)&&agents.length){const b=agents[0];this.note(b.x,b.z,.7,'exchange')}
+   if(t-(this.lastMelody??-8)>4.8+2*(1-this.rain)&&agents.length){const b=agents[Math.floor(t/7)%agents.length];this.note(b.x,b.z,.65,'walk');this.lastMelody=t}
+
   }
   this.exchanges=exchanges;
  }
