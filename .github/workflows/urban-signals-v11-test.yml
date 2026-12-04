@@ -1,4 +1,7 @@
 name: Urban Signals v11 browser test
+concurrency:
+  group: urban-signals-v11
+  cancel-in-progress: true
 on:
   workflow_dispatch:
   push:
