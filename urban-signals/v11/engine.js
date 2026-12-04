@@ -202,9 +202,9 @@ function visible(p){return p.visible&&p.screen[2]<=p.front+.32}
 function worldAt(p,axis,d){return projection({x:p.x+axis[0]*d,y:p.y+axis[1]*d,z:p.z+axis[2]*d})}
 function surfaceMark(p,k,c,scale=1){
   const b=p.basis,L=clamp(b.length*1.8,.025,.22)*scale,W=clamp(b.width*1.6,.012,.12)*scale;
-  const a=worldAt(p,b.major,-L),z=worldAt(p,b.major,L);line(a,z,c,k,.65);
+  const a=worldAt(p,b.major,-L),z=worldAt(p,b.major,L);line(a,z,c,k,.85);
   if(p.seed>.82){
-    const x=worldAt(p,b.mid,-W),y=worldAt(p,b.mid,W);line(x,y,c,k*.64,.55);
+    const x=worldAt(p,b.mid,-W),y=worldAt(p,b.mid,W);line(x,y,c,k*.64,.72);
     if(p.seed>.97){const n=worldAt(p,b.minor,.045);line(p.screen,n,c,k*.55,.5)}
   }
 }
@@ -225,16 +225,17 @@ float urbanGlow(vec3 p, vec4 event){vec3 d=p-event.xyz;return exp(-dot(d,d)*1.7)
 void modifySplatColor(vec3 center, inout vec4 color){
   float d=dot(center-uScanOrigin,uScanDirection);
   float beam=exp(-(d*d)/(uScanWidth*uScanWidth));
+  float halo=exp(-(d*d)/(uScanWidth*uScanWidth*5.0));
   float a=urbanGlow(center,uUrbanA),b=urbanGlow(center,uUrbanB),c=urbanGlow(center,uUrbanC);
   vec3 night=color.rgb*vec3(0.48,0.60,0.78)*uNight;
-  vec3 scan=vec3(0.42,0.82,0.78)*beam*uScanGain;
-  vec3 local=vec3(0.22,0.66,0.61)*a+vec3(0.82,0.48,0.20)*b+vec3(0.32,0.48,0.86)*c;
+  vec3 scan=vec3(0.42,0.82,0.78)*(beam+halo*.16)*uScanGain;
+  vec3 local=vec3(0.30,0.78,0.72)*a+vec3(0.90,0.55,0.24)*b+vec3(0.42,0.58,0.96)*c;
   color.rgb=clamp(night+scan+local,0.0,1.0);
 }`;
   m.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('gsplatModifyVS',chunk);
   m.setParameter('uScanOrigin',new Float32Array(camFrom));
   m.setParameter('uScanDirection',new Float32Array(r));
-  m.setParameter('uScanWidth',.55);m.setParameter('uScanGain',0);m.setParameter('uNight',.90);
+  m.setParameter('uScanWidth',.85);m.setParameter('uScanGain',0);m.setParameter('uNight',.90);
   for(const key of ['uUrbanA','uUrbanB','uUrbanC'])m.setParameter(key,new Float32Array([0,0,0,0]));
   m.update();lightMaterial=m;state.lightInstalled=true;
 }
@@ -245,8 +246,8 @@ function applyLight(active){
   const origin=camFrom.map((v,i)=>v+r[i]*scanLateral);
   lightMaterial.setParameter('uScanOrigin',new Float32Array(origin));
   lightMaterial.setParameter('uScanDirection',new Float32Array(r));
-  lightMaterial.setParameter('uScanWidth',.55+.12*Math.sin(t*.17)**2);
-  lightMaterial.setParameter('uScanGain',(.82+.38*Math.sin(t*.22)**2)*(smooth(t/2)*(1-smooth((t-57)/3))));
+  lightMaterial.setParameter('uScanWidth',.85+.12*Math.sin(t*.17)**2);
+  lightMaterial.setParameter('uScanGain',(1.25+.55*Math.sin(t*.22)**2)*(smooth(t/2)*(1-smooth((t-57)/3))));
   lightMaterial.setParameter('uNight',.90);
   const groups=[0,1,2].map(i=>active.filter(e=>e.shape===i).sort((a,b)=>energy(b,t)-energy(a,t))[0]);
   ['uUrbanA','uUrbanB','uUrbanC'].forEach((key,i)=>{
@@ -266,7 +267,7 @@ function renderField(){
     if(p.visible){
       p.di=Math.floor(y/5)*gridW+Math.floor(x/5);
       depth[p.di]=Math.min(depth[p.di],z);
-      const d=p.lateral-scanLateral;p.scan=Math.exp(-(d*d)/.62);
+      const d=p.lateral-scanLateral;p.scan=Math.exp(-(d*d)/1.05);
     }
   }
   for(const p of points)p.front=depth[p.di];
@@ -281,18 +282,18 @@ function renderField(){
     let sx=0,sy=0,minX=w,maxX=0,minY=h,maxY=0;
     for(const p of scanPoints){const x=p.screen[0],y=p.screen[1];sx+=x;sy+=y;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}
     const cx=sx/scanPoints.length,cy=sy/scanPoints.length;
-    const beam=ctx.createLinearGradient(cx-54,0,cx+54,0);
-    beam.addColorStop(0,'rgba(180,235,225,0)');beam.addColorStop(.5,'rgba(180,235,225,.11)');beam.addColorStop(1,'rgba(180,235,225,0)');
-    ctx.fillStyle=beam;ctx.fillRect(cx-54,Math.max(0,minY-18),108,Math.min(h,maxY+18)-Math.max(0,minY-18));
-    ctx.strokeStyle='rgba(220,245,236,.20)';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(cx,Math.max(0,minY-18));ctx.lineTo(cx,Math.min(h,maxY+18));ctx.stroke();
-    glow(cx,cy,Math.min(190,h*.46),'176,235,222',.19*env);
+    const beam=ctx.createLinearGradient(cx-75,0,cx+75,0);
+    beam.addColorStop(0,'rgba(180,235,225,0)');beam.addColorStop(.5,'rgba(180,235,225,.14)');beam.addColorStop(1,'rgba(180,235,225,0)');
+    ctx.fillStyle=beam;ctx.fillRect(cx-75,Math.max(0,minY-18),150,Math.min(h,maxY+18)-Math.max(0,minY-18));
+    ctx.strokeStyle='rgba(220,245,236,.26)';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(cx,Math.max(0,minY-18));ctx.lineTo(cx,Math.min(h,maxY+18));ctx.stroke();
+    glow(cx,cy,Math.min(220,h*.48),'176,235,222',.28*env);
     const stride=Math.max(1,Math.ceil(scanPoints.length/1250));
     for(let i=0;i<scanPoints.length;i+=stride){
       const p=scanPoints[i],[x,y]=p.screen,k=p.scan*env*(.32+.68*p.weight);
       const c=p.basis.minor[1]>.65?'222,190,132':'174,235,224';
-      ctx.fillStyle=rgba(c,k*.9);ctx.fillRect(x-.65,y-.65,1.3,1.3);
-      if(p.seed>.66)surfaceMark(p,k*.78,c,1.15);
-      if(p.seed>.992)glow(x,y,8,c,k*.2);
+      ctx.fillStyle=rgba(c,k*.9);ctx.fillRect(x-.85,y-.85,1.7,1.7);
+      if(p.seed>.45)surfaceMark(p,k*.88,c,1.25);
+      if(p.seed>.94)glow(x,y,10,c,k*.28);
     }
   }
   // Three measured readings accumulate: exposed surfaces, structural orientation,
