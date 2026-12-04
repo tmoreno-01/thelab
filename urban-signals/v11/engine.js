@@ -282,10 +282,11 @@ function renderField(){
     const beam=ctx.createLinearGradient(cx-54,0,cx+54,0);
     beam.addColorStop(0,'rgba(180,235,225,0)');beam.addColorStop(.5,'rgba(180,235,225,.11)');beam.addColorStop(1,'rgba(180,235,225,0)');
     ctx.fillStyle=beam;ctx.fillRect(cx-54,Math.max(0,minY-18),108,Math.min(h,maxY+18)-Math.max(0,minY-18));
+    ctx.strokeStyle='rgba(220,245,236,.20)';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(cx,Math.max(0,minY-18));ctx.lineTo(cx,Math.min(h,maxY+18));ctx.stroke();
     glow(cx,cy,Math.min(190,h*.46),'176,235,222',.19*env);
     const stride=Math.max(1,Math.ceil(scanPoints.length/1250));
     for(let i=0;i<scanPoints.length;i+=stride){
-      const p=scanPoints[i],[x,y]=p.screen,k=p.scan*env*(.25+.65*p.weight);
+      const p=scanPoints[i],[x,y]=p.screen,k=p.scan*env*(.32+.68*p.weight);
       const c=p.basis.minor[1]>.65?'222,190,132':'174,235,224';
       ctx.fillStyle=rgba(c,k*.9);ctx.fillRect(x-.65,y-.65,1.3,1.3);
       if(p.seed>.66)surfaceMark(p,k*.78,c,1.15);
