@@ -41,7 +41,7 @@ jobs:
             console.log('STATE',JSON.stringify(state));
             console.log('DATA',data);
             await page.screenshot({path:'urban-signals-v11-preview.png'});
-            if(!state?.ready||state.time<16||state.frames<20||state.error||state.events<10||!state.lightInstalled||state.scanPoints<20) throw Error('Study did not reach a rendered animated state: '+JSON.stringify(state));
+            if(!state?.ready||state.time<16||state.frames<20||state.error||state.events<10||state.sourceCount<4000000||state.shards!==5||!state.lightInstalled||state.scanPoints<20) throw Error('Study did not reach a rendered animated state: '+JSON.stringify(state));
             if(!data.includes('measured events')) throw Error('Spatial readout missing: '+data);
             if(errors.length) throw Error(errors.join('\\n'));
             console.log('Gaussian environment, measured spatial field and one-minute playback rendered.');
