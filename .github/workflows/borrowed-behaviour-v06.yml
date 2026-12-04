@@ -1,0 +1,91 @@
+name: Prepare and validate Borrowed Behaviour v.06
+on:
+  push:
+    paths:
+      - '.github/workflows/borrowed-behaviour-v06.yml'
+      - 'borrowed-behaviour/v06/prepare.py'
+      - 'borrowed-behaviour/v06/engine.js'
+      - 'borrowed-behaviour/v06/smoke.mjs'
+      - 'borrowed-behaviour/versions/v.06/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: borrowed-behaviour-v06-assets
+  cancel-in-progress: true
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate source
+        run: |
+          python -m py_compile borrowed-behaviour/v06/prepare.py
+          node --check borrowed-behaviour/v06/engine.js
+          node --check borrowed-behaviour/v06/smoke.mjs
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: pip install --disable-pip-version-check 'numpy<3' 'opencv-python-headless<5' pillow
+      - run: pip install --disable-pip-version-check torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - name: Register footage and extract photographic actors
+        run: python -u borrowed-behaviour/v06/prepare.py
+      - name: Validate complete library
+        run: |
+          python - <<'PY'
+          import json, pathlib, math
+          from PIL import Image
+          p=pathlib.Path('borrowed-behaviour/v06/media')
+          m=json.loads((p/'library.json').read_text())
+          assert len(m['tracks'])>=5 and m['atlases']>=1
+          assert m['registration']['frames']>=48
+          assert m['plate_quality']['initial_person_coverage']<=.12
+          assert m['plate_quality']['unrecovered_fraction']<=.008
+          assert Image.open(p/'plate.jpg').size==(m['width'],m['height'])
+          atlases=[]
+          for i in range(m['atlases']):
+              im=Image.open(p/f'actors-{i}.webp')
+              assert im.mode=='RGBA'
+              assert im.getchannel('A').getextrema()==(0,255)
+              atlases.append(im.size)
+          for track in m['tracks']:
+              assert len(track['frames'])>=10
+              for f in track['frames']:
+                  assert all(math.isfinite(f[k]) for k in ('x','y','h','ax','ay'))
+                  w,h=atlases[f['page']]
+                  assert f['sx']>=0 and f['sy']>=0 and f['sx']+f['sw']<=w and f['sy']+f['sh']<=h
+          assert all(x.stat().st_size<90000000 for x in p.iterdir())
+          print('Verified',len(m['tracks']),'photographic tracks and',len(atlases),'atlases')
+          PY
+      - name: Set up browser test
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Test desktop and mobile compositor
+        run: |
+          python -m http.server 8765 >/tmp/borrowed-v06-http.log 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" || true' EXIT
+          node borrowed-behaviour/v06/smoke.mjs
+      - name: Preserve preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: borrowed-behaviour-v06-preview
+          path: borrowed-behaviour/v06/_cache/browser-preview.png
+      - name: Publish candidate assets only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add borrowed-behaviour/v06/media/
+          git diff --cached --quiet && exit 0
+          git commit -m 'Publish candidate photographic library v.06 for visual review'
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 3
+          done
+          exit 1
