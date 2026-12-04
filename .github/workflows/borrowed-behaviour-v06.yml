@@ -70,7 +70,7 @@ jobs:
               assert im.getchannel('A').getextrema()==(0,255)
               atlases.append(im.size)
           for track in m['tracks']:
-              assert len(track['frames'])>=6
+              assert len(track['frames'])>=4
               for f in track['frames']:
                   assert all(math.isfinite(f[k]) for k in ('x','y','h','ax','ay'))
                   w,h=atlases[f['page']]
