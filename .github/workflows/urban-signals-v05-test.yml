@@ -32,7 +32,7 @@ jobs:
             page.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR',String(e))});
             page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log('CONSOLE ERROR',m.text())}});
             page.on('requestfailed',r=>console.log('REQUEST FAILED',r.url(),r.failure()?.errorText));
-            await page.goto('http://127.0.0.1:8000/urban-signals/?test=1',{waitUntil:'domcontentloaded',timeout:60000});
+            await page.goto('http://127.0.0.1:8000/urban-signals/v05/?test=1',{waitUntil:'domcontentloaded',timeout:60000});
             try{await page.waitForFunction(()=>window.urbanSignalsState?.frames>3||window.urbanSignalsState?.error||document.querySelector('#loadingTitle')?.textContent.includes('could not initialise'),{},{timeout:150000})}catch(e){console.log('WAIT',e.message)}
             console.log('STATE',JSON.stringify(await page.evaluate(()=>({state:window.urbanSignalsState,loading:document.querySelector('#loadingText')?.textContent}))));
             await page.screenshot({path:'urban-signals-v05-preview.png'});
