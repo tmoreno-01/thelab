@@ -1,6 +1,6 @@
 import * as pc from 'https://cdn.jsdelivr.net/npm/playcanvas@2.23.3/build/playcanvas.mjs';
 import * as THREE from 'three';
-import { GVRM } from '../v05/gvrm-compact.js';
+import { GVRM } from './gvrm-compact.js';
 import { UrbanScore } from './score.js';
 
 const $=id=>document.getElementById(id),stage=$('stage'),city=$('city'),avatarCanvas=$('avatars');
@@ -88,7 +88,7 @@ function syncAvatar(a,dt){
  ch.currentMixer.update(dt);
  vrm.update(dt);
  a.group.updateMatrixWorld(true);
- const skin=vrm.scene.children[2]?.isSkinnedMesh?vrm.scene.children[2]:vrm.scene.getObjectByProperty('isSkinnedMesh',true);
+ const skin=vrm.scene.children[ch.skinnedMeshIndex];
  if(!skin?.skeleton)throw Error('Gaussian avatar skeleton not found');
  skin.skeleton.update();
  if(skin.skeleton.boneTexture)skin.skeleton.boneTexture.needsUpdate=true;
@@ -235,7 +235,7 @@ function frame(dt){
  if(t>eventUntil)$('event').classList.remove('visible');
  if(t>=DURATION){playing=false;ended=true;score?.finish();$('replay').hidden=false}
 }
-function loop(now){const dt=Math.min(.05,(now-(last||now))/1000);last=now;if(ready&&playing&&!failed){try{frame(dt)}catch(e){fail(e)}}else if(pcApp&&!citySettled&&!failed)pcApp.renderNextFrame=true;requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(.05,(now-(last||now))/1000);last=now;if(ready&&playing&&!failed&&!document.hidden){try{frame(dt)}catch(e){fail(e)}}else if(pcApp&&!citySettled&&!failed)pcApp.renderNextFrame=true;requestAnimationFrame(loop)}
 
 const tmp=new THREE.Vector3(),pal=['192,230,222','237,191,121','166,183,245','222,151,178'];
 function project(x,y,z){tmp.set(x,y,z).project(camera);return [(tmp.x*.5+.5)*fieldW,(.5-tmp.y*.5)*fieldH,tmp.z]}
