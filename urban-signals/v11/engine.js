@@ -336,7 +336,7 @@ function renderField(){
     if(k<.10||!visible(a)||!visible(b))continue;
     if(Math.hypot(a.screen[0]-b.screen[0],a.screen[1]-b.screen[1])>34)continue;
     const c=chapter===2?'211,206,165':'157,213,207';
-    line(a.screen,b.screen,c,k*(chapter===2?.58:.29),chapter===2?.7:.48);
+    line(a.screen,b.screen,c,k*(chapter===2?.32:.14),chapter===2?.5:.34);
   }
   // Quiet residual points keep the captured surface present between scan events.
   for(let i=0;i<points.length;i+=3){
