@@ -24,7 +24,7 @@ main{max-width:2400px;margin:auto;padding:clamp(12px,2.4vw,40px)}
 .subtitle{margin:0;color:#b7c5bf;font-size:clamp(13px,1.25vw,16px);letter-spacing:-.01em}
 .head-meta{white-space:nowrap;text-align:right}
 .viewer{position:relative}
-.stage{position:relative;width:100%;aspect-ratio:4/1;min-height:230px;max-height:660px;overflow:hidden;isolation:isolate;background:#03070c;border:1px solid #17211f;touch-action:pan-y}
+.stage{position:relative;width:100%;aspect-ratio:3/1;min-height:0;max-height:none;overflow:hidden;isolation:isolate;background:#03070c;outline:1px solid #17211f;touch-action:pan-y}
 canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 #city{z-index:0;filter:brightness(.97) contrast(1.09) saturate(.88)}
 .grade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(0deg,rgba(3,8,14,.30),transparent 34%,rgba(6,12,19,.13)),radial-gradient(ellipse at 50% 48%,transparent 45%,rgba(1,5,10,.36) 100%);box-shadow:inset 0 0 90px rgba(0,3,8,.3)}
@@ -65,13 +65,13 @@ button:disabled{opacity:.35;cursor:default}
 .credits{font-size:10px;line-height:1.75;color:#71817b;max-width:1000px}
 .credits a{text-decoration:underline;text-underline-offset:3px}
 #viewer.is-expanded{position:fixed;inset:0;z-index:9999;background:#03070c;display:flex;flex-direction:column}
-#viewer.is-expanded .stage{flex:1;aspect-ratio:auto;max-height:none;min-height:0;border:0}
+#viewer:is(.is-expanded,:fullscreen,-webkit-full-screen){display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%;height:100%;background:#03070c} #viewer:is(.is-expanded,:fullscreen,-webkit-full-screen) .stage{flex:none;width:min(100%,calc((100dvh - 140px)*3));aspect-ratio:3/1;min-height:0;max-height:none;outline:0} #viewer:is(.is-expanded,:fullscreen,-webkit-full-screen) .transport,#viewer:is(.is-expanded,:fullscreen,-webkit-full-screen) .stage-meta{width:100%;padding-inline:16px}
 #viewer.is-expanded .transport,#viewer.is-expanded .stage-meta{padding-left:16px;padding-right:16px;background:#05080d}
 body.expanded{overflow:hidden}
 @media(max-width:720px){
   header{height:50px}.head{align-items:start;flex-direction:column;margin:16px 0}
   .head-meta{text-align:left;white-space:normal}
-  .stage{aspect-ratio:16/9;min-height:210px}
+  .stage{aspect-ratio:3/1;min-height:0}.loading,.overlay{gap:4px;padding:5px}.loading h2,.overlay h2{font-size:17px}.loading p,.overlay p{font-size:9px;line-height:1.15}.overlay .actions button{padding:4px 8px;font-size:10px}
   .transport{gap:7px;flex-wrap:wrap}
   .transport .seek{order:5;flex-basis:100%;margin-top:3px}
   .stage-meta{font-size:9px;flex-direction:column;gap:3px}
@@ -83,8 +83,8 @@ body.expanded{overflow:hidden}
 <body>
 <header>
   <a class="brand" href="../">lab</a>
-  <span class="mono">022 / Urban Signals / v.11</span>
-  <a class="mono" href="./v10/">v.10</a>
+  <span class="mono">022 / Urban Signals / v.12</span>
+  <a class="mono" href="./v11/">v.11</a>
 </header>
 <main>
   <div class="head">
@@ -93,7 +93,7 @@ body.expanded{overflow:hidden}
       <h1>Urban Signals</h1>
       <p class="subtitle">A street read as a spatial instrument.</p>
     </div>
-    <div class="head-meta mono">01:00 / one continuous passage<br>photographic Gaussian reconstruction<br>nocturnal lighting treatment</div>
+    <div class="head-meta mono">01:00 / 3:1 / one continuous passage<br>photographic Gaussian reconstruction<br>nocturnal lighting treatment</div>
   </div>
   <div class="viewer" id="viewer">
     <section class="stage" id="stage" aria-label="One-minute Gaussian scan composition">
@@ -137,12 +137,12 @@ body.expanded{overflow:hidden}
   
   <p class="credits">Photographic Gaussian reconstruction: <a href="https://superspl.at/scene/f4897475">Artillery Passage, David Fletcher</a> (CC BY 4.0). SOG v2 data and scene coordinates: <a href="https://github.com/willeastcott/splat-walk">Will Eastcott / splat-walk</a>. Spatial scanning and audiovisual methodology informed by <a href="https://vimeo.com/1181922213">A Conversation Between Trees</a>, Dan Hoopert. Original visual and musical system by LifeAfterLogic.</p>
 <nav class="version-nav" aria-label="Urban Signals versions">
-    <a href="./v01/">v.01</a><a href="./v02/">v.02</a><a href="./v03/">v.03</a><a href="./v04/">v.04</a><a href="./v05/">v.05</a><a href="./v06/">v.06</a><a href="./v07/">v.07</a><a href="./v08/">v.08</a><a href="./v09/">v.09</a><a href="./v10/">v.10</a><span aria-current="page">v.11</span>
+    <a href="./v01/">v.01</a><a href="./v02/">v.02</a><a href="./v03/">v.03</a><a href="./v04/">v.04</a><a href="./v05/">v.05</a><a href="./v06/">v.06</a><a href="./v07/">v.07</a><a href="./v08/">v.08</a><a href="./v09/">v.09</a><a href="./v10/">v.10</a><a href="./v11/">v.11</a><span aria-current="page">v.12</span>
   </nav>
 
 </main>
 <script type="module">
-import('./v11/engine.js').catch(e=>{
+import('./v12/engine.js').catch(e=>{
   document.getElementById('title').textContent='The study could not load';
   document.getElementById('status').textContent=e.message;
   document.getElementById('retry').hidden=false;

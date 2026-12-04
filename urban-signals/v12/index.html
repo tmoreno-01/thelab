@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#05080d">
+<link rel="icon" href="data:,">
+<title>Urban Signals — LifeAfterLogic Lab</title>
+<style>
+:root{color-scheme:dark;--ink:#dce5e0;--muted:#8d9a96;--line:#28312f;--mint:#c8e4d8}
+*{box-sizing:border-box}
+html,body{margin:0;background:#05080d;color:var(--ink);font:13px/1.5 Arial,Helvetica,sans-serif}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+button{font:inherit;cursor:pointer;color:inherit}
+header{height:56px;display:flex;justify-content:space-between;align-items:center;padding:0 clamp(14px,3vw,46px);border-bottom:1px solid #202a29}
+.brand{font-size:23px;letter-spacing:-.08em;font-weight:600}
+.mono{font:10px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.075em;text-transform:uppercase;color:var(--muted)}
+main{max-width:2400px;margin:auto;padding:clamp(12px,2.4vw,40px)}
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:14px 0 24px}
+.head h1{font-size:clamp(30px,3.6vw,58px);line-height:.92;font-weight:400;letter-spacing:-.075em;margin:5px 0 10px}
+.kicker{margin:0;color:#91a59f;font:10px/1.5 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}
+.subtitle{margin:0;color:#b7c5bf;font-size:clamp(13px,1.25vw,16px);letter-spacing:-.01em}
+.head-meta{white-space:nowrap;text-align:right}
+.viewer{position:relative}
+.stage{position:relative;width:100%;aspect-ratio:3/1;min-height:0;max-height:none;overflow:hidden;isolation:isolate;background:#03070c;outline:1px solid #17211f;touch-action:pan-y}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+#city{z-index:0;filter:brightness(.97) contrast(1.09) saturate(.88)}
+.grade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(0deg,rgba(3,8,14,.30),transparent 34%,rgba(6,12,19,.13)),radial-gradient(ellipse at 50% 48%,transparent 45%,rgba(1,5,10,.36) 100%);box-shadow:inset 0 0 90px rgba(0,3,8,.3)}
+#marks{z-index:2;mix-blend-mode:screen;pointer-events:none}
+#black{position:absolute;inset:0;background:#03070c;z-index:3;opacity:.18;pointer-events:none}
+.loading,.overlay{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(3,7,12,.78);padding:16px;text-align:center}
+.loading[hidden],.overlay[hidden],button[hidden]{display:none}
+.loading h2,.overlay h2{font-size:clamp(20px,2.4vw,36px);font-weight:400;letter-spacing:-.06em;margin:0}
+.loading p,.overlay p{font:10px/1.7 ui-monospace,monospace;color:#a6b5af;max-width:520px;margin:0}
+.progress{height:1px;width:150px;background:#293632;overflow:hidden}
+.progress:after{content:"";display:block;width:42px;height:1px;background:#d2e7dc;animation:move 1.5s infinite linear}
+@keyframes move{from{transform:translateX(-42px)}to{transform:translateX(150px)}}
+.actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+button{border:1px solid #485652;background:rgba(6,12,16,.32);padding:9px 13px;font-size:11px;transition:background .2s,border-color .2s}
+button:hover{background:#1b2925;border-color:#81958b}
+button:disabled{opacity:.35;cursor:default}
+.primary{background:#d5e4dc;color:#101814;border-color:#d5e4dc}
+.primary:hover{background:#edf5f0}
+.transport{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.transport .time{min-width:38px}
+.seek{--progress:0%;appearance:none;flex:1;min-width:60px;height:18px;background:transparent;cursor:pointer}
+.seek::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,#c8e4d8 var(--progress),#34413d var(--progress))}
+.seek::-moz-range-track{height:2px;background:#34413d}
+.seek::-moz-range-progress{height:2px;background:#c8e4d8}
+.seek::-webkit-slider-thumb{appearance:none;width:8px;height:8px;border-radius:50%;background:#d8e8df;margin-top:-3px;border:0}
+.seek::-moz-range-thumb{width:8px;height:8px;border-radius:50%;background:#d8e8df;border:0}
+.stage-meta{display:flex;justify-content:space-between;gap:14px;padding:9px 0 0;align-items:start}
+#chapter{color:#b7d5c9}
+#data{color:#7f8e89;text-align:right}
+.notes{margin:34px 0 18px;max-width:880px;color:#9eaaa5;line-height:1.75}
+.notes p{margin:0 0 10px}
+.notes strong{font-weight:400;color:#dce7e0}
+.method{color:#82918b;font-size:11px}
+.version-nav{display:flex;gap:7px;flex-wrap:wrap;margin:26px 0 16px}
+.version-nav a{display:inline-flex;align-items:center;justify-content:center;min-width:43px;padding:7px 10px;border:1px solid #303b37;border-radius:2px;color:#aab8b1;font:10px/1 ui-monospace,monospace;letter-spacing:.045em;transition:background .18s,border-color .18s,color .18s}
+.version-nav a:hover{background:#1b2925;border-color:#71877b;text-decoration:none;color:#e5eee9}
+.version-nav a[aria-current="page"]{background:#d5e4dc;color:#101814;border-color:#d5e4dc}
+.credits{font-size:10px;line-height:1.75;color:#71817b;max-width:1000px}
+.credits a{text-decoration:underline;text-underline-offset:3px}
+#viewer.is-expanded{position:fixed;inset:0;z-index:9999;background:#03070c;display:flex;flex-direction:column}
+#viewer:is(.is-expanded,:fullscreen,-webkit-full-screen){display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%;height:100%;background:#03070c} #viewer:is(.is-expanded,:fullscreen,-webkit-full-screen) .stage{flex:none;width:min(100%,calc((100dvh - 140px)*3));aspect-ratio:3/1;min-height:0;max-height:none;outline:0} #viewer:is(.is-expanded,:fullscreen,-webkit-full-screen) .transport,#viewer:is(.is-expanded,:fullscreen,-webkit-full-screen) .stage-meta{width:100%;padding-inline:16px}
+#viewer.is-expanded .transport,#viewer.is-expanded .stage-meta{padding-left:16px;padding-right:16px;background:#05080d}
+body.expanded{overflow:hidden}
+@media(max-width:720px){
+  header{height:50px}.head{align-items:start;flex-direction:column;margin:16px 0}
+  .head-meta{text-align:left;white-space:normal}
+  .stage{aspect-ratio:3/1;min-height:0}.loading,.overlay{gap:4px;padding:5px}.loading h2,.overlay h2{font-size:17px}.loading p,.overlay p{font-size:9px;line-height:1.15}.overlay .actions button{padding:4px 8px;font-size:10px}
+  .transport{gap:7px;flex-wrap:wrap}
+  .transport .seek{order:5;flex-basis:100%;margin-top:3px}
+  .stage-meta{font-size:9px;flex-direction:column;gap:3px}
+  #data{text-align:left}
+  .notes{margin-top:25px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../../">lab</a>
+  <span class="mono">022 / Urban Signals / v.12</span>
+  <a class="mono" href="../v11/">v.11</a>
+</header>
+<main>
+  <div class="head">
+    <div>
+      <p class="kicker">LifeAfterLogic / audiovisual study</p>
+      <h1>Urban Signals</h1>
+      <p class="subtitle">A street read as a spatial instrument.</p>
+    </div>
+    <div class="head-meta mono">01:00 / 3:1 / one continuous passage<br>photographic Gaussian reconstruction<br>nocturnal lighting treatment</div>
+  </div>
+  <div class="viewer" id="viewer">
+    <section class="stage" id="stage" aria-label="One-minute Gaussian scan composition">
+      <canvas id="city"></canvas>
+      <div class="grade"></div>
+      <canvas id="marks"></canvas>
+      <div id="black"></div>
+      <div class="loading" id="loading">
+        <h2 id="title">Reading the city.</h2>
+        <p id="status">Preparing the photographic reconstruction and its spatial data.</p>
+        <div class="progress"></div>
+        <button id="retry" hidden>Try again</button>
+      </div>
+      <div class="overlay" id="play" hidden>
+        <h2>Urban Signals</h2>
+        <p>A one-minute reading of a photographed street. Its measured surfaces become light, structure and sound.</p>
+        <div class="actions">
+          <button class="primary" id="start">Enter with sound</button>
+          <button id="silent">Enter silently</button>
+        </div>
+      </div>
+    </section>
+    <div class="transport">
+      <button id="pause" disabled>Play</button>
+      <span class="mono time" id="time">00:00</span>
+      <input id="seek" class="seek" type="range" min="0" max="60" step="0.05" value="0" aria-label="Seek playback time" disabled>
+      <span class="mono time">01:00</span>
+      <button id="sound">Sound off</button>
+      <button id="replay" hidden>Replay</button>
+      <button id="fullscreen" aria-pressed="false">Fullscreen</button>
+    </div>
+    <div class="stage-meta mono">
+      <span id="chapter">01 / SPATIAL SURVEY</span>
+      <span id="data">Preparing spatial measurements…</span>
+    </div>
+  </div>
+  <section class="notes">
+    <p><strong>The city, read as a living field.</strong> A continuous forward passage through a photographic Gaussian reconstruction. A scanning plane reads occupied cells, surface orientation and local density. Those measurements generate the light structures and musical events; the same spatial score drives both.</p>
+    <p class="method">A geometry-first study: no pedestrian footage is composited over the scan and no synthetic people are used. This version concentrates on the spatial instrument; registered 4D human and vehicle captures remain a separate reconstruction stage.</p>
+  </section>
+  
+  <p class="credits">Photographic Gaussian reconstruction: <a href="https://superspl.at/scene/f4897475">Artillery Passage, David Fletcher</a> (CC BY 4.0). SOG v2 data and scene coordinates: <a href="https://github.com/willeastcott/splat-walk">Will Eastcott / splat-walk</a>. Spatial scanning and audiovisual methodology informed by <a href="https://vimeo.com/1181922213">A Conversation Between Trees</a>, Dan Hoopert. Original visual and musical system by LifeAfterLogic.</p>
+<nav class="version-nav" aria-label="Urban Signals versions">
+    <a href="../v01/">v.01</a><a href="../v02/">v.02</a><a href="../v03/">v.03</a><a href="../v04/">v.04</a><a href="../v05/">v.05</a><a href="../v06/">v.06</a><a href="../v07/">v.07</a><a href="../v08/">v.08</a><a href="../v09/">v.09</a><a href="../v10/">v.10</a><a href="../v11/">v.11</a><span aria-current="page">v.12</span>
+  </nav>
+
+</main>
+<script type="module">
+import('./engine.js').catch(e=>{
+  document.getElementById('title').textContent='The study could not load';
+  document.getElementById('status').textContent=e.message;
+  document.getElementById('retry').hidden=false;
+  document.getElementById('retry').onclick=()=>location.reload();
+});
+</script>
+</body>
+</html>
