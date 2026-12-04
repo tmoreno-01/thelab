@@ -1,0 +1,44 @@
+{
+  "clips": [
+    {
+      "slug": "tokyo-lapse",
+      "title": "Tokyo / crossing time-lapse",
+      "file": "tokyo-lapse.mp4",
+      "duration": 33.0,
+      "validated": true,
+      "source_start": 1.3,
+      "page": "https://commons.wikimedia.org/wiki/File:Shibuya_crossing_time-lapse_2019-01-05.webm",
+      "author": "Asanagi",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "slug": "new-york",
+      "title": "New York / 10th Avenue",
+      "file": "new-york.mp4",
+      "duration": 26.0,
+      "validated": true,
+      "source_start": 3.8,
+      "page": "https://commons.wikimedia.org/wiki/File:Time-lapse_above_10th_Avenue%2C_New_York.ogv",
+      "author": "Vincent Lim Show Chen",
+      "license": "https://creativecommons.org/licenses/by-sa/2.0/"
+    }
+  ],
+  "rejected": [
+    {
+      "slug": "mexico",
+      "reason": "No continuous 12-second stationary section"
+    },
+    {
+      "slug": "tabasco",
+      "reason": "No continuous 12-second stationary section"
+    },
+    {
+      "slug": "tokyo",
+      "reason": "No continuous 12-second stationary section"
+    },
+    {
+      "slug": "hong-kong",
+      "reason": "No continuous 12-second stationary section"
+    }
+  ]
+}
