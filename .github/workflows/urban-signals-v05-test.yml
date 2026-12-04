@@ -1,0 +1,47 @@
+name: Urban Signals v05 browser test
+on:
+  push:
+    paths:
+      - 'urban-signals/v05/**'
+      - 'urban-signals/index.html'
+      - 'index.html'
+      - 'media/urban-signals-v05.svg'
+      - '.github/workflows/urban-signals-v05-test.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test driver
+        run: npm install --no-save playwright-core
+      - name: Serve lab and render the Gaussian street study
+        run: |
+          python3 -m http.server 8000 >/tmp/urban-signals-http.log 2>&1 &
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright-core';
+          const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--enable-webgl','--ignore-gpu-blocklist']});
+          try {
+            const page=await browser.newPage({viewport:{width:1440,height:810},deviceScaleFactor:1});
+            const errors=[];
+            page.on('pageerror',e=>errors.push(String(e)));
+            page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+            await page.goto('http://127.0.0.1:8000/urban-signals/?test=1',{waitUntil:'domcontentloaded',timeout:60000});
+            await page.waitForFunction(()=>!document.querySelector('#register')?.hidden||document.querySelector('#loadingTitle')?.textContent.includes('could not initialise'),{},{timeout:180000});
+            await page.screenshot({path:'urban-signals-v05-preview.png'});
+            if(document.querySelector('#register')?.hidden)throw Error('Study did not reach its rendered state: '+document.querySelector('#loadingText')?.textContent);
+            if(errors.length)throw Error(errors.join('\\n'));
+            console.log('Photographic scene and skinned Gaussian population rendered.');
+            console.log('Population: '+await page.locator('#eventText').textContent());
+          } finally {await browser.close();}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: urban-signals-v05-browser-preview
+          path: urban-signals-v05-preview.png
