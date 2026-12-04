@@ -1,0 +1,2 @@
+# v.03
+Fixed-camera only example manifest; no unvalidated fallback. Strict translation gate, more background exposures, duplicate position rejection, pedestrian-shaped motion preference, live density/overlap recomposition. Motion shape is not semantic segmentation. Example validation samples half-second intervals and cannot guarantee zero movement between samples. See build logs for rejected candidates.
