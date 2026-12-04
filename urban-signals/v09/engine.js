@@ -1,6 +1,6 @@
 import * as pc from 'https://cdn.jsdelivr.net/npm/playcanvas@2.23.3/build/playcanvas.mjs';
 import {compose,energy,Instrument,palette} from './spatial-score.js';
-let score,instrument,scrubbing=false,resumeAfterSeek=false,starting=false,pausedByVisibility=false,audioBusy=false;
+let score,instrument,lightMaterial=null,scrubbing=false,resumeAfterSeek=false,starting=false,pausedByVisibility=false,audioBusy=false;
 const $=id=>document.getElementById(id),stage=$('stage'),canvas=$('city'),marks=$('marks'),ctx=marks.getContext('2d');
 const BASE='https://willeastcott.github.io/splat-walk/scene/',RAW='https://raw.githubusercontent.com/willeastcott/splat-walk/main/public/scene/';
 const SOURCE=BASE+'lod-meta.json',FALLBACK=RAW+'lod-meta.json';
@@ -77,7 +77,7 @@ function makeField(meta,lo,hi,sc,col,quats){
  for(const e of score.events){
   const cells=new Map();
   for(const p of e.members){
-   const i=Math.floor((e.axis===0?p.y:p.x*r[0]+p.z*r[2])/voxel),j=Math.floor((e.axis===0?p.x*r[2]-p.z*r[0]:p.z)/voxel);
+   const i=Math.floor((e.axis===0?p.y:p.x*r[0]+p.z*r[2])/voxel),j=Math.floor((p.x*r[2]-p.z*r[0])/voxel);
    const key=i+','+j,old=cells.get(key);if(!old||p.a>old.p.a)cells.set(key,{p,i,j});
   }
   e.boundary=[];for(const c of cells.values())if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>!cells.has((c.i+a)+','+(c.j+b))))e.boundary.push(c.p);
@@ -118,6 +118,20 @@ function surfaceMark(p,k,c,scale=1){
   if(p.seed>.965){const normal=worldAt(p,b.minor,.045);line(p.screen,normal,c,k*.75,.6)}
  }
 }
+// The photograph itself responds to the exact same measurement events as the score.
+// Use the final render shader, not a second layer of fabricated geometry.
+function installLight(){
+ const m=app.scene.gsplat.material;if(!m?.getShaderChunks)return;
+ const chunk='uniform vec4 uUrbanA;\nuniform vec4 uUrbanB;\nuniform vec4 uUrbanC;\nvoid modifySplatCenter(inout vec3 center) {}\nvoid modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {}\nfloat urbanGlow(vec3 p, vec4 event){vec3 d=p-event.xyz;return exp(-dot(d,d)*1.7)*event.w;}\nvoid modifySplatColor(vec3 center, inout vec4 color){float a=urbanGlow(center,uUrbanA),b=urbanGlow(center,uUrbanB),c=urbanGlow(center,uUrbanC);vec3 illumination=vec3(0.32,0.70,0.67)*a+vec3(0.82,0.48,0.16)*b+vec3(0.35,0.47,0.83)*c;color.rgb=clamp(color.rgb*(1.0+illumination*0.65)+illumination*0.12,0.0,1.0);}';
+ m.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('gsplatModifyVS',chunk);
+ for(const k of ['uUrbanA','uUrbanB','uUrbanC'])m.setParameter(k,new Float32Array([0,0,0,0]));
+ m.update();lightMaterial=m;
+}
+function applyLight(active){
+ if(!lightMaterial)return;
+ const groups=[0,1,2].map(i=>active.filter(e=>e.shape===i).sort((a,b)=>energy(b,t)-energy(a,t))[0]);
+ ['uUrbanA','uUrbanB','uUrbanC'].forEach((key,i)=>{const e=groups[i];lightMaterial.setParameter(key,new Float32Array(e?[...e.center,energy(e,t)*.85]:[0,0,0,0]))})
+}
 function renderField(){
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.globalCompositeOperation='lighter';
  const env=smooth(t/3)*(1-smooth((t-54)/6));
@@ -125,7 +139,7 @@ function renderField(){
  for(const p of points){p.screen=projection(p);const [x,y,z]=p.screen;p.visible=z>.1&&x>=0&&x<w&&y>=0&&y<h;p.e=0;
  if(p.visible){p.di=Math.floor(y/5)*gridW+Math.floor(x/5);depth[p.di]=Math.min(depth[p.di],z)}}
  for(const p of points)p.front=depth[p.di];
- const active=score.events.filter(e=>e.time<=t&&t<=e.time+e.duration);
+ const active=score.events.filter(e=>e.time<=t&&t<=e.time+e.duration);applyLight(active);
  // Three different readings: sectional contours, anisotropic tangent fields,
  // and a returning signal on the observed surface-neighbour graph.
  const chapter=t<24?0:t<43?1:2;
@@ -149,7 +163,7 @@ function renderField(){
    glow(x,y,sz*2.3,c,k*.22);
    line([x-4,y],[x+4,y],c,k,.7);line([x,y-4],[x,y+4],c,k,.7);line([x,y],[xx-3,yy],c,k*.65,.65);
    ctx.fillStyle=rgba(c,k*.88);ctx.font='9px ui-monospace,monospace';ctx.fillText(e.area.toFixed(2)+' u²',xx,yy);
-   ctx.fillStyle=rgba(c,k*.55);ctx.font='7px ui-monospace,monospace';ctx.fillText(Math.round(e.normal*90)+' / '+e.n+' samples',xx,yy+10)
+   ctx.fillStyle=rgba(c,k*.55);ctx.font='7px ui-monospace,monospace';ctx.fillText(Math.round(Math.acos(clamp(e.normal,0,1))*180/Math.PI)+'° / '+e.n+' samples',xx,yy+10)
   }
  }
  for(const e of edges){const a=points[e.a],b=points[e.b],k=Math.min(a.e,b.e);if(k<.09||!visible(a)||!visible(b))continue;
@@ -169,11 +183,11 @@ function asset(url){return new Promise((resolve,reject)=>{const a=new pc.Asset('
 async function init(){
  device=await pc.createGraphicsDevice(canvas,{deviceTypes:[pc.DEVICETYPE_WEBGL2],antialias:false,alpha:false,powerPreference:'high-performance'});
  const opts=new pc.AppOptions();opts.graphicsDevice=device;opts.componentSystems=[pc.CameraComponentSystem,pc.GSplatComponentSystem];opts.resourceHandlers=[pc.GSplatHandler,pc.TextureHandler,pc.JsonHandler];
- app=new pc.AppBase(canvas);app.init(opts);app.setCanvasFillMode(pc.FILLMODE_NONE);app.setCanvasResolution(pc.RESOLUTION_AUTO);app.scene.gsplat.radialSorting=true;app.scene.gsplat.splatBudget=0;app.scene.gsplat.lodUnderfillLimit=0;
+ app=new pc.AppBase(canvas);app.init(opts);app.setCanvasFillMode(pc.FILLMODE_NONE);app.setCanvasResolution(pc.RESOLUTION_AUTO);app.scene.gsplat.radialSorting=true;app.scene.gsplat.splatBudget=0;app.scene.gsplat.lodUnderfillLimit=0;app.scene.gsplat.minPixelSize=.5;app.scene.gsplat.minContribution=0;
  camera=new pc.Entity('side-on camera');camera.addComponent('camera',{clearColor:new pc.Color(.035,.045,.052),fov:29,nearClip:.08,farClip:160,gammaCorrection:pc.GAMMA_SRGB,toneMapping:pc.TONEMAP_LINEAR});app.root.addChild(camera);resize();cameraAt(0);app.autoRender=true;app.start();new ResizeObserver(resize).observe(stage);
  let a,url=SOURCE;try{a=await asset(url)}catch(e){url=FALLBACK;a=await asset(url)}
  const splat=new pc.Entity('photographic scene');splat.addComponent('gsplat',{asset:a,unified:true});splat.setLocalEulerAngles(0,0,180);app.root.addChild(splat);
- status('Reading the high-resolution foreground Gaussian attributes…');await loadData(new URL('0_4/meta.json',url).href);app.renderNextFrame=true;ready=true;state.ready=true;state.captureGaussians=4999591;$('seek').disabled=false;$('pause').disabled=false;$('loading').hidden=true;$('play').hidden=false;$('black').style.opacity='.12';
+ status('Reading the high-resolution foreground Gaussian attributes…');await loadData(new URL('0_4/meta.json',url).href);try{installLight()}catch(e){console.warn('Surface-light shader unavailable',e)}app.renderNextFrame=true;ready=true;state.ready=true;state.captureGaussians=4999591;$('seek').disabled=false;$('pause').disabled=false;$('loading').hidden=true;$('play').hidden=false;$('black').style.opacity='.12';
  if(new URLSearchParams(location.search).has('test'))begin(false);requestAnimationFrame(loop)
 }
 function setTime(next){
@@ -183,7 +197,7 @@ function setTime(next){
  $('black').style.opacity=String(Math.max(1-smooth(t/2.5),smooth((t-55)/5)));
  state.time=t
 }
-function startPlayback(){if(!ready||playing||starting||scrubbing)return;if(t>=60)t=0;finished=false;$('replay').hidden=true;$('play').hidden=true;playing=true;started=performance.now()-t*1000;last=0;$('pause').textContent='Pause';instrument.playFrom(t)}
+function startPlayback(){if(!ready||playing||starting||scrubbing)return;if(t>=60)setTime(0);finished=false;$('replay').hidden=true;$('play').hidden=true;playing=true;started=performance.now()-t*1000;last=0;$('pause').textContent='Pause';instrument.playFrom(t)}
 function pausePlayback(){if(!playing)return;playing=false;instrument.pause();$('pause').textContent='Play'}
 async function begin(withSound){
  if(!ready||playing||starting)return;starting=true;
