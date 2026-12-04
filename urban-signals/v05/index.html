@@ -29,7 +29,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#city{z-in
 .history{display:flex;gap:17px;flex-wrap:wrap;font-size:11px;color:#b1b5a5;margin:14px 0 0}
 .credits{font-size:10px;color:#939b88;line-height:1.7;margin-top:19px}.credits a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:680px){header{height:49px}.headright{gap:8px}.headright .mono{font-size:8px}.stage{aspect-ratio:4/3;max-height:none}.register{padding:10px}.kicker,.subtitle{font-size:7px}.title{font-size:25px}.caption{font-size:8px}.caption .mono{font-size:8px}.note{margin-top:23px}}
-</style></head>
+</style><style>
+.version-nav{display:flex;gap:7px;flex-wrap:wrap;margin:26px 0 16px}
+.version-nav a,.version-nav span{display:inline-flex;align-items:center;justify-content:center;min-width:43px;padding:7px 10px;border:1px solid #303b37;border-radius:2px;color:#aab8b1;font:10px/1 ui-monospace,monospace;letter-spacing:.045em;transition:background .18s,border-color .18s,color .18s}
+.version-nav a:hover{background:#1b2925;border-color:#71877b;text-decoration:none;color:#e5eee9}
+.version-nav span[aria-current="page"]{background:#d5e4dc;color:#101814;border-color:#d5e4dc}
+</style>
+</head>
 <body><header><a class="brand" href="../../">lab</a><div class="headright"><span class="mono">022 / Urban Signals / v.05</span><a class="mono" href="../v04/">v.04</a></div></header>
 <main><section class="stage" id="stage" aria-label="Photographic Gaussian street with skinned Gaussian figures">
 <canvas id="city"></canvas><canvas id="avatars"></canvas><div class="grade"></div>
@@ -39,6 +45,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#city{z-in
 </section>
 <div class="caption"><span class="mono">01 / An urban field of inherited behaviour</span><span class="mono">Photographic 3DGS + skinned 3DGS figures</span></div>
 <p class="note"><strong>Every passer-by leaves a temporary instruction.</strong> Others inherit it, alter it, and pass it on. Routes are repeated; positions are reused; small encounters change the movement that follows. As these behaviours accumulate, the street develops a memory that belongs to no individual. The moving figures are captured Gaussian avatars, skinned to original procedural walking cycles. The population and its data are simulated, not live observations. The luminous topography records the simulated population's repeated paths.</p>
-<div class="history"><a href="../v01/">v.01 — contours</a><a href="../v02/">v.02 — regions</a><a href="../v03/">v.03 — inventory</a><a href="../v04/">v.04 — relations</a><span>v.05 — inherited memory</span></div>
+
 <p class="credits">Photographic environment: <a href="https://superspl.at/scene/f4897475" target="_blank" rel="noopener">Artillery Passage, David Fletcher</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Gaussian avatar system: <a href="https://github.com/naruya/gaussian-vrm" target="_blank" rel="noopener">Gaussian-VRM by Naruya Kondo et al.</a> (MIT). Sample avatars are supplied by that project under its stated MIT terms. Street path and floor reference adapted from <a href="https://github.com/willeastcott/splat-walk" target="_blank" rel="noopener">splat-walk</a>.</p>
+<nav class="version-nav" aria-label="Urban Signals versions"><a href="../v01/">v.01</a><a href="../v02/">v.02</a><a href="../v03/">v.03</a><a href="../v04/">v.04</a><span aria-current="page">v.05</span><a href="../v06/">v.06</a><a href="../v07/">v.07</a><a href="../v08/">v.08</a><a href="../v09/">v.09</a><a href="../v10/">v.10</a><a href="../v11/">v.11</a></nav>
 </main><script type="module">import('./engine.js').catch(e=>{document.getElementById('loadingTitle').textContent='The field could not initialise';document.getElementById('loadingText').textContent=e.message;document.getElementById('retry').hidden=false;document.getElementById('retry').onclick=()=>location.reload()})</script></body></html>
