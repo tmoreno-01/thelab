@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Inheritance — LifeAfterLogic Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4f0;color:#20201f;font:12px Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit}header{height:70px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #deddd6;padding:0 clamp(15px,3vw,48px)}.brand{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:700;letter-spacing:-.07em;text-decoration:none}.brand img{width:28px}.meta{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#75746f}main{max-width:1500px;margin:auto;padding:clamp(12px,2.5vw,36px)}.stage{position:relative;background:#141413;display:grid;place-items:center;aspect-ratio:16/10;overflow:hidden;isolation:isolate}.stage canvas{width:100%;height:100%;object-fit:contain;display:block;image-rendering:auto;max-height:80vh}.stage:fullscreen{width:100%;height:100%;aspect-ratio:auto}.stage:fullscreen canvas{max-height:100vh}.status{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#e6e4db;background:#141413;padding:24px;line-height:1.6;letter-spacing:.04em}.status[hidden]{display:none}.status button{margin:15px auto 0;color:#ddd;border-color:#777;background:transparent}.status button[hidden]{display:none}.caption{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:20px 0 16px;border-bottom:1px solid #d8d6ce}h1{font-size:clamp(29px,4vw,52px);letter-spacing:-.07em;font-weight:500;margin:0;line-height:1}p{line-height:1.7;color:#666;max-width:650px;margin:10px 0}.controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap;border-bottom:1px solid #d8d6ce;padding:12px 0}button{font:inherit;font-size:11px;padding:8px 12px;border:1px solid #c8c6bd;background:transparent;cursor:pointer;color:#333}button:hover{background:#deddd5}button:disabled{opacity:.45;cursor:default}button:focus-visible,a:focus-visible{outline:2px solid #555;outline-offset:3px}.stats{margin-left:auto;font:10px ui-monospace,monospace;color:#6c6b64;line-height:1.5}.notes{display:grid;grid-template-columns:1fr 1fr;gap:30px;padding:8px 0 12px}.history{border-top:1px solid #d8d6ce;padding-top:14px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}.history a{font-size:11px}@media(max-width:650px){header{height:58px}.stage{aspect-ratio:1}.notes{grid-template-columns:1fr;gap:0}.caption{align-items:flex-start;flex-direction:column}.stats{margin-left:0;width:100%}.meta{font-size:9px}}
+
+.version-switcher{border-top:1px solid #d8d6ce;margin-top:26px;padding:18px 0 8px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.version-switcher-label{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#77756e;margin-right:8px}
+.version-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 15px;border:1px solid #c9c7bf;border-radius:2px;text-decoration:none;font:inherit;font-size:11px;color:#333;background:transparent;transition:background .18s,border-color .18s}
+.version-button:hover{background:#e7e5de;border-color:#aaa89f}
+.version-button[aria-current="page"]{background:#20201f;border-color:#20201f;color:#f5f4f0}
+.version-button small{font-size:9px;letter-spacing:.08em;text-transform:uppercase;opacity:.72}
+@media(max-width:650px){.version-switcher{gap:7px}.version-switcher-label{width:100%;margin:0 0 3px}.version-button{flex:1;min-width:75px;padding:0 10px}}
+
+.status-inner{width:min(520px,90%);display:flex;flex-direction:column;align-items:center;gap:9px}
+.progress-track{width:100%;height:2px;background:#464540;margin:9px 0 2px;overflow:hidden}
+.progress-fill{height:100%;width:0;background:#e8e5dc;transition:width .18s}
+.progress-label{font-size:10px;color:#a5a39a;letter-spacing:.04em;line-height:1.5}
+.status button{margin:4px auto 0;color:#ddd;border-color:#777;background:transparent}
+.status button:hover{background:#292927}
+.controls label{display:flex;align-items:center;gap:7px;font-size:11px;color:#555}
+.controls input{accent-color:#333;width:100px}
+.status-inner #message{max-width:470px}
+@media(max-width:650px){.stage{aspect-ratio:1}.controls{gap:8px}.controls button{flex:1}.controls label{width:100%;padding:5px 0}.controls input{flex:1}}
+</style></head><body>
+<header><a class="brand" id="home" href="../"><img id="logo" alt="" src="../media/lifeafterlogic-mark.svg">lab</a><span class="meta">024 / Neural systems / 2026</span></header>
+<main><div class="stage" id="stage"><canvas id="art" width="512" height="512" aria-label="Autonomous evolving diffusion image lineage"></canvas><div class="status" id="status"><div class="status-inner"><div id="message" role="status">A new image lineage is ready to begin.</div><div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progress"></div></div><div class="progress-label" id="progress-label">Reuses the v.04 model cache. First use requires approximately 400 MB.</div><button id="start">Load model &amp; begin · ~400 MB</button><button id="retry" hidden>Retry</button></div></div></div>
+<div class="caption"><div><h1>Inheritance</h1><p>An image remembers the world it came from.</p></div><span class="meta">v.06 / slow scene evolution</span></div>
+<div class="controls"><button id="new" disabled>New lineage</button><button id="pause" disabled>Pause</button><button id="full">Fullscreen</button><label>Evolution <input id="drift" type="range" min=".35" max="1.5" step=".05" value=".85"></label><span class="stats" id="stats">Waiting for model</span></div>
+<div class="notes"><div><p>A persistent scene evolves through related subjects, materials and environments. Earlier traits can return after disappearing. The underlying diffusion noise and conditioning are inherited across generations.</p><p>New images are generated while the previous image remains stable. Similar images dissolve slowly; more distant states transition briefly. No optical flow, displacement or synthetic flicker.</p></div><div><p><a href="https://huggingface.co/utkucoban/NanoDiffuser">NanoDiffuser</a> runs on this device. The existing approximately 400 MB model cache is reused when available. WebGPU and shader-f16 are required. No inference server or prerecorded video.</p><p>This version explores slow scene evolution rather than continuous video synthesis. The pretrained weights remain fixed.</p></div></div><nav class="version-switcher" aria-label="Switch experiment version"><span class="version-switcher-label">Versions</span><a class="version-button" href="./versions/v.01/"><span>v.01</span></a><a class="version-button" href="./versions/v.02/"><span>v.02</span></a><a class="version-button" href="./versions/v.03/"><span>v.03</span></a><a class="version-button" href="./versions/v.04/"><span>v.04</span></a><a class="version-button" href="./versions/v.05/"><span>v.05</span></a><a class="version-button" href="./versions/v.06/" aria-current="page"><span>v.06</span><small>Viewing</small></a></nav></main>
+<script>'use strict';
+const $=id=>document.getElementById(id),archived=location.pathname.includes('/versions/');
+if(archived){$('home').href='../../../';$('logo').src='../../../media/lifeafterlogic-mark.svg';}
+const workerUrl=archived?'worker.js':'versions/v.06/worker.js';
+const canvas=$('art'),ctx=canvas.getContext('2d',{alpha:false}),N=512;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)];
+const families=[
+ {subject:['a solitary figure wrapped in pale fabric','a suspended veil resembling a human silhouette','a hollow sculptural shell','a delicate translucent organism'],environment:['a vast quiet room with tall windows','a weathered pavilion open to the sky','a pale stone courtyard partly flooded'],material:['linen and plaster','translucent silk and weathered stone','thin porcelain and mineral deposits'],light:['soft window daylight','diffuse winter light','reflected silver light']},
+ {subject:['a branching tree with exposed roots','a delicate lattice of intertwined branches','a suspended root-like sculpture','a colony of branching organic forms'],environment:['an open woodland in mist','a sheltered ravine with shallow water','a rocky valley with low cloud'],material:['wet bark and moss','dark mineral fibres','fine roots and translucent membranes'],light:['diffuse morning light','cool overcast daylight','soft late-afternoon light']},
+ {subject:['a solitary folded sculptural mass','a cluster of interlocking hollow forms','an assemblage of delicate mineral sheets','a strange organism composed of folded surfaces'],environment:['an open salt plain','a tidal basin with calm water','a broad volcanic plateau'],material:['chalk-white stone and translucent glass','weathered alabaster and fine salt','pale ceramic and layered silica'],light:['soft directional sunlight','pale light through thin cloud','low warm daylight']},
+ {subject:['a cluster of translucent marine organisms','a delicate school of unfamiliar fish','a folded translucent membrane','a suspended branching biological structure'],environment:['clear shallow water over pale sand','a quiet submerged cavern','a still pool among dark rocks'],material:['translucent tissue and mineral grains','fine silvery membranes','clear glass-like organic matter'],light:['filtered underwater sunlight','soft caustic daylight','subdued blue-green ambient light']},
+ {subject:['a single weathered mechanical object','a strange machine covered in organic growth','a delicate structure of interlocking metal fragments','a sculptural mass of metal and fibres'],environment:['a quiet abandoned industrial hall','a wide concrete basin with shallow water','a deserted coastal structure'],material:['oxidised steel and stone','dark bronze and moss','weathered metal and translucent fabric'],light:['soft side light','diffuse grey daylight','low amber sunlight']},
+ {subject:['a small group of figures in the distance','a procession of pale silhouettes','a cluster of freestanding sculptural forms','a series of narrow weathered structures'],environment:['a vast open coastal landscape','a quiet floodplain at low tide','an expansive desert landscape with distant hills'],material:['pale cloth and dark stone','weathered fabric and sand','mineral dust and thin translucent layers'],light:['clear low sunlight','soft evening light','pale overcast daylight']}
+];
+const keys=['subject','environment','material','light'];
+const compositions=['a wide static viewpoint with negative space and layered depth','a balanced, quietly asymmetric composition with natural scale','a still frontal composition with a strong spatial structure','an expansive viewpoint, restrained detail and a small focal point'];
+let worker=null,ready=false,busy=false,paused=false,failed=false,token=0,epoch=0,generation=0,scene=null,family=0,age=0,life=12,archive=[],nextMutation=3;
+let current=null,pending=null,transition=null,shownAt=0,pausedAt=0,raf=0,timer=0,lastMs=0;
+function newScene(inherited=null){
+ family=Math.floor(Math.random()*families.length);const f=families[family];
+ scene=Object.fromEntries(keys.map(k=>[k,pick(f[k])]));scene.composition=pick(compositions);
+ if(inherited){scene.light=inherited.light;scene.composition=inherited.composition;if(Math.random()<.45)scene.material=inherited.material;}
+ age=0;life=12+Math.floor(Math.random()*9);nextMutation=3+Math.floor(Math.random()*3);
+}
+function advance(){
+ if(!scene)newScene();
+ else if(age>=life){archive.push({...scene});if(archive.length>18)archive.splice(1,1);const prior=Math.random()<.3?pick(archive):scene;newScene(prior);}
+ else if(age>=nextMutation){
+  const key=pick(['material','light','subject','subject','environment']);
+  const options=families[family][key].filter(v=>v!==scene[key]);
+  const remembered=archive.filter(a=>a[key]!==scene[key]);
+  scene[key]=remembered.length&&Math.random()<.15?pick(remembered)[key]:pick(options);
+  nextMutation=age+3+Math.floor(Math.random()*3);
+ }
+ age++;
+ return 'Fine art photograph of '+scene.subject+' in '+scene.environment+', '+scene.material+', '+scene.light+', '+scene.composition+'. Uncanny but physically believable, delicate surfaces, restrained colour, atmospheric depth, fine detail.';
+}
+function paint(bitmap,alpha=1){ctx.globalAlpha=alpha;ctx.drawImage(bitmap,0,0,N,N);ctx.globalAlpha=1;}
+function finishTransition(now){if(!transition)return;const old=current;current=transition.bitmap;transition=null;old?.close();paint(current);shownAt=now;schedule();}
+function draw(now){
+ raf=0;if(paused||document.hidden||!transition)return;
+ const p=clamp((now-transition.start)/transition.duration,0,1),t=p*p*(3-2*p);
+ paint(current);paint(transition.bitmap,t);
+ if(p>=1){finishTransition(now);return;}raf=requestAnimationFrame(draw);
+}
+function transitionPolicy(sim){return sim>=.86?1800:sim>=.70?1100:sim>=.50?550:180;}
+function holdDuration(){return 4000+Math.max(0,1.5-Number($('drift').value))*2200;}
+function schedule(){
+ clearTimeout(timer);if(paused||document.hidden||failed||transition||!pending)return;
+ const wait=Math.max(0,shownAt+holdDuration()-performance.now());
+ timer=setTimeout(present,wait);
+}
+function present(){
+ if(paused||document.hidden||failed||transition||!pending)return;
+ const item=pending;pending=null;
+ if(!current){current=item.bitmap;paint(current);shownAt=performance.now();}
+ else{transition={bitmap:item.bitmap,start:performance.now(),duration:transitionPolicy(item.similarity)};raf=requestAnimationFrame(draw);}
+ generation++;$('stats').textContent='GEN '+String(generation).padStart(3,'0')+' / '+Math.round(item.ms/100)/10+'s / MEMORY '+item.ancestors+' / MATCH '+Math.round(item.similarity*100)+'%';
+ $('status').hidden=true;
+ request();
+}
+function request(){
+ if(!ready||busy||paused||document.hidden||failed||pending)return;
+ busy=true;const prompt=advance(),seed=crypto.getRandomValues(new Uint32Array(1))[0];
+ worker.postMessage({type:'generate',prompt,seed,amount:.055+Number($('drift').value)*.075});
+}
+function error(message){
+ failed=true;ready=false;busy=false;clearTimeout(timer);cancelAnimationFrame(raf);raf=0;
+ worker?.terminate();worker=null;$('status').hidden=false;$('message').textContent=String(message);$('progress-label').textContent='Local model stopped. Retry to reload cached assets.';$('retry').hidden=false;$('start').hidden=true;$('new').disabled=true;$('pause').disabled=true;
+}
+function resetDisplay(){
+ clearTimeout(timer);cancelAnimationFrame(raf);raf=0;pending?.bitmap.close();transition?.bitmap.close();current?.close();pending=null;transition=null;current=null;ctx.fillStyle='#141413';ctx.fillRect(0,0,N,N);generation=0;shownAt=0;
+}
+function start(){
+ worker?.terminate();const my=++token;epoch++;failed=false;ready=false;busy=false;paused=false;scene=null;archive=[];resetDisplay();
+ $('start').hidden=true;$('retry').hidden=true;$('status').hidden=false;$('progress').style.width='0%';$('message').textContent='Opening local model…';$('pause').textContent='Pause';
+ try{worker=new Worker(workerUrl,{type:'module'});}catch(e){error(e.message);return;}
+ worker.onerror=e=>{if(my===token)error(e.message||'Worker failed');};
+ worker.onmessage=async e=>{
+  if(my!==token)return;const d=e.data;
+  if(d.type==='progress'){if(d.pct!=null){$('progress').style.width=d.pct+'%';$('progress-label').textContent=d.pct+'% · model assets';}$('message').textContent=d.message;return;}
+  if(d.type==='error'){error(d.message);return;}
+  if(d.type==='ready'){ready=true;$('new').disabled=false;$('pause').disabled=false;$('message').textContent='Creating first image…';request();return;}
+  if(d.type==='result'){
+   const captured=epoch;let bitmap;
+   try{bitmap=await createImageBitmap(d.blob);}catch(e){if(my===token)error(e.message);return;}
+   if(my!==token||failed){bitmap.close();return;}
+   busy=false;
+   if(captured!==epoch||resetQueued){bitmap.close();resetQueued=false;worker.postMessage({type:'reset'});request();return;}
+   pending={bitmap,ms:d.ms,ancestors:d.ancestors,similarity:Number.isFinite(d.similarity)?d.similarity:0};
+   if(!current&&!paused&&!document.hidden)present();else schedule();
+  }
+ };
+ worker.postMessage({type:'init'});
+}
+let resetQueued=false;
+function restart(){
+ epoch++;scene=null;archive=[];resetDisplay();$('status').hidden=false;$('message').textContent='Beginning a new lineage…';
+ if(busy){resetQueued=true;}else{resetQueued=false;worker.postMessage({type:'reset'});request();}
+}
+function setPause(value){
+ if(paused===value)return;paused=value;
+ $('pause').textContent=paused?'Resume':'Pause';
+ if(paused){pausedAt=performance.now();clearTimeout(timer);cancelAnimationFrame(raf);raf=0;}
+ else{const elapsed=performance.now()-pausedAt;shownAt+=elapsed;if(transition){transition.start+=elapsed;raf=requestAnimationFrame(draw);}else if(!current&&pending)present();else schedule();request();}
+}
+$('start').onclick=()=>{resetQueued=false;start();};$('retry').onclick=()=>{resetQueued=false;start();};
+$('new').onclick=restart;$('pause').onclick=()=>setPause(!paused);$('drift').oninput=schedule;
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('stage').requestFullscreen();}catch(e){$('stage').scrollIntoView({behavior:'smooth'});}};
+let autoPaused=false;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){autoPaused=!paused;if(autoPaused)setPause(true);}else if(autoPaused){autoPaused=false;setPause(false);}});
+addEventListener('pagehide',()=>{worker?.terminate();clearTimeout(timer);cancelAnimationFrame(raf);});
+addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+ctx.fillStyle='#141413';ctx.fillRect(0,0,N,N);</script></body></html>
