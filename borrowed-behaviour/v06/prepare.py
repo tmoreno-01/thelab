@@ -6,7 +6,7 @@ os.environ["OPENBLAS_NUM_THREADS"]="2"
 import pathlib, urllib.request, subprocess, math, json, shutil, re, html, urllib.parse
 import cv2, numpy as np, torch, imageio_ffmpeg
 from PIL import Image
-from torchvision.models.detection import maskrcnn_resnet50_fpn_v2, MaskRCNN_ResNet50_FPN_V2_Weights
+from ultralytics import YOLO
 ROOT=pathlib.Path(__file__).resolve().parent
 CACHE=ROOT/"_cache"; CACHE.mkdir(exist_ok=True)
 OUT=ROOT/"media"; OUT.mkdir(exist_ok=True)
@@ -171,49 +171,49 @@ for i in valid:
 del registered,gray,features,coverage
 if not plate_candidates:raise RuntimeError("No registered photographic plate candidates")
 # Segment people only, not moving cars or rectangular temporal regions.
-model=maskrcnn_resnet50_fpn_v2(weights=MaskRCNN_ResNet50_FPN_V2_Weights.DEFAULT,min_size=720,max_size=1280,box_score_thresh=.42).eval()
+model=YOLO("yolo11m-seg.pt")
 def detect(im, plate_mask=False):
-    inp=torch.from_numpy(cv2.cvtColor(im,cv2.COLOR_BGR2RGB)).permute(2,0,1).float()/255
-    with torch.inference_mode(): p=model([inp])[0]
-    out=[]; occupied=np.zeros((H,W),np.uint8)
-    masks=[]
-    for score,label,mask in zip(p["scores"].cpu().numpy(),p["labels"].cpu().numpy(),p["masks"].cpu().numpy()):
-        if label!=1 or score<.43:continue
-        a=mask[0]; occupied=np.maximum(occupied,(a>.23).astype(np.uint8)*255)
-        masks.append((float(score),a))
-    if plate_mask:
-        return cv2.dilate(occupied,np.ones((9,9),np.uint8))
+    # YOLO segmentation is substantially faster on CPU than Mask R-CNN and
+    # preserves instance masks for pedestrians at different depths.
+    result=model.predict(im,classes=[0],conf=.30,iou=.50,imgsz=1280,retina_masks=True,device="cpu",verbose=False)[0]
+    out=[];occupied=np.zeros((H,W),np.uint8);masks=[]
+    if result.masks is not None and result.boxes is not None:
+        scores=result.boxes.conf.cpu().numpy()
+        for score,mask in zip(scores,result.masks.data.cpu().numpy()):
+            if score<.30:continue
+            a=mask.astype(np.float32)
+            if a.shape!=(H,W):a=cv2.resize(a,(W,H),interpolation=cv2.INTER_LINEAR)
+            masks.append((float(score),a))
+            occupied=np.maximum(occupied,(a>.22).astype(np.uint8)*255)
+    if plate_mask:return cv2.dilate(occupied,np.ones((9,9),np.uint8))
     for score,a in masks:
-        if score<.45:continue
-        ys,xs=np.where(a>.55)
-        if len(xs)<40:continue
+        if score<.43:continue
+        ys,xs=np.where(a>.45)
+        if len(xs)<32:continue
         l,r=max(0,int(xs.min())-2),min(W,int(xs.max())+3)
         u,b=max(0,int(ys.min())-2),min(H,int(ys.max())+3)
-        h=b-u; w=r-l
+        h=b-u;w=r-l
         if not 12<=h<=200 or not .10<w/h<1.10 or l<3 or r>W-3 or u<3 or b>H-3:continue
         if not .14<len(xs)/(w*h)<.96:continue
-        body=(a[u:b,l:r]>.55)
-        lower=body[int(h*.62):,:]
-        upper=body[int(h*.18):int(h*.52),:]
+        body=a[u:b,l:r]>.45
+        lower=body[int(h*.62):,:];upper=body[int(h*.18):int(h*.52),:]
         if not lower.any() or not upper.any():continue
         if lower.mean()<.025 or lower.mean()>upper.mean()*2.4:continue
         if body[-max(2,h//14):].sum()<max(1,h*.012):continue
         overlap=0.
         for _,other in masks:
             if other is a:continue
-            overlap=max(overlap,float(np.sum((other[u:b,l:r]>.55)&body))/max(1,int(body.sum())))
+            overlap=max(overlap,float(np.sum((other[u:b,l:r]>.45)&body))/max(1,int(body.sum())))
         if overlap>.55:continue
         fx=float(np.median(xs[ys>=np.percentile(ys,90)]));fy=float(ys.max())
-        alpha=np.clip((a[u:b,l:r]-.30)/.50,0,1)
-        # Remove detached mask fragments while retaining soft silhouette edges.
-        n,labels,stats,_=cv2.connectedComponentsWithStats((alpha>.45).astype(np.uint8))
+        alpha=np.clip((a[u:b,l:r]-.18)/.68,0,1)
+        alpha=cv2.GaussianBlur(alpha,(0,0),.55)
+        n,labels,stats,_=cv2.connectedComponentsWithStats((alpha>.40).astype(np.uint8))
         if n<2:continue
-        k=1+np.argmax(stats[1:,4]); keep=cv2.dilate((labels==k).astype(np.uint8),np.ones((3,3),np.uint8))
+        k=1+np.argmax(stats[1:,4]);keep=cv2.dilate((labels==k).astype(np.uint8),np.ones((3,3),np.uint8))
         alpha=(alpha*keep*255).astype(np.uint8)
         rgba=np.dstack((cv2.cvtColor(im[u:b,l:r],cv2.COLOR_BGR2RGB),alpha))
-        # Clothing colour descriptor for adjacent-frame association only.
-        hsv=cv2.cvtColor(im[u:b,l:r],cv2.COLOR_BGR2HSV)
-        desc=[]
+        hsv=cv2.cvtColor(im[u:b,l:r],cv2.COLOR_BGR2HSV);desc=[]
         for lo,hi in ((.20,.55),(.55,.85)):
             mm=np.zeros((h,w),np.uint8);mm[int(h*lo):int(h*hi)]=body[int(h*lo):int(h*hi)]*255
             hist=cv2.calcHist([hsv],[0,1],mm,[12,8],[0,180,0,256]).ravel()
