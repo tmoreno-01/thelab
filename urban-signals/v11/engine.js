@@ -8,6 +8,7 @@ const RAW='https://raw.githubusercontent.com/willeastcott/splat-walk/main/public
 const SOURCE=BASE+'lod-meta.json',FALLBACK=RAW+'lod-meta.json';
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+const scanProgress=time=>time<4?0:time<51?smooth((time-4)/47):time<58?1-smooth((time-52)/6):0;
 const hash=(x,y=0)=>{const a=Math.sin(x*127.1+y*311.7)*43758.5453;return a-Math.floor(a)};
 
 // Camera is deliberately low and wide: a measured, continuous push into the passage.
@@ -139,6 +140,7 @@ function makeField(map,sourceCount,read,voxel){
     q.connected=Number.isFinite(dist[i]);
   }
   score=compose(points,voxel);
+  lateralMin=score.ranges.lateral[0];lateralMax=score.ranges.lateral[1];
   for(const e of score.events){
     if(e.boundary?.length)continue;
     const cells=new Map();
@@ -238,8 +240,8 @@ void modifySplatColor(vec3 center, inout vec4 color){
 }
 function applyLight(active){
   if(!lightMaterial)return;
-  const q=smooth(t/60);
-  scanLateral=mix(lateralMin+.25,lateralMax-.25,q);
+  const q=scanProgress(t);
+  scanLateral=mix(lateralMin,lateralMax,q);
   const origin=camFrom.map((v,i)=>v+r[i]*scanLateral);
   lightMaterial.setParameter('uScanOrigin',new Float32Array(origin));
   lightMaterial.setParameter('uScanDirection',new Float32Array(r));
@@ -268,7 +270,7 @@ function renderField(){
     }
   }
   for(const p of points)p.front=depth[p.di];
-  scanLateral=mix(lateralMin+.25,lateralMax-.25,smooth(t/60));
+  scanLateral=mix(lateralMin,lateralMax,scanProgress(t));
   const active=score.events.filter(e=>e.time<=t&&t<=e.time+e.duration);
   applyLight(active);
   const chapter=t<20?0:t<43?1:2;
