@@ -16,7 +16,7 @@ const f=target.map((v,i)=>v-camFrom[i]),fl=Math.hypot(...f);for(let i=0;i<3;i++)
 const rl=Math.hypot(f[0],f[2]),r=[-f[2]/rl,0,f[0]/rl],u=[-f[1]*r[2],f[0]*r[2]-f[2]*r[0],f[1]*r[0]];
 let app,device,camera,w=1,h=1,dpr=1,points=[],edges=[],score,instrument,lightMaterial=null;
 let playing=false,started=0,t=0,last=0,ready=false,finished=false,scrubbing=false,resumeAfterSeek=false,starting=false,audioBusy=false,pausedByVisibility=false;
-let depthMin=1,depthMax=24,scanDepth=2;
+let depthMin=1,depthMax=24,lateralMin=-5,lateralMax=5,scanLateral=0;
 const state=window.urbanSignalsState={ready:false,frames:0,error:null,samples:0,nodes:0,edges:0,time:0,activeEvents:0};
 const v=new pc.Vec3(),screen=new pc.Vec3();
 
@@ -107,8 +107,8 @@ function makeField(map,sourceCount,read,voxel){
     points.push(...bucket.slice(0,quota));
   }
   points=points.slice(0,pointBudget);
-  depthMin=Infinity;depthMax=-Infinity;
-  for(const p of points){depthMin=Math.min(depthMin,p.depth);depthMax=Math.max(depthMax,p.depth)}
+  depthMin=Infinity;depthMax=-Infinity;lateralMin=Infinity;lateralMax=-Infinity;
+  for(const p of points){depthMin=Math.min(depthMin,p.depth);depthMax=Math.max(depthMax,p.depth);lateralMin=Math.min(lateralMin,p.lateral);lateralMax=Math.max(lateralMax,p.lateral)}
   const key=(a,b,c)=>a+','+b+','+c,keep=new Map(points.map((p,i)=>[key(...p.ijk),i]));edges=[];
   for(let i=0;i<points.length;i++){
     const a=points[i],candidates=[];
@@ -231,20 +231,20 @@ void modifySplatColor(vec3 center, inout vec4 color){
 }`;
   m.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('gsplatModifyVS',chunk);
   m.setParameter('uScanOrigin',new Float32Array(camFrom));
-  m.setParameter('uScanDirection',new Float32Array(f));
-  m.setParameter('uScanWidth',.42);m.setParameter('uScanGain',0);m.setParameter('uNight',.90);
+  m.setParameter('uScanDirection',new Float32Array(r));
+  m.setParameter('uScanWidth',.55);m.setParameter('uScanGain',0);m.setParameter('uNight',.90);
   for(const key of ['uUrbanA','uUrbanB','uUrbanC'])m.setParameter(key,new Float32Array([0,0,0,0]));
   m.update();lightMaterial=m;state.lightInstalled=true;
 }
 function applyLight(active){
   if(!lightMaterial)return;
   const q=smooth(t/60);
-  scanDepth=mix(depthMin+1.1,depthMax-1.0,q);
-  const origin=camFrom.map((v,i)=>v+f[i]*scanDepth);
+  scanLateral=mix(lateralMin+.25,lateralMax-.25,q);
+  const origin=camFrom.map((v,i)=>v+r[i]*scanLateral);
   lightMaterial.setParameter('uScanOrigin',new Float32Array(origin));
-  lightMaterial.setParameter('uScanDirection',new Float32Array(f));
-  lightMaterial.setParameter('uScanWidth',.34+.10*Math.sin(t*.17)**2);
-  lightMaterial.setParameter('uScanGain',(.55+.28*Math.sin(t*.22)**2)*(smooth(t/2)*(1-smooth((t-57)/3))));
+  lightMaterial.setParameter('uScanDirection',new Float32Array(r));
+  lightMaterial.setParameter('uScanWidth',.55+.12*Math.sin(t*.17)**2);
+  lightMaterial.setParameter('uScanGain',(.82+.38*Math.sin(t*.22)**2)*(smooth(t/2)*(1-smooth((t-57)/3))));
   lightMaterial.setParameter('uNight',.90);
   const groups=[0,1,2].map(i=>active.filter(e=>e.shape===i).sort((a,b)=>energy(b,t)-energy(a,t))[0]);
   ['uUrbanA','uUrbanB','uUrbanC'].forEach((key,i)=>{
@@ -264,30 +264,30 @@ function renderField(){
     if(p.visible){
       p.di=Math.floor(y/5)*gridW+Math.floor(x/5);
       depth[p.di]=Math.min(depth[p.di],z);
-      const d=p.depth-scanDepth;p.scan=Math.exp(-(d*d)/.34);
+      const d=p.lateral-scanLateral;p.scan=Math.exp(-(d*d)/.62);
     }
   }
   for(const p of points)p.front=depth[p.di];
-  scanDepth=mix(depthMin+1.1,depthMax-1.0,smooth(t/60));
+  scanLateral=mix(lateralMin+.25,lateralMax-.25,smooth(t/60));
   const active=score.events.filter(e=>e.time<=t&&t<=e.time+e.duration);
   applyLight(active);
   const chapter=t<20?0:t<43?1:2;
   // The scan beam is positioned from actual splat centres in its cross-section.
   const scanPoints=points.filter(p=>visible(p)&&p.scan>.24);
-  state.scanPoints=scanPoints.length;state.scanDepth=scanDepth;state.depthRange=[depthMin,depthMax];
+  state.scanPoints=scanPoints.length;state.scanLateral=scanLateral;state.depthRange=[depthMin,depthMax];state.lateralRange=[lateralMin,lateralMax];
   if(scanPoints.length){
     let sx=0,sy=0,minX=w,maxX=0,minY=h,maxY=0;
     for(const p of scanPoints){const x=p.screen[0],y=p.screen[1];sx+=x;sy+=y;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}
     const cx=sx/scanPoints.length,cy=sy/scanPoints.length;
     const beam=ctx.createLinearGradient(cx-54,0,cx+54,0);
-    beam.addColorStop(0,'rgba(180,235,225,0)');beam.addColorStop(.5,'rgba(180,235,225,.065)');beam.addColorStop(1,'rgba(180,235,225,0)');
+    beam.addColorStop(0,'rgba(180,235,225,0)');beam.addColorStop(.5,'rgba(180,235,225,.11)');beam.addColorStop(1,'rgba(180,235,225,0)');
     ctx.fillStyle=beam;ctx.fillRect(cx-54,Math.max(0,minY-18),108,Math.min(h,maxY+18)-Math.max(0,minY-18));
-    glow(cx,cy,Math.min(170,h*.42),'176,235,222',.12*env);
+    glow(cx,cy,Math.min(190,h*.46),'176,235,222',.19*env);
     const stride=Math.max(1,Math.ceil(scanPoints.length/1250));
     for(let i=0;i<scanPoints.length;i+=stride){
       const p=scanPoints[i],[x,y]=p.screen,k=p.scan*env*(.25+.65*p.weight);
       const c=p.basis.minor[1]>.65?'222,190,132':'174,235,224';
-      ctx.fillStyle=rgba(c,k*.72);ctx.fillRect(x-.65,y-.65,1.3,1.3);
+      ctx.fillStyle=rgba(c,k*.9);ctx.fillRect(x-.65,y-.65,1.3,1.3);
       if(p.seed>.66)surfaceMark(p,k*.78,c,1.15);
       if(p.seed>.992)glow(x,y,8,c,k*.2);
     }
