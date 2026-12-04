@@ -284,16 +284,16 @@ function render(now){
  requestAnimationFrame(render);
  if(!width||!height)return;
  const t=Number.isFinite(video.currentTime)?video.currentTime:0;
- if(t+0.4<lastVideoTime||t-lastVideoTime>0.4){
-  resetSystem();let cursor=0;
-  while(cursor<t){const step=Math.min(.08,t-cursor);cursor+=step;updateSystem(step,cursor);}
-  lastVideoTime=t;
- } else {
-  const dt=Math.max(0,Math.min(.08,t-lastVideoTime));
-  if(dt>0)updateSystem(dt,t);
-  lastVideoTime=t;
+ if(t+0.4<lastVideoTime)resetSystem();
+ const delta=Math.max(0,t-lastVideoTime);
+ if(delta>0){
+  const steps=Math.ceil(delta/.08);
+  for(let i=0;i<steps;i++){
+   const step=Math.min(.08,delta-i*.08);
+   updateSystem(step,lastVideoTime+(i+1)*.08);
+  }
  }
- const dt=0;
+ lastVideoTime=t;
  const phase=phaseFor(t);
  setPhaseUI(phase);
  ctx.clearRect(0,0,width,height);
