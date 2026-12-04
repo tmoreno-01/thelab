@@ -1,0 +1,36 @@
+name: Prepare Borrowed Behaviour source
+on:
+  push:
+    paths:
+      - '.github/workflows/borrowed-behaviour-v03.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: borrowed-behaviour-v03-media
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch credited Wikimedia source
+        run: |
+          curl --fail --location --retry 3 --user-agent 'LifeAfterLogic-Lab/1.0 (hello@lifeafterlogic.com)' 'https://upload.wikimedia.org/wikipedia/commons/5/53/Shibuya_Crossing%2C_Tokyo%2C_Japan_%28video%29.webm' -o /tmp/crossing.webm
+          sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+          mkdir -p borrowed-behaviour/v03/media
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/crossing.webm -an -vf 'scale=1920:1080' -c:v libx264 -preset fast -crf 19 -pix_fmt yuv420p -movflags +faststart borrowed-behaviour/v03/media/crossing.mp4
+          ffprobe -v error -show_entries format=duration borrowed-behaviour/v03/media/crossing.mp4
+          test -s borrowed-behaviour/v03/media/crossing.mp4
+      - name: Publish browser-compatible source
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add borrowed-behaviour/v03/media/crossing.mp4
+          git commit -m 'Publish credited source for Borrowed Behaviour v.03' || exit 0
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 3
+          done
+          exit 1
