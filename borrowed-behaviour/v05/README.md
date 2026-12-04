@@ -1,0 +1,3 @@
+v.05 — Registered behavioural lineages
+
+Multi-anchor, spatially validated SIFT registration with a consensus phase-correlation fallback. Only one coherent shot is used; verified neighbouring frames may recover short gaps, and the common image field is cropped instead of reflecting borders. The photographic actor library is generated and validated before automatic promotion. Previous builds are preserved. Source: Basile Morin, Shibuya Crossing, Tokyo, Japan (video), CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Shibuya_Crossing,_Tokyo,_Japan_(video).webm. The adapted imagery remains CC BY-SA 4.0. Known limitations: segmentation and short tracks may still show occlusion artefacts; the engine inherits timing and routes rather than skeletal poses.
