@@ -1,0 +1,79 @@
+name: Urban Signals v12 browser test
+concurrency:
+  group: urban-signals-v12
+  cancel-in-progress: true
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'urban-signals/v12/**'
+      - 'urban-signals/index.html'
+      - '.github/workflows/urban-signals-v12-test.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            urban-signals/v12
+          sparse-checkout-cone-mode: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test driver
+        run: npm install --no-save playwright-core
+      - name: Serve lab and render the Gaussian city study
+        run: |
+          python3 -m http.server 8000 >/tmp/urban-signals-http.log 2>&1 &
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright-core';
+          const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--enable-webgl','--ignore-gpu-blocklist']});
+          try {
+            const page=await browser.newPage({viewport:{width:1600,height:900},deviceScaleFactor:1});
+            const errors=[];
+            page.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR',String(e))});
+            page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log('CONSOLE ERROR',m.text())}});
+            page.on('requestfailed',r=>console.log('REQUEST FAILED',r.url(),r.failure()?.errorText));
+            await page.goto('http://127.0.0.1:8000/urban-signals/v12/?test=1',{waitUntil:'domcontentloaded',timeout:60000});
+            const ratio=()=>page.locator('#stage').evaluate(el=>el.clientWidth/el.clientHeight);
+            if(Math.abs(await ratio()-3)>.04) throw Error('Desktop composition is not 3:1');
+            await page.setViewportSize({width:390,height:844});
+            if(Math.abs(await ratio()-3)>.06) throw Error('Mobile composition is not 3:1');
+            await page.setViewportSize({width:1600,height:900});
+            try {
+              await page.waitForFunction(()=>window.urbanSignalsState?.time>30||window.urbanSignalsState?.error||document.querySelector('#title')?.textContent.includes('could not load'),{},{timeout:240000});
+            } catch(e) { console.log('WAIT',e.message); }
+            const state=await page.evaluate(()=>window.urbanSignalsState);
+            const data=await page.locator('#data').textContent();
+            console.log('STATE',JSON.stringify(state));
+            console.log('DATA',data);
+            await page.screenshot({path:'urban-signals-v12-preview.png'});
+            if(!state?.ready||state.time<30||state.frames<5||state.error||state.events<10||state.sourceCount<4000000||state.shards!==5||!state.lightInstalled||state.scanPoints<20) throw Error('Study did not reach a rendered animated state: '+JSON.stringify(state));
+            if(!data.includes('measured events')) throw Error('Spatial readout missing: '+data);
+            await page.locator('#sound').click();
+            await page.waitForFunction(()=>document.querySelector('#sound')?.textContent.trim()==='Sound on',{},{timeout:60000});
+            await page.locator('#pause').click();
+            await page.locator('#seek').evaluate(el=>{el.value='42';el.dispatchEvent(new Event('input',{bubbles:true}));});
+            const seekTime=await page.evaluate(()=>window.urbanSignalsState?.time);
+            if(Math.abs(seekTime-42)>.25) throw Error('Seeking did not update the composition time: '+seekTime);
+            await page.locator('#pause').click();
+            await page.waitForFunction(()=>window.urbanSignalsState?.time>42.5,{},{timeout:30000});
+            await page.locator('#pause').click();
+            await page.locator('#seek').evaluate(el=>{el.value='60';el.dispatchEvent(new Event('input',{bubbles:true}));});
+            await page.waitForFunction(()=>document.querySelector('#replay')&&!document.querySelector('#replay').hidden,{},{timeout:10000});
+            await page.locator('#replay').click();
+            await page.waitForFunction(()=>window.urbanSignalsState?.time<1,{},{timeout:10000});
+            if(errors.length) throw Error(errors.join('\\n'));
+            console.log('Gaussian environment, spatial scan, audio toggle, seeking and replay verified.');
+          } finally { await browser.close(); }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: urban-signals-v12-browser-preview
+          path: urban-signals-v12-preview.png
