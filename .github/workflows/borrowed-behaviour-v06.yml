@@ -34,7 +34,7 @@ jobs:
           python -m py_compile borrowed-behaviour/v06/prepare.py
           node --check borrowed-behaviour/v06/engine.js
           node --check borrowed-behaviour/v06/smoke.mjs
-      - run: pip install --disable-pip-version-check 'numpy<3' 'opencv-python-headless<5' pillow imageio-ffmpeg
+      - run: pip install --disable-pip-version-check 'numpy<3' 'opencv-python-headless<5' pillow imageio-ffmpeg ultralytics
       - run: pip install --disable-pip-version-check torch torchvision --index-url https://download.pytorch.org/whl/cpu
       - name: Register footage and extract photographic actors
         run: python -u borrowed-behaviour/v06/prepare.py
