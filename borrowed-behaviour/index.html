@@ -163,6 +163,7 @@ let agents=[];
 let randomState=82371;
 function rand(){randomState=(Math.imul(randomState,1664525)+1013904223)>>>0;return randomState/4294967296;}
 function resetSystem(){
+ randomState=82371;
  memory=paths.map(()=>Array.from({length:18},()=>0));
  inheritanceEvents=0;
  agents=Array.from({length:52},(_,i)=>({
@@ -260,7 +261,7 @@ function drawAgents(phase,t){
   if(phase>=2&&a.inherited>0){
    const age=t-a.echoTime;
    if(age>=0&&age<2.8){
-    const e=pointOnPath(paths[a.route],a.u);
+    const e=[a.echoX*width,a.echoY*height];
     const k=1-age/2.8;
     ctx.beginPath();ctx.arc(e[0],e[1],2+(1-k)*7,0,Math.PI*2);
     ctx.strokeStyle="rgba(234,213,181,"+(k*.12)+")";ctx.lineWidth=.65;ctx.stroke();
@@ -283,10 +284,16 @@ function render(now){
  requestAnimationFrame(render);
  if(!width||!height)return;
  const t=Number.isFinite(video.currentTime)?video.currentTime:0;
- if(t+0.4<lastVideoTime){resetSystem();}
- const dt=Math.max(0,Math.min(.08,t-lastVideoTime));
- if(dt>0)updateSystem(dt,t);
- lastVideoTime=t;
+ if(t+0.4<lastVideoTime||t-lastVideoTime>0.4){
+  resetSystem();let cursor=0;
+  while(cursor<t){const step=Math.min(.08,t-cursor);cursor+=step;updateSystem(step,cursor);}
+  lastVideoTime=t;
+ } else {
+  const dt=Math.max(0,Math.min(.08,t-lastVideoTime));
+  if(dt>0)updateSystem(dt,t);
+  lastVideoTime=t;
+ }
+ const dt=0;
  const phase=phaseFor(t);
  setPhaseUI(phase);
  ctx.clearRect(0,0,width,height);
