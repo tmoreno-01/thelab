@@ -12,26 +12,13 @@ CACHE=ROOT/"_cache"; CACHE.mkdir(exist_ok=True)
 OUT=ROOT/"media"; OUT.mkdir(exist_ok=True)
 W,H,FPS=1280,720,8
 FFMPEG=imageio_ffmpeg.get_ffmpeg_exe()
-SOURCE_PAGE="https://www.pexels.com/video/urban-crosswalk-scene-with-tram-and-pedestrians-33865603/"
-DETAILS_API="https://pexels-scraper.omkar.cloud/pexels/videos/details?video=33865603"
-SRC=SOURCE_PAGE
+SRC="https://upload.wikimedia.org/wikipedia/commons/5/53/Shibuya_Crossing%2C_Tokyo%2C_Japan_%28video%29.webm"
 cv2.setNumThreads(2); torch.set_num_threads(2)
-source=CACHE/"crossing.mp4"
+source=CACHE/"crossing.webm"
 if not source.exists():
-    # Resolve the exact public Pexels CDN rendition through its no-signup
-    # metadata endpoint; the Pexels HTML page itself rejects automated requests.
-    req=urllib.request.Request(DETAILS_API,headers={"User-Agent":"LifeAfterLogic-Lab/1.0"})
-    with urllib.request.urlopen(req,timeout=90) as r: meta=json.load(r)
-    files=meta.get("video",{}).get("files",[])
-    files=[f for f in files if f.get("file_type")=="video/mp4" and f.get("link")]
-    if not files:raise RuntimeError("Pexels metadata returned no MP4 renditions")
-    file=max(files,key=lambda f:(int(f.get("width",0)>=1920),int(f.get("width",0)),float(f.get("fps",0))))
-    url=file["link"]
-    print("Pexels source",meta.get("title"),"by",meta.get("photographer",{}).get("name"),"rendition",file.get("width"),"x",file.get("height"),file.get("fps"),url,flush=True)
-    headers={"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126 Safari/537.36","Referer":SOURCE_PAGE}
-    req=urllib.request.Request(url,headers=headers)
-    with urllib.request.urlopen(req,timeout=240) as r,source.open("wb") as f:shutil.copyfileobj(r,f)
-    if source.stat().st_size<1000000:raise RuntimeError("Pexels video download is unexpectedly small")
+    req=urllib.request.Request(SRC,headers={"User-Agent":"LifeAfterLogic-Lab/1.0 (hello@lifeafterlogic.com)"})
+    with urllib.request.urlopen(req,timeout=180) as r,source.open("wb") as f:shutil.copyfileobj(r,f)
+    if source.stat().st_size<1000000:raise RuntimeError("Wikimedia source download is unexpectedly small")
 proxy=CACHE/"proxy.mp4"
 subprocess.run([FFMPEG,"-y","-loglevel","error","-i",str(source),"-an","-vf",f"fps={FPS},scale={W}:{H}:flags=lanczos","-c:v","libx264","-preset","fast","-crf","20",str(proxy)],check=True)
 cap=cv2.VideoCapture(str(proxy)); frames=[]
@@ -197,25 +184,25 @@ def detect(im, plate_mask=False):
     if plate_mask:
         return cv2.dilate(occupied,np.ones((9,9),np.uint8))
     for score,a in masks:
-        if score<.54:continue
+        if score<.45:continue
         ys,xs=np.where(a>.55)
         if len(xs)<40:continue
         l,r=max(0,int(xs.min())-2),min(W,int(xs.max())+3)
         u,b=max(0,int(ys.min())-2),min(H,int(ys.max())+3)
         h=b-u; w=r-l
-        if not 14<=h<=190 or not .12<w/h<1.0 or l<3 or r>W-3 or u<3 or b>H-3:continue
-        if not .18<len(xs)/(w*h)<.92:continue
+        if not 12<=h<=200 or not .10<w/h<1.10 or l<3 or r>W-3 or u<3 or b>H-3:continue
+        if not .14<len(xs)/(w*h)<.96:continue
         body=(a[u:b,l:r]>.55)
         lower=body[int(h*.62):,:]
         upper=body[int(h*.18):int(h*.52),:]
         if not lower.any() or not upper.any():continue
-        if lower.mean()<.045 or lower.mean()>upper.mean()*1.8:continue
-        if body[-max(2,h//12):].sum()<max(2,h*.02):continue
+        if lower.mean()<.025 or lower.mean()>upper.mean()*2.4:continue
+        if body[-max(2,h//14):].sum()<max(1,h*.012):continue
         overlap=0.
         for _,other in masks:
             if other is a:continue
             overlap=max(overlap,float(np.sum((other[u:b,l:r]>.55)&body))/max(1,int(body.sum())))
-        if overlap>.36:continue
+        if overlap>.55:continue
         fx=float(np.median(xs[ys>=np.percentile(ys,90)]));fy=float(ys.max())
         alpha=np.clip((a[u:b,l:r]-.30)/.50,0,1)
         # Remove detached mask fragments while retaining soft silhouette edges.
@@ -238,7 +225,7 @@ for q in valid:
     parts=detect(frames[q]); pairs=[]
     for j,tr in enumerate(tracks):
         last,aa=tr[-1]; gap=q-last
-        if not 0<gap<=3:continue
+        if not 0<gap<=4:continue
         vx=vy=0.
         if len(tr)>1:
             p,bb=tr[-2]; dt=max(1,last-p);vx=(aa["x"]-bb["x"])/dt;vy=(aa["y"]-bb["y"])/dt
@@ -246,7 +233,7 @@ for q in valid:
             dist=math.hypot(b["x"]-aa["x"]-vx*gap,b["y"]-aa["y"]-vy*gap)
             step=math.hypot(b["x"]-aa["x"],b["y"]-aa["y"])
             color=float(np.abs(b["appearance"]-aa["appearance"]).sum()/4)
-            if step<=max(8,aa["h"]*.58)*gap and dist<max(8,aa["h"]*.48)*gap and .66<b["h"]/aa["h"]<1.48 and color<.88:
+            if step<=max(10,aa["h"]*.78)*gap and dist<max(10,aa["h"]*.68)*gap and .55<b["h"]/aa["h"]<1.70 and color<1.20:
                 pairs.append((dist+abs(math.log(b["h"]/aa["h"]))*aa["h"]+color*aa["h"]*.4,j,k))
     usedj=set();usedk=set()
     for _,j,k in sorted(pairs):
@@ -256,17 +243,18 @@ for q in valid:
         if k not in usedk:tracks.append([(q,p)])
     if q%40==0:print("Segmented",q,"/",len(frames),flush=True)
 def quality(tr):
-    if len(tr)<6:return -1
+    if len(tr)<4:return -1
     a,b=tr[0][1],tr[-1][1];span=tr[-1][0]-tr[0][0]+1
     d=math.hypot(b["x"]-a["x"],b["y"]-a["y"])
     travel=sum(math.hypot(y["x"]-x["x"],y["y"]-x["y"]) for (_,x),(_,y) in zip(tr,tr[1:]))
     heights=np.array([p["h"] for _,p in tr])
-    if d<5 or travel>3.4*d or len(tr)/span<.62:return -1
-    if travel/span>np.median(heights)*.62 or heights.max()/heights.min()>1.75:return -1
-    if any(math.hypot(y["x"]-x["x"],y["y"]-x["y"])>max(8,x["h"]*.62)*(j-i) for (i,x),(j,y) in zip(tr,tr[1:])):return -1
-    if np.median([x["h"] for _,x in tr])<12:return -1
+    if d<4 or travel>4.2*d or len(tr)/span<.48:return -1
+    if travel/span>np.median(heights)*.95 or heights.max()/heights.min()>2.2:return -1
+    if any(math.hypot(y["x"]-x["x"],y["y"]-x["y"])>max(10,x["h"]*.88)*(j-i) for (i,x),(j,y) in zip(tr,tr[1:])):return -1
+    if np.median([x["h"] for _,x in tr])<10:return -1
     return min(len(tr),56)*1.6+min(d,100)*.06+np.mean([x["score"] for _,x in tr])*20
 good=sorted((tr for tr in tracks if quality(tr)>0),key=quality,reverse=True)
+print("Track diagnostics: total",len(tracks),"length>=4",sum(len(t)>=4 for t in tracks),"quality passed",len(good),flush=True)
 if len(good)<5:raise RuntimeError("Too few reliable anonymous movement tracks; no fake actors substituted")
 # Balance directions and image locations, rather than duplicating just the top track.
 selected=[]; bins={}
