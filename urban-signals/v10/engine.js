@@ -3,7 +3,8 @@ import {compose,energy,Instrument,palette} from '../v09/spatial-score.js';
 import {MotionField,motionNote} from './motion-field.js';
 const video=document.getElementById('streetVideo'),motionLayer=document.getElementById('motionLayer'),motionCtx=motionLayer.getContext('2d'),motion=new MotionField(video),motionVoices=new Set();
 const CLIP='https://upload.wikimedia.org/wikipedia/commons/f/f2/Scramble_Crossing_at_Robinson_Road_in_Singapore_-_September_2022.webm';
-let videoFailed=false,videoActive=false;
+const delivery=document.getElementById('deliveryVideo'),deliveryMotion=new MotionField(delivery),clips=[{video,motion,start:23,end:39,offset:0,rate:.9,name:'SINGAPORE'},{video:delivery,motion:deliveryMotion,start:38,end:53,offset:4,rate:.95,name:'LJUBLJANA'}];
+for(const c of clips){c.failed=false;c.active=false}let videoFailed=false,videoActive=false;
 let score,instrument,lightMaterial=null,scrubbing=false,resumeAfterSeek=false,starting=false,pausedByVisibility=false,audioBusy=false;
 const $=id=>document.getElementById(id),stage=$('stage'),canvas=$('city'),marks=$('marks'),ctx=marks.getContext('2d');
 const BASE='https://willeastcott.github.io/splat-walk/scene/',RAW='https://raw.githubusercontent.com/willeastcott/splat-walk/main/public/scene/';
@@ -196,28 +197,31 @@ async function init(){
 }
 function stopMotionNotes(){for(const v of motionVoices){try{v.stop()}catch{}}motionVoices.clear()}
 function updateMotion(){
- const alpha=videoFailed?0:smooth((t-24)/4)*(1-smooth((t-45)/5));
- const active=!videoFailed&&t>=24&&t<50;
- const vt=clamp((t-24)*.90,0,23.3);
- if(active&&video.readyState>=2){
-  if(!videoActive||Math.abs(video.currentTime-vt)>.40){video.currentTime=vt;motion.reset()}
-  video.playbackRate=.90;
-  if(playing&&!scrubbing&&video.paused)video.play().catch(()=>{});
-  if((!playing||scrubbing)&&!video.paused)video.pause();
- }else if(!video.paused)video.pause();
- if(!active&&videoActive){motion.reset();stopMotionNotes()}
- videoActive=active;
- const shown=active&&video.readyState>=2&&!video.seeking?alpha:active&&video.readyState>=2?alpha:0;
- video.style.opacity=String(shown);motionLayer.style.opacity=String(shown);
+ let shown=0,chapter='01 / GAUSSIAN STRUCTURE — LONDON',buffering=false;
  motionCtx.setTransform(dpr,0,0,dpr,0,0);motionCtx.clearRect(0,0,w,h);
- if(shown>0){
-  const flow=motion.read(t);
-  motion.draw(motionCtx,w,h,t,1,flow,p=>{if(playing&&!scrubbing)motionNote(instrument,p,motionVoices)});
-  state.motionSamples=motion.samples.length;state.motionEvents=motion.events;
-  state.motionError=motion.error;
+ for(const c of clips){
+  const v=c.video,active=!c.failed&&t>=c.start&&t<c.end;
+  const alpha=active?smooth((t-c.start)/3)*(1-smooth((t-(c.end-3))/3)):0;
+  const vt=clamp(c.offset+(t-c.start)*c.rate,0,Number.isFinite(v.duration)?Math.max(0,v.duration-.1):100);
+  if(active&&v.readyState>=2){
+   if(!c.active||Math.abs(v.currentTime-vt)>.45){v.currentTime=vt;c.motion.reset()}
+   v.playbackRate=c.rate;
+   if(playing&&!scrubbing&&v.paused)v.play().catch(()=>{});
+   if((!playing||scrubbing)&&!v.paused)v.pause();
+  }else if(!v.paused)v.pause();
+  if(!active&&c.active){c.motion.reset();stopMotionNotes()}
+  c.active=active;
+  const amount=active&&v.readyState>=2?alpha:0;v.style.opacity=String(amount);
+  if(active&&v.readyState<2)buffering=true;
+  if(amount>0){
+   const flow=c.motion.read(t);
+   c.motion.draw(motionCtx,w,h,t,amount,flow,p=>{if(playing&&!scrubbing)motionNote(instrument,p,motionVoices)});
+   state.motionSamples=c.motion.samples.length;state.motionEvents=clips.reduce((n,k)=>n+k.motion.events,0);state.motionError=c.motion.error;
+   if(amount>shown){shown=amount;chapter='02 / RECORDED MOVEMENT — '+c.name}
+  }
  }
- $('chapter').textContent=shown>.5?'02 / RECORDED MOVEMENT — SINGAPORE':'01 / GAUSSIAN STRUCTURE — LONDON';
- if(active&&video.readyState<2)$('chapter').textContent='02 / FOOTAGE BUFFERING — SCAN CONTINUES';
+ motionLayer.style.opacity='1';
+ $('chapter').textContent=buffering&&shown===0?'02 / FOOTAGE BUFFERING — SCAN CONTINUES':chapter;
 }
 function setTime(next){
  t=clamp(next,0,60);cameraAt(t);renderField();updateMotion();
@@ -227,19 +231,19 @@ function setTime(next){
  state.time=t
 }
 function startPlayback(){if(!ready||playing||starting||scrubbing)return;if(t>=60)setTime(0);finished=false;$('replay').hidden=true;$('play').hidden=true;playing=true;started=performance.now()-t*1000;last=0;$('pause').textContent='Pause';instrument.playFrom(t)}
-function pausePlayback(){if(!playing)return;playing=false;instrument.pause();video.pause();stopMotionNotes();$('pause').textContent='Play'}
+function pausePlayback(){if(!playing)return;playing=false;instrument.pause();clips.forEach(c=>c.video.pause());stopMotionNotes();$('pause').textContent='Play'}
 async function begin(withSound){
  if(!ready||playing||starting)return;starting=true;
  if(withSound){$('start').textContent='Preparing sound…';try{await instrument.enable();$('sound').textContent='Sound on'}catch(e){$('sound').textContent='Sound unavailable'}}
  starting=false;startPlayback()
 }
-function seekTo(value){if(!ready)return;instrument.pause();motion.reset();stopMotionNotes();setTime(Number(value));finished=t>=60;$('replay').hidden=!finished;if(playing){started=performance.now()-t*1000;if(!scrubbing)instrument.playFrom(t)}}
+function seekTo(value){if(!ready)return;instrument.pause();clips.forEach(c=>c.motion.reset());stopMotionNotes();setTime(Number(value));finished=t>=60;$('replay').hidden=!finished;if(playing){started=performance.now()-t*1000;if(!scrubbing)instrument.playFrom(t)}}
 function beginScrub(){if(scrubbing||!ready)return;scrubbing=true;resumeAfterSeek=playing;pausePlayback();$('play').hidden=true}
 function endScrub(){if(!scrubbing)return;scrubbing=false;if(resumeAfterSeek&&t<60)startPlayback();else $('pause').textContent='Play'}
 function loop(now){
  requestAnimationFrame(loop);if(!playing||!ready||document.hidden)return;
  try{if(now-last>=32){last=now;setTime(Math.min(60,(now-started)/1000));state.frames++}
- if(t>=60){playing=false;finished=true;$('pause').textContent='Play';$('replay').hidden=false;instrument.finish();video.pause();stopMotionNotes()}}
+ if(t>=60){playing=false;finished=true;$('pause').textContent='Play';$('replay').hidden=false;instrument.finish();clips.forEach(c=>c.video.pause());stopMotionNotes()}}
  catch(e){fail(e)}
 }
 $('start').onclick=()=>begin(true);$('silent').onclick=()=>begin(false);$('sound').onclick=sound;
@@ -257,8 +261,12 @@ async function toggleFullscreen(){
 }
 fs.onclick=toggleFullscreen;document.addEventListener('fullscreenchange',()=>{fsLabel();resize()});document.addEventListener('webkitfullscreenchange',()=>{fsLabel();resize()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&expanded)toggleFullscreen()});
-video.addEventListener('error',()=>{videoFailed=true;state.motionError=video.error?.message||'Footage unavailable';$('motionStatus').textContent='Recorded movement unavailable; the Gaussian study remains playable.'});
-video.addEventListener('loadeddata',()=>{$('motionStatus').textContent='Recorded movement ready';state.videoReady=true});
-video.addEventListener('seeked',()=>{if(ready&&!playing)updateMotion()});
-video.crossOrigin='anonymous';video.muted=true;video.playsInline=true;video.src=CLIP;video.load();
+for(const c of clips){
+ const v=c.video;
+ v.addEventListener('error',()=>{c.failed=true;state.motionError=v.error?.message||'Footage unavailable';$('motionStatus').textContent='A recorded scene is unavailable; the scan continues.'});
+ v.addEventListener('loadeddata',()=>{state.videoReady=clips.every(k=>k.video.readyState>=2);$('motionStatus').textContent=state.videoReady?'Recorded movement ready':'Loading recorded movement'});
+ v.addEventListener('seeked',()=>{if(ready&&!playing)updateMotion()});
+ v.crossOrigin='anonymous';v.muted=true;v.playsInline=true;
+ v.src=c.name==='SINGAPORE'?CLIP:'https://upload.wikimedia.org/wikipedia/commons/5/54/Pedestrian_area_%E2%80%93_during_delivery_time.webm';v.load();
+}
 window.addEventListener('unhandledrejection',e=>{if(!ready)fail(e.reason)});init().catch(fail);
