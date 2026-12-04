@@ -215,7 +215,7 @@ void modifySplatColor(vec3 center, inout vec4 color){
   m.setParameter('uScanDirection',new Float32Array(f));
   m.setParameter('uScanWidth',.42);m.setParameter('uScanGain',0);m.setParameter('uNight',.90);
   for(const key of ['uUrbanA','uUrbanB','uUrbanC'])m.setParameter(key,new Float32Array([0,0,0,0]));
-  m.update();lightMaterial=m;
+  m.update();lightMaterial=m;state.lightInstalled=true;
 }
 function applyLight(active){
   if(!lightMaterial)return;
@@ -255,6 +255,7 @@ function renderField(){
   const chapter=t<20?0:t<43?1:2;
   // The scan beam is positioned from actual splat centres in its cross-section.
   const scanPoints=points.filter(p=>visible(p)&&p.scan>.24);
+  state.scanPoints=scanPoints.length;state.scanDepth=scanDepth;state.depthRange=[depthMin,depthMax];
   if(scanPoints.length){
     let sx=0,sy=0,minX=w,maxX=0,minY=h,maxY=0;
     for(const p of scanPoints){const x=p.screen[0],y=p.screen[1];sx+=x;sy+=y;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}
