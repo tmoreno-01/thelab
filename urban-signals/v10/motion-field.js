@@ -15,7 +15,7 @@ export function measure(prev,now,w,h){
   out.push({x:x/w,y:y/h,dx:dx/w,dy:dy/h,strength:clamp(diff/42,0,1),lum:lum/255,confidence:clamp(1-best/(diff*25),0,1)})
  }
  // Remove common-mode motion (e.g. camera drift), then keep the measured residuals.
- if(out.length>12){const med=k=>out.map(p=>p[k]).sort((a,b)=>a-b)[Math.floor(out.length/2)];const dx=med('dx'),dy=med('dy');if(Math.hypot(dx*w,dy*h)>.7)for(const p of out){p.dx-=dx;p.dy-=dy}}
+ if(out.length>12&&Math.max(...out.map(p=>p.x))-Math.min(...out.map(p=>p.x))>.72&&Math.max(...out.map(p=>p.y))-Math.min(...out.map(p=>p.y))>.65){const med=k=>out.map(p=>p[k]).sort((a,b)=>a-b)[Math.floor(out.length/2)];const dx=med('dx'),dy=med('dy');if(Math.hypot(dx*w,dy*h)>.7)for(const p of out){p.dx-=dx;p.dy-=dy}}
  return out.filter(p=>Math.hypot(p.dx*w,p.dy*h)>.8).sort((a,b)=>b.strength*b.confidence-a.strength*a.confidence).slice(0,160)
 }
 export class MotionField{
