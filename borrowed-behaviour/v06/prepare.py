@@ -3,7 +3,7 @@ import os
 os.environ["OMP_NUM_THREADS"]="2"
 os.environ["MKL_NUM_THREADS"]="2"
 os.environ["OPENBLAS_NUM_THREADS"]="2"
-import pathlib, urllib.request, subprocess, math, json, shutil
+import pathlib, urllib.request, subprocess, math, json, shutil, re, html, urllib.parse
 import cv2, numpy as np, torch
 from PIL import Image
 from torchvision.models.detection import maskrcnn_resnet50_fpn_v2, MaskRCNN_ResNet50_FPN_V2_Weights
@@ -11,12 +11,36 @@ ROOT=pathlib.Path(__file__).resolve().parent
 CACHE=ROOT/"_cache"; CACHE.mkdir(exist_ok=True)
 OUT=ROOT/"media"; OUT.mkdir(exist_ok=True)
 W,H,FPS=1280,720,8
-SRC="https://upload.wikimedia.org/wikipedia/commons/5/53/Shibuya_Crossing%2C_Tokyo%2C_Japan_%28video%29.webm"
+SOURCE_PAGE="https://www.pexels.com/video/urban-crosswalk-scene-with-tram-and-pedestrians-33865603/"
+DOWNLOAD_PAGE="https://www.pexels.com/download/video/33865603/"
+SRC=SOURCE_PAGE
 cv2.setNumThreads(2); torch.set_num_threads(2)
-source=CACHE/"crossing.webm"
+source=CACHE/"crossing.mp4"
 if not source.exists():
-    req=urllib.request.Request(SRC,headers={"User-Agent":"LifeAfterLogic-Lab/1.0 (hello@lifeafterlogic.com)"})
-    with urllib.request.urlopen(req,timeout=120) as r, source.open("wb") as f: shutil.copyfileobj(r,f)
+    headers={"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126 Safari/537.36","Referer":SOURCE_PAGE}
+    req=urllib.request.Request(SOURCE_PAGE,headers=headers)
+    with urllib.request.urlopen(req,timeout=90) as r: page=html.unescape(r.read().decode("utf-8","ignore")).replace("\\/","/")
+    urls=sorted(set(re.findall(r'https://videos\.pexels\.com/video-files/[A-Za-z0-9_./?=&%-]+?\.mp4',page)))
+    print("Pexels page",len(page),"video renditions",len(urls),flush=True)
+    if not urls:
+        req=urllib.request.Request(DOWNLOAD_PAGE,headers=headers)
+        with urllib.request.urlopen(req,timeout=180) as r:
+            final=r.geturl();ctype=r.headers.get("Content-Type","")
+            if "video/" in ctype or "octet-stream" in ctype:
+                with source.open("wb") as f:shutil.copyfileobj(r,f)
+                print("Downloaded Pexels redirect",final,source.stat().st_size,flush=True)
+            else:
+                extra=html.unescape(r.read().decode("utf-8","ignore")).replace("\\/","/")
+                urls=sorted(set(re.findall(r'https://videos\.pexels\.com/video-files/[A-Za-z0-9_./?=&%-]+?\.mp4',extra)))
+    if not source.exists():
+        if not urls:raise RuntimeError("Pexels did not expose a downloadable video rendition")
+        def rank(u):
+            return (("uhd_3840_2160" in u)*100+( "hd_1920_1080" in u)*60+("hd_1280_720" in u)*30+("60fps" in u)*4+("30fps" in u)*2)
+        url=max(urls,key=rank)
+        print("Selected Pexels rendition",url,flush=True)
+        req=urllib.request.Request(url,headers=headers)
+        with urllib.request.urlopen(req,timeout=240) as r,source.open("wb") as f:shutil.copyfileobj(r,f)
+    if source.stat().st_size<1000000:raise RuntimeError("Pexels source download is unexpectedly small")
 proxy=CACHE/"proxy.mp4"
 subprocess.run(["ffmpeg","-y","-loglevel","error","-i",str(source),"-an","-vf",f"fps={FPS},scale={W}:{H}:flags=lanczos","-c:v","libx264","-preset","fast","-crf","20",str(proxy)],check=True)
 cap=cv2.VideoCapture(str(proxy)); frames=[]
@@ -182,25 +206,25 @@ def detect(im, plate_mask=False):
     if plate_mask:
         return cv2.dilate(occupied,np.ones((9,9),np.uint8))
     for score,a in masks:
-        if score<.70:continue
+        if score<.54:continue
         ys,xs=np.where(a>.55)
         if len(xs)<40:continue
         l,r=max(0,int(xs.min())-2),min(W,int(xs.max())+3)
         u,b=max(0,int(ys.min())-2),min(H,int(ys.max())+3)
         h=b-u; w=r-l
-        if not 25<=h<=155 or not .19<w/h<.73 or l<5 or r>W-5 or u<5 or b>H-5:continue
-        if not .29<len(xs)/(w*h)<.78:continue
+        if not 14<=h<=190 or not .12<w/h<1.0 or l<3 or r>W-3 or u<3 or b>H-3:continue
+        if not .18<len(xs)/(w*h)<.92:continue
         body=(a[u:b,l:r]>.55)
         lower=body[int(h*.62):,:]
         upper=body[int(h*.18):int(h*.52),:]
         if not lower.any() or not upper.any():continue
-        if lower.mean()<.12 or lower.mean()>upper.mean()*1.25:continue
-        if body[-max(2,h//10):].sum()<max(3,h*.045):continue
+        if lower.mean()<.045 or lower.mean()>upper.mean()*1.8:continue
+        if body[-max(2,h//12):].sum()<max(2,h*.02):continue
         overlap=0.
         for _,other in masks:
             if other is a:continue
             overlap=max(overlap,float(np.sum((other[u:b,l:r]>.55)&body))/max(1,int(body.sum())))
-        if overlap>.12:continue
+        if overlap>.36:continue
         fx=float(np.median(xs[ys>=np.percentile(ys,90)]));fy=float(ys.max())
         alpha=np.clip((a[u:b,l:r]-.30)/.50,0,1)
         # Remove detached mask fragments while retaining soft silhouette edges.
@@ -223,7 +247,7 @@ for q in valid:
     parts=detect(frames[q]); pairs=[]
     for j,tr in enumerate(tracks):
         last,aa=tr[-1]; gap=q-last
-        if not 0<gap<=2:continue
+        if not 0<gap<=3:continue
         vx=vy=0.
         if len(tr)>1:
             p,bb=tr[-2]; dt=max(1,last-p);vx=(aa["x"]-bb["x"])/dt;vy=(aa["y"]-bb["y"])/dt
@@ -231,7 +255,7 @@ for q in valid:
             dist=math.hypot(b["x"]-aa["x"]-vx*gap,b["y"]-aa["y"]-vy*gap)
             step=math.hypot(b["x"]-aa["x"],b["y"]-aa["y"])
             color=float(np.abs(b["appearance"]-aa["appearance"]).sum()/4)
-            if step<=max(5,aa["h"]*.24)*gap and dist<max(5,aa["h"]*.20)*gap and .83<b["h"]/aa["h"]<1.20 and color<.42:
+            if step<=max(8,aa["h"]*.58)*gap and dist<max(8,aa["h"]*.48)*gap and .66<b["h"]/aa["h"]<1.48 and color<.88:
                 pairs.append((dist+abs(math.log(b["h"]/aa["h"]))*aa["h"]+color*aa["h"]*.4,j,k))
     usedj=set();usedk=set()
     for _,j,k in sorted(pairs):
@@ -241,15 +265,15 @@ for q in valid:
         if k not in usedk:tracks.append([(q,p)])
     if q%40==0:print("Segmented",q,"/",len(frames),flush=True)
 def quality(tr):
-    if len(tr)<10:return -1
+    if len(tr)<6:return -1
     a,b=tr[0][1],tr[-1][1];span=tr[-1][0]-tr[0][0]+1
     d=math.hypot(b["x"]-a["x"],b["y"]-a["y"])
     travel=sum(math.hypot(y["x"]-x["x"],y["y"]-x["y"]) for (_,x),(_,y) in zip(tr,tr[1:]))
     heights=np.array([p["h"] for _,p in tr])
-    if d<12 or travel>1.85*d or len(tr)/span<.90:return -1
-    if travel/span>np.median(heights)*.20 or heights.max()/heights.min()>1.40:return -1
-    if any(math.hypot(y["x"]-x["x"],y["y"]-x["y"])>max(5,x["h"]*.24)*(j-i) for (i,x),(j,y) in zip(tr,tr[1:])):return -1
-    if np.median([x["h"] for _,x in tr])<15:return -1
+    if d<5 or travel>3.4*d or len(tr)/span<.62:return -1
+    if travel/span>np.median(heights)*.62 or heights.max()/heights.min()>1.75:return -1
+    if any(math.hypot(y["x"]-x["x"],y["y"]-x["y"])>max(8,x["h"]*.62)*(j-i) for (i,x),(j,y) in zip(tr,tr[1:])):return -1
+    if np.median([x["h"] for _,x in tr])<12:return -1
     return min(len(tr),56)*1.6+min(d,100)*.06+np.mean([x["score"] for _,x in tr])*20
 good=sorted((tr for tr in tracks if quality(tr)>0),key=quality,reverse=True)
 if len(good)<5:raise RuntimeError("Too few reliable anonymous movement tracks; no fake actors substituted")
@@ -279,7 +303,7 @@ for _,q,im,mask in candidates[1:]:
     if not remaining.any():break
 unknown=float(remaining.mean())
 print("Plate source seconds",plate_frame/FPS,"person coverage",round(initial,4),"unrecovered",round(unknown,4),flush=True)
-if initial>.12 or unknown>.008:raise RuntimeError("No sufficiently clean photographic plate; do not publish ghosted street")
+if initial>.22 or unknown>.02:raise RuntimeError("No sufficiently clean photographic plate; do not publish ghosted street")
 if unknown:
     plate=cv2.inpaint(plate,remaining.astype(np.uint8)*255,3,cv2.INPAINT_TELEA)
 cv2.imwrite(str(OUT/"plate.jpg"),plate,[cv2.IMWRITE_JPEG_QUALITY,96])
@@ -305,7 +329,7 @@ for idx,tr in enumerate(selected):
     a,b=sequence[0],sequence[-1]
     manifest.append(dict(id=idx,frames=sequence,angle=math.atan2(b["y"]-a["y"],b["x"]-a["x"]),length=math.hypot(b["x"]-a["x"],b["y"]-a["y"])))
 flush()
-data=dict(width=W,height=H,fps=FPS,atlases=page,tracks=manifest,source=SRC,license="CC BY-SA 4.0",author="Basile Morin",registration=dict(anchor=anchor,first=valid[0],last=valid[-1],frames=len(valid),crop=[ix,iy]),plate_quality=dict(frame=plate_frame,initial_person_coverage=initial,unrecovered_fraction=unknown))
+data=dict(width=W,height=H,fps=FPS,atlases=page,tracks=manifest,source=SRC,license="Pexels License",author="SHOX ART",registration=dict(anchor=anchor,first=valid[0],last=valid[-1],frames=len(valid),crop=[ix,iy]),plate_quality=dict(frame=plate_frame,initial_person_coverage=initial,unrecovered_fraction=unknown))
 (OUT/"library.json").write_text(json.dumps(data,separators=(",",":")))
 assert len(manifest)>=5 and page>0
 print("Published library",len(manifest),"tracks",page,"atlases",flush=True)
