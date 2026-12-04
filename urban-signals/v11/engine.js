@@ -122,7 +122,7 @@ function makeField(map,sourceCount,read,voxel){
     }
     candidates.sort((a,b)=>a[1]-b[1]);
     a.neighbors=candidates.filter(([j])=>Math.abs(a.basis.minor.reduce((v,n,k)=>v+n*points[j].basis.minor[k],0))>.60).slice(0,5);
-    for(const [j,d] of a.neighbors)if(j>i&&hash(a.sample,points[j].sample)>.47)edges.push({a:i,b:j,d});
+    for(const [j,d] of a.neighbors)if(j>i&&hash(a.sample,points[j].sample)>.78)edges.push({a:i,b:j,d});
   }
   const candidates=points.map((p,i)=>({p,i})).filter(({p})=>p.y<1.6&&p.n>=3);
   const root=(candidates.sort((a,b)=>Math.abs(a.p.depth-2)+Math.abs(a.p.lateral)-Math.abs(b.p.depth-2)-Math.abs(b.p.lateral))[0]||{i:0}).i;
