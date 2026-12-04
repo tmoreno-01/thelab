@@ -1,0 +1,2 @@
+# v.04
+Expanded Wikimedia source pool, actual-footage thumbnail library, v03 validated footage retained, 4 fps camera stability checks, metadata-based licence verification, shorter stationary timelapse sections, subject spacing and source comparison. Candidate camera angle and aesthetic quality are not automatically validated; preview before using. Motion masks remain heuristic, not neural. Each new example uses its own licence listed in the manifest.
