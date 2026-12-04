@@ -61,7 +61,7 @@ function axes(bytes,o,logs){
 function addShard(meta,data,map,stats,shardIndex,voxel){
   if(meta.version!==2)throw Error('Unsupported SOG encoding in shard '+shardIndex);
   const [lo,hi,sc,col,quats]=data,key=(a,b,c)=>a+','+b+','+c;
-  const step=meta.count>900000?2:1;
+  const cores=navigator.hardwareConcurrency||4,step=meta.count>900000?(cores>=8?2:3):1;
   for(let i=0;i<meta.count;i+=step){
     const o=i*4;
     if(lo[o+3]!==255||hi[o+3]!==255||sc[o+3]!==255)continue;
@@ -101,12 +101,12 @@ function makeField(map,sourceCount,read,voxel){
   const buckets=Array.from({length:36},()=>[]);
   for(const q of eligible){const i=clamp(Math.floor((q.depth-d0)/range*36),0,35);buckets[i].push(q)}
   points=[];
-  const quota=Math.ceil(22000/buckets.length);
+  const pointBudget=(navigator.hardwareConcurrency||4)>=8?22000:15000,quota=Math.ceil(pointBudget/buckets.length);
   for(const bucket of buckets){
     bucket.sort((a,b)=>b.weight-a.weight||a.seed-b.seed);
     points.push(...bucket.slice(0,quota));
   }
-  points=points.slice(0,22000);
+  points=points.slice(0,pointBudget);
   depthMin=Infinity;depthMax=-Infinity;
   for(const p of points){depthMin=Math.min(depthMin,p.depth);depthMax=Math.max(depthMax,p.depth)}
   const key=(a,b,c)=>a+','+b+','+c,keep=new Map(points.map((p,i)=>[key(...p.ijk),i]));edges=[];
