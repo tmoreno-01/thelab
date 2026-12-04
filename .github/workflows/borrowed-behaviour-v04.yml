@@ -1,0 +1,54 @@
+name: Prepare Borrowed Behaviour v.04 photographic library
+on:
+  push:
+    paths:
+      - '.github/workflows/borrowed-behaviour-v04.yml'
+      - 'borrowed-behaviour/v04/prepare.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: borrowed-behaviour-v04-assets
+  cancel-in-progress: true
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: pip install --disable-pip-version-check 'numpy<3' 'opencv-python-headless<5' pillow
+      - run: pip install --disable-pip-version-check torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - name: Extract real movement sequences
+        run: python borrowed-behaviour/v04/prepare.py
+      - name: Restore v.03 source within GitHub file limit
+        run: |
+          mkdir -p borrowed-behaviour/v03/media
+          ffmpeg -hide_banner -loglevel error -y -i borrowed-behaviour/v04/_cache/crossing.webm -an -vf scale=1280:720 -c:v libx264 -preset fast -b:v 3M -maxrate 4M -bufsize 8M -pix_fmt yuv420p -movflags +faststart borrowed-behaviour/v03/media/crossing.mp4
+          test "$(stat -c%s borrowed-behaviour/v03/media/crossing.mp4)" -lt 90000000
+      - name: Validate library
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          p=pathlib.Path('borrowed-behaviour/v04/media')
+          m=json.loads((p/'library.json').read_text())
+          assert len(m['tracks'])>=5 and m['atlases']>=1
+          assert (p/'plate.jpg').stat().st_size>10000
+          for i in range(m['atlases']):
+              assert (p/f'actors-{i}.webp').stat().st_size>1000
+          assert all(x.stat().st_size<90000000 for x in p.iterdir())
+          PY
+      - name: Publish validated assets
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add borrowed-behaviour/v04/media/ borrowed-behaviour/v03/media/crossing.mp4
+          git commit -m 'Publish photographic movement library v.04' || exit 0
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 3
+          done
+          exit 1
