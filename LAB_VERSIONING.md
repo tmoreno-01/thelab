@@ -12,9 +12,10 @@ This is a standing rule for every experiment published in the LifeAfterLogic Lab
 2. Before changing an existing build, preserve its exact source in that experiment's `versions/v.XX/source.html` (or the equivalent source files for multi-file projects).
 3. Keep a playable archive at `versions/v.XX/`. Adjust only relative asset paths needed to make the archived copy run from its versioned URL; keep the exact original source separately.
 4. Increment the version for each meaningful revision: `v.02`, `v.03`, and so on.
-5. Add or update a visible **Version history** section on the experiment's current page. Link every preserved playable version and identify the current build.
+5. Add a prominent, visible **version switcher made of clickable buttons at the very bottom of every experiment page**. Include a button for every preserved playable version, make the current version unmistakable, and ensure each button opens that exact playable build. Repeat the switcher on archived version pages so visitors can move between versions from anywhere. Plain text links or a history list alone do not satisfy this requirement.
 6. Add a short note for each archived version explaining what it contains and any known issues.
-7. Do not call a build finished until its current page and older version links are committed and checked.
+7. Check every version button from the current page and every archived page on desktop and mobile.
+8. Do not call a build finished until the current page, playable archives, and bottom version switchers are committed and checked.
 
 ## Scope
 
