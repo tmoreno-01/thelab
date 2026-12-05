@@ -157,6 +157,7 @@ def run():
     # Verify existing main before merging anything. This also recovers after a
     # runner interruption immediately following a successful PR merge.
     current = main_sha()
+    log("Ready publication requests: " + ", ".join(f"#{number}" for number in queue))
     verify_build(current)
     for number in queue:
         p = api("GET", ROOT + f"/pulls/{number}")
