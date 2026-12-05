@@ -149,10 +149,11 @@ def protected_path(path):
 def run():
     ensure_label()
     queue = ready_prs()
+    site = pages_info()
+    log("Pages source confirmed: main " + site.get("source", {}).get("path", "/"))
     if not queue:
         log("No ready lab pull requests.")
         return
-    pages_info()
     # Verify existing main before merging anything. This also recovers after a
     # runner interruption immediately following a successful PR merge.
     current = main_sha()
