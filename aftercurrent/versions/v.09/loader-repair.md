@@ -1,0 +1,1 @@
+Loader hotfix: preserve original v.09 source snapshot. Normalize required fields before GPU load; preserve complete standard SH bands; auto retry reduced preview; isolate optional effects; report exact load stage. Packed sources are decoded to base colour in this compatible path. Actual abandoned.ply browser test remains outstanding.
