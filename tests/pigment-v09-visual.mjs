@@ -21,6 +21,7 @@ try{
     const first=await page.evaluate(()=>{const c=document.getElementById('art');const g=c.getContext('webgl2');const a=new Uint8Array(c.width*c.height*4);g.readPixels(0,0,c.width,c.height,g.RGBA,g.UNSIGNED_BYTE,a);let min=255,max=0,sum=0;for(let i=0;i<a.length;i+=4){const y=(a[i]+a[i+1]+a[i+2])/3;min=Math.min(min,y);max=Math.max(max,y);sum+=y;}return {min,max,mean:sum/(a.length/4),glError:g.getError(),status:document.getElementById('status').textContent};});
     console.log(version+' frame stats '+JSON.stringify(first));assert.equal(first.glError,0);assert(first.max-first.min>20&&first.mean>3,'black or flat frame');
     await page.locator('#stage').screenshot({path:'/tmp/pigment-preview/'+version+'-woodland.png'});
+    console.log('PREVIEW_'+version+' '+await page.evaluate(()=>{const a=document.getElementById('art'),c=document.createElement('canvas');c.width=640;c.height=360;c.getContext('2d').drawImage(a,0,0,640,360);return c.toDataURL('image/jpeg',.82);}));
     await page.evaluate(async()=>{const v=document.getElementById('source');await v.play();});
     await page.waitForTimeout(2000);
     await page.evaluate(()=>document.getElementById('source').pause());
