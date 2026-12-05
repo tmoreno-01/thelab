@@ -15,7 +15,7 @@ const palettes=[
 function rand(){rs=(Math.imul(rs,1664525)+1013904223)>>>0;return rs/4294967296}
 function hash(x,y,s){let a=Math.imul(x+719,374761393)+Math.imul(y+11,668265263)+s|0;a=Math.imul(a^(a>>>13),1274126177);return ((a^(a>>>16))>>>0)/4294967295}
 function status(s){$('status').textContent=s}
-function fit(){let sw=Math.max(1,stage.clientWidth),sh=Math.max(1,stage.clientHeight),d=Math.min(devicePixelRatio||1,1.5,1920/sw,1152/sh);W=canvas.width=Math.round(sw*d);H=canvas.height=Math.round(sh*d);scale=Math.min(W/14,H/7.9);mobile=sw<700;paint()}
+function fit(){let sw=Math.max(1,stage.clientWidth),sh=Math.max(1,stage.clientHeight),d=Math.min(devicePixelRatio||1,1.5,1920/sw,1152/sh);W=canvas.width=Math.round(sw*d);H=canvas.height=Math.round(sh*d);scale=Math.min(W/15.5,H/10.5);mobile=sw<700;paint()}
 function reset(){seed=(Math.random()*2147483647)>>>0;rs=seed;rows=[];fragments=[];elapsed=0;rowTimer=0;rowId=0;burst=0;clock=0;frameCount=0;raw.fill(0);prev.fill(0);bands.fill(0);paint()}
 function analyze(){
  an.getFloatFrequencyData(spec);an.getFloatTimeDomainData(wave);let ss=0;for(let z of wave)ss+=z*z;rms=Math.sqrt(ss/wave.length);let sen=+$('intensity').value,sum=0,c=0,f=0;
@@ -32,7 +32,7 @@ function col(a,l=1,alpha=1){return 'rgba('+a.map(v=>Math.round(clamp(v*l,0,255))
 let polys=[],geomCount=0;
 function paint(){
  const p=palettes[+$('palette').value]||palettes[0];ctx.fillStyle=col(p.bg);ctx.fillRect(0,0,W,H);if(!rows.length)return;
- let angle=.43+Math.sin(clock*.085)*.24,ca=Math.cos(angle),sa=Math.sin(angle),elev=.56+.075*Math.sin(clock*.11),ce=Math.cos(elev),se=Math.sin(elev),zoom=scale*(1+.08*low),cx=W*.5,cy=H*.55;
+ let angle=.28+Math.sin(clock*.093)*.33+(centroid-.35)*.25,ca=Math.cos(angle),sa=Math.sin(angle),elev=.47+.11*Math.sin(clock*.14),ce=Math.cos(elev),se=Math.sin(elev),zoom=scale*(1+.08*low),cx=W*.5,cy=H*.54;
  const project=(x,y,z)=>{let X=ca*x-sa*z,Z=sa*x+ca*z,Y=y*ce-Z*se,D=y*se+Z*ce,f=1/(1+D*.036);return [cx+X*zoom*f,cy-Y*zoom*f,D]};
  function face(v,c,light,alpha=1,edge=false){let a=v.map(q=>project(q[0],q[1],q[2]));if(a.some(q=>!Number.isFinite(q[0])||!Number.isFinite(q[1])))throw Error('Invalid projection');polys.push({a,z:a.reduce((s,q)=>s+q[2],0)/a.length,c:col(c,light,alpha),edge})}
  function block(x,y,z,dx,dy,dz,tw,c,detail){
@@ -41,21 +41,22 @@ function paint(){
  face([A,B,C,D],c,1.13,1,detail);face([a,b,B,A],c,.52,1);face([b,c0,C,B],c,.75,1);face([c0,d,D,C],c,.65,1);face([d,a,A,D],c,.89,1);geomCount++;
  if(detail&&dx>.08){let x0=rot(-dx*.42,-dz*.43,dy+.002),x1=rot(dx*.42,-dz*.43,dy+.002),x2=rot(dx*.42,-dz*.29,dy+.002),x3=rot(-dx*.42,-dz*.29,dy+.002);face([x0,x1,x2,x3],p.d,.87,.85)}
  }
- polys=[];geomCount=0;let disp=+$('flow').value,rn=rows.length,stepK=mobile?2:1;
+ polys=[];geomCount=0;let disp=+$('flow').value,rn=rows.length,stepK=mobile?2:1;let fold=.5+.5*Math.sin(clock*.15+centroid*3),arch=.5+.5*Math.cos(clock*.097+low*2);
  // Each row is a genuinely measured spectral frame. The geometry has no
  // independently animated pre-existing shape: its cells exist only where sound exists.
  for(let j=rn-1;j>=0;j--){let row=rows[j],z=(j/(DEPTH-1)-.5)*5.6,fade=1-j/(DEPTH*1.3),a=row.a,zone=Math.floor(row.id/6)%5;
  for(let k=0;k<M;k+=stepK){let v=a[k],n=hash(k,row.id,seed);if(v<.035||n<.10+(1-v)*.18)continue;
  let x=(k/(M-1)-.5)*10.4,gradient=(a[Math.min(M-1,k+1)]-a[Math.max(0,k-1)]),q=k/(M-1),ridge=Math.sin(k*.61+row.id*.19+seed*.000001);
  let torsion=(row.centroid-.45)*1.6+row.flux*2.4,shift=(n-.5)*row.flux*7*disp;
- let y=(v-.3)*1.9+Math.sin(x*.53+row.id*.11)*v*.67+(zone-2)*.16+shift;
- let X=x+Math.sin(z*1.2+q*4)*v*.49*disp+shift*.65,Z=z+gradient*.35+row.phase*3;
- let dx=(.11+.16*Math.pow(v,.75))*stepK*(.55+.65*n),dz=.09+.11*v,dy=.065+.62*Math.pow(v,1.8)*(.7+.6*n);
+ let hinge=Math.sin(z*.82+row.centroid*4),foldAngle=fold*hinge*.65*disp;let y=(v-.3)*1.65+Math.sin(x*.53+row.id*.11)*v*.8+(zone-2)*.19+shift+Math.abs(x)*Math.sin(foldAngle)*.52;
+ let X=x*Math.cos(foldAngle)+Math.sin(z*1.2+q*4)*v*.65*disp+shift*.65,Z=z+gradient*.55+row.phase*3+arch*Math.sin(x*.57)*(.28+v*.62);
+ let dx=(.085+.23*Math.pow(v,.75))*stepK*(.45+.9*n),dz=.065+.17*v,dy=.045+.70*Math.pow(v,1.8)*(.42+1.0*n);
  if(row.flux>.075&&n>.63){X+=(n-.5)*1.1*disp;y+=row.flux*4;dy*=.43}
  let c=rgb(p.a,p.b,clamp(v*1.05+q*.30,0,1));if((n>.79&&v>.17)||q>.55&&row.flux>.028)c=rgb(p.c,p.d,clamp(v*.48+(n-.7)*.5,0,1));
- c=rgb(p.ink,c,.55+.45*fade);block(X,y,Z,dx,dy,dz,torsion*.24+ridge*.12*disp,c,n>.72&&v>.35);
+ c=rgb(p.ink,c,.64+.36*fade);if(v>.35&&n>.87){let qx=dx*(1.5+row.flux*4),qz=dz*2.4;face([[X-qx,y-.10,Z-qz],[X+qx,y+dy*.8,Z-qz*.3],[X+qx*.45,y+dy*1.45,Z+qz],[X-qx*.9,y+dy*.16,Z+qz*.4]],c,1.14,1,true);face([[X-qx,y-.10,Z-qz],[X+qx*.45,y+dy*1.45,Z+qz],[X-qx*.9,y+dy*.16,Z+qz*.4]],rgb(c,p.ink,.46),.92,.9);geomCount++;}else block(X,y,Z,dx,dy,dz,torsion*.24+ridge*.21*disp,c,n>.72&&v>.35);
+ if(!mobile&&v>.5&&n>.76&&j%3===0){let h=.13+.52*v;face([[X-dx*.8,y-.22,Z],[X+dx*.6,y+h,Z-dz*2],[X+dx*1.8,y+.03,Z+dz*2]],rgb(c,p.d,.28),.98,.88,true);}
  // Fine interstitial strata only where adjacent measured cells support them.
- if(!mobile&&v>.42&&k%3===0&&n>.52){block(X+.015,y-.13-v*.16,Z,.065+v*.13,.025,.22+v*.15,-torsion*.15,rgb(p.ink,p.d,.42+.4*v),false)}
+ if(v>.30&&k%3===0&&n>.52){block(X+.015,y-.22-v*.25,Z,.045+v*.10,.019,.28+v*.24,-torsion*.22,rgb(p.ink,p.d,.42+.4*v),false)}
  }
  }
  for(let q of fragments){let a=clamp(1-q.t/q.life,0,1);let c=rgb(p.c,p.d,q.e*.7);let r=q.size*a;face([[q.x-r,q.y,q.z],[q.x+r,q.y+r*.25,q.z],[q.x,q.y+r*1.7,q.z+r]],c,1.12,a)}
