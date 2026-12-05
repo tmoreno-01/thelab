@@ -8,9 +8,9 @@
 2. Commit the entire experiment update on that branch (including source archives, playable versions, buttons and homepage updates). Do not edit main from an experiment chat.
 3. Open a non-draft pull request from this branch into main. Review the diff and run relevant checks.
 4. Apply the lab-ready label. If it is unavailable, run the Lab publish queue workflow manually once to initialise it. The label is the publication request; don't apply it to incomplete work.
-5. Check the PR and Actions run. Only say "published" when its Pages build has been verified.
+5. Add an exact `/lab-publish` comment to the PR to wake the worker immediately (trusted contributor only). The label is still the only publication request; a scheduled scan every five minutes also picks up labelled PRs. Check the PR and Actions run. Only say "published" when its Pages build has been verified.
 
-The queue scans open, non-draft, labelled PRs from trusted contributors, only from the same repository and the lab-queue/ prefix. It processes ready PRs in ascending PR-number order (oldest-created first), checks the current main Pages build, merges one complete PR, then requests and verifies its Pages build before attempting the next. Pending PRs persist even if an Actions run is cancelled. Scheduled runs and manual dispatch recover pending work. The shared Actions concurrency group is lab-publication, with up to 100 waiting runs and no cancellation of an active run. Queue entries are not deleted if a workflow is interrupted.
+The queue scans open, non-draft, labelled PRs from trusted contributors, only from the same repository and the lab-queue/ prefix. It processes ready PRs in ascending PR-number order (oldest-created first), sequentially merges every compatible ready PR in the snapshot, defers conflicts without blocking unrelated PRs, then requests and verifies one Pages build for the final batch commit. It does not wait for a separate deployment between merges. Requests arriving during a batch remain queued for the next worker. Pending PRs persist even if an Actions run is cancelled. Scheduled runs and manual dispatch recover pending work. The shared Actions concurrency group is lab-publication, with one active worker and at most one pending wake-up; no active worker is cancelled. Replacing pending wake-ups cannot lose publication requests because the labelled PRs are the durable queue. The worker runs from the trusted main branch, using a scheduled scan, a trusted PR comment, manual dispatch or a queue-infrastructure push. The pull_request_target wake-up was removed after repeated pre-job startup failures. Queue entries are not deleted if a workflow is interrupted.
 
 ## Status and recovery
 
@@ -18,7 +18,7 @@ The queue scans open, non-draft, labelled PRs from trusted contributors, only fr
 - Worker: https://github.com/tmoreno-01/thelab/actions/workflows/lab-publish-queue.yml
 - Pages: https://github.com/tmoreno-01/thelab/settings/pages
 
-If a PR conflicts, or contains protected infrastructure files, the worker removes lab-ready and comments with the reason. The PR, branch and commits remain intact. Resolve the problem and re-add the label. A failed Pages build or unexpected direct change to main stops that worker run; pending PRs remain ready and the next run verifies main before merging further work. If a build never succeeds, fix the build rather than bypassing the queue.
+If a PR conflicts, or contains protected infrastructure files, the worker removes lab-ready and comments with the reason. The PR, branch and commits remain intact. Resolve the problem and re-add the label. A failed Pages build or unexpected direct change to main stops that worker run; pending PRs remain ready and merged PRs remain in main. The next run can merge other ready PRs before verifying the resulting main commit; when no PRs are ready it verifies current main to recover interrupted deployments. If a build never succeeds, fix the build rather than bypassing the queue.
 
 ## Repository configuration
 
