@@ -224,7 +224,7 @@ export async function loadRecordings(files){
   const gain=clamp(.18/(Math.sqrt(energy/n)||1),.25,4);for(let j=0;j<n;j++)mono[j]*=gain;
   return {data:mono,rate:b.sampleRate};
  }));
- for(const d of decoded)if(d.status==='fulfilled')recordings.push(d.value);
+ if(files&&decoded.some(d=>d.status==='fulfilled'))recordings.length=0;for(const d of decoded)if(d.status==='fulfilled'&&recordings.length<3&&d.value.data.length>8)recordings.push(d.value);
  if(files&&!decoded.some(d=>d.status==='fulfilled'))throw Error('None of the selected audio files could be decoded');
  return recordings.length;
 }
