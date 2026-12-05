@@ -152,13 +152,13 @@ def run():
     site = pages_info()
     log("Pages source confirmed: main " + site.get("source", {}).get("path", "/"))
     if not queue:
-        log("No ready lab pull requests.")
+        log("No ready lab pull requests; checking current deployment for recovery.")
+        verify_build(main_sha())
         return
-    # Verify existing main before merging anything. This also recovers after a
-    # runner interruption immediately following a successful PR merge.
+    # Merge compatible ready changes first; only the final batch needs deployment.
     current = main_sha()
     log("Ready publication requests: " + ", ".join(f"#{number}" for number in queue))
-    verify_build(current)
+    merged_numbers = []
     for number in queue:
         p = api("GET", ROOT + f"/pulls/{number}")
         if not eligible(p):
@@ -192,9 +192,13 @@ def run():
             defer_pr(number, "GitHub reported that the merge did not complete.")
             continue
         current = merged["sha"]
-        log(f"Merged PR #{number}: {current[:12]}; verifying Pages before next merge.")
-        verify_build(current)
-        log(f"PR #{number} published.")
+        merged_numbers.append(number)
+        log(f"Merged PR #{number}: {current[:12]}; added to deployment batch.")
+    # Even if every PR was deferred, verify current main for recovery.
+    log("Verifying one Pages deployment for the batch: " + (", ".join(f"#{n}" for n in merged_numbers) or "current main"))
+    verify_build(current)
+    for number in merged_numbers:
+        log(f"PR #{number} published in verified batch {current[:12]}.")
     log("Queue batch complete.")
 
 if __name__ == "__main__":
