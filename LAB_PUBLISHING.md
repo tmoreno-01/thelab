@@ -1,0 +1,33 @@
+# Lab publication queue
+
+**All experiment changes must be submitted to this queue.** Development can happen simultaneously in multiple chats; publishing cannot.
+
+## Submit an experiment
+
+1. Fetch current main; create a unique same-repository branch such as lab-queue/pigment-weather-v08-<suffix>.
+2. Commit the entire experiment update on that branch (including source archives, playable versions, buttons and homepage updates). Do not edit main from an experiment chat.
+3. Open a non-draft pull request from this branch into main. Review the diff and run relevant checks.
+4. Apply the lab-ready label. If it is unavailable, run the Lab publish queue workflow manually once to initialise it. The label is the publication request; don't apply it to incomplete work.
+5. Check the PR and Actions run. Only say "published" when its Pages build has been verified.
+
+The queue scans open, non-draft, labelled PRs from trusted contributors, only from the same repository and the lab-queue/ prefix. It processes ready PRs in ascending PR-number order (oldest-created first), checks the current main Pages build, merges one complete PR, then requests and verifies its Pages build before attempting the next. Pending PRs persist even if an Actions run is cancelled. Scheduled runs and manual dispatch recover pending work. The shared Actions concurrency group is lab-publication, with up to 100 waiting runs and no cancellation of an active run. Queue entries are not deleted if a workflow is interrupted.
+
+## Status and recovery
+
+- Queue: https://github.com/tmoreno-01/thelab/pulls?q=is%3Apr+is%3Aopen+label%3Alab-ready
+- Worker: https://github.com/tmoreno-01/thelab/actions/workflows/lab-publish-queue.yml
+- Pages: https://github.com/tmoreno-01/thelab/settings/pages
+
+If a PR conflicts, or contains protected infrastructure files, the worker removes lab-ready and comments with the reason. The PR, branch and commits remain intact. Resolve the problem and re-add the label. A failed Pages build or unexpected direct change to main stops that worker run; pending PRs remain ready and the next run verifies main before merging further work. If a build never succeeds, fix the build rather than bypassing the queue.
+
+## Repository configuration
+
+The worker supports Pages configured as **Deploy from a branch / main**. It checks this configuration before merging and requests a Pages build explicitly via the API, since merges performed with GITHUB_TOKEN do not automatically trigger normal push-based Pages builds. It verifies the Pages build commit, not browser rendering or a complete visual smoke test. If Pages is configured for a custom Actions deployment instead, the worker stops and needs an adapted deployment step.
+
+The workflow uses the default GitHub Actions token with repository contents, pull requests, issues and Pages write permissions. It does not execute PR code or check out PR branches. Only trusted same-repository PRs can enter; workflow and queue-policy changes must be reviewed separately.
+
+**Important:** AGENTS.md is the repository-wide convention, not branch protection. GitHub's branch/ruleset settings must be configured separately by the owner to prohibit direct pushes to main (including any agent/app bypasses), while allowing the trusted queue to merge PRs. Existing chats that ignore the policy may still bypass the queue until then. Do not enable a protection rule that also blocks the queue's merge token without arranging a compatible bypass or required checks.
+
+For an infrastructure change, work from fresh main and coordinate separately from the experiment queue. Never force-push main. Do not delete earlier playable versions.
+
+No external paid service is required.
