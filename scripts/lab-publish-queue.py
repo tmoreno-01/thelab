@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Serialize trusted, ready lab PRs and verify branch-based Pages publication."""
+import base64
 import json
+import re
+import sys
+import urllib.parse
 import os
 import time
 import urllib.error
@@ -145,6 +149,201 @@ def protected_path(path):
     return path.startswith(".github/") or path in {
         "AGENTS.md", "LAB_PUBLISHING.md", "LAB_VERSIONING.md",
         "scripts/lab-publish-queue.py"}
+
+
+def apply_tile_patch(home, patch):
+    """Only exact replacements of independent, single-line project tiles."""
+    changes = []
+    removed = []
+    added = []
+    for line in (patch or "").splitlines():
+        if line.startswith("@@"):
+            continue
+        if line.startswith("-"):
+            removed.append(line[1:])
+        elif line.startswith("+"):
+            added.append(line[1:])
+    if not removed or len(removed) != len(added) or len(removed) > 20:
+        return None
+    tile = re.compile(r'^\s*<a class="project-tile" href="([^"]+)"[^>]*>.*</a>\s*    ensure_label()
+    queue = ready_prs()
+    site = pages_info()
+    log("Pages source confirmed: main " + site.get("source", {}).get("path", "/"))
+    if not queue:
+        log("No ready lab pull requests; checking current deployment for recovery.")
+        verify_build(main_sha())
+        return
+    # Merge compatible ready changes first; only the final batch needs deployment.
+    current = main_sha()
+    log("Ready publication requests: " + ", ".join(f"#{number}" for number in queue))
+    merged_numbers = []
+    for number in queue:
+        p = api("GET", ROOT + f"/pulls/{number}")
+        if not eligible(p):
+            continue
+        paths = changed_paths(number)
+        if any(protected_path(path) for path in paths):
+            defer_pr(number, "This PR changes repository infrastructure; publish that separately after review.")
+            continue
+        for _ in range(12):
+            if p.get("mergeable") is not None:
+                break
+            time.sleep(3)
+            p = api("GET", ROOT + f"/pulls/{number}")
+        if not eligible(p):
+            continue
+        if p.get("mergeable") is False:
+            try:
+                if reconcile_homepage(number, p, current, paths):
+                    for _ in range(12):
+                        p = api("GET", ROOT + f"/pulls/{number}")
+                        if p.get("mergeable") is not None:
+                            break
+                        time.sleep(2)
+            except (APIError, ValueError, KeyError, UnicodeError) as exc:
+                log(f"PR #{number}: conservative reconciliation skipped: {exc}")
+        if not eligible(p):
+            continue
+        if p.get("mergeable") is None:
+            log(f"PR #{number}: GitHub is still calculating mergeability; keep ready for next scan.")
+            continue
+        if p.get("mergeable") is not True:
+            defer_pr(number, "Genuine overlapping changes remain. Reconcile on the experiment branch, then requeue.")
+            continue
+        if main_sha() != current:
+            raise RuntimeError("Main changed outside the queue; no further merge attempted.")
+        head = p["head"]["sha"]
+        try:
+            merged = api("PUT", ROOT + f"/pulls/{number}/merge", {
+                "sha": head, "merge_method": "merge",
+                "commit_title": f"Lab publish #{number}: {p['title'][:150]}"})
+        except APIError as exc:
+            if exc.status in (405, 409, 422):
+                defer_pr(number, "GitHub rejected the merge (conflict, changed head or branch rule). Check the PR and requeue.")
+                continue
+            raise
+        if not merged.get("merged"):
+            defer_pr(number, "GitHub reported that the merge did not complete.")
+            continue
+        current = merged["sha"]
+        merged_numbers.append(number)
+        log(f"Merged PR #{number}: {current[:12]}; added to deployment batch.")
+    # Even if every PR was deferred, verify current main for recovery.
+    log("Verifying one Pages deployment for the batch: " + (", ".join(f"#{n}" for n in merged_numbers) or "current main"))
+    verify_build(current)
+    for number in merged_numbers:
+        log(f"PR #{number} published in verified batch {current[:12]}.")
+    log("Queue batch complete.")
+
+if __name__ == "__main__":
+    try:
+        if "--self-test" in sys.argv:
+            self_test()
+        else:
+            run()
+    except Exception as exc:
+        log(f"Queue stopped: {exc}")
+        raise
+)
+    old_by_path = {}
+    new_by_path = {}
+    for line, target in [(x, old_by_path) for x in removed] + [(x, new_by_path) for x in added]:
+        m = tile.fullmatch(line)
+        if not m or m.group(1) in target:
+            return None
+        target[m.group(1)] = line
+    if old_by_path.keys() != new_by_path.keys():
+        return None
+    for key, old in old_by_path.items():
+        new = new_by_path[key]
+        if home.count(old) == 1 and old != new:
+            changes.append((old, new))
+        elif home.count(new) != 1:
+            return None
+    for old, new in changes:
+        home = home.replace(old, new, 1)
+    return home
+
+def tree_entries(commit_sha):
+    obj = api("GET", ROOT + "/git/commits/" + commit_sha)
+    tree_sha = obj["tree"]["sha"]
+    tree = api("GET", ROOT + "/git/trees/" + tree_sha + "?recursive=1")
+    if tree.get("truncated"):
+        return None, None
+    return tree_sha, {e["path"]: e for e in tree["tree"] if e.get("type") != "tree"}
+
+def reconcile_homepage(number, p, current, paths):
+    """Resolve only disjoint tile edits. Never execute code from the PR."""
+    head = p["head"]["sha"]
+    if not eligible(p) or main_sha() != current or "index.html" not in paths:
+        return False
+    if len(paths) != len(set(paths)) or len(paths) > 299 or any(protected_path(x) for x in paths):
+        return False
+    ahead = api("GET", ROOT + "/compare/" + current + "..." + head)
+    behind = api("GET", ROOT + "/compare/" + head + "..." + current)
+    files = ahead.get("files", [])
+    theirs = {x["filename"]: x for x in behind.get("files", [])}
+    if (len(files) >= 300 or len(theirs) >= 300 or
+            {x["filename"] for x in files} != set(paths) or
+            ahead.get("merge_base_commit", {}).get("sha") != behind.get("merge_base_commit", {}).get("sha")):
+        return False
+    for f in files:
+        name = f["filename"]
+        if f.get("status") not in ("added", "modified") or f.get("previous_filename"):
+            return False
+        if name != "index.html" and name in theirs and f.get("sha") != theirs[name].get("sha"):
+            return False
+    home_change = next((f for f in files if f["filename"] == "index.html"), None)
+    if not home_change or home_change.get("status") != "modified":
+        return False
+    root, main_tree = tree_entries(current)
+    _, head_tree = tree_entries(head)
+    if main_tree is None or head_tree is None:
+        return False
+    if main_tree.get("index.html", {}).get("mode") != "100644" or head_tree.get("index.html", {}).get("mode") != "100644":
+        return False
+    home_blob = api("GET", ROOT + "/git/blobs/" + main_tree["index.html"]["sha"])
+    if home_blob.get("encoding") != "base64":
+        return False
+    home = base64.b64decode(home_blob["content"]).decode("utf-8")
+    resolved = apply_tile_patch(home, home_change.get("patch"))
+    if resolved is None:
+        return False
+    entries = []
+    for f in files:
+        path = f["filename"]
+        if path == "index.html":
+            continue
+        item = head_tree.get(path, {})
+        if item.get("type") != "blob" or item.get("mode") not in ("100644", "100755") or item.get("sha") != f.get("sha"):
+            return False
+        if path in main_tree and main_tree[path].get("mode") != item["mode"]:
+            return False
+        entries.append({"path": path, "mode": item["mode"], "type": "blob", "sha": item["sha"]})
+    home_sha = api("POST", ROOT + "/git/blobs", {"content": resolved, "encoding": "utf-8"})["sha"]
+    entries.append({"path": "index.html", "mode": "100644", "type": "blob", "sha": home_sha})
+    tree = api("POST", ROOT + "/git/trees", {"base_tree": root, "tree": entries})["sha"]
+    new = api("POST", ROOT + "/git/commits", {"message": "Queue: reconcile independent Lab homepage tiles", "tree": tree, "parents": [head, current]})["sha"]
+    fresh = api("GET", ROOT + f"/pulls/{number}")
+    if not eligible(fresh) or fresh["head"]["sha"] != head or main_sha() != current:
+        return False
+    api("PATCH", ROOT + "/git/refs/heads/" + urllib.parse.quote(p["head"]["ref"], safe="/"), {"sha": new, "force": False})
+    log(f"PR #{number}: automatically reconciled independent homepage tile edits.")
+    return True
+
+def self_test():
+    a = '  <a class="project-tile" href="a/"><div>V.01</div></a>'
+    b = '  <a class="project-tile" href="b/"><div>V.01</div></a>'
+    aa = a.replace("V.01", "V.02")
+    bb = b.replace("V.01", "V.03")
+    patch = "@@ -1 +1 @@\n-" + a + "\n+" + aa
+    assert apply_tile_patch(a + "\n" + bb, patch) == aa + "\n" + bb
+    assert apply_tile_patch(aa + "\n" + bb, patch) == aa + "\n" + bb
+    assert apply_tile_patch(a.replace("V.01", "V.99"), patch) is None
+    assert apply_tile_patch(a + "\n" + a, patch) is None
+    assert apply_tile_patch(a, "@@ -1 +1 @@\n-" + a + "\n+" + bb) is None
+    assert apply_tile_patch(a, "@@ -1 +1 @@\n-other\n+bad") is None
+    print("Homepage reconciliation tests passed")
 
 def run():
     ensure_label()
