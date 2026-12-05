@@ -42,7 +42,7 @@ void main(){
  vec2 adv=velocity(q)*flow*dt/aspect;
  vec4 old=texture2D(prev,clamp(uv-adv,vec2(.001),vec2(.999)));
  vec3 col=old.rgb;float h=old.a;
- float relax=dt*.007; col=mix(col,ground,relax);h*=1.-dt*.023;
+ float relax=dt*.014; col=mix(col,ground,relax);h*=1.-dt*.033;
  for(int i=0;i<16;i++){
  if(i>=count)break;
  vec4 g=geom[i],s=shape[i],pc=pig[i];vec2 d=q-g.xy;
@@ -124,7 +124,7 @@ let scale=+$('intensity').value,kind=voice,angle=.6+1.38*Math.sin(x*5.3+y*4.1+s+
 let length=[.43,.27,.16,.50][voice]*(.65+v*.65+rand()*.32)*scale,width=[.055,.029,.015,.075][voice]*(.55+v*.58+rand()*.45)*scale;
 let pal=palettes[+$('palette').value],choices=[[6,4,3,7],[1,2,4,8],[5,1,8,3],[2,7,4,5]][voice],index=choices[(n%12+Math.floor(t/18))%4],base=pal[index],other=pal[choices[(n+1)%4]],mix=rand()*.16,col=base.map((k,i)=>clamp(k*(1-mix)+other[i]*mix,0,1));
 let m={x:x*aspect,y,a:angle,len:length,width,curve:(rand()-.5)*length*.39,age:.10,kind,col,r:rand(),duration:[.66,.40,.30,.83][voice]};marks.push(m);if(marks.length>16)marks.shift();noteCount++;$('hint').hidden=true}
-function sectionAt(t){return Math.floor(t/22)%4}
+function sectionAt(t){return mode==='score'?Math.floor(Math.max(0,tick-2)/240)%4:Math.floor(t/22)%4}
 let ac,master,dry,wet,rev,comp,an,bins,mediaNode,url,loading,samples=[],audio=new Audio(),sources=new Set(),timer,queue=[],next=0,tick=0,history=new Float32Array(20),lastFile=-10,playingToken=0;
 audio.loop=true;
 function status(s){$('status').textContent=s}
@@ -160,6 +160,6 @@ $('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;playingToken++
 $('pause').onclick=async()=>{if(mode==='idle')return;paused=!paused;$('pause').textContent=paused?'Resume':'Pause';if(paused){halt();master.gain.setTargetAtTime(0,ac.currentTime,.04);status('Paused')}else{await ac.resume();master.gain.setTargetAtTime(.78,ac.currentTime,.04);if(mode==='score'){next=ac.currentTime+.06;timer=setInterval(schedule,25);schedule()}else await audio.play();status('Playing')}};
 function fileEvents(){an.getByteFrequencyData(bins);let hits=[];for(let k=0;k<20;k++){let lo=38*1.37**k,hi=lo*1.37,f=Math.max(1,Math.floor(lo*an.fftSize/ac.sampleRate)),to=Math.min(bins.length,Math.max(f+1,Math.ceil(hi*an.fftSize/ac.sampleRate)));if(to<=f)continue;let v=0;for(let j=f;j<to;j++)v+=bins[j]/255;v/=to-f;let rise=v-history[k];history[k]+=(v-history[k])*.15;if(v>.11&&rise>.042)hits.push({k,v,rise})}if(hits.length&&time-lastFile>.075){hits.sort((a,b)=>b.rise-a.rise);for(let h of hits.slice(0,3))emit({n:35+h.k*3,v:clamp(h.v+h.rise,.2,.95),voice:h.k<5?0:h.k<12?1:h.k<17?2:3});lastFile=time}}
 $('reset').onclick=newSeed;$('palette').onchange=newSeed;$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(stage.requestFullscreen)stage.requestFullscreen().catch(()=>status('Fullscreen unavailable'))};$('save').onclick=()=>{let a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='chromatic-resonance-v03.png';a.click()};
-function frame(ms){requestAnimationFrame(frame);let dt=Math.min(.045,last?(ms-last)/1000:.016);last=ms;if(!paused&&mode!=='idle'){time+=dt;if(mode==='score'){queue.sort((a,b)=>a.t-b.t);while(queue.length&&queue[0].t<=ac.currentTime+.006)emit(queue.shift())}else if(!audio.paused)fileEvents();for(let m of marks)m.age+=dt/m.duration;marks=marks.filter(m=>m.age<1.36);render(dt)}else if(needsClear)render(0)}
+function frame(ms){requestAnimationFrame(frame);let dt=Math.min(.065,last?(ms-last)/1000:.016);last=ms;if(!paused&&mode!=='idle'){time+=dt;if(mode==='score'){queue.sort((a,b)=>a.t-b.t);while(queue.length&&queue[0].t<=ac.currentTime+.006)emit(queue.shift())}else if(!audio.paused)fileEvents();for(let m of marks)m.age+=dt/m.duration;marks=marks.filter(m=>m.age<1.36);render(dt)}else if(needsClear)render(0)}
 try{setupGL();let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(resize,130)}).observe(stage);requestAnimationFrame(frame)}catch(e){rendererError=true;status('Renderer: '+e.message);$('hint').textContent='WEBGL INITIALISATION FAILED';$('play').disabled=true}
 </script></body></html>
