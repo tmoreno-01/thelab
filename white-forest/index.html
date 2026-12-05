@@ -198,12 +198,12 @@ function eventFromEdge(e,secondary=false){const a=nodes[e.from],b=nodes[e.to],d=
   const ids=new Set([b.i,...b.edges]);for(const j of b.edges.slice(0,5))for(const k of nodes[j].edges.slice(0,4))ids.add(k);
   event.samples=[...ids].map(j=>nodes[j]).filter(m=>m.p.distanceTo(b.p)<Math.max(.15,bounds.s*.07));graphicEvents.push(event);lastGraphic=obsClock;if(graphicEvents.length>(mobile?12:24))graphicEvents.shift();
  }if(secondary||hash(event.id+919)<.16+.22*flux+.16*surgeEnvelope)sonify(event);}
-function updateFilaments(initial=false){const trail=Number($('trail').value),persist=Number($('persist').value),spread=Number($('spread').value)/100,traceGain=Number($('threads').value)/100,graphicGain=chopsOn?Number($('graphics').value)/100:0,accent=Number($('accent').value)/100,R=Number($('spatialRes').value)/100;let n=0;for(const k of activeSignalCells)fieldData[k]=0;activeSignalCells.clear();
+function updateFilaments(initial=false){const trail=Number($('trail').value),persist=Number($('persist').value),spread=Number($('spread').value)/100,traceGain=Number($('threads').value)/100,graphicGain=chopsOn?Number($('graphics').value)/100:0,accent=Number($('accent').value)/100,R=Number($('spatialRes').value)/100;let n=0;const packetRate=Number($('frequency').value)/100,bridgeRate=Number($('bridges').value)/100;for(const k of activeSignalCells)fieldData[k]=0;activeSignalCells.clear();
  const cyan=[1-.38*accent,1-.08*accent,1],amber=[1,1-.32*accent,1-.63*accent],silver=[1,1,1];
  function segment(p,q,g0,g1,col=silver){if(n+2>MAX_LINE_VERTICES)return;p.toArray(lineXYZ,n*3);lineRGB.set(col,n*3);lineTone[n++]=g0;q.toArray(lineXYZ,n*3);lineRGB.set(col,n*3);lineTone[n++]=g1;}
  // Thin continuous excitation along measured paths, with taper and short, travelling sub-packets.
- for(const [key,e] of traces){const age=obsClock-e.last;if(e.done&&age>Math.max(2,trail)){traces.delete(key);continue;}const progress=initial?Math.max(e.amount,.08):e.amount;if(progress<=0)continue;const decay=e.done?Math.exp(-age/Math.max(.5,trail*.18)):1,energy=e.energy*decay,tail=Math.max(0,progress-.72),steps=Math.min(16,Math.max(6,Math.ceil(e.points[0].distanceTo(e.points[6])/Math.max(.04,bounds.s/63)*6)));let prior=curveAt(e,0);
-  for(let k=1;k<=steps;k++){const t=k/steps*progress,p=curveAt(e,t),u=clamp((t-tail)/Math.max(.05,progress-tail),0,1),env=Math.sin(Math.PI*u)**.55,packet=.38+.62*Math.sin(t*16-obsClock*7+e.from*.13)**2,amp=energy*(.22+.78*env)*packet;
+ for(const [key,e] of traces){const age=obsClock-e.last;if(e.done&&age>Math.max(2,trail)){traces.delete(key);continue;}const progress=initial?Math.max(e.amount,.08):e.amount;if(progress<=0||(e.done&&age>=3.2))continue;const decay=e.done?Math.exp(-age/Math.max(.5,trail*.18)):1,energy=e.energy*decay,tail=Math.max(0,progress-.72),steps=Math.min(16,Math.max(6,Math.ceil(e.points[0].distanceTo(e.points[6])/Math.max(.04,bounds.s/63)*6)));let prior=curveAt(e,0);
+  for(let k=1;k<=steps;k++){const t=k/steps*progress,p=curveAt(e,t),u=clamp((t-tail)/Math.max(.05,progress-tail),0,1),env=Math.sin(Math.PI*u)**.55,packet=.38+.62*Math.sin(t*(9+packetRate*9)-obsClock*(3+packetRate*4)+e.from*.13)**2,amp=energy*(.22+.78*env)*packet;
    if(!e.done||age<1.7){stamp(p,Math.max(.82,spread*1.08),Math.round(190*amp),1);stamp(p,Math.max(1.12,spread*1.55),Math.round(58*amp),3);}
    if(traceGain>0&&(!e.done||age<3.2)){const line=traceGain*energy*(.18+.48*env*packet);segment(prior,p,line*.68,line,cyan);}prior=p;
   }
@@ -212,7 +212,7 @@ function updateFilaments(initial=false){const trail=Number($('trail').value),per
  const coupling=Number($('coupling').value)/100;
  for(const h of fieldHot){const a=nodes[h.l.a],b=nodes[h.l.b],len=h.l.length,steps=Math.min(7,Math.max(3,Math.ceil(len/Math.max(.04,bounds.s/63)*2))),flux=Math.abs(h.a-h.b);let prior=a.p;
   for(let k=0;k<=steps;k++){const t=k/steps,p=a.p.clone().lerp(b.p,t),charge=h.a+(h.b-h.a)*t,phase=h.pa+(h.pb-h.pa)*t,amp=clamp(charge*coupling*.45+phase*.9,0,1);stamp(p,Math.max(.82,spread*1.12),Math.round(160*amp),2);stamp(p,Math.max(1.15,spread*1.7),Math.round(62*amp),3);
-   if(k&&graphicGain>0&&phase>.12&&flux>.015){const pulse=.18+.82*Math.sin(t*11+obsClock*1.8+h.l.a*.04)**2,light=graphicGain*phase*pulse*.38;segment(prior,p,light*.7,light,amber);}prior=p;
+   if(k&&graphicGain>0&&phase>.12&&flux>.015&&hash(h.l.a*61+h.l.b*17)<bridgeRate){const pulse=.18+.82*Math.sin(t*11+obsClock*1.8+h.l.a*.04)**2,light=graphicGain*phase*pulse*.38;segment(prior,p,light*.7,light,amber);}prior=p;
   }
  }
  // Evolving sections are built from actual neighbouring scan anchors, not generic rings.
@@ -234,7 +234,7 @@ function updateFilaments(initial=false){const trail=Number($('trail').value),per
 }
 function updateObservation(dt){if(!observationOn||!U.ready.value)return;dt*=Number($('activity').value)/100;obsClock+=dt;U.obsTime.value=obsClock;fieldTick+=dt;
  const activity=Number($('dendritic').value)/100,branch=Number($('branching').value)/100,cascade=Number($('cascade').value)/100,quiet=.50+.50*Math.sin(obsClock*.12+Math.sin(obsClock*.047)),limit=Math.floor((mobile?36:100)*activity*(.32+.68*quiet));
- surgeClock+=dt;if(surgeClock>Math.max(5,24-16*cascade)){surgeClock=0;surgeEnvelope=cascade>0?1:0;if(cascade>0&&activity>0){const n=eligibleNodes[Math.floor(rng()*eligibleNodes.length)];if(n){fieldInject(n.i,.65);for(let k=0;k<Math.min(5,n.edges.length);k++)spawn(n.i,n.i,.85,0,n.edges[(k+1)%n.edges.length]);}}}surgeEnvelope*=Math.exp(-dt*.33);
+ surgeClock+=dt;if(surgeClock>Math.max(5,24-16*cascade)){surgeClock=0;surgeEnvelope=cascade>0?1:0;if(cascade>0&&activity>0&&observers.length<limit){const n=eligibleNodes[Math.floor(rng()*eligibleNodes.length)];if(n){fieldInject(n.i,.65);for(let k=0;k<Math.min(5,n.edges.length,Math.max(0,limit-observers.length));k++)spawn(n.i,n.i,.85,0,n.edges[(k+1)%n.edges.length]);}}}surgeEnvelope*=Math.exp(-dt*.33);
  const forks=[];for(const a of observers){a.t+=dt/a.duration*Number($('pulseSpeed').value)/100*(.85+.45*surgeEnvelope);a.edge.amount=Math.min(1,a.t);a.edge.last=obsClock;if(a.t<1)continue;
  const e=a.edge;e.done=true;e.amount=1;activeEdges.delete(e.pair);for(const p of e.points)stamp(p,Math.max(.76,Number($('spread').value)/100),Math.round(95*a.energy),0);eventFromEdge(e);const n=nodes[a.to];n.seen++;a.steps++;a.energy*=.985;
  const next=chooseNext(a),chance=branch*activity*(.25+.38*surgeEnvelope+.18*(phaseFlux[n.i]||0));if(next>=0&&n.edges.length>=3&&a.depth<6&&a.energy>.27&&rng()<chance&&observers.length+forks.length<limit){const alt=chooseNext(a,next);if(alt>=0&&alt!==a.from){forks.push({at:n.i,prev:a.from,energy:a.energy*.58,depth:a.depth+1,excluded:next});a.energy*=.84;branchCount++;}}
