@@ -14,3 +14,4 @@ Every archive contains playable files and a separate source snapshot. Local Free
 - [v.10](v.10/) — Nocturne relighting.
 - [v.11](v.11/) — Living Topology — sound crash reported.
 - [v.12](v.12/) — Filaments — worker audio, curved trails and rings.
+- [v.13](v.13/) — Diffusion: connected proxy reconstruction, softer relighting, independent illumination and mist controls, sparse circular accents and revised granular score. Numerical tests passed; full browser render and sound quality unverified.
