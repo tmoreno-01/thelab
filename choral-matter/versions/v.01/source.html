@@ -1,0 +1,147 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Choral Matter — v.01</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f2f0e9;color:#232520;font:12px/1.5 Arial,sans-serif}header,.intro,.controls,footer{max-width:1560px;margin:auto;padding:18px 24px}header{display:flex;justify-content:space-between;letter-spacing:.15em}a{color:inherit;text-decoration:none}h1{font-size:clamp(34px,5vw,64px);font-weight:400;letter-spacing:-.065em;margin:0}.intro{padding-top:0}.intro p{color:#686960;margin:3px 0 6px}#stage{height:min(75vh,1000px);min-height:300px;position:relative;background:#e8e5db;overflow:hidden}canvas{display:block;width:100%;height:100%}#stage:fullscreen{width:100%;height:100%}#full{position:absolute;right:14px;bottom:14px;background:#f2f0e9dd}.controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid #d0cfc6}button,select,.version{font:inherit;background:transparent;color:inherit;border:1px solid #a9aaa0;padding:9px 13px;cursor:pointer}button:hover,.version:hover{background:#e0ded4}button:disabled{opacity:.35}#midi{background:#252720;color:#f2f0e9;border-color:#252720}label{display:flex;align-items:center;gap:7px}input[type=range]{width:78px;accent-color:#535a48}#status{font-variant-numeric:tabular-nums;color:#686960;flex:1;min-width:170px}.version{display:inline-block}footer p{max-width:850px;color:#686960;margin:4px 0 14px}.legend{display:flex;gap:16px;flex-wrap:wrap;color:#777970;font-size:10px;letter-spacing:.06em;text-transform:uppercase}@media(max-width:650px){header,.intro,.controls,footer{padding:13px}#stage{height:58vh}.controls{gap:7px}}
+</style></head><body><header><a href="../">← THE LAB</a><span>GENERATIVE SCORE / V.01</span></header><div class="intro"><h1>Choral Matter</h1><p>A colony of forms negotiates its own rhythm. Its internal activations become a musical score.</p><div class="legend"><span>01 / growth</span><span>02 / transmission</span><span>03 / release</span></div></div><div id="stage"><canvas id="c" aria-label="Living abstract cellular artwork"></canvas><button id="full">FULLSCREEN</button></div><div class="controls"><button id="sound">Enable sound preview</button><button id="pause">Pause</button><button id="reset">New seed</button><button id="midi">Export recorded MIDI</button><button id="minute">Generate 60s MIDI</button><label>Tempo <input type="range" id="tempo" min="48" max="120" value="72"></label><label>Coupling <input type="range" id="coupling" min="0" max="1" step=".05" value=".65"></label><label>Density <input type="range" id="density" min=".25" max="1" step=".05" value=".6"></label><label>Palette <select id="palette"><option value="0">Bone / ink / cinnabar</option><option value="1">Graphite / jade / gold</option><option value="2">Ivory / ultramarine</option></select></label><button id="still">Save still</button><span id="status" role="status">Initialising</span></div><footer><p>Three families of irregular cellular structures exchange excitation through shared boundaries. Selected threshold crossings generate pitch, duration and velocity from cell position, size, state and incoming energy. The same event drives visible activation and the optional reference sound. MIDI contains three named instrument tracks plus a tempo track. Export records the present run; the 60-second option simulates the same colony from its initial seed with the current controls. The built-in sound is a guide for composing with the MIDI, not a finished production.</p><a class="version" href="./" aria-current="page">v.01 · current</a></footer><script>
+'use strict';
+const $=id=>document.getElementById(id),canvas=$('c'),stage=$('stage'),ctx=canvas.getContext('2d',{alpha:false}),TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,DT=1/30;
+const pal=[
+{paper:[231,227,214],ink:[28,36,35],slate:[67,84,78],light:[196,193,171],red:[185,47,31],hot:[240,135,64],dust:[116,115,97]},
+{paper:[19,25,24],ink:[12,23,21],slate:[45,104,86],light:[182,199,155],red:[203,148,57],hot:[249,224,151],dust:[87,104,84]},
+{paper:[231,228,218],ink:[25,35,66],slate:[56,76,130],light:[178,193,211],red:[45,73,177],hot:[161,192,232],dust:[123,128,145]}
+];
+const scaleNotes=[[0,3,5,7,10],[0,3,5,7,10],[0,3,5,7,10]];
+function rng(seed){let s=seed>>>0;return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
+function hash(a,b,s){let n=Math.imul(a+115,374761393)^Math.imul(b+47,668265263)^s;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295}
+function clip(poly,nx,ny,d){let out=[];for(let i=0;i<poly.length;i++){let a=poly[i],b=poly[(i+1)%poly.length],da=a[0]*nx+a[1]*ny-d,db=b[0]*nx+b[1]*ny-d;if(da<=0)out.push(a);if((da<0)!==(db<0)){let t=da/(da-db);out.push([mix(a[0],b[0],t),mix(a[1],b[1],t)])}}return out}
+function area(poly){let a=0;for(let i=0;i<poly.length;i++){let p=poly[i],q=poly[(i+1)%poly.length];a+=p[0]*q[1]-p[1]*q[0]}return Math.abs(a)*.5}
+function make(seed){
+ const rand=rng(seed),sites=[],colonies=[[-.31,-.10,.61,.39,-.41],[.25,-.015,.57,.39,.55],[-.015,.26,.50,.31,-.25]];
+ // An uneven, interlocking colony grown from three overlapping elliptical
+ // domains. Rejection spacing leaves deliberate cavities and narrow necks.
+ let attempt=0;while(sites.length<225&&attempt++<16000){
+ let family=Math.floor(rand()*3),[cx,cy,rx,ry,rot]=colonies[family],a=rand()*TAU,r=Math.sqrt(rand()),mod=1+.14*Math.sin(3*a+family)+.08*Math.cos(7*a-family),u=Math.cos(a)*r*rx*mod,v=Math.sin(a)*r*ry*mod;
+ let x=cx+u*Math.cos(rot)-v*Math.sin(rot),y=cy+u*Math.sin(rot)+v*Math.cos(rot);
+ if(Math.abs(x)>1.02||Math.abs(y)>.65)continue;
+ let hole=Math.hypot((x+.08)*1.15,(y+.015)*1.5);if(hole<.15||Math.hypot(x-.48,y-.12)<.085)continue;
+ let min=.044+.025*hash(sites.length,7,seed);if(sites.some(s=>Math.hypot(s.x-x,s.y-y)<min))continue;
+ sites.push({x,y,family,id:sites.length,phase:rand(),rate:.035+rand()*.075,charge:0,flash:0,rest:rand()*3,age:0,last:-10,count:0,orient:rand()*TAU,mark:rand()});
+ }
+ for(let c of sites){
+ let nearest=sites.filter(s=>s!==c).map(s=>({s,d:(s.x-c.x)**2+(s.y-c.y)**2})).sort((a,b)=>a.d-b.d).slice(0,14);
+ let radius=.078+.031*hash(c.id,19,seed),poly=[];for(let k=0;k<24;k++){let a=k/24*TAU,rr=radius*(.95+.09*Math.sin(a*3+c.orient));poly.push([c.x+Math.cos(a)*rr,c.y+Math.sin(a)*rr])}
+ for(let {s} of nearest){let nx=s.x-c.x,ny=s.y-c.y,d=(s.x*s.x+s.y*s.y-c.x*c.x-c.y*c.y)*.5;poly=clip(poly,nx,ny,d)}
+ c.poly=poly;c.area=area(poly);c.links=nearest.filter(({s,d})=>d<.019&&poly.some(p=>Math.abs((p[0]*(s.x-c.x)+p[1]*(s.y-c.y))-(s.x*s.x+s.y*s.y-c.x*c.x-c.y*c.y)*.5)<1e-6)).map(x=>x.s.id);
+ if(c.links.length===0)c.links=nearest.slice(0,2).map(x=>x.s.id);
+ c.depth=hash(c.id,51,seed);c.ridge=hash(c.id,71,seed);
+ }
+ return {seed,sites,t:0,events:[],pulse:[],lastGroup:[-9,-9,-9],count:0,rand:rng(seed^0xab1593),measure:0};
+}
+function noteFor(c,sim,tempo){
+ let family=c.family,degree=Math.floor(clamp((c.x+1.05)/2.1,0,.999)*10),scale=scaleNotes[family],octave=Math.floor(degree/5);
+ let pitch=[45,57,69][family]+scale[degree%5]+12*octave;
+ // Larger cells pull the register down. Energy controls articulation;
+ // adjacency contributes to both velocity and note length.
+ if(c.area>.010&&family!==0)pitch-=12;
+ pitch=clamp(pitch,36,96);let velocity=Math.round(clamp(43+c.charge*27+c.links.length*3+c.area*900,42,108));
+ let duration=(60/tempo)*clamp((family===0?1.4:family===1?.72:.34)+c.area*29+c.charge*.45,.23,2.3);
+ return {time:sim.t,note:pitch,velocity,duration,channel:family,cell:c.id,pan:clamp(c.x,-.8,.8),kind:'activation'};
+}
+function advance(sim,dt,opts,onNote){
+ sim.t+=dt;let {sites}=sim,transfer=new Float32Array(sites.length),trigger=[],coupling=opts.coupling,density=opts.density,tempo=opts.tempo;
+ let speed=tempo/72;
+ for(let c of sites){c.flash*=Math.exp(-dt*2.3);c.charge*=Math.exp(-dt*.57);c.rest=Math.max(0,c.rest-dt);c.age+=dt;
+ let drive=.64+.36*Math.sin(sim.t*.24+c.x*3.2+c.family*1.8);
+ c.phase+=dt*speed*(c.rate*(.7+drive*.65)+c.charge*.14);
+ if(c.phase>=1&&c.rest<=0){trigger.push(c);c.phase-=1;c.rest=1.3+2.4*hash(c.id,c.count,sim.seed);c.count++;c.flash=1;c.charge=Math.min(1.6,c.charge+.38);
+ for(let j of c.links)transfer[j]+=(.19+.12*c.charge)*coupling/(1+c.links.length*.15);
+ }}
+ for(let c of sites)c.charge=Math.min(1.8,c.charge+transfer[c.id]);
+ // Select a musically sparse subset of genuine threshold crossings.
+ // All cells still change visibly, and selected crossings are marked gold/red.
+ trigger.sort((a,b)=>b.charge-a.charge||a.id-b.id);
+ for(let c of trigger){let family=c.family,spacing=(60/tempo)*[.9,.55,.4][family]/(.65+density*.6);if(sim.t-sim.lastGroup[family]<spacing)continue;if(hash(c.id,c.count,sim.seed+21)>density*.62+.26)continue;
+ let e=noteFor(c,sim,tempo);sim.lastGroup[family]=sim.t;sim.count++;c.last=sim.t;sim.pulse.push({id:c.id,t:sim.t});sim.events.push(e);onNote?.(e)}
+ sim.pulse=sim.pulse.filter(e=>sim.t-e.t<2.0);
+}
+let sim=make((Math.random()*4294967295)>>>0),W=1,H=1,S=1,paused=false,sound=false,last=0,acc=0,lastDraw=0,dirty=true;
+const opts=()=>({tempo:+$('tempo').value,coupling:+$('coupling').value,density:+$('density').value});
+function rgb(a,b,t){return a.map((v,i)=>mix(v,b[i],t))}
+function color(a,alpha=1){return 'rgba('+a.map(v=>Math.round(clamp(v,0,255))).join(',')+','+clamp(alpha,0,1)+')'}
+function path(p){ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.closePath()}
+function fill(poly,c,alpha=1){if(poly.length<3)return;path(poly);ctx.fillStyle=color(c,alpha);ctx.fill()}
+function stroke(poly,c,alpha,width){if(poly.length<3)return;path(poly);ctx.strokeStyle=color(c,alpha);ctx.lineWidth=width;ctx.stroke()}
+function segment(a,b,c,alpha,width){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=color(c,alpha);ctx.lineWidth=width;ctx.stroke()}
+function circle(x,y,r,c,alpha){ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=color(c,alpha);ctx.fill()}
+function fit(){let sw=Math.max(1,stage.clientWidth),sh=Math.max(1,stage.clientHeight),d=Math.min(devicePixelRatio||1,1.8,2400/sw,1500/sh);W=canvas.width=Math.round(sw*d);H=canvas.height=Math.round(sh*d);S=Math.min(W/2.38,H/1.52);dirty=true;draw()}
+function draw(){
+ let p=pal[+$('palette').value]||pal[0],t=sim.t,seed=sim.seed;
+ ctx.fillStyle=color(p.paper);ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(W*.5,H*.5);ctx.scale(S,S);ctx.lineJoin='round';ctx.lineCap='round';
+ // Sparse background grain, fixed per seed, independent of frame rate.
+ for(let j=0;j<1600;j++){let x=(hash(j,401,seed)-.5)*W/S,y=(hash(j,407,seed)-.5)*H/S;circle(x,y,.0007+.0009*hash(j,409,seed),p.dust,.06+.11*hash(j,411,seed))}
+ // Soft ground shadow and three nested structural scales.
+ for(let c of sim.sites){let live=.84+.10*Math.sin(TAU*c.phase)+.06*c.flash,breath=.014*Math.sin(t*.32+c.family*1.7+c.x*2),dx=breath*Math.sin(c.orient),dy=breath*Math.cos(c.orient);
+ let transform=(factor,ox=0,oy=0)=>c.poly.map(q=>[c.x+(q[0]-c.x)*factor+dx+ox,c.y+(q[1]-c.y)*factor+dy+oy]);
+ let poly=transform(live);c.drawX=c.x+dx;c.drawY=c.y+dy;
+ let activated=clamp(c.flash*.68+Math.exp(-Math.max(0,t-c.last)*1.4)*.6,0,1),warm=c.mark>.85||t-c.last<1.9;
+ let base=warm?rgb(p.red,p.hot,activated*.65):rgb(p.ink,p.slate,clamp(.15+c.depth*.58+c.charge*.12,0,1));
+ if(c.family===2&&!warm)base=rgb(base,p.light,.18+c.ridge*.25);
+ fill(transform(live,.006,.008),p.ink,.14);fill(poly,base);stroke(poly,p.ink,.84,.0012);
+ let rim=transform(live*.85,-.002,-.002),core=transform(live*(.55+.15*Math.sin(c.phase*TAU)),.002,.001);
+ stroke(rim,rgb(base,p.light,.65),.74,.0015);fill(core,rgb(base,p.ink,.24),.95);
+ // Cross sections: irregular nested plates, clipped hatch marks and
+ // point deposits. No random per-frame flicker.
+ let layers=3+Math.floor(c.area*190+c.depth*3);
+ for(let k=1;k<=layers;k++){let f=live*(.22+.58*k/(layers+1));let q=transform(f,.0015*Math.sin(k*1.4+c.orient),-.001*Math.cos(k+c.orient));
+ stroke(q,k%3===0?p.light:rgb(base,p.light,.36),k%3===0?.53:.44,.00075+(k%3===0?.00035:0))}
+ ctx.save();path(poly);ctx.clip();
+ let theta=c.orient+.30*Math.sin(c.phase*TAU),co=Math.cos(theta),si=Math.sin(theta),cx=c.drawX,cy=c.drawY,n=11+Math.floor(c.area*850);
+ for(let j=0;j<n;j++){let u=(j/(n-1)-.5)*.19,v=.038+.05*hash(j,c.id+21,seed),jitter=(hash(j,c.id+7,seed)-.5)*.012;
+ let a=[cx+u*co-v*si,cy+u*si+v*co],b=[cx+u*co+v*si+jitter,cy+u*si-v*co];
+ segment(a,b,j%5===0?p.light:p.ink,j%5===0?.41:.31,j%5===0?.0012:.00065)}
+ for(let j=0;j<12;j++){let a=hash(j,c.id+271,seed)*TAU,r=Math.sqrt(hash(j,c.id+411,seed))*.035;circle(cx+Math.cos(a)*r,cy+Math.sin(a)*r,.0008+.0015*hash(j,c.id+91,seed),p.light,.40+.21*activated)}
+ ctx.restore();
+ // A moving aperture indicates the actual internal excitation phase.
+ let rr=.003+.006*c.phase;circle(cx,cy,rr*1.45,p.ink,.8);circle(cx,cy,rr*.65,warm?p.hot:p.light,.55+.45*activated);
+ if(t-c.last<1.15){let f=Math.exp(-(t-c.last)*2.9);stroke(transform(live*.96),p.hot,f*.9,.0026);circle(cx,cy,.005+.004*f,p.hot,.9)}
+ }
+ // Energy transmissions are drawn only across neighbours of real note events.
+ for(let ev of sim.pulse){let c=sim.sites[ev.id],age=t-ev.t,fade=Math.exp(-age*2.1);for(let j of c.links){let q=sim.sites[j],f=clamp(age*1.25,0,1),a=[c.drawX,c.drawY],b=[q.drawX,q.drawY],point=[mix(a[0],b[0],f),mix(a[1],b[1],f)];segment(a,point,p.hot,.38*fade,.0018);circle(point[0],point[1],.0024+.0018*fade,p.hot,.9*fade)}}
+ ctx.restore();
+ $('status').textContent=sim.count+' notes · '+sim.sites.length+' cells · '+Math.floor(sim.t/60)+':'+String(Math.floor(sim.t%60)).padStart(2,'0');
+ $('midi').disabled=sim.events.length===0;dirty=false;
+}
+// A modest preview instrument; all note data is preserved independently.
+let ac,master,reverb,previewNodes=new Set();
+function initAudio(){if(ac)return;ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.55;let comp=ac.createDynamicsCompressor(),dry=ac.createGain(),wet=ac.createGain();dry.gain.value=.85;wet.gain.value=.28;reverb=ac.createConvolver();let n=Math.floor(ac.sampleRate*2.6),b=ac.createBuffer(2,n,ac.sampleRate),rand=rng(831);
+ for(let k=0;k<2;k++){let a=b.getChannelData(k),lp=0;for(let i=0;i<n;i++){lp+=.35*(rand()*2-1-lp);a[i]=lp*Math.pow(1-i/n,3.8)*Math.min(1,i/700)}}reverb.buffer=b;master.connect(dry).connect(comp);master.connect(reverb).connect(wet).connect(comp);comp.connect(ac.destination)}
+function audition(e){if(!sound||!ac||ac.state!=='running'||previewNodes.size>36)return;let t=ac.currentTime+.015,f=440*2**((e.note-69)/12),dur=e.duration,env=ac.createGain(),pan=ac.createStereoPanner(),amp=(e.velocity/127)*[.095,.065,.037][e.channel];pan.pan.value=e.pan;env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(amp,t+(e.channel===0?.12:.012));env.gain.exponentialRampToValueAtTime(.0001,t+dur+.20);env.connect(pan).connect(master);
+ for(let [ratio,gain] of (e.channel===0?[[1,1],[2,.14],[1.003,.25]]:e.channel===1?[[1,1],[2.002,.20],[3,.06]]:[[1,1],[2.76,.18],[5.4,.05]])){let o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*ratio;g.gain.value=gain;o.connect(g).connect(env);previewNodes.add(o);o.onended=()=>{previewNodes.delete(o);o.disconnect();g.disconnect();if(ratio===1){env.disconnect();pan.disconnect()}};o.start(t);o.stop(t+dur+.22)}}
+function silence(){for(let o of previewNodes)try{o.stop()}catch(e){}previewNodes.clear()}
+$('sound').onclick=async()=>{try{if(sound){sound=false;silence();$('sound').textContent='Enable sound preview';return}initAudio();await ac.resume();sound=ac.state==='running';$('sound').textContent=sound?'Mute preview':'Enable sound preview'}catch(e){$('status').textContent='Audio: '+e.message}};
+$('pause').onclick=()=>{paused=!paused;if(paused)silence();$('pause').textContent=paused?'Resume':'Pause';dirty=true;draw()};
+$('reset').onclick=()=>{silence();sim=make((Math.random()*4294967295)>>>0);acc=0;dirty=true;draw()};
+$('palette').onchange=()=>{dirty=true;draw()};
+$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else stage.requestFullscreen?.().catch(()=>{})};
+function download(bytes,type,name){let url=URL.createObjectURL(new Blob([bytes],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$('still').onclick=()=>canvas.toBlob(b=>{if(b)download(b,'image/png','choral-matter-'+sim.seed+'.png')},'image/png');
+// Standard MIDI File format 1, with independent tracks. Keep a fixed
+// 120 BPM tempo reference so changing the UI tempo during a run cannot
+// distort previously recorded wall-clock event times.
+function midi(events){
+ const ppq=480,ticks=t=>Math.max(0,Math.round(t*ppq*2)),out=[];
+ const str=s=>Array.from(s,c=>c.charCodeAt(0)),u16=n=>[(n>>>8)&255,n&255],u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];
+ function vlq(n){n=Math.max(0,n|0);let a=[n&127];while((n>>=7)>0)a.unshift((n&127)|128);return a}
+ function meta(type,data){return [255,type,...vlq(data.length),...data]}
+ function track(list){list.sort((a,b)=>a.t-b.t||a.order-b.order);let bytes=[],prev=0;for(let e of list){bytes.push(...vlq(e.t-prev),...e.data);prev=e.t}bytes.push(0,255,47,0);out.push(...str('MTrk'),...u32(bytes.length));for(let b of bytes)out.push(b)}
+ out.push(...str('MThd'),...u32(6),...u16(1),...u16(4),...u16(ppq));
+ track([{t:0,order:0,data:meta(3,str('Choral Matter - recorded seconds'))},{t:0,order:1,data:meta(81,[7,161,32])},{t:0,order:2,data:meta(88,[4,2,24,8])}]);
+ for(let ch=0;ch<3;ch++){let list=[{t:0,order:0,data:meta(3,str(['Growth - low voices','Transmission - mid voices','Release - high voices'][ch]))},{t:0,order:1,data:[192|ch,[48,11,14][ch]]}];let own=events.filter(e=>e.channel===ch).sort((a,b)=>a.time-b.time);let lastByPitch=new Map();
+ // MIDI note-offs must not accidentally terminate overlapping equal
+ // pitches on the same channel. Shorten the previous note at a retrigger.
+ for(let e of own){let start=ticks(e.time),end=Math.max(start+1,ticks(e.time+e.duration)),old=lastByPitch.get(e.note);if(old&&old.t>=start)old.t=Math.max(old.start+1,start);let off={t:end,start,order:2,data:[128|ch,e.note,0]};list.push({t:start,order:3,data:[144|ch,e.note,e.velocity]},off);lastByPitch.set(e.note,off)}
+ track(list)}return new Uint8Array(out)
+}
+$('midi').onclick=()=>{if(sim.events.length)download(midi(sim.events),'audio/midi','choral-matter-'+sim.seed+'-recorded.mid')};
+$('minute').onclick=()=>{let q=make(sim.seed),o=opts();for(let i=0;i<1800;i++)advance(q,DT,o);download(midi(q.events),'audio/midi','choral-matter-'+sim.seed+'-60s.mid')};
+function loop(ms){requestAnimationFrame(loop);let dt=Math.min(.12,last?(ms-last)/1000:0);last=ms;if(!paused){acc+=dt;while(acc>=DT){advance(sim,DT,opts(),audition);acc-=DT}if(ms-lastDraw>55){draw();lastDraw=ms}}else if(dirty)draw()}
+new ResizeObserver(fit).observe(stage);fit();requestAnimationFrame(loop);
+</script></body></html>
