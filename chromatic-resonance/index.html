@@ -21,7 +21,7 @@ function smoothNoise(x,y,size,seed){let u=x/size,v=y/size,X=Math.floor(u),Y=Math
 function fit(){
  let sw=Math.max(1,stage.clientWidth),sh=Math.max(1,stage.clientHeight),ratio=sw/sh,d=Math.min(devicePixelRatio||1,1.6,2048/sw,1280/sh);
  canvas.width=Math.round(sw*d);canvas.height=Math.round(sh*d);
- let nw=sw<700?400:640,nh=Math.round(nw/ratio);nh=clamp(nh,180,440);
+ let nw=sw<700?320:560,nh=Math.round(nw/ratio);nh=clamp(nh,150,360);
  if(w===nw&&h===nh)return;
  let old=mat,op=pig,oh=heat,ow=w,hh=h;
  w=layer.width=nw;h=layer.height=nh;N=w*h;mat=new Float32Array(N);pig=new Float32Array(N);heat=new Float32Array(N);vel=new Float32Array(N);mat2=new Float32Array(N);pig2=new Float32Array(N);heat2=new Float32Array(N);noise=new Float32Array(N);noise2=new Float32Array(N);im=g.createImageData(w,h);
@@ -45,8 +45,8 @@ function deposit(k,a,burst=false){
  let orbit=.16+.14*Math.sin(t*.071+q*6.8);
  let cx=w*(.5+orbit*Math.sin(ang+q*2.9)+(rand()-.5)*(.32+.10*high));
  let cy=h*(.5+.28*Math.cos(ang*.89+q*4.3)+(rand()-.5)*.28);
- let radius=h*(.035+.19*(1-q))*(.55+a*.85)*(burst?1.16:1),rx=radius*(1.15+rand()*1.45),ry=radius*(.62+rand()*.65);
- let theta=ang+rand()*2,co=Math.cos(theta),si=Math.sin(theta),color=clamp(.17+.65*q+.20*(rand()-.5),.03,.98),mass=(.28+.65*a)*(burst?1.3:1),f1=3+Math.floor(rand()*5),f2=7+Math.floor(rand()*7),phase=rand()*TAU;
+ let radius=h*(.025+.125*(1-q))*(.55+a*.85)*(burst?1.16:1),rx=radius*(1.15+rand()*1.45),ry=radius*(.62+rand()*.65);
+ let theta=ang+rand()*2,co=Math.cos(theta),si=Math.sin(theta),color=clamp(.17+.65*q+.20*(rand()-.5),.03,.98),mass=(.11+.32*a)*(burst?1.4:1),f1=3+Math.floor(rand()*5),f2=7+Math.floor(rand()*7),phase=rand()*TAU;
  let extent=Math.ceil(Math.max(rx,ry)*1.6),x0=Math.max(1,Math.floor(cx-extent)),x1=Math.min(w-2,Math.ceil(cx+extent)),y0=Math.max(1,Math.floor(cy-extent)),y1=Math.min(h-2,Math.ceil(cy+extent));
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
  let i=y*w+x,dx=x-cx,dy=y-cy,u=(dx*co+dy*si)/rx,v=(-dx*si+dy*co)/ry,r=Math.hypot(u,v);
@@ -55,7 +55,7 @@ function deposit(k,a,burst=false){
  let profile=clamp((edge-r)*4,0,1);if(profile<=0)continue;
  let cells=.58+.42*Math.sin(u*(9+q*10)+Math.sin(v*8+phase)*2.1+phase)*Math.cos(v*11-u*4);
  let fine=.58+.7*noise[i],fissure=Math.pow(Math.abs(Math.sin(u*12+v*9+noise2[i]*11+phase)),.44);
- let structure=profile*(.19+.81*cells)*fine*(.28+.72*fissure);
+ let structure=profile*(.10+.90*cells)*fine*(.12+.88*fissure);
  if(burst){let split=Math.abs(Math.sin(th*5+phase+2*r));structure*=.20+.80*clamp((split-.12)*2.8,0,1)}
  let add=structure*mass;
  let old=mat[i],total=old+add;
@@ -67,7 +67,7 @@ function deposit(k,a,burst=false){
 function sample(A,x,y){x=clamp(x,0,w-1.001);y=clamp(y,0,h-1.001);let X=x|0,Y=y|0,j=Y*w+X,u=x-X,v=y-Y;return lerp(lerp(A[j],A[j+1],u),lerp(A[j+w],A[j+w+1],u),v)}
 function step(dt){
  elapsed+=dt;transientAge+=dt;let motion=+$('flow').value;
- carry+=dt*(13+30*level+18*mid);let n=Math.min(5,carry|0);carry-=n;
+ carry+=dt*(5+17*level+10*mid);let n=Math.min(5,carry|0);carry-=n;
  for(let j=0;j<n;j++){let total=0;for(let k=0;k<16;k++)total+=Math.pow(raw[k],1.3);let pick=rand()*total,k=0;for(;k<15;k++){pick-=Math.pow(raw[k],1.3);if(pick<=0)break}if(raw[k]>.015)deposit(k,raw[k]);}
  if(flux>.045&&transientAge>.16){transientAge=0;for(let j=0;j<3;j++){let k=(rand()*16)|0;if(raw[k]>.02)deposit(k,Math.max(raw[k],flux*3),true)}}
  // Shearing velocity and compression are modulated by the audio spectrum.
@@ -79,8 +79,8 @@ function step(dt){
  let sx=x-vx*scale,sy=y-vy*scale;
  let a=sample(mat,sx,sy),p=sample(pig,sx,sy),e=sample(heat,sx,sy);
  let lap=(mat[i-1]+mat[i+1]+mat[i-w]+mat[i+w])*.25-mat[i];
- let erosion=(.0019+.005*high)*dt*25,crack=fracture*Math.max(0,.20-noise[i])*Math.min(1,a)*.18;
- let comp=(press*.014+low*.007)*(a>.45?1:0);
+ let erosion=(.012+.019*high)*dt*25,crack=fracture*Math.max(0,.36-noise[i])*Math.min(1,a)*.38;
+ let comp=(press*.009+low*.003)*(a>.45?1:0);
  mat2[i]=clamp(a+lap*(.08+.08*low)-erosion*a-crack+comp,0,2.7);pig2[i]=p;heat2[i]=Math.max(0,e*.966-.0005);vel[i]*=.94;
  }}
  [mat,mat2]=[mat2,mat];[pig,pig2]=[pig2,pig];[heat,heat2]=[heat2,heat];frameCount++;
@@ -89,16 +89,16 @@ function shade(){
  let p=pal[+$('palette').value]||pal[0],d=im.data,t=elapsed;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
  let i=y*w+x,j=i*4,a=mat[i],q=pig[i],e=heat[i],n=noise[i],n2=noise2[i],X=x/w-.5,Y=y/h-.5;
- let m=1-Math.exp(-a*1.5),dx=(mat[i+1]??a)-(mat[i-1]??a),dy=(mat[i+w]??a)-(mat[i-w]??a);
- let bevel=clamp((-dx*.65-dy*.86)*1.5,-.6,.72),grain=(n-.5)*(.19+.26*m);
- let strata=.5+.5*Math.sin(a*19+q*10+n2*11+Math.sin(n2*8)*1.1);
- let mineral=clamp((q-.15)*1.4+.23*(strata-.5),0,1),ochre=clamp((q-.45)*2.2+.18*e,0,1);
+ let m=1-Math.exp(-a*2.7),dx=(mat[i+1]??a)-(mat[i-1]??a),dy=(mat[i+w]??a)-(mat[i-w]??a);
+ let bevel=clamp((-dx*.65-dy*.86)*2.4,-.62,.84),grain=(n-.5)*(.19+.26*m);
+ let strata=.5+.5*Math.sin(a*26+q*12+n2*11+Math.sin(n2*8)*1.1);
+ let mineral=clamp((q-.10)*2.0+.35*(strata-.5),0,1),ochre=clamp((q-.35)*2.6+.15*e,0,1);
  let glint=Math.max(0,bevel-.12)*.58+Math.pow(clamp(strata,0,1),12)*Math.min(.18,a*.12)*(high+.35);
  let vign=clamp(1-.66*(X*X+Y*Y),.65,1),density=clamp(m*(.73+.28*strata),0,1);
  for(let k=0;k<3;k++){
  let col=lerp(p.lo[k],p.mid[k],mineral);col=lerp(col,p.hot[k],ochre*.86);
- col=lerp(col,p.high[k],clamp((a-.45)*.39+e*.19+glint,0,.9));
- let lit=clamp(.89+bevel+grain, .27,1.6);
+ col=lerp(col,p.high[k],clamp((a-.38)*.24+e*.15+glint,0,.65));
+ let lit=clamp(.79+bevel+grain+.23*strata, .24,1.6);
  let bg=p.bg[k]+(n-.5)*7;
  d[j+k]=clamp((lerp(bg,col*lit,density)+Math.max(0,e-.3)*glint*18)*vign,0,255);
  }d[j+3]=255;
@@ -170,6 +170,6 @@ $('play').onclick=start;$('hint').onclick=start;
 $('file').onchange=async e=>{let f=e.target.files?.[0];if(!f)return;let mine=++token;try{setup();await ac.resume();let b=await ac.decodeAudioData(await f.arrayBuffer());if(mine!==token)return;stop();trackBuffer=b;mode='track';active=true;paused=false;quiet=0;reset();master.gain.setTargetAtTime(.82,ac.currentTime,.03);playTrack(0);$('hint').hidden=true;$('pause').textContent='Pause';status(f.name+' · analysing actual audio')}catch(e){status('Audio file: '+e.message)}};
 $('pause').onclick=async()=>{if(!active)return;paused=!paused;$('pause').textContent=paused?'Resume':'Pause';if(paused){if(mode==='track')trackOffset=(trackOffset+ac.currentTime-trackStarted)%trackBuffer.duration;stop();master.gain.setTargetAtTime(0,ac.currentTime,.02);status('Paused · material held')}else{await ac.resume();master.gain.setTargetAtTime(.82,ac.currentTime,.03);if(mode==='track')playTrack(trackOffset);else{next=ac.currentTime+.045;schedule();timer=setInterval(schedule,25)}status('Playing · live material synthesis')}};
 $('reset').onclick=reset;$('palette').onchange=paint;$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else stage.requestFullscreen?.().catch(()=>status('Fullscreen unavailable'))};$('save').onclick=()=>{let a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='chromatic-resonance-v09.png';a.click()};
-function loop(ms){requestAnimationFrame(loop);let dt=Math.min(.065,last?(ms-last)/1000:.016);last=ms;if(!active||paused||!an)return;acc+=dt;if(acc<1/24)return;let d=Math.min(.055,acc);acc=0;try{if(analyze()){quiet=0;step(d);paint();$('hint').hidden=true;if(frameCount%48===0)status('Playing · material field · '+stampCount+' acoustic deposits')}else{quiet+=d;if(quiet>3&&mode==='score'){status('No audible signal · click to restart');$('hint').hidden=false;$('hint').textContent='RESTART SCORE'}}}catch(e){active=false;stop();status('Renderer error: '+e.message);$('hint').hidden=false;$('hint').textContent='CLICK TO RETRY'}}
+function loop(ms){requestAnimationFrame(loop);let dt=Math.min(.065,last?(ms-last)/1000:.016);last=ms;if(!active||paused||!an)return;acc+=dt;if(acc<1/20)return;let d=Math.min(.07,acc);acc=0;try{if(analyze()){quiet=0;step(d);paint();$('hint').hidden=true;if(frameCount%48===0)status('Playing · material field · '+stampCount+' acoustic deposits')}else{quiet+=d;if(quiet>3&&mode==='score'){status('No audible signal · click to restart');$('hint').hidden=false;$('hint').textContent='RESTART SCORE'}}}catch(e){active=false;stop();status('Renderer error: '+e.message);$('hint').hidden=false;$('hint').textContent='CLICK TO RETRY'}}
 try{fit();paint();new ResizeObserver(()=>{fit();paint()}).observe(stage);requestAnimationFrame(loop)}catch(e){status('Renderer: '+e.message)}
 </script></body></html>
