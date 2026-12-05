@@ -1,69 +1,90 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chromatic Resonance — v.10</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chromatic Resonance — v.11</title><style>
 *{box-sizing:border-box}body{margin:0;background:#131310;color:#e7e2d8;font:12px/1.55 Arial,sans-serif}header,.intro,.controls,footer{max-width:1600px;margin:auto;padding:18px 24px}header{display:flex;justify-content:space-between;letter-spacing:.16em}a{color:inherit;text-decoration:none}h1{font-weight:400;font-size:clamp(30px,5vw,54px);letter-spacing:-.05em;margin:0}.intro{padding-top:0}.intro p,footer p{color:#a7a297;margin:4px 0 10px}#stage{height:min(76vh,1000px);min-height:320px;position:relative;background:#292924;overflow:hidden}canvas{display:block;width:100%;height:100%}#stage:fullscreen{width:100%;height:100%}#hint{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;cursor:pointer;background:transparent;border:0;width:100%;height:100%;color:#e6e0cf;letter-spacing:.18em;text-shadow:0 1px 9px #000}#hint[hidden]{display:none}#full{position:absolute;right:12px;bottom:12px;background:#171713ad}.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid #35342e}button,select,.file,.version{font:inherit;background:#22211d;color:inherit;border:1px solid #646057;padding:8px 12px;cursor:pointer}button:hover,.file:hover,.version:hover{background:#38372e}button:disabled{opacity:.45}label{display:flex;gap:7px;align-items:center}input[type=range]{width:85px;accent-color:#d7bca0}#file{display:none}#status{color:#aca79c;flex:1;min-width:160px}.version{display:inline-block}.version[aria-current]{border-color:#dbc2a4}@media(max-width:600px){header,.intro,.controls,footer{padding:13px}#stage{height:61vh}}
-</style></head><body><header><a href="../">← THE LAB</a><span>AUDIO / V.10</span></header><div class="intro"><h1>Chromatic Resonance</h1><p>Spectral Assemblage — a spatial construction from the memory of sound.</p></div><div id="stage"><canvas id="c"></canvas><button id="hint" type="button">PLAY ASSEMBLAGE</button><button id="full">FULLSCREEN</button></div><div class="controls"><button id="play">Play composition</button><button id="pause">Pause</button><button id="reset">New seed</button><label class="file" for="file">Use audio file</label><input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" ><label>Response <input id="intensity" type="range" min=".35" max="1.8" step=".05" value="1"></label><label >Displacement <input id="flow" type="range" min="0" max="1.8" step=".05" value="1.0"></label><label >Score pace <input id="tempo" type="range" min="60" max="130" value="103"></label><label>Palette <select id="palette"><option value="0">Ivory / vermilion / cobalt</option><option value="1">Obsidian / electric amber</option><option value="2">Paper / ink / rose</option></select></label><button id="save">Save still</button><span id="status" role="status">Ready · press play to construct</span></div><footer><p>V.10 — Spectral Assemblage. A three-dimensional structure made from a rolling history of measured frequencies, with displaced strata, faceted fragments and transient-driven ruptures. Original local electroacoustic score and direct audio playback. V.09 — pigment deposition; V.08 — acoustic filaments. Earlier versions remain accessible.</p><a class="version" href="versions/v.01/">v.01</a> <a class="version" href="versions/v.02/">v.02</a> <a class="version" href="versions/v.03/">v.03</a> <a class="version" href="versions/v.04/">v.04</a> <a class="version" href="versions/v.05/">v.05</a> <a class="version" href="versions/v.06/">v.06</a> <a class="version" href="versions/v.07/">v.07</a> <a class="version" href="versions/v.08/">v.08</a> <a class="version" href="versions/v.09/">v.09</a> <a class="version" href="./" aria-current="page">v.10 · current</a></footer>
+</style></head><body><header><a href="../">← THE LAB</a><span>AUDIO / V.11</span></header><div class="intro"><h1>Chromatic Resonance</h1><p>Interference Atlas — an evolving optical construction of sound, resonance and memory.</p></div><div id="stage"><canvas id="c"></canvas><button id="hint" type="button">PLAY INTERFERENCE ATLAS</button><button id="full">FULLSCREEN</button></div><div class="controls"><button id="play">Play composition</button><button id="pause">Pause</button><button id="reset">New seed</button><label class="file" for="file">Use audio file</label><input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" ><label>Response <input id="intensity" type="range" min=".35" max="1.8" step=".05" value="1"></label><label >Deformation <input id="flow" type="range" min="0" max="1.8" step=".05" value="1.0"></label><label >Score pace <input id="tempo" type="range" min="60" max="130" value="96"></label><label>Palette <select id="palette"><option value="0">Silver / ultramarine / vermilion</option><option value="1">Carbon / brass / violet</option><option value="2">Porcelain / ink / coral</option></select></label><label>Density <input id="density" type="range" min=".6" max="1.5" step=".1" value="1"></label><button id="save">Save still</button><span id="status" role="status">Ready · press play</span></div><footer><p>V.11 — Interference Atlas: rolling spectral memory excites folded triangulated sheets, diffraction plates, microscopic etched cells and transient fragmentation. Original locally synthesized physical and granular instruments, with changing rhythmic and harmonic movements. V.10 — spectral assemblage. V.09 — material deposition. All earlier versions are preserved.</p><a class="version" href="versions/v.01/">v.01</a> <a class="version" href="versions/v.02/">v.02</a> <a class="version" href="versions/v.03/">v.03</a> <a class="version" href="versions/v.04/">v.04</a> <a class="version" href="versions/v.05/">v.05</a> <a class="version" href="versions/v.06/">v.06</a> <a class="version" href="versions/v.07/">v.07</a> <a class="version" href="versions/v.08/">v.08</a> <a class="version" href="versions/v.09/">v.09</a> <a class="version" href="versions/v.10/">v.10</a> <a class="version" href="./" aria-current="page">v.11 · current</a></footer>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('c'),stage=$('stage'),ctx=canvas.getContext('2d',{alpha:false}),TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
-let active=false,paused=false,mode='idle',last=0,elapsed=0,quiet=0,frameCount=0,seed=1,rs=1,W=1,H=1,scale=1,mobile=false,clock=0,age=0,burst=0,rows=[],fragments=[],rowTimer=0,rowId=0;
-const M=36,DEPTH=42;
-const bands=new Float32Array(M),raw=new Float32Array(M),prev=new Float32Array(M);
-let rms=0,level=0,low=0,mid=0,high=0,flux=0,centroid=0,peak=0;
+const M=48,D=64;let active=false,paused=false,mode='idle',last=0,elapsed=0,quiet=0,frameCount=0,seed=1,rs=1,W=1,H=1,S=1,mobile=false,history=[],fragments=[],timerow=0,idrow=0,energy=0,flux=0,low=0,mid=0,high=0,centroid=.35,rms=0,onset=0,age=0,polys=[],geomCount=0,layout=0,layoutTarget=0,layoutAge=0;
+const bands=new Float32Array(M),raw=new Float32Array(M),prior=new Float32Array(M);
 const palettes=[
-{bg:[13,17,22],ink:[18,24,31],a:[49,83,132],b:[216,212,188],c:[214,65,41],d:[246,239,211]},
-{bg:[11,11,14],ink:[24,21,29],a:[84,64,123],b:[199,162,84],c:[224,107,42],d:[250,233,187]},
-{bg:[224,219,207],ink:[48,41,42],a:[61,70,81],b:[140,135,119],c:[173,40,61],d:[249,238,216]}];
+{bg:[9,13,22],shadow:[17,24,43],ink:[34,52,83],blue:[38,93,185],metal:[177,187,190],white:[242,239,220],accent:[232,77,49],glint:[255,202,120]},
+{bg:[13,10,17],shadow:[30,21,39],ink:[65,41,78],blue:[116,75,156],metal:[170,133,68],white:[247,223,169],accent:[231,101,43],glint:[255,224,143]},
+{bg:[222,218,206],shadow:[46,49,54],ink:[40,60,79],blue:[62,100,117],metal:[147,155,155],white:[250,245,228],accent:[206,65,64],glint:[255,181,113]}
+];
 function rand(){rs=(Math.imul(rs,1664525)+1013904223)>>>0;return rs/4294967296}
 function hash(x,y,s){let a=Math.imul(x+719,374761393)+Math.imul(y+11,668265263)+s|0;a=Math.imul(a^(a>>>13),1274126177);return ((a^(a>>>16))>>>0)/4294967295}
-function status(s){$('status').textContent=s}
-function fit(){let sw=Math.max(1,stage.clientWidth),sh=Math.max(1,stage.clientHeight),d=Math.min(devicePixelRatio||1,1.5,1920/sw,1152/sh);W=canvas.width=Math.round(sw*d);H=canvas.height=Math.round(sh*d);scale=Math.min(W/15.5,H/10.5);mobile=sw<700;paint()}
-function reset(){seed=(Math.random()*2147483647)>>>0;rs=seed;rows=[];fragments=[];elapsed=0;rowTimer=0;rowId=0;burst=0;clock=0;frameCount=0;raw.fill(0);prev.fill(0);bands.fill(0);paint()}
+function status(t){$('status').textContent=t}
+function fit(){let sw=Math.max(1,stage.clientWidth),sh=Math.max(1,stage.clientHeight),d=Math.min(devicePixelRatio||1,1.55,1920/sw,1200/sh);W=canvas.width=Math.round(sw*d);H=canvas.height=Math.round(sh*d);S=Math.min(W/13.6,H/8.3);mobile=sw<720;paint()}
+function reset(){seed=(Math.random()*2147483647)>>>0;rs=seed;history=[];fragments=[];elapsed=0;timerow=0;idrow=0;layout=layoutTarget=0;layoutAge=0;frameCount=0;age=0;onset=0;bands.fill(0);raw.fill(0);prior.fill(0);paint()}
 function analyze(){
- an.getFloatFrequencyData(spec);an.getFloatTimeDomainData(wave);let ss=0;for(let z of wave)ss+=z*z;rms=Math.sqrt(ss/wave.length);let sen=+$('intensity').value,sum=0,c=0,f=0;
- for(let k=0;k<M;k++){let a=35*1.192**k,b=a*1.192,lo=Math.max(1,Math.floor(a*an.fftSize/ac.sampleRate)),hi=Math.min(spec.length,Math.max(lo+1,Math.ceil(b*an.fftSize/ac.sampleRate)));let e=0,m=0;for(let j=lo;j<hi;j++){let v=Number.isFinite(spec[j])?10**(spec[j]/10):0;e+=v;m=Math.max(m,v)}let v=clamp(Math.log1p(Math.sqrt(.67*m+.33*e/Math.max(1,hi-lo))*230*sen)/2.8,0,1);raw[k]=v;f+=Math.max(0,v-prev[k]);prev[k]=v;bands[k]=lerp(bands[k],v,v>bands[k]?.60:.16);sum+=v;c+=v*k/(M-1)}
- flux=lerp(flux,f/M,.6);centroid=lerp(centroid,sum?c/sum:.4,.22);level=lerp(level,clamp(Math.log1p(rms*85*sen)/2.4,0,1),.3);low=bands.slice(0,10).reduce((a,b)=>a+b,0)/10;mid=bands.slice(10,24).reduce((a,b)=>a+b,0)/14;high=bands.slice(24).reduce((a,b)=>a+b,0)/12;return rms>.00035&&sum>.035
+ an.getFloatFrequencyData(spec);an.getFloatTimeDomainData(wave);let ss=0;for(let q of wave)ss+=q*q;rms=Math.sqrt(ss/wave.length);let sensitivity=+$('intensity').value,sum=0,weighted=0,f=0;
+ for(let k=0;k<M;k++){let a=30*1.144**k,b=a*1.144,i0=Math.max(1,Math.floor(a*an.fftSize/ac.sampleRate)),i1=Math.min(spec.length,Math.max(i0+1,Math.ceil(b*an.fftSize/ac.sampleRate)));let e=0,m=0;for(let i=i0;i<i1;i++){let z=Number.isFinite(spec[i])?10**(spec[i]/10):0;e+=z;m=Math.max(m,z)}
+ let v=clamp(Math.log1p(Math.sqrt(.58*m+.42*e/Math.max(1,i1-i0))*250*sensitivity)/2.85,0,1);raw[k]=v;f+=Math.max(0,v-prior[k]);prior[k]=v;bands[k]=lerp(bands[k],v,v>bands[k]?.65:.13);sum+=v;weighted+=v*k/(M-1)}
+ flux=lerp(flux,f/M,.62);centroid=lerp(centroid,sum?weighted/sum:.4,.16);energy=lerp(energy,clamp(Math.log1p(rms*95*sensitivity)/2.3,0,1),.25);
+ low=0;mid=0;high=0;for(let k=0;k<M;k++){if(k<14)low+=bands[k]/14;else if(k<31)mid+=bands[k]/17;else high+=bands[k]/17}
+ return rms>.00028&&sum>.04
 }
-function capture(){let a=Float32Array.from(bands);let phase=0,c=0;for(let k=0;k<wave.length;k+=32){phase+=wave[k];c++}rows.unshift({id:rowId++,a,level,flux,centroid,phase:phase/Math.max(1,c),time:elapsed});if(rows.length>DEPTH)rows.pop()}
-function step(dt){elapsed+=dt;clock+=dt;burst*=Math.exp(-dt*3.8);age+=dt;rowTimer+=dt;let period=.105-.035*level;while(rowTimer>=period){rowTimer-=period;capture()}if(rows.length===0)capture();
- if(flux>.035&&age>.12){age=0;burst=Math.min(1,burst+flux*5);let strongest=Array.from(raw.keys()).sort((a,b)=>raw[b]-raw[a]).slice(0,7);for(let k of strongest)for(let j=0;j<5;j++){let e=raw[k];if(e<.07)continue;fragments.push({x:(k/(M-1)-.5)*10+(rand()-.5)*.8,y:(rand()-.5)*1.4,z:(rand()-.5)*3,dx:(rand()-.5)*3,dy:(rand()-.15)*2.2,dz:(rand()-.5)*2,life:.5+rand()*2.7,t:0,size:.03+e*.17*rand(),k,e})}}
- for(let q of fragments){q.t+=dt;q.x+=q.dx*dt;q.y+=q.dy*dt;q.z+=q.dz*dt;q.dx*=.99;q.dy-=dt*.25;q.dz*=.99}fragments=fragments.filter(q=>q.t<q.life).slice(-330);frameCount++;
-}
-function rgb(a,b,t){return a.map((x,k)=>lerp(x,b[k],t))}
-function col(a,l=1,alpha=1){return 'rgba('+a.map(v=>Math.round(clamp(v*l,0,255))).join(',')+','+clamp(alpha,0,1)+')'}
-let polys=[],geomCount=0;
+function record(){let waveform=new Float32Array(32);for(let k=0;k<32;k++){let n=0;for(let j=0;j<32;j++)n+=wave[k*32+j]||0;waveform[k]=n/32}history.unshift({a:Float32Array.from(bands),wave:waveform,energy,flux,centroid,id:idrow++,t:elapsed});if(history.length>D)history.pop()}
+function sample(u,v){if(!history.length)return 0;let x=clamp(u*(M-1),0,M-1),y=clamp(v*(D-1),0,history.length-1),i=x|0,j=y|0,a=history[j].a,b=history[Math.min(history.length-1,j+1)].a,k=Math.min(M-1,i+1);return lerp(lerp(a[i],a[k],x-i),lerp(b[i],b[k],x-i),y-j)}
+function step(dt){elapsed+=dt;age+=dt;layoutAge+=dt;onset*=Math.exp(-dt*3.3);timerow+=dt;let period=.077-.024*energy;while(timerow>=period){timerow-=period;record()}if(!history.length)record();if(layoutAge>7&&(flux>.035||layoutAge>14)){layoutAge=0;layoutTarget=(layoutTarget+1+(high>.28?1:0))%3}layout=lerp(layout,layoutTarget,dt*.48);
+ if(flux>.032&&age>.10){age=0;onset=Math.min(1,onset+flux*6.5);let peaks=Array.from(raw.keys()).sort((a,b)=>raw[b]-raw[a]).slice(0,9);for(let k of peaks){if(raw[k]<.09)continue;for(let j=0;j<6;j++){let a=rand()*TAU,r=1.2+rand()*3.6,e=raw[k];fragments.push({x:Math.cos(a)*r,y:(rand()-.5)*2.8,z:Math.sin(a)*r*.6,vx:Math.cos(a)*(.5+e*1.5),vy:(rand()-.4)*2,vz:Math.sin(a)*(.5+e),age:0,life:.9+rand()*3.7,size:.022+rand()*.12*e,k,e,spin:rand()*TAU})}}}
+ for(let q of fragments){q.age+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vy-=dt*.13}fragments=fragments.filter(q=>q.age<q.life).slice(-420);frameCount++}
+function mix(a,b,t){return a.map((q,i)=>lerp(q,b[i],t))}
+function color(a,light=1,alpha=1){return 'rgba('+a.map(v=>Math.round(clamp(v*light,0,255))).join(',')+','+clamp(alpha,0,1)+')'}
 function paint(){
- const p=palettes[+$('palette').value]||palettes[0];ctx.fillStyle=col(p.bg);ctx.fillRect(0,0,W,H);if(!rows.length)return;
- let angle=.28+Math.sin(clock*.093)*.33+(centroid-.35)*.25,ca=Math.cos(angle),sa=Math.sin(angle),elev=.47+.11*Math.sin(clock*.14),ce=Math.cos(elev),se=Math.sin(elev),zoom=scale*(1+.08*low),cx=W*.5,cy=H*.54;
- const project=(x,y,z)=>{let X=ca*x-sa*z,Z=sa*x+ca*z,Y=y*ce-Z*se,D=y*se+Z*ce,f=1/(1+D*.036);return [cx+X*zoom*f,cy-Y*zoom*f,D]};
- function face(v,c,light,alpha=1,edge=false){let a=v.map(q=>project(q[0],q[1],q[2]));if(a.some(q=>!Number.isFinite(q[0])||!Number.isFinite(q[1])))throw Error('Invalid projection');polys.push({a,z:a.reduce((s,q)=>s+q[2],0)/a.length,c:col(c,light,alpha),edge})}
- function block(x,y,z,dx,dy,dz,tw,c,detail){
- let ct=Math.cos(tw),st=Math.sin(tw),rot=(u,v,l)=>[x+u*ct-v*st,y+l,z+u*st+v*ct];
- let a=rot(-dx/2,-dz/2,0),b=rot(dx/2,-dz/2,0),c0=rot(dx/2,dz/2,0),d=rot(-dx/2,dz/2,0),A=rot(-dx/2,-dz/2,dy),B=rot(dx/2,-dz/2,dy),C=rot(dx/2,dz/2,dy),D=rot(-dx/2,dz/2,dy);
- face([A,B,C,D],c,1.13,1,detail);face([a,b,B,A],c,.52,1);face([b,c0,C,B],c,.75,1);face([c0,d,D,C],c,.65,1);face([d,a,A,D],c,.89,1);geomCount++;
- if(detail&&dx>.08){let x0=rot(-dx*.42,-dz*.43,dy+.002),x1=rot(dx*.42,-dz*.43,dy+.002),x2=rot(dx*.42,-dz*.29,dy+.002),x3=rot(-dx*.42,-dz*.29,dy+.002);face([x0,x1,x2,x3],p.d,.87,.85)}
+ let p=palettes[+$('palette').value]||palettes[0];ctx.fillStyle=color(p.bg);ctx.fillRect(0,0,W,H);polys=[];geomCount=0;if(!history.length)return;
+ let angle=.24+Math.sin(elapsed*.083)*.22+(centroid-.35)*.25,ca=Math.cos(angle),sa=Math.sin(angle),elev=.25+.10*Math.sin(elapsed*.107),ce=Math.cos(elev),se=Math.sin(elev),zoom=S*(1+energy*.04),cx=W*.5,cy=H*.51;
+ let project=q=>{let [x,y,z]=q,X=ca*x-sa*z,Z=sa*x+ca*z,Y=y*ce-Z*se,Dd=y*se+Z*ce,f=1/(1+Dd*.029);return [cx+X*zoom*f,cy-Y*zoom*f,Dd]};
+ function face(v,c,light=1,alpha=1,stroke=false){let a=v.map(project);if(a.some(q=>!Number.isFinite(q[0])||!Number.isFinite(q[1])))throw Error('Invalid geometry');polys.push({a,z:a.reduce((s,q)=>s+q[2],0)/a.length,c:color(c,light,alpha),stroke});geomCount++}
+ function point(a,b,t){return a.map((q,i)=>lerp(q,b[i],t))}
+ function normal(a,b,c){let u=b.map((v,i)=>v-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],d=Math.hypot(...n)||1;return clamp(.79+(.42*n[0]+.8*n[1]-.44*n[2])/d*.58,.32,1.48)}
+ let deform=+$('flow').value,density=+$('density').value||1,t=elapsed,ready=Math.min(1,history.length/18);
+ // Three interlocked sheets, each folding a different portion of the
+ // spectral history into a continuous triangulated optical surface.
+ let count=mobile?2:3,U=Math.round((mobile?36:56)*density),V=Math.round((mobile?17:24)*density);
+ for(let sheet=0;sheet<count;sheet++){
+ let grid=[],shear=.45*Math.sin(t*.12+sheet*2.4),theta=(sheet-1)*.61+layout*.22,ct=Math.cos(theta),st=Math.sin(theta);
+ for(let j=0;j<=V;j++){let v=j/V;for(let i=0;i<=U;i++){
+ let u=i/U,x=(u-.5)*10.8,z=(v-.5)*5.0,fu=clamp(u*.82+sheet*.075,0,1),fv=clamp(v*.79+sheet*.09,0,1),a=sample(fu,fv),b=sample(1-fu,clamp(fv+.07,0,1)),grad=sample(clamp(fu+.035,0,1),fv)-sample(clamp(fu-.035,0,1),fv),r=history[Math.min(history.length-1,Math.floor(fv*(D-1)))],wv=r.wave[Math.min(31,Math.floor(u*32))];
+ let crease=Math.abs(Math.sin(x*.88+z*.87+sheet*1.4+t*.095));let envelope=Math.pow(Math.sin(Math.PI*u)*Math.sin(Math.PI*v),.28);
+ let y=(a*.98+b*.22)*envelope*(.75+deform*.95)+crease*.60*deform*envelope+Math.sin(z*1.36+sheet*2+x*.26)*(.34+.55*low)*envelope;
+ y+=(sheet-1)*.72+wv*1.7+grad*.63;let xx=x+Math.sin(z*1.05+sheet*1.6)*(.32+deform*a*.55),zz=z+shear*x*.15+(sheet-1)*.54;
+ let fold=Math.sin(x*.52+sheet*.8+layout*1.6)*(.22+deform*.38)*(1+.6*low);let xx2=xx*Math.cos(fold)+y*Math.sin(fold),yy=-xx*Math.sin(fold)*.30+y*Math.cos(fold);
+ grid.push({q:[xx2*ct-zz*st,yy,xx2*st+zz*ct],a,b,grad,crease,u,v,r,env:envelope})
+ }}
+ for(let j=0;j<V;j++)for(let i=0;i<U;i++){
+ let A=grid[j*(U+1)+i],B=grid[j*(U+1)+i+1],C=grid[(j+1)*(U+1)+i+1],E=grid[(j+1)*(U+1)+i],a=(A.a+B.a+C.a+E.a)*.25,b=(A.b+C.b)*.5,n=hash(i+sheet*127,j,seed),w=(A.r.energy+C.r.energy)*.5,edge=(A.env+C.env)*.5;
+ if(a<.045||edge<.08||n<.045+(1-a)*.11+(onset>.27?.12:0))continue;
+ if(j/V>history.length/D&&n<.7)continue;
+ let q=clamp(a*1.03+b*.22,0,1),m=clamp((a-.18)*1.55+Math.abs(A.grad)*.4,0,1),c=mix(p.ink,p.blue,m);c=mix(c,p.metal,clamp(q*.9+(sheet===1?.14:0),0,1));
+ let accent=(n>.83&&a>.15)||(A.r.flux>.04&&n>.58)||(Math.abs(A.grad)>.24&&n>.65);
+ if(accent)c=mix(p.accent,p.glint,clamp((a-.15)*.76,0,.7));else if(a>.48&&n>.66)c=mix(c,p.white,.50);
+ let pts=[A.q,B.q,C.q,E.q],offset=(n-.5)*onset*.75*(1+a);
+ if(onset>.18&&n>.82)pts=pts.map(z=>[z[0]+offset,z[1]+offset*.8,z[2]-offset*.6]);
+ let [aa,bb,cc,ee]=pts,l=normal(aa,bb,cc),l2=normal(aa,cc,ee);
+ let alpha=(.77+.23*a)*ready;
+ face([aa,bb,cc],c,l,alpha,n>.83);face([aa,cc,ee],mix(c,p.shadow,.13+n*.17),l2,alpha,false);
+ // Engraved, contrasting micro-strata on selected real spectral cells.
+ if(a>.32&&n>.63){
+ let z=point(aa,cc,.45),x=point(aa,bb,.30),y=point(aa,ee,.30);let lift=q=>[q[0],q[1]+.009,q[2]];
+ face([lift(x),lift(z),lift(y)],mix(c,p.white,.55),1.04,.92);
  }
- polys=[];geomCount=0;let disp=+$('flow').value,rn=rows.length,stepK=mobile?2:1;let fold=.5+.5*Math.sin(clock*.15+centroid*3),arch=.5+.5*Math.cos(clock*.097+low*2);
- // Each row is a genuinely measured spectral frame. The geometry has no
- // independently animated pre-existing shape: its cells exist only where sound exists.
- for(let j=rn-1;j>=0;j--){let row=rows[j],z=(j/(DEPTH-1)-.5)*5.6,fade=1-j/(DEPTH*1.3),a=row.a,zone=Math.floor(row.id/6)%5;
- for(let k=0;k<M;k+=stepK){let v=a[k],n=hash(k,row.id,seed);if(v<.035||n<.10+(1-v)*.18)continue;
- let x=(k/(M-1)-.5)*10.4,gradient=(a[Math.min(M-1,k+1)]-a[Math.max(0,k-1)]),q=k/(M-1),ridge=Math.sin(k*.61+row.id*.19+seed*.000001);
- let torsion=(row.centroid-.45)*1.6+row.flux*2.4,shift=(n-.5)*row.flux*7*disp;
- let hinge=Math.sin(z*.82+row.centroid*4),foldAngle=fold*hinge*.65*disp;let y=(v-.3)*1.65+Math.sin(x*.53+row.id*.11)*v*.8+(zone-2)*.19+shift+Math.abs(x)*Math.sin(foldAngle)*.52;
- let X=x*Math.cos(foldAngle)+Math.sin(z*1.2+q*4)*v*.65*disp+shift*.65,Z=z+gradient*.55+row.phase*3+arch*Math.sin(x*.57)*(.28+v*.62);
- let dx=(.085+.23*Math.pow(v,.75))*stepK*(.45+.9*n),dz=.065+.17*v,dy=.045+.70*Math.pow(v,1.8)*(.42+1.0*n);
- if(row.flux>.075&&n>.63){X+=(n-.5)*1.1*disp;y+=row.flux*4;dy*=.43}
- let c=rgb(p.a,p.b,clamp(v*1.05+q*.30,0,1));if((n>.79&&v>.17)||q>.55&&row.flux>.028)c=rgb(p.c,p.d,clamp(v*.48+(n-.7)*.5,0,1));
- c=rgb(p.ink,c,.64+.36*fade);if(v>.35&&n>.87){let qx=dx*(1.5+row.flux*4),qz=dz*2.4;face([[X-qx,y-.10,Z-qz],[X+qx,y+dy*.8,Z-qz*.3],[X+qx*.45,y+dy*1.45,Z+qz],[X-qx*.9,y+dy*.16,Z+qz*.4]],c,1.14,1,true);face([[X-qx,y-.10,Z-qz],[X+qx*.45,y+dy*1.45,Z+qz],[X-qx*.9,y+dy*.16,Z+qz*.4]],rgb(c,p.ink,.46),.92,.9);geomCount++;}else block(X,y,Z,dx,dy,dz,torsion*.24+ridge*.21*disp,c,n>.72&&v>.35);
- if(!mobile&&v>.5&&n>.76&&j%3===0){let h=.13+.52*v;face([[X-dx*.8,y-.22,Z],[X+dx*.6,y+h,Z-dz*2],[X+dx*1.8,y+.03,Z+dz*2]],rgb(c,p.d,.28),.98,.88,true);}
- // Fine interstitial strata only where adjacent measured cells support them.
- if(v>.30&&k%3===0&&n>.52){block(X+.015,y-.22-v*.25,Z,.045+v*.10,.019,.28+v*.24,-torsion*.22,rgb(p.ink,p.d,.42+.4*v),false)}
+ if(a>.49&&n>.90&&j%2===0){let h=.12+a*.48,top=[aa[0]+(bb[0]-aa[0])*.36,aa[1]+h,aa[2]+(cc[2]-aa[2])*.43];face([aa,bb,top],mix(c,p.white,.33),1.11,.96,true);face([bb,cc,top],c,.62,.94);face([cc,aa,top],mix(c,p.ink,.38),.79,.94)}
  }
  }
- for(let q of fragments){let a=clamp(1-q.t/q.life,0,1);let c=rgb(p.c,p.d,q.e*.7);let r=q.size*a;face([[q.x-r,q.y,q.z],[q.x+r,q.y+r*.25,q.z],[q.x,q.y+r*1.7,q.z+r]],c,1.12,a)}
+ // Larger, distinct diffraction plates, built from spectral peaks across
+ // separate memory windows; these form a shifting second spatial scale.
+ let num=mobile?42:84;for(let k=0;k<num;k++){let u=hash(k,8,seed),v=hash(k,19,seed),a=sample(u,v),g=sample(clamp(u+.03,0,1),v)-sample(clamp(u-.03,0,1),v);if(a<.20)continue;
+ let r=history[Math.min(history.length-1,Math.floor(v*(D-1)))],x=(u-.5)*11.3,z=(v-.5)*5.1,y=1.1+a*.68+(hash(k,61,seed)-.5)*1.5+(layout-1)*.21,tilt=Math.sin(k*1.83+t*.07)*.9+g*1.6,co=Math.cos(tilt),si=Math.sin(tilt),w=.12+a*(.22+hash(k,71,seed)*.46),h=.09+a*.36,move=onset*(hash(k,89,seed)-.5)*1.3;
+ let pt=(x1,y1,z1)=>[x+x1*co-z1*si+move,y+y1+move*.3,z+x1*si+z1*co];
+ let c=hash(k,22,seed)>.72?mix(p.accent,p.glint,a*.55):mix(p.metal,p.white,a*.56);
+ let a0=pt(-w,-h,0),a1=pt(w,-h,0),a2=pt(w,h,.11+a*.12),a3=pt(-w,h,.11+a*.12);
+ face([a0,a1,a2,a3],c,.83+a*.27,.80+.20*a,true);
+ let n=3+Math.floor(a*10);for(let j=0;j<n;j++){let f=j/n,aa=point(a0,a3,f),bb=point(a1,a2,f),cc=point(a1,a2,f+.11/n),dd=point(a0,a3,f+.11/n);face([aa,bb,cc,dd],p.shadow,.88,.78)}
+ }
+ for(let q of fragments){let a=1-q.age/q.life,r=q.size*a,c=mix(p.accent,p.white,q.k/(M-1));face([[q.x-r,q.y,q.z],[q.x+r,q.y+r*.2,q.z],[q.x+Math.sin(q.spin+q.age)*r,q.y+r*1.6,q.z+r]],c,1.25,a)}
  polys.sort((a,b)=>b.z-a.z);
- ctx.lineJoin='round';for(let f of polys){ctx.beginPath();ctx.moveTo(f.a[0][0],f.a[0][1]);for(let j=1;j<f.a.length;j++)ctx.lineTo(f.a[j][0],f.a[j][1]);ctx.closePath();ctx.fillStyle=f.c;ctx.fill();if(f.edge){ctx.strokeStyle=col(p.ink,.8,.6);ctx.lineWidth=Math.max(.35,scale*.008);ctx.stroke()}}
- // Fine points mark only recorded harmonic maxima, no decorative background.
- ctx.fillStyle=col(p.d,.9,.63);for(let j=0;j<rn;j+=2){let row=rows[j];for(let k=1;k<M-1;k++)if(row.a[k]>.48&&row.a[k]>row.a[k-1]&&row.a[k]>row.a[k+1]){let x=(k/(M-1)-.5)*10.4,z=(j/(DEPTH-1)-.5)*5.6,y=(row.a[k]-.3)*1.9+.83+Math.sin(x*.53+row.id*.11)*row.a[k]*.67;let a=project(x,y,z);ctx.fillRect(a[0],a[1],Math.max(1,scale*.019),Math.max(1,scale*.019))}}
+ ctx.lineJoin='miter';for(let f of polys){ctx.beginPath();ctx.moveTo(f.a[0][0],f.a[0][1]);for(let i=1;i<f.a.length;i++)ctx.lineTo(f.a[i][0],f.a[i][1]);ctx.closePath();ctx.fillStyle=f.c;ctx.fill();if(f.stroke){ctx.strokeStyle=color(p.shadow,.70,.70);ctx.lineWidth=Math.max(.3,S*.007);ctx.stroke()}}
 }
 // Independently composed electroacoustic score: resonant bodies, bowed
 // material, scraped surfaces and cut-up microsamples. No network requests.
@@ -72,65 +93,74 @@ function setup(){
  if(ac)return;
  ac=new(window.AudioContext||window.webkitAudioContext)();bus=ac.createGain();master=ac.createGain();
  let dry=ac.createGain(),wet=ac.createGain(),room=ac.createConvolver(),delay=ac.createDelay(2),echo=ac.createGain(),fb=ac.createGain(),damp=ac.createBiquadFilter(),lim=ac.createDynamicsCompressor();
- dry.gain.value=.90;wet.gain.value=.34;master.gain.value=.82;delay.delayTime.value=.317;echo.gain.value=.22;fb.gain.value=.29;damp.type='lowpass';damp.frequency.value=3100;lim.threshold.value=-16;lim.knee.value=17;lim.ratio.value=4;lim.attack.value=.006;lim.release.value=.18;
+ dry.gain.value=.90;wet.gain.value=.27;master.gain.value=.82;delay.delayTime.value=.317;echo.gain.value=.16;fb.gain.value=.24;damp.type='lowpass';damp.frequency.value=3100;lim.threshold.value=-16;lim.knee.value=17;lim.ratio.value=4;lim.attack.value=.006;lim.release.value=.18;
  let sr=ac.sampleRate,L=Math.floor(sr*4.1),ir=ac.createBuffer(2,L,sr);for(let k=0;k<2;k++){let a=ir.getChannelData(k),lp=0;for(let i=0;i<L;i++){let r=Math.random()*2-1;lp+=.25*(r-lp);a[i]=lp*Math.pow(1-i/L,3.7)*Math.min(1,i/1200)}}
  room.buffer=ir;bus.connect(dry).connect(master);bus.connect(room).connect(wet).connect(master);bus.connect(delay).connect(damp).connect(echo).connect(master);damp.connect(fb).connect(delay);
  an=ac.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=.15;an.minDecibels=-100;an.maxDecibels=-6;spec=new Float32Array(an.frequencyBinCount);wave=new Float32Array(an.fftSize);master.connect(lim).connect(an).connect(ac.destination);
 }
+
 function makeBank(){
- if(bank.length)return;let sr=ac.sampleRate,r=91783;function rn(){r=(Math.imul(r,1664525)+1013904223)>>>0;return r/4294967296*2-1}
- const defs=[
- {dur:3.8,f:146.83,r:[1,2.756,5.404,8.933,13.34,18.1],amp:[.55,.24,.12,.075,.045,.025],dec:[1,2.5,5,8,13,18],kind:0},
- {dur:4.4,f:110,r:[1,1.502,2.006,3.013,4.08,5.17],amp:[.44,.23,.19,.09,.045,.025],dec:[.24,.34,.55,.85,1.2,1.9],kind:1},
- {dur:2.6,f:185,r:[1,1.38,2.91,4.37,6.68,10.1],amp:[.40,.32,.15,.10,.07,.04],dec:[2,3,4.8,7,9,15],kind:2},
- {dur:5.4,f:73.42,r:[1,2.01,3.007,4.013,5.04,6.12],amp:[.46,.23,.15,.09,.05,.03],dec:[.18,.28,.38,.62,.84,1.3],kind:3}
- ];
- for(let d of defs){let b=ac.createBuffer(1,Math.ceil(sr*d.dur),sr),a=b.getChannelData(0),lp=0,sl=0,prev=0;for(let i=0;i<a.length;i++){let t=i/sr,n=rn();lp+=.065*(n-lp);sl+=.006*(lp-sl);let rough=lp-sl,y=0,atk=Math.min(1,t/(d.kind===1?.30:d.kind===3?.50:.004));
- for(let k=0;k<d.r.length;k++){let wob=(d.kind===1?.75:d.kind===3?1.6:.15)*Math.sin(t*(1.6+k*.41)+k*1.2)+rough*(d.kind===2?2.2:.34);let env=Math.exp(-t*d.dec[k]);y+=d.amp[k]*env*Math.sin(TAU*d.f*d.r[k]*t+wob);}
- if(d.kind===0)y+=(n-prev)*.18*Math.exp(-t*36);
- if(d.kind===1)y+=rough*.28*(.6+.4*Math.sin(t*17))*Math.exp(-t*.45);
- if(d.kind===2)y+=(n*.18+rough*.85)*Math.exp(-t*3.7)*(.55+.45*Math.sin(t*63+Math.sin(t*9)));
- if(d.kind===3)y+=rough*.10*Math.sin(t*3.1);
- prev=n;a[i]=Math.tanh(y*.92)*atk*Math.min(1,(d.dur-t)/.09);}
- bank.push(b);}
- const base=bank.slice();for(let b of base){let rev=ac.createBuffer(1,Math.round(b.duration*sr),sr),a=rev.getChannelData(0),o=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=o[o.length-1-i]||0;bank.push(rev)}
+ if(bank.length)return;let sr=ac.sampleRate,r=217539;function rn(){r=(Math.imul(r,1664525)+1013904223)>>>0;return r/4294967296*2-1}
+ // 0 tuned plucked string / waveguide, 1 bowed glass, 2 dry metal,
+ // 3 sub impact, 4 brushed noise, 5 reed chord, 6 reverse glass, 7 reverse metal.
+ for(let kind=0;kind<6;kind++){let seconds=[3.4,5.6,.95,1.25,1.5,4.8][kind],b=ac.createBuffer(1,Math.ceil(sr*seconds),sr),a=b.getChannelData(0),lp=0,slow=0,ph=0;
+ let delay=Math.round(sr/130.8128),ring=new Float32Array(delay);for(let i=0;i<delay;i++)ring[i]=rn()*.72;
+ for(let i=0;i<a.length;i++){let t=i/sr,n=rn();lp+=.09*(n-lp);slow+=.009*(lp-slow);let hi=n-lp,rough=lp-slow,y=0;
+ if(kind===0){let j=i%delay,k=(j+1)%delay,old=ring[j];ring[j]=(.52*ring[j]+.48*ring[k])*.9985;y=old*2.9+.18*Math.sin(TAU*130.81*t)*Math.exp(-t*2.6)}
+ if(kind===1){let f=130.8128;for(let k=1;k<=6;k++)y+=Math.sin(TAU*f*(k+(k>2?.004*k*k:0))*t+.4*Math.sin(t*(1.8+k*.39)+k)+rough*.18)*Math.exp(-t*(.19+k*.075))*(.56/k);y=y*Math.min(1,t/.32)+rough*.14*Math.min(1,t/.55)*Math.exp(-t*.6)}
+ if(kind===2){for(let k=0;k<7;k++){let f=[237,628,1027,1867,2941,4387,6119][k];y+=Math.sin(TAU*f*t+rough*.25)*Math.exp(-t*(6+k*2.5))*.5/(1+k*.65)}y+=hi*.20*Math.exp(-t*32)}
+ if(kind===3){let f=47+111*Math.exp(-t*28);ph+=TAU*f/sr;y=Math.sin(ph)*Math.exp(-t*7)*.92+Math.sin(ph*2.03)*.14*Math.exp(-t*16)+hi*.12*Math.exp(-t*55)}
+ if(kind===4){y=(rough*1.5+hi*.16)*Math.exp(-t*4.6)*(.38+.62*Math.pow(Math.sin(t*51+Math.sin(t*19)),2));y+=Math.sin(TAU*428*t)*.10*Math.exp(-t*8)}
+ if(kind===5){let f=130.8128;for(let k=1;k<=5;k++)y+=Math.sin(TAU*f*k*t+Math.sin(t*(1.4+k*.42)+k)*(.5+k*.13))*(k%2?.48:.14)/k*Math.exp(-t*(.28+k*.12));y=(y+rough*.12)*Math.min(1,t/.24)}
+ a[i]=Math.tanh(y*.95)*Math.min(1,t/.003)*Math.min(1,(seconds-t)/.08)}
+ bank.push(b)}
+ for(let k of [1,2]){let b=bank[k],rev=ac.createBuffer(1,Math.round(b.duration*sr),sr),a=rev.getChannelData(0),o=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=o[o.length-1-i]||0;bank.push(rev)}
 }
 function attach(s,nodes){sources.add(s);s.onended=()=>{sources.delete(s);for(let n of nodes)try{n.disconnect()}catch(e){}}}
 function stop(){clearInterval(timer);timer=null;for(let s of sources)try{s.stop()}catch(e){}sources.clear()}
 function hit(t,kind,pitch,amp,pan,length,offset=0,reverse=false){
- if(sources.size>105)return;let b=bank[kind],rate=2**(pitch/12);if(!b)return;
+ if(sources.size>120)return;let b=bank[kind],rate=2**(pitch/12);if(!b)return;
  offset=clamp(offset,0,Math.max(0,b.duration-.05));let duration=Math.min(length,(b.duration-offset)/rate);if(duration<.025)return;
  let s=ac.createBufferSource(),env=ac.createGain(),p=ac.createStereoPanner(),f=ac.createBiquadFilter();
- s.buffer=b;s.playbackRate.value=rate;p.pan.value=clamp(pan,-.92,.92);f.type='lowpass';f.frequency.value=kind===2?6600:kind===0?8500:4100;f.Q.value=.55;
- let attack=Math.min(duration*.24,kind===1||kind===3?.12:.005);env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(amp,t+attack);env.gain.exponentialRampToValueAtTime(.0001,t+duration);s.connect(f).connect(env).connect(p).connect(bus);s.start(t,offset);s.stop(t+duration+.01);attach(s,[s,env,p,f]);
+ s.buffer=b;s.playbackRate.value=rate;p.pan.value=clamp(pan,-.92,.92);f.type='lowpass';f.frequency.value=kind===2||kind===4||kind===7?10500:kind===3?1500:5900;f.Q.value=.55;
+ let attack=Math.min(duration*.24,kind===1||kind===5||kind===6?.12:.004);env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(amp,t+attack);env.gain.exponentialRampToValueAtTime(.0001,t+duration);s.connect(f).connect(env).connect(p).connect(bus);s.start(t,offset);s.stop(t+duration+.01);attach(s,[s,env,p,f]);
 }
 
-const chords=[[0,7,11,14,18],[-5,2,9,12,16],[-2,3,8,13,19],[0,5,10,15,21],[-7,-2,5,9,14],[-3,4,7,12,17]];
+
+const harmony=[[0,7,10,14,17],[-5,2,5,9,12],[-3,4,7,12,16],[-7,0,3,7,14],[-2,5,9,13,17],[2,7,11,14,19]];
+const motifs=[[0,2,1,4,3,1,0,2],[4,2,3,0,2,1,3,1],[0,1,3,2,4,2,1,3],[2,3,0,4,1,0,3,2]];
 function schedule(){
  if(mode!=='score'||paused)return;let bpm=+$('tempo').value;if(next<ac.currentTime-.15)next=ac.currentTime+.025;let guard=0;
  while(next<ac.currentTime+.19&&guard++<24){
- let i=beat++,bar=Math.floor(i/24),p=i%24,section=Math.floor(bar/3)%6,ch=chords[(Math.floor(bar/2)+Math.floor(bar/5))%chords.length],pan=Math.sin(i*.71)*.87,arc=.68+.32*Math.sin((p+1)/25*Math.PI),pick=(i*7+bar*11)%ch.length;
- if(p===0){hit(next,3,ch[0]-17,.23,-.28,4.6);hit(next+.23,1,ch[2]-5,.12,.52,3.7,.12);if(section!==3)hit(next+.48,5,ch[4]-12,.15,-.62,2.8,.35)}
- const rhythms=[[0,7,15],[0,3,8,12,17,21],[2,9,14,23],[0,5,6,11,16,18,22],[1,12,20],[0,4,10,13,19,23]];
- if(rhythms[section].includes(p)){hit(next,0,ch[pick]-5+(p%3===0?-12:0),.25*arc,pan,1.5);if(section===1||section===3||section===5){hit(next+.027,2,9+(p%7),.14,-pan,.18,.015);hit(next+.084,0,ch[(pick+2)%5]+19,.071,pan*.7,.44,.08)}}
- if((p+bar*3)%7===2||section===3&&p%3===1){let n=section===3?10:section===4?2:5;for(let k=0;k<n;k++){let pitch=ch[(k+pick)%5]+(k%3-1)*12+((k+i)%3-1)*.27;let off=.08+((i*97+k*159)%990)/1000;hit(next+k*(.014+.006*(p%5)),(k+i)%2?6:2,pitch,.068*arc*(1-k/(n+2)),Math.sin(i+k*1.9)*.9,.055+k*.009,off)}}
- if(p===8||p===19){hit(next,4,ch[pick]-4,.14,pan,1.8,.7);hit(next+.17,7,ch[0]-7,.12,-pan,2.4,.5)}
- if(section===4&&p===12){for(let k=0;k<3;k++)hit(next+k*.28,1,ch[k+1]-12,.14,(k-1)*.56,3.8,.3)}
- if(section===2&&p%4===3)hit(next,0,ch[pick]+24,.08,pan,.36,.18);
- next+=60/bpm/6*(1+.065*Math.sin(i*.71)+(p===23?.22:0));
+ let i=beat++,bar=Math.floor(i/16),p=i%16,section=Math.floor(bar/4)%5,ch=harmony[(Math.floor(bar/2)+Math.floor(bar/9))%harmony.length],mot=motifs[(Math.floor(bar/2)+section)%4],pan=Math.sin(i*.49)*.76,root=ch[0],arc=.72+.28*Math.sin((i%64)/64*Math.PI),tone=ch[mot[(p+bar)%8]];
+ // Five contrasting movements: suspended chords, fractured pulse,
+ // rhythmic counterpoint, granular collapse and spacious resolution.
+ if(p===0){hit(next,5,root-12,.16,-.36,3.8);hit(next+.12,1,ch[2],.10,.47,3.5,.05);if(section!==3)hit(next+.24,1,ch[4]-12,.11,-.48,3.3,.1);if(section!==0)hit(next,3,root*.16,.30,0,.68)}
+ if(section===0&&[0,6,10,15].includes(p)||section===1&&[0,3,7,11,14].includes(p)||section===2&&[0,2,5,8,10,13,15].includes(p)||section===3&&[1,6,11,15].includes(p)||section===4&&[0,7,12].includes(p)){
+ hit(next,0,tone+(p%3===0?12:0),.26*arc,pan,1.6);
+ if(section===2)hit(next+.075,0,ch[mot[(p+3)%8]]+12,.115,-pan,.68);
+ }
+ if(section!==0&&section!==4){let pulses=section===1?[0,6,10]:section===2?[0,3,8,11,14]:[0,9,15];if(pulses.includes(p))hit(next,3,(p===0?0:2)+root*.18,.31,0,.58);if([4,12].includes(p))hit(next,2,-3,.16,.1,.30);if((p+bar)%2===1)hit(next,4,3+((p*3)%7),.075*arc,pan,.15)}
+ if(section===2&&p%5===0){hit(next,2,12+(p%3)*3,.09,pan,.26);hit(next+.10,4,-4,.075,-pan,.18)}
+ if(section===3||(section===1||section===2)&&p%5===2){let n=section===3?7:3;for(let k=0;k<n;k++){let off=.05+((i*113+k*157)%500)/1000;hit(next+k*(.016+.007*(p%3)),k%2?7:2,tone+12+((k%3)-1)*7,.082*arc*(1-k/(n+2)),Math.sin(k*1.8+i)*.9,.065+k*.015,off)}}
+ if(p===5||p===13){hit(next,6,ch[(p+bar)%5]-7,.125,-pan,1.9,2.0);if(section===4)hit(next+.15,5,ch[3],.10,pan,2.8,.25)}
+ if(section===4&&p===8){for(let k=0;k<3;k++)hit(next+k*.21,0,ch[k+2]+12,.16,(k-1)*.5,1.4)}
+ next+=60/bpm/4*(1+.047*Math.sin(i*1.19)+(p%4===1?.10:p%4===3?-.08:0));
  }}
 async function start(){
  let mine=++token;$('play').disabled=true;status('Preparing local resonant samples…');
- try{setup();await ac.resume();if(mine!==token)return;if(ac.state!=='running')throw Error('Audio context suspended');stop();makeBank();reset();mode='score';paused=false;active=true;quiet=0;beat=0;next=ac.currentTime+.07;master.gain.setTargetAtTime(.82,ac.currentTime,.03);schedule();timer=setInterval(schedule,25);$('hint').hidden=true;$('play').textContent='Restart score';$('pause').textContent='Pause';status('Playing · constructing spectral architecture');}
+ try{setup();await ac.resume();if(mine!==token)return;if(ac.state!=='running')throw Error('Audio context suspended');stop();makeBank();reset();mode='score';paused=false;active=true;quiet=0;beat=0;next=ac.currentTime+.07;master.gain.setTargetAtTime(.82,ac.currentTime,.03);schedule();timer=setInterval(schedule,25);$('hint').hidden=true;$('play').textContent='Restart score';$('pause').textContent='Pause';status('Playing · Interference Atlas');}
  catch(e){active=false;mode='idle';status('Audio error: '+e.message);$('hint').hidden=false;$('hint').textContent='CLICK TO RETRY';}
  finally{$('play').disabled=false}
 }
 function playTrack(offset){let s=ac.createBufferSource();s.buffer=trackBuffer;s.loop=true;s.connect(master);s.start(0,offset%trackBuffer.duration);trackStarted=ac.currentTime;trackOffset=offset;attach(s,[s])}
 $('play').onclick=start;$('hint').onclick=start;
 $('file').onchange=async e=>{let f=e.target.files?.[0];if(!f)return;let mine=++token;try{setup();await ac.resume();let b=await ac.decodeAudioData(await f.arrayBuffer());if(mine!==token)return;stop();trackBuffer=b;mode='track';active=true;paused=false;quiet=0;reset();master.gain.setTargetAtTime(.82,ac.currentTime,.03);playTrack(0);$('hint').hidden=true;$('pause').textContent='Pause';status(f.name+' · analysing actual audio')}catch(e){status('Audio file: '+e.message)}};
-$('pause').onclick=async()=>{if(!active)return;paused=!paused;$('pause').textContent=paused?'Resume':'Pause';if(paused){if(mode==='track')trackOffset=(trackOffset+ac.currentTime-trackStarted)%trackBuffer.duration;stop();master.gain.setTargetAtTime(0,ac.currentTime,.02);status('Paused · material held')}else{await ac.resume();master.gain.setTargetAtTime(.82,ac.currentTime,.03);if(mode==='track')playTrack(trackOffset);else{next=ac.currentTime+.045;schedule();timer=setInterval(schedule,25)}status('Playing · constructing spectral architecture')}};
-$('reset').onclick=reset;$('palette').onchange=paint;$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else stage.requestFullscreen?.().catch(()=>status('Fullscreen unavailable'))};$('save').onclick=()=>{let a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='chromatic-resonance-v10.png';a.click()};
+$('pause').onclick=async()=>{if(!active)return;paused=!paused;$('pause').textContent=paused?'Resume':'Pause';if(paused){if(mode==='track')trackOffset=(trackOffset+ac.currentTime-trackStarted)%trackBuffer.duration;stop();master.gain.setTargetAtTime(0,ac.currentTime,.02);status('Paused · image held')}else{await ac.resume();master.gain.setTargetAtTime(.82,ac.currentTime,.03);if(mode==='track')playTrack(trackOffset);else{next=ac.currentTime+.045;schedule();timer=setInterval(schedule,25)}status('Playing · Interference Atlas')}};
+$('reset').onclick=reset;$('palette').onchange=paint;$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else stage.requestFullscreen?.().catch(()=>status('Fullscreen unavailable'))};$('save').onclick=()=>{let a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='chromatic-resonance-v11.png';a.click()};
 
-function loop(ms){requestAnimationFrame(loop);let dt=Math.min(.08,last?(ms-last)/1000:.016);last=ms;if(!active||paused||!an)return;try{if(analyze()){quiet=0;step(dt);paint();$('hint').hidden=true;if(frameCount%90===0)status('Playing · '+geomCount+' spectral elements')}else{quiet+=dt;if(quiet>3&&mode==='score'){$('hint').hidden=false;$('hint').textContent='RESTART SCORE';status('No audible signal detected')}}}catch(e){active=false;stop();status('Renderer: '+e.message);$('hint').hidden=false;$('hint').textContent='CLICK TO RETRY'}}
+
+function loop(ms){requestAnimationFrame(loop);let dt=Math.min(.08,last?(ms-last)/1000:.016);last=ms;if(!active||paused||!an)return;try{if(analyze()){quiet=0;step(dt);if(frameCount%2===0||mobile)paint();$('hint').hidden=true;if(frameCount%100===0)status('Playing · '+geomCount+' generated facets')}else{quiet+=dt;if(quiet>3&&mode==='score'){$('hint').hidden=false;$('hint').textContent='RESTART SCORE';status('No audible signal detected')}}}catch(e){active=false;stop();status('Renderer: '+e.message);$('hint').hidden=false;$('hint').textContent='CLICK TO RETRY'}}
+$('density').oninput=paint;
 try{fit();reset();new ResizeObserver(fit).observe(stage);requestAnimationFrame(loop)}catch(e){status('Renderer: '+e.message)}
 </script></body></html>
