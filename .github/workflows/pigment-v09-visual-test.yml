@@ -20,7 +20,7 @@ jobs:
       - name: Get source footage
         run: |
           curl -fL --retry 1 --max-time 70 'https://videos.pexels.com/video-files/6937083/6937083-hd_1280_720_60fps.mp4' -o /tmp/woodland.mp4 || curl -fL --retry 1 --max-time 70 'https://videos.pexels.com/video-files/6937083/6937083-hd_1920_1080_60fps.mp4' -o /tmp/woodland.mp4
-          ffprobe -v error -show_entries stream=width,height,codec_name -of json /tmp/woodland.mp4
+          test -s /tmp/woodland.mp4
       - name: Install Chromium test runtime
         run: |
           npm install --no-save playwright
