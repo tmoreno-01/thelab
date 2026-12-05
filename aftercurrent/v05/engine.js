@@ -125,8 +125,8 @@ function curateScore(events){
  let pitch=ch===3?(k%4===0?36:43):tonal(raw.pitch,h.root,lo,hi,prev);if(ch===4){const degree=[0,2,4][chosen.length];pitch=50+scale[(h.root+degree)%7]+12*Math.floor((h.root+degree)/7);while(pitch>69)pitch-=12;while(pitch<50)pitch+=12;}
  if(chosen.some(e=>e.pitch===pitch))continue;
  const velocity=clamp(Math.round(raw.velocity*[.85,.75,.62,.74,.90,.66,.64,.57][ch]+(k%4===0?6:0)),24,100);
- const duration=ch===4?Math.min(phrase*.91,D-raw.time):Math.min(raw.duration*[1.5,1.3,1.2,1,1,1.25,1.7,1][ch],D-raw.time);
- const event={...raw,pitch,velocity,duration};chosen.push(event);result.push(event);prev=pitch;}
+ const duration=ch===4?Math.min(phrase*.91,D-raw.time,(Math.floor(raw.time/phrase)+1)*phrase-raw.time+.16):Math.min(raw.duration*[1.5,1.3,1.2,1,1,1.25,1.7,1][ch],D-raw.time);
+ const event={...raw,pitch,velocity,duration:Math.max(.02,duration)};chosen.push(event);result.push(event);prev=pitch;}
  }}
  composition=[0,1,2,3].map(i=>({start:i*D/4,name:movementAt((i+.5)*D/4).n,notes:result.filter(e=>Math.floor(e.time/D*4)===i).length}));return result;
 }
@@ -142,7 +142,7 @@ function buildSpatialFields(area,connected,add,note,choose,norm,seed){
  ribbons.push({nodes,length,total,start,duration,speed,color:colorsF[k%5],seed:k});
  for(let j=2;j<nodes.length;j+=5){const b=nodes[j],time=start+length[j]/speed;add({time,duration:.28+(b.curvature||0)*.5,pitch:note(time,(j+k)%7,50,true),velocity:38+26*(b.mass||.4),channel:j%3===0?6:5,a:nodes[j-1],b,kind:'ribbon arrival',flight:0,energy:.55,incidence:Math.abs(dot3(nodes[j-1].normal,b.normal))});}
  }}
-function ribbonAt(r,d){d=clamp(d,0,r.total);let i=1;while(i<r.length.length-1&&r.length[i]<d)i++;const a=r.nodes[i-1],b=r.nodes[i],f=clamp((d-r.length[i-1])/Math.max(1e-8,r.length[i]-r.length[i-1]));return {p:add3(a.p,mul3(sub3(b.p,a.p),f)),n:norm3(add3(mul3(a.normal,1-f),mul3(b.normal,f))),tangent:norm3(sub3(b.p,a.p))};}
+function ribbonAt(r,d){d=clamp(d,0,r.total);let i=1;while(i<r.length.length-1&&r.length[i]<d)i++;const a=r.nodes[i-1],b=r.nodes[i],f=clamp((d-r.length[i-1])/Math.max(1e-8,r.length[i]-r.length[i-1])),before=r.nodes[Math.max(0,i-2)],after=r.nodes[Math.min(r.nodes.length-1,i+1)],m0=mul3(sub3(b.p,before.p),.36),m1=mul3(sub3(after.p,a.p),.36),linear=add3(a.p,mul3(sub3(b.p,a.p),f)),f2=f*f,f3=f2*f,p=a.p.map((v,j)=>(2*f3-3*f2+1)*v+(f3-2*f2+f)*m0[j]+(-2*f3+3*f2)*b.p[j]+(f3-f2)*m1[j]),delta=sub3(p,linear),len=Math.hypot(...delta),bound=unit*.005;return {p:add3(linear,mul3(delta,len>bound?bound/len:1)),n:norm3(add3(mul3(a.normal,1-f),mul3(b.normal,f))),tangent:norm3(sub3(b.p,a.p))};}
 // CHOP-like channel processing: measure -> resample -> low-pass -> envelope -> MIDI CC.
 function buildAutomation(){
  automation=Array.from({length:8},()=>[]);const dt=.125;
@@ -320,7 +320,7 @@ function draw(time){
  for(const r of ribbons){const age=time-r.start;if(age<0||age>r.duration+2.6)continue;const head=clamp(age*r.speed,0,r.total),tail=Math.max(0,head-unit*.22),fade=sm(age/.7)*sm((r.duration+2.6-age)/2.6)*movement.flow;
  if(head-tail<unit*.002)continue;const count=Math.round(28+36*density),c=r.color;
  for(let j=1;j<=count;j++){const f=j/count,g=(j-1)/count,a=ribbonAt(r,mix(tail,head,g)),b=ribbonAt(r,mix(tail,head,f)),p=fade*(.15+.85*f*f)*(.68+.32*signalAt(5,time).expression);
- const width=unit*(.0014+.003*Math.sin(f*Math.PI)),side=norm3(cross3(b.n,b.tangent));for(let k=-2;k<=2;k++){const shift=k*width*(.85+.15*Math.sin(time*2+r.seed+f*9)),x=add3(a.p,add3(mul3(a.n,unit*.002),mul3(side,shift))),y=add3(b.p,add3(mul3(b.n,unit*.002),mul3(side,shift)));line(x,y,c,p*(k===0?.7:.18));}
+ const width=unit*(.0014+.003*Math.sin(f*Math.PI)),side=norm3(cross3(b.n,b.tangent));for(let k=-2;k<=2;k++){const sa=norm3(cross3(a.n,a.tangent)),shiftA=k*width*(.80+.20*Math.sin(time*2+r.seed+g*9)),shiftB=k*width*(.80+.20*Math.sin(time*2+r.seed+f*9)),liftA=unit*(.002+.002*Math.sin(time*2+g*12+r.seed)),liftB=unit*(.002+.002*Math.sin(time*2+f*12+r.seed)),x=add3(a.p,add3(mul3(a.n,liftA),mul3(sa,shiftA))),y=add3(b.p,add3(mul3(b.n,liftB),mul3(side,shiftB)));line(x,y,c,p*(k===0?.7:.18));}
  if(j%2===0)push(b.p,c,p*.8);if(j%8===0)emit(b.p,c,p*.34,unit*.052);
  }}
  // Breathing, surface-bound clouds: particles emerge and return along measured normals.
@@ -333,7 +333,7 @@ function draw(time){
  for(let i=0;i<Math.min(arr.length,Math.floor(220*density));i++){const v=arr[i],dir=norm3(cross3(v.normal,[a===0?1:0,a===1?1:0,a===2?1:0]));push(v.p,c,power*.7);line(add3(v.p,mul3(dir,-unit*.004)),add3(v.p,mul3(dir,unit*.004)),c,power*.33);if(i%18===0)emit(v.p,c,power*.2,unit*.035);}
  }
  if($('testlight').checked){sources.length=0;const n=regions[Math.min(2,regions.length-1)]||field[0];if(n)emit(n.p,[1,.78,.45],2.5,unit*.14);}
- const peak=lightTex?bakeLight(spill?sources.sort((a,b)=>b.k-a.k).slice(0,320):[]):0;if(mat){const a=+($('ambient').value),l=+($('light').value),key=a+'|'+l;mat.setParameter('uAmbient',a);mat.setParameter('uPower',l);if(key!==lastLightSettings){lastLightSettings=key;mat.update();} }
+ const peak=lightTex?bakeLight(spill?sources.sort((a,b)=>b.k-a.k).slice(0,240):[]):0;if(mat){const a=+($('ambient').value),l=+($('light').value),key=a+'|'+l;mat.setParameter('uAmbient',a);mat.setParameter('uPower',l);if(key!==lastLightSettings){lastLightSettings=key;mat.update();} }
  updateMesh(particleMesh,points,pointColors,pc.PRIMITIVE_POINTS);updateMesh(lineMesh,lines,lineColors,pc.PRIMITIVE_LINES);particleInstance.visible=show;lineInstance.visible=show;
  $('chapter').textContent=movement.n+' / '+score.length+' curated notes / '+active+' active events / '+ribbons.length+' flow paths';$('lightState').textContent=mat?'Splat material active · '+sources.length+' emitters · field '+peak.toFixed(2)+' · ambient '+Number($('ambient').value).toFixed(2)+' · illumination '+Number($('light').value).toFixed(1):'Relighting unavailable: '+(window.spatialResidueState.lightError||'material not ready');Object.assign(window.spatialResidueState,{time,frames:window.spatialResidueState.frames+1,lights:sources.length,fieldPeak:peak,ambient:+$('ambient').value,illumination:+$('light').value,streams:streams.length,branchTrees:waveTrees.length});
 }
