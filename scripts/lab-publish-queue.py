@@ -165,86 +165,7 @@ def apply_tile_patch(home, patch):
             added.append(line[1:])
     if not removed or len(removed) != len(added) or len(removed) > 20:
         return None
-    tile = re.compile(r'^\s*<a class="project-tile" href="([^"]+)"[^>]*>.*</a>\s*    ensure_label()
-    queue = ready_prs()
-    site = pages_info()
-    log("Pages source confirmed: main " + site.get("source", {}).get("path", "/"))
-    if not queue:
-        log("No ready lab pull requests; checking current deployment for recovery.")
-        verify_build(main_sha())
-        return
-    # Merge compatible ready changes first; only the final batch needs deployment.
-    current = main_sha()
-    log("Ready publication requests: " + ", ".join(f"#{number}" for number in queue))
-    merged_numbers = []
-    for number in queue:
-        p = api("GET", ROOT + f"/pulls/{number}")
-        if not eligible(p):
-            continue
-        paths = changed_paths(number)
-        if any(protected_path(path) for path in paths):
-            defer_pr(number, "This PR changes repository infrastructure; publish that separately after review.")
-            continue
-        for _ in range(12):
-            if p.get("mergeable") is not None:
-                break
-            time.sleep(3)
-            p = api("GET", ROOT + f"/pulls/{number}")
-        if not eligible(p):
-            continue
-        if p.get("mergeable") is False:
-            try:
-                if reconcile_homepage(number, p, current, paths):
-                    for _ in range(12):
-                        p = api("GET", ROOT + f"/pulls/{number}")
-                        if p.get("mergeable") is not None:
-                            break
-                        time.sleep(2)
-            except (APIError, ValueError, KeyError, UnicodeError) as exc:
-                log(f"PR #{number}: conservative reconciliation skipped: {exc}")
-        if not eligible(p):
-            continue
-        if p.get("mergeable") is None:
-            log(f"PR #{number}: GitHub is still calculating mergeability; keep ready for next scan.")
-            continue
-        if p.get("mergeable") is not True:
-            defer_pr(number, "Genuine overlapping changes remain. Reconcile on the experiment branch, then requeue.")
-            continue
-        if main_sha() != current:
-            raise RuntimeError("Main changed outside the queue; no further merge attempted.")
-        head = p["head"]["sha"]
-        try:
-            merged = api("PUT", ROOT + f"/pulls/{number}/merge", {
-                "sha": head, "merge_method": "merge",
-                "commit_title": f"Lab publish #{number}: {p['title'][:150]}"})
-        except APIError as exc:
-            if exc.status in (405, 409, 422):
-                defer_pr(number, "GitHub rejected the merge (conflict, changed head or branch rule). Check the PR and requeue.")
-                continue
-            raise
-        if not merged.get("merged"):
-            defer_pr(number, "GitHub reported that the merge did not complete.")
-            continue
-        current = merged["sha"]
-        merged_numbers.append(number)
-        log(f"Merged PR #{number}: {current[:12]}; added to deployment batch.")
-    # Even if every PR was deferred, verify current main for recovery.
-    log("Verifying one Pages deployment for the batch: " + (", ".join(f"#{n}" for n in merged_numbers) or "current main"))
-    verify_build(current)
-    for number in merged_numbers:
-        log(f"PR #{number} published in verified batch {current[:12]}.")
-    log("Queue batch complete.")
-
-if __name__ == "__main__":
-    try:
-        if "--self-test" in sys.argv:
-            self_test()
-        else:
-            run()
-    except Exception as exc:
-        log(f"Queue stopped: {exc}")
-        raise
-)
+    tile = re.compile(r'^\s*<a class="project-tile" href="([^"]+)"[^>]*>.*</a>\s*')
     old_by_path = {}
     new_by_path = {}
     for line, target in [(x, old_by_path) for x in removed] + [(x, new_by_path) for x in added]:
@@ -362,7 +283,8 @@ def run():
         p = api("GET", ROOT + f"/pulls/{number}")
         if not eligible(p):
             continue
-        if any(protected_path(path) for path in changed_paths(number)):
+        paths = changed_paths(number)
+        if any(protected_path(path) for path in paths):
             defer_pr(number, "This PR changes repository infrastructure; publish that separately after review.")
             continue
         for _ in range(12):
@@ -372,8 +294,23 @@ def run():
             p = api("GET", ROOT + f"/pulls/{number}")
         if not eligible(p):
             continue
+        if p.get("mergeable") is False:
+            try:
+                if reconcile_homepage(number, p, current, paths):
+                    for _ in range(12):
+                        p = api("GET", ROOT + f"/pulls/{number}")
+                        if p.get("mergeable") is not None:
+                            break
+                        time.sleep(2)
+            except (APIError, ValueError, KeyError, UnicodeError) as exc:
+                log(f"PR #{number}: conservative reconciliation skipped: {exc}")
+        if not eligible(p):
+            continue
+        if p.get("mergeable") is None:
+            log(f"PR #{number}: GitHub is still calculating mergeability; keep ready for next scan.")
+            continue
         if p.get("mergeable") is not True:
-            defer_pr(number, "GitHub could not confirm a clean merge. Update from latest main and check conflicts.")
+            defer_pr(number, "Genuine overlapping changes remain. Reconcile on the experiment branch, then requeue.")
             continue
         if main_sha() != current:
             raise RuntimeError("Main changed outside the queue; no further merge attempted.")
@@ -402,7 +339,10 @@ def run():
 
 if __name__ == "__main__":
     try:
-        run()
+        if "--self-test" in sys.argv:
+            self_test()
+        else:
+            run()
     except Exception as exc:
         log(f"Queue stopped: {exc}")
         raise
