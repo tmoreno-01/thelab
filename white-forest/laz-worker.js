@@ -1,0 +1,12 @@
+/* LAZ decoder: LASzip through laz-perf WebAssembly; never generates geometry. */
+let factory;
+async function init(){
+ if(factory)return factory;
+ // The web build is an Emscripten UMD factory. Use its companion WASM at the same pinned CDN path.
+ const root='https://cdn.jsdelivr.net/npm/laz-perf@0.0.7/lib/web/';
+ importScripts(root+'laz-perf.js');
+ const create=typeof createLazPerf==='function'?createLazPerf:typeof LazPerf==='function'?LazPerf:typeof Module==='function'?Module:null;
+ if(!create)throw Error('LAZ decoder factory unavailable');
+ factory=await create({locateFile:path=>root+path});return factory;
+}
+self.onmessage=async({data:{b,cap}})=>{let M,zip,ptr=0,point=0;try{const d=new DataView(b);if(d.byteLength<227||d.getUint32(0,false)!==0x4c415346)throw Error('Invalid LAS/LAZ header');let n=d.getUint32(107,true);if(d.getUint8(25)>=4&&d.byteLength>=375){const ext=Number(d.getBigUint64(247,true));if(ext>0)n=ext;}const stride=d.getUint16(105,true),off=d.getUint32(96,true),scale=[131,139,147].map(i=>d.getFloat64(i,true)),origin=[155,163,171].map(i=>d.getFloat64(i,true));if(!n||stride<14||!scale.every(Number.isFinite))throw Error('Invalid point count or scale');const cx=(d.getFloat64(179,true)+d.getFloat64(187,true))/2,cy=(d.getFloat64(195,true)+d.getFloat64(203,true))/2,cz=d.getFloat64(219,true);M=await init();ptr=M._malloc(b.byteLength);point=M._malloc(stride);if(!ptr||!point)throw Error('Not enough decoder memory');M.HEAPU8.set(new Uint8Array(b),ptr);zip=new M.LASZip();zip.open(ptr,b.byteLength);const count=Math.min(n,cap),p=new Float32Array(count*3),tone=new Float32Array(count);let j=0,target=0;for(let i=0;i<n;i++){zip.getPoint(point);if(i===target&&j<count){const h=new DataView(M.HEAPU8.buffer,point,stride);p[j*3]=h.getInt32(0,true)*scale[0]+origin[0]-cx;p[j*3+1]=h.getInt32(8,true)*scale[2]+origin[2]-cz;p[j*3+2]=-(h.getInt32(4,true)*scale[1]+origin[1]-cy);const intensity=h.getUint16(12,true);tone[j]=.65+.35*(intensity?Math.min(1,Math.log1p(intensity)/9):.75);j++;target=Math.floor(j*n/count);}if(i%Math.max(1,Math.floor(n/20))===0)postMessage({progress:Math.floor(i/n*100)});}postMessage({p,tone,n},[p.buffer,tone.buffer]);}catch(e){postMessage({error:e.message||String(e)});}finally{try{zip?.delete();if(ptr)M._free(ptr);if(point)M._free(point);}catch{}}};
