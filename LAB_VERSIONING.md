@@ -6,6 +6,10 @@ This is a standing rule for every experiment published in the LifeAfterLogic Lab
 
 **Never overwrite or discard an earlier experiment build.** Every meaningful iteration must be preserved and remain accessible from that experiment's own page.
 
+## Publication rule
+
+All completed versions must be submitted through the serial PR queue described in [LAB_PUBLISHING.md](LAB_PUBLISHING.md) and [AGENTS.md](AGENTS.md). Never push experiment changes directly to main.
+
 ## Required workflow
 
 1. The first published iteration is `v.01`.
