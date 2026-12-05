@@ -5,7 +5,7 @@ async function init(){
  // The web build is an Emscripten UMD factory. Use its companion WASM at the same pinned CDN path.
  const root='https://cdn.jsdelivr.net/npm/laz-perf@0.0.7/lib/web/';
  importScripts(root+'laz-perf.js');
- const create=typeof createLazPerf==='function'?createLazPerf:typeof LazPerf==='function'?LazPerf:typeof Module==='function'?Module:null;
+ const create=typeof createLazPerf==='function'?createLazPerf:typeof LazPerf==='function'?LazPerf:typeof LazPerf!=='undefined'&&typeof LazPerf.create==='function'?LazPerf.create:typeof Module==='function'?Module:null;
  if(!create)throw Error('LAZ decoder factory unavailable');
  factory=await create({locateFile:path=>root+path});return factory;
 }
