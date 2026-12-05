@@ -1,0 +1,130 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chromatic Resonance — v.05</title><style>
+*{box-sizing:border-box}body{margin:0;background:#131310;color:#e7e2d8;font:12px/1.55 Arial,sans-serif}header,.intro,.controls,footer{max-width:1600px;margin:auto;padding:18px 24px}header{display:flex;justify-content:space-between;letter-spacing:.16em}a{color:inherit;text-decoration:none}h1{font-weight:400;font-size:clamp(30px,5vw,54px);letter-spacing:-.05em;margin:0}.intro{padding-top:0}.intro p,footer p{color:#a7a297;margin:4px 0 10px}#stage{height:min(77vh,1000px);min-height:320px;position:relative;background:#292924;overflow:hidden}canvas{display:block;width:100%;height:100%}#stage:fullscreen{width:100%;height:100%}#hint{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#e6e0cf;letter-spacing:.18em;text-shadow:0 1px 9px #000}#hint[hidden]{display:none}#full{position:absolute;right:12px;bottom:12px;background:#171713ad}.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid #35342e}button,select,.file,.version{font:inherit;background:#22211d;color:inherit;border:1px solid #646057;padding:8px 12px;cursor:pointer}button:hover,.file:hover,.version:hover{background:#38372e}button:disabled{opacity:.45}label{display:flex;gap:7px;align-items:center}input[type=range]{width:85px;accent-color:#d7bca0}#file{display:none}#status{color:#aca79c;flex:1;min-width:160px}.version{display:inline-block}.version[aria-current]{border-color:#dbc2a4}@media(max-width:600px){header,.intro,.controls,footer{padding:13px}#stage{height:61vh}}
+</style></head><body><header><a href="../../../">← THE LAB</a><span>AUDIO / V.05</span></header><div class="intro"><h1>Chromatic Resonance</h1><p>Acoustic topography — a living woven sculpture.</p></div><div id="stage"><canvas id="c"></canvas><div id="hint">PLAY TO BEGIN</div><button id="full">FULLSCREEN</button></div><div class="controls"><button id="play">Play composition</button><button id="pause">Pause</button><button id="reset">New seed</button><label class="file" for="file">Load audio</label><input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a"><label>Intensity <input id="intensity" type="range" min=".35" max="1.8" step=".05" value="1"></label><label>Flow <input id="flow" type="range" min="0" max="1.8" step=".05" value="1.05"></label><label>Tempo <input id="tempo" type="range" min="60" max="130" value="88"></label><label>Palette <select id="palette"><option value="0">Ivory / copper</option><option value="1">Glacier / gold</option><option value="2">Amethyst / ash</option></select></label><button id="save">Save still</button><span id="status">Ready</span></div><footer><p>V.05 — Layered acoustic membranes, fibre relief and travelling note impulses. V.04 — Coupled pigment currents. V.03 — Pigment relief and counterpoint. V.02 — Bristle gestures and sampled piano. V.01 — Initial painting study.</p><a class="version" href="../v.01/">v.01</a> <a class="version" href="../v.02/">v.02</a> <a class="version" href="../v.03/">v.03</a> <a class="version" href="../v.04/">v.04</a> <a class="version" href="./" aria-current="page">v.05 · archived</a> <a class="version" href="../../">v.06 · current</a></footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),c=$('c'),stage=$('stage'),TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+let seed=Math.random()*1000,rs=(seed*100000)>>>0;function rand(){rs=(Math.imul(rs,1664525)+1013904223)>>>0;return rs/4294967296}
+
+const palettes=[
+{bg:'#131613',light:'#e7dec8',sets:[['#3c493f','#b8c4a6','#f4dfb2'],['#3c332b','#c19567','#fff0ca'],['#353c39','#87998e','#dedfd1'],['#553b30','#ad7861','#e4b79b']]},
+{bg:'#10181c',light:'#e4e7d9',sets:[['#1b424a','#6dabb0','#d1eeeb'],['#38474a','#b3c9bd','#eee9cb'],['#5e422a','#c6a06a','#f5dcad'],['#263747','#728fa9','#d9dce6']]},
+{bg:'#19161e',light:'#f1e6e0',sets:[['#443647','#ad93ae','#ead6dc'],['#45454d','#a2acb2','#e1e6e5'],['#4a302c','#b47e66','#f3d4ac'],['#342c3f','#7d6a9d','#dcd1ee']]}
+];
+const ctx=c.getContext('2d',{alpha:false}),grain=document.createElement('canvas'),gx=grain.getContext('2d');
+let W=1,H=1,mode='idle',paused=false,time=0,noteCount=0,last=0,needsClear=true,rendererError=false,marks=[],impulses=[],energy=[0,0,0,0],smooth=[0,0,0,0],pitch=[.5,.5,.5,.5],pitchSmooth=[.5,.5,.5,.5],totalNotes=0,lastDraw=-1,epoch=0;
+let sheets=[],grainPattern=null,mobile=false;
+function rgb(hex){return [parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)]}
+function rgba(a,alpha=1){return 'rgba('+a.map(x=>Math.round(clamp(x,0,255))).join(',')+','+clamp(alpha,0,1)+')'}
+function blend(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t)}
+function pal(){return palettes[+$('palette').value]}
+function newSeed(){seed=Math.random()*1000;rs=(seed*100000)>>>0;time=0;epoch=0;noteCount=0;totalNotes=0;impulses=[];marks=[];energy.fill(0);smooth.fill(0);pitch.fill(.5);pitchSmooth.fill(.5);sheets=[];
+for(let i=0;i<6;i++){sheets.push({i,phase:rand()*TAU,phase2:rand()*TAU,bend:(rand()-.5)*.30,angle:(rand()-.5)*.25,tilt:.48+rand()*.46,shift:(rand()-.5)*.16,twist:(i%2?1:-1)*(.6+rand()*.52),offset:rand()*.13})}
+needsClear=true}
+function resize(){let w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);mobile=w<700;let d=Math.min(devicePixelRatio||1,1.6,1920/w,1250/h);W=c.width=Math.max(1,Math.round(w*d));H=c.height=Math.max(1,Math.round(h*d));grain.width=grain.height=160;let im=gx.createImageData(160,160);for(let k=0;k<im.data.length;k+=4){let v=rand()<.52?0:255;im.data[k]=im.data[k+1]=im.data[k+2]=v;im.data[k+3]=Math.floor(rand()*20)}gx.putImageData(im,0,0);grainPattern=ctx.createPattern(grain,'repeat');needsClear=true}
+function setupGL(){if(!ctx)throw Error('Canvas unavailable');newSeed();resize()}
+function sectionAt(t){return mode==='score'?Math.floor(Math.max(0,tick-2)/240)%4:Math.floor(t/22)%4}
+function emit(e){let v=clamp(e.v,.1,1),voice=clamp(e.voice|0,0,3),n=clamp(e.n,20,110),p=(n-20)/90;energy[voice]=clamp(energy[voice]+v*.82,0,2.7);pitch[voice]=p;
+let along=.10+.80*((n%24)/23),sign=(n%2?1:-1)*(voice===1||voice===3?-1:1);
+impulses.push({voice,u:along,v,sign,age:0,life:[5.8,4.2,3.1,6.6][voice],phase:n*.41});
+if(impulses.length>32)impulses.shift();totalNotes++;noteCount++;$('hint').hidden=true}
+function updateVisual(dt){let rate=+$('flow').value;epoch+=dt*(.30+.70*rate);for(let i=0;i<4;i++){energy[i]*=Math.exp(-dt/[2.8,1.5,.65,3.9][i]);smooth[i]+=(energy[i]-smooth[i])*(1-Math.exp(-dt*4.1));pitchSmooth[i]+=(pitch[i]-pitchSmooth[i])*(1-Math.exp(-dt*1.8))}for(let m of impulses)m.age+=dt;impulses=impulses.filter(m=>m.age<m.life)}
+function deformation(u,k){let f=0,g=0,voice=k%4;for(let m of impulses){let d=u-m.u,travel=m.age*.11,delta=Math.abs(d)-travel;let env=Math.exp(-delta*delta/(.017+m.age*.009))*Math.exp(-m.age/(m.life*.34));let w=m.voice===voice?1:.32;
+f+=Math.sin(delta*18-m.age*2.4+m.phase)*env*m.v*m.sign*w;
+g+=Math.cos(delta*13-m.age*1.5+m.phase)*env*m.v*w}return [clamp(f,-2,2),clamp(g,-2,2)]}
+function makeSheet(sh,N,M){let a=[],voice=sh.i%4,e=smooth[voice],drive=+$('intensity').value,flow=+$('flow').value,t=epoch,sp=Math.min(W,H),aspect=W/H;
+let spread=aspect<1?.75:1,overall=Math.min(W*.86,H*1.55),wide=Math.min(W*.36,H*.54),height=sp*.39;
+let phase=sh.phase,t0=t*.055+phase,tilt=sh.tilt+.11*Math.sin(t*.033+sh.phase2),section=sectionAt(time),shift=sh.shift;
+let cx=W*(.5+shift*.31),cy=H*(.52+(sh.i-2.5)*.031);
+let rot=-.39+sh.angle+.12*Math.sin(t*.039+phase),co=Math.cos(rot),si=Math.sin(rot);
+for(let i=0;i<=N;i++){let u=i/N,d=u-.5,env=Math.pow(Math.max(.001,Math.sin(Math.PI*u)),.61),[w1,w2]=deformation(u,sh.i);
+let xx=d*overall*(1.05+.06*Math.sin(phase+t*.041));
+let yy=height*(.44*Math.sin(d*TAU*.87+t0*.52+sh.i*.66)+.15*Math.sin(d*TAU*1.7-t0*.81+sh.phase2)+sh.bend*d);
+let z0=sp*(.055*Math.sin(d*TAU*1.4+t0+sh.i*.51)+.025*Math.cos(d*TAU*2.8-t0*.8));
+let twist=sh.twist*(.6+.5*Math.sin(u*TAU*.74+t0*.68+sh.i*.38))+.36*Math.sin(u*TAU*1.9-t0*.42)+w1*.16*drive;
+let width=wide*env*(.33+.11*Math.sin(u*TAU*1.6+t0+sh.i*.51)+.052*Math.sin(u*TAU*3.8-t0))*(.87+.12*e*drive);
+if(sh.i===0||sh.i===4)width*=1.23;
+let row=[];
+for(let j=0;j<=M;j++){let v=j/M*2-1,across=v*width;
+let curl=Math.sin(v*2.6+u*7.4+t0*.60+sh.i*.6),ripple=Math.sin(v*9.8+u*17.0-t0*.83+sh.phase2)*.033+Math.sin(v*19.6-u*21.5+t0*.5)*.012;
+let relief=width*(.19*curl+.15*Math.sin(v*3.2-u*6.3+phase)+ripple)+w2*sp*.014*drive*env;
+let Y=yy+across*Math.cos(twist)+relief*.24;
+let Z=z0+across*Math.sin(twist)*.78+relief;
+Y+=sp*.021*w1*drive*env*(.64+.36*v);
+let X=xx+across*.23*Math.sin(u*TAU+phase)+sp*.022*w2*drive;
+let dx=X*co-Y*si,dy=X*si+Y*co;
+let perspective=clamp(1+Z/sp*.31,.8,1.2);
+let x=cx+dx*perspective,y=cy+(dy-Z*.46)*perspective;
+row.push({x,y,z:Z})
+}
+a.push(row)}
+return {a,N,M,voice,sh,e}}
+function trace(g,j,from=0,to=g.N){const a=g.a;ctx.beginPath();ctx.moveTo(a[from][j].x,a[from][j].y);for(let i=from+1;i<=to;i++)ctx.lineTo(a[i][j].x,a[i][j].y)}
+function strip(g,j,k){let a=g.a;ctx.beginPath();ctx.moveTo(a[0][j].x,a[0][j].y);for(let i=1;i<=g.N;i++)ctx.lineTo(a[i][j].x,a[i][j].y);for(let i=g.N;i>=0;i--)ctx.lineTo(a[i][k].x,a[i][k].y);ctx.closePath()}
+function lighting(g,i,j){let a=g.a,lo=a[Math.max(0,i-1)][j],hi=a[Math.min(g.N,i+1)][j],l=a[i][Math.max(0,j-1)],r=a[i][Math.min(g.M,j+1)];let ux=hi.x-lo.x,uy=hi.y-lo.y,uz=hi.z-lo.z,vx=r.x-l.x,vy=r.y-l.y,vz=r.z-l.z;let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,mag=Math.hypot(nx,ny,nz)||1;if(nz<0){nx=-nx;ny=-ny;nz=-nz}let lam=clamp((nx*-.48+ny*-.53+nz*.70)/mag,0,1);return .20+.80*lam}
+function renderSheet(g){let sh=g.sh,p=pal(),set=p.sets[g.voice],dark=rgb(set[0]),mid=rgb(set[1]),light=rgb(set[2]),sp=Math.min(W,H),M=g.M,N=g.N;
+let alpha=sh.i<2?.46:sh.i===5?.88:.68,energy=clamp(g.e*.32,0,.35);
+ctx.globalCompositeOperation='source-over';ctx.lineJoin='round';ctx.lineCap='round';
+// Broad woven bands with directional illumination, rather than glowing particles.
+for(let j=0;j<M;j+=2){let k=Math.min(M,j+2),v=(j+k)/M-1,idx=Math.round((j+k)/2),grad=ctx.createLinearGradient(g.a[Math.round(N*.12)][idx].x,g.a[Math.round(N*.12)][idx].y,g.a[Math.round(N*.88)][idx].x,g.a[Math.round(N*.88)][idx].y);
+for(let i=0;i<=5;i++){let u=i/5,l=lighting(g,Math.round(u*N),idx),crease=.07*Math.sin(j*.77+sh.phase2)+.05*Math.cos(j*.29+sh.phase);let lit=clamp(l+crease+energy,0,1),col=lit<.62?blend(dark,mid,lit/.62):blend(mid,light,(lit-.62)/.38);let edge=.72+.28*Math.sin(Math.PI*(j+1)/(M+1));grad.addColorStop(u,rgba(col,alpha*edge))}
+strip(g,j,k);ctx.fillStyle=grad;ctx.fill()}
+for(let j=0;j<=M;j++){let v=j/M,lit=lighting(g,Math.round(N*.54),j),col=blend(mid,light,clamp(lit*.8+energy,0,1));trace(g,j);ctx.strokeStyle=rgba(col,(j%5===0?.61:.31)*alpha+.04);ctx.lineWidth=Math.max(.45,sp*(j%5===0?.00115:.00055));ctx.stroke()}
+for(let j of [0,M]){trace(g,j);ctx.strokeStyle=rgba(light,.50*alpha);ctx.lineWidth=Math.max(.6,sp*.001);ctx.stroke()}
+// Tiny cross-fibre details restricted to highlighted ridges.
+if(!mobile){for(let j=3;j<M;j+=6){for(let i=9;i<N-9;i+=7){let l=lighting(g,i,j);if(l<.72)continue;let a=g.a[i][j],b=g.a[i+2][Math.min(M,j+1)];ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineWidth=Math.max(.45,sp*.0005);ctx.strokeStyle=rgba(light,.14+energy*.15);ctx.stroke()}}}
+}
+function render(dt){if(rendererError)return;let p=pal(),bg=rgb(p.bg),sp=Math.min(W,H),grad=ctx.createRadialGradient(W*.45,H*.42,sp*.03,W*.5,H*.5,Math.hypot(W,H)*.64);grad.addColorStop(0,rgba(bg.map(x=>x+16)));grad.addColorStop(.60,p.bg);grad.addColorStop(1,rgba(bg.map(x=>x*.58)));ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+if(noteCount>0){
+let N=mobile?56:86,M=mobile?32:56;
+let order=sheets.map(sh=>makeSheet(sh,N,M));
+order.sort((a,b)=>a.a[Math.round(N*.5)][Math.round(M*.5)].z-b.a[Math.round(N*.5)][Math.round(M*.5)].z);
+for(let g of order)renderSheet(g);
+}
+if(grainPattern){ctx.globalAlpha=.56;ctx.fillStyle=grainPattern;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
+needsClear=false}
+let ac,master,dry,wet,rev,comp,an,bins,mediaNode,url,loading,samples=[],audio=new Audio(),sources=new Set(),timer,queue=[],next=0,tick=0,history=new Float32Array(20),lastFile=-10,playingToken=0;
+audio.loop=true;
+function status(s){$('status').textContent=s}
+function setupAudio(){if(ac)return;ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.78;dry=ac.createGain();dry.gain.value=.9;wet=ac.createGain();wet.gain.value=.28;rev=ac.createConvolver();let im=ac.createBuffer(2,Math.floor(ac.sampleRate*3.4),ac.sampleRate);for(let k=0;k<2;k++){let ar=im.getChannelData(k);for(let i=0;i<ar.length;i++){let t=i/ar.length;ar[i]=(Math.random()*2-1)*Math.pow(1-t,4)*Math.min(1,i/350)}}rev.buffer=im;comp=ac.createDynamicsCompressor();comp.threshold.value=-17;comp.knee.value=20;comp.ratio.value=3;comp.attack.value=.006;comp.release.value=.22;an=ac.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=.12;bins=new Uint8Array(an.frequencyBinCount);dry.connect(master);rev.connect(wet).connect(master);master.connect(comp).connect(an).connect(ac.destination)}
+function loadPiano(){if(loading)return loading;let roots=[];for(let o=2;o<=6;o++)for(let [name,pc] of [['C',0],['Ds',3],['Fs',6],['A',9]])roots.push({name:name+o,n:12*(o+1)+pc});loading=Promise.all(roots.map(async r=>{let ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),6500);try{let f=await fetch('https://tonejs.github.io/audio/salamander/'+r.name+'.mp3',{signal:ctrl.signal});if(f.ok)samples.push({n:r.n,b:await ac.decodeAudioData(await f.arrayBuffer())})}catch(e){}finally{clearTimeout(to)}}));return loading}
+function track(s,cleanup){sources.add(s);s.onended=()=>{sources.delete(s);try{s.disconnect();cleanup?.()}catch(e){}}}
+function stopVoices(){for(let s of sources)try{s.stop()}catch(e){}sources.clear()}
+function sound(e){let t=e.t,n=e.n,v=e.v,voice=e.voice,g=ac.createGain(),pan=ac.createStereoPanner(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=voice===3?2800:voice===0?5000:8500;pan.pan.value=[-.32,-.10,.36,.20][voice];g.connect(lp).connect(pan);pan.connect(dry);pan.connect(rev);let cleanup=()=>{g.disconnect();lp.disconnect();pan.disconnect()};
+let nearest=samples.reduce((a,b)=>!a||Math.abs(b.n-n)<Math.abs(a.n-n)?b:a,null);
+if(voice!==3&&nearest&&Math.abs(nearest.n-n)<=7){let s=ac.createBufferSource();s.buffer=nearest.b;s.playbackRate.value=2**((n-nearest.n)/12);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v*[.36,.25,.21][voice],t+.009);g.gain.setTargetAtTime(.0001,t+e.d,.27);s.connect(g);s.start(t);s.stop(t+e.d+1.5);track(s,cleanup)}
+else{let f=440*2**((n-69)/12),bow=voice===3,partials=bow?[1,2.001,2.997,4.006,5.41]:[1,2.001,3.004,4.009,5.015],amp=bow?.039:.12;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v*amp,t+(bow?.13:.008));g.gain.exponentialRampToValueAtTime(Math.max(.0002,v*amp*(bow?.65:.20)),t+(bow?.55:.20));g.gain.setTargetAtTime(.0001,t+e.d,bow?.72:.24);let remain=partials.length;partials.forEach((k,i)=>{let o=ac.createOscillator(),h=ac.createGain();o.frequency.value=f*k;h.gain.value=i===0?1:(bow?.24:.53)/k**1.4;o.connect(h).connect(g);o.start(t);o.stop(t+e.d+2.6);track(o,()=>{h.disconnect();if(--remain===0)cleanup()})})}}
+const chords=[
+{bass:38,tones:[50,53,57,60,64,69,72,76]}, {bass:41,tones:[53,57,60,64,67,69,72,76]},
+{bass:35,tones:[50,54,57,61,64,69,73,76]}, {bass:34,tones:[50,53,57,60,62,65,69,74]},
+{bass:43,tones:[55,58,62,65,69,72,74,77]}, {bass:40,tones:[52,55,59,62,66,69,71,74]},
+{bass:36,tones:[52,55,59,62,67,69,71,74]}, {bass:33,tones:[49,55,57,60,64,67,72,76]},
+{bass:42,tones:[54,57,61,64,68,69,73,76]}, {bass:37,tones:[49,52,56,59,64,68,71,76]}];
+const routes=[[0,1,3,4,6,7],[0,2,8,5,9,7],[3,4,1,6,2,0],[8,9,5,7,3,0]];
+const motifs=[[0,2,4,3,6,5,3,1,4,2,7],[3,1,4,6,2,5,0,4,7,5,2],[0,4,1,5,3,7,4,2,6,3,1]];
+const rythm=[[5,7,4,9,5,8,3],[7,3,8,5,4,11,6],[3,4,5,3,7,4,6],[11,8,13,5,9,7,4]];
+function beatAt(i,pattern,offset){let sum=pattern.reduce((a,b)=>a+b,0),p=((i+offset)%sum+sum)%sum;let a=0;for(let k=0;k<pattern.length;k++){if(p===a)return k;a+=pattern[k]}return -1}
+function buildEvents(i,t,bpm){
+ let phrase=Math.floor(i/240),sec=phrase%4,bar=Math.floor(i/60),pos=i%60,unit=60/bpm/12,route=routes[phrase%4],ch=chords[route[(bar+Math.floor(phrase/4))%route.length]];
+ let out=[],arc=.55+.45*Math.sin(Math.PI*((i%240)/240)),m=motifs[(phrase+Math.floor(bar/3))%3],h=beatAt(i,rythm[sec],phrase*3),k=beatAt(i,[8,11,5,9,7],11+phrase*2);
+ function add(n,v,voice,d,off=0){out.push({n,v:clamp(v,.1,.92),voice,d,t:t+off})}
+ if(pos===0){add(ch.bass,.52+.14*arc,0,2.9);if(sec!==3)add(ch.tones[1],.28,3,3.4,.055)}
+ if(pos===31&&sec!==3)add(ch.bass+12,.30+.15*arc,0,1.8,.012);
+ if(h>=0&&!(sec===3&&pos>35)){let j=m[(Math.floor(i/5)+h+phrase)%m.length];if(sec===1)j=7-j;let n=ch.tones[j];add(n,(.30+.20*arc+.08*Math.sin(i*.39))*(h===0?1:.76),1,.58+unit*3,.006*(h%3))}
+ if(k>=0&&!(sec===0&&pos<13)&&!(sec===3&&k%2===0)){let j=m[(Math.floor(i/8)+k+3)%m.length],n=ch.tones[j];if(n<66)n+=12;if(sec===2&&k===2&&n<78)n+=12;add(n,.30+.20*arc,2,.75+.45*(k===0),.013)}
+ if(sec===2&&pos>=40&&pos<52&&pos%3===1){let j=(pos-40)/3|0;add(ch.tones[(j+3)%8]+(j===3?12:0),.29+j*.055,2,.44,.009)}
+ if((pos===19||pos===43)&&sec!==3){add(ch.tones[2+(bar%4)],.34+.13*arc,3,2.3,.035);if(sec===1)add(ch.tones[5],.21,3,3.0,.12)}
+ if(sec===3&&(pos===17||pos===47))add(ch.tones[pos===17?5:7],.34,2,2.8,.01);
+ return out;
+}
+function schedule(){if(mode!=='score'||paused)return;let bpm=+$('tempo').value;while(next<ac.currentTime+.13){for(let e of buildEvents(tick,next,bpm)){sound(e);queue.push(e)}next+=60/bpm/12*(1+.018*Math.sin(tick*.16));tick++}}
+function halt(){clearInterval(timer);queue=[];stopVoices();audio.pause()}
+async function playScore(){let token=++playingToken;$('play').disabled=true;try{setupAudio();await ac.resume();halt();mode='idle';paused=false;status('Loading acoustic piano…');await loadPiano();if(token!==playingToken)return;await ac.resume();master.gain.setTargetAtTime(.78,ac.currentTime,.04);mode='score';newSeed();tick=0;next=ac.currentTime+.10;timer=setInterval(schedule,25);schedule();$('pause').textContent='Pause';status(samples.length>=4?'Piano / resonant glass / evolving score':'Synthesised piano / resonant glass')}catch(e){status(e.message)}finally{$('play').disabled=false}}
+$('play').onclick=playScore;
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;playingToken++;try{setupAudio();await ac.resume();halt();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;if(!mediaNode){mediaNode=ac.createMediaElementSource(audio);mediaNode.connect(master)}master.gain.setTargetAtTime(.78,ac.currentTime,.04);mode='file';paused=false;history.fill(0);lastFile=-10;newSeed();await audio.play();$('pause').textContent='Pause';status(f.name+' / spectral deposition')}catch(e){mode='idle';status(e.message)}};
+$('pause').onclick=async()=>{if(mode==='idle')return;paused=!paused;$('pause').textContent=paused?'Resume':'Pause';if(paused){halt();master.gain.setTargetAtTime(0,ac.currentTime,.04);status('Paused')}else{await ac.resume();master.gain.setTargetAtTime(.78,ac.currentTime,.04);if(mode==='score'){next=ac.currentTime+.06;timer=setInterval(schedule,25);schedule()}else await audio.play();status('Playing')}};
+function fileEvents(){an.getByteFrequencyData(bins);let hits=[];for(let k=0;k<20;k++){let lo=38*1.37**k,hi=lo*1.37,f=Math.max(1,Math.floor(lo*an.fftSize/ac.sampleRate)),to=Math.min(bins.length,Math.max(f+1,Math.ceil(hi*an.fftSize/ac.sampleRate)));if(to<=f)continue;let v=0;for(let j=f;j<to;j++)v+=bins[j]/255;v/=to-f;let rise=v-history[k];history[k]+=(v-history[k])*.15;if(v>.11&&rise>.042)hits.push({k,v,rise})}if(hits.length&&time-lastFile>.075){hits.sort((a,b)=>b.rise-a.rise);for(let h of hits.slice(0,3))emit({n:35+h.k*3,v:clamp(h.v+h.rise,.2,.95),voice:h.k<5?0:h.k<12?1:h.k<17?2:3});lastFile=time}}
+$('reset').onclick=newSeed;$('palette').onchange=newSeed;$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(stage.requestFullscreen)stage.requestFullscreen().catch(()=>status('Fullscreen unavailable'))};$('save').onclick=()=>{let a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='chromatic-resonance-v05.png';a.click()};
+function frame(ms){requestAnimationFrame(frame);let dt=Math.min(.065,last?(ms-last)/1000:.016);last=ms;if(!paused&&mode!=='idle'){time+=dt;if(mode==='score'){queue.sort((a,b)=>a.t-b.t);while(queue.length&&queue[0].t<=ac.currentTime+.006)emit(queue.shift())}else if(!audio.paused)fileEvents();updateVisual(dt);if(ms-lastDraw>=(mobile?42:29)){render(dt);lastDraw=ms}}else if(needsClear)render(0)}
+try{setupGL();let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(resize,130)}).observe(stage);requestAnimationFrame(frame)}catch(e){rendererError=true;status('Renderer: '+e.message);$('hint').textContent='RENDERER INITIALISATION FAILED';$('play').disabled=true}
+</script></body></html>
