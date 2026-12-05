@@ -1,0 +1,21 @@
+/* LAZ decoder: LASzip through laz-perf WebAssembly; never generates geometry. */
+let factory;
+async function init(){
+ if(factory)return factory;
+ // The web build is an Emscripten UMD factory. Use its companion WASM at the same pinned CDN path.
+ const root='https://cdn.jsdelivr.net/npm/laz-perf@0.0.7/lib/web/';
+ importScripts(root+'laz-perf.js');
+ const create=typeof createLazPerf==='function'?createLazPerf:typeof LazPerf==='function'?LazPerf:typeof LazPerf!=='undefined'&&typeof LazPerf.create==='function'?LazPerf.create:typeof Module==='function'?Module:null;
+ if(!create)throw Error('LAZ decoder factory unavailable');
+ factory=await create({locateFile:path=>root+path});return factory;
+}
+
+// Stratified baseline + bounded, disjoint low-elevation reserve from the real decoded source.
+// Reserve is a global elevation heuristic; later scatter uses local terrain.
+function sampleHash(x){x=Math.imul(x^(x>>>16),0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);return ((x^(x>>>16))>>>0)/4294967296;}
+function createSelector(n,cap,bias,zmin,zmax){const count=Math.min(n,cap),reserve=n>count?Math.min(Math.floor(count*.25*Math.min(1,bias)),count-1):0,base=count-reserve,p=new Float32Array(count*3),tone=new Float32Array(count);let j=0,lowSeen=0,otherSeen=0,lowUsed=0,otherUsed=0;const threshold=zmin+Math.max(.7,(zmax-zmin)*.16);
+ function target(k){const start=Math.floor(k*n/base),end=Math.floor((k+1)*n/base);return start+Math.floor(sampleHash(k+17)*Math.max(1,end-start));}
+ let next=target(0);function write(index,x,y,z,t){p[index*3]=x;p[index*3+1]=y;p[index*3+2]=z;tone[index]=t;}
+ function take(i,x,y,z,t){if(j<base&&i===next){write(j++,x,y,z,t);next=j<base?target(j):n;return;}if(!reserve)return;if(y<=threshold){lowSeen++;if(lowUsed<reserve){write(base+lowUsed++,x,y,z,t);otherUsed=Math.min(otherUsed,reserve-lowUsed);}else{const k=Math.floor(sampleHash(i+173)*lowSeen);if(k<reserve)write(base+k,x,y,z,t);}}else{otherSeen++;const room=reserve-lowUsed;if(!room)return;if(otherUsed<room){write(count-1-otherUsed++,x,y,z,t);}else{const k=Math.floor(sampleHash(i+771)*otherSeen);if(k<room)write(count-1-k,x,y,z,t);}}}
+ function finish(){const kept=base+lowUsed+otherUsed;if(otherUsed&&kept<count){p.copyWithin((base+lowUsed)*3,(count-otherUsed)*3);tone.copyWithin(base+lowUsed,count-otherUsed);}return {p:p.subarray(0,kept*3),tone:tone.subarray(0,kept),n,spatialRetained:lowUsed};}return {take,finish,needs(i){return reserve>0||i===next;}};}
+self.onmessage=async({data:{b,cap,floorBias=1}})=>{let M,zip,ptr=0,point=0;try{const d=new DataView(b);if(d.byteLength<227||d.getUint32(0,false)!==0x4c415346)throw Error('Invalid LAS/LAZ header');let n=d.getUint32(107,true);if(d.getUint8(25)>=4&&d.byteLength>=375){const ext=Number(d.getBigUint64(247,true));if(ext>0)n=ext;}const stride=d.getUint16(105,true),scale=[131,139,147].map(i=>d.getFloat64(i,true)),origin=[155,163,171].map(i=>d.getFloat64(i,true));if(!Number.isSafeInteger(n)||n<1||stride<14||!scale.every(Number.isFinite))throw Error('Invalid point count or scale');const cx=(d.getFloat64(179,true)+d.getFloat64(187,true))/2,cy=(d.getFloat64(195,true)+d.getFloat64(203,true))/2,cz=d.getFloat64(219,true),zmax=d.getFloat64(211,true)-cz;M=await init();ptr=M._malloc(b.byteLength);point=M._malloc(stride);if(!ptr||!point)throw Error('Not enough decoder memory');M.HEAPU8.set(new Uint8Array(b),ptr);zip=new M.LASZip();zip.open(ptr,b.byteLength);const selector=createSelector(n,cap,Math.max(0,floorBias),0,Math.max(0,zmax));let heap=M.HEAPU8.buffer,h=new DataView(heap,point,stride);for(let i=0;i<n;i++){zip.getPoint(point);if(selector.needs(i)){if(heap!==M.HEAPU8.buffer){heap=M.HEAPU8.buffer;h=new DataView(heap,point,stride);}const x=h.getInt32(0,true)*scale[0]+origin[0]-cx,y=h.getInt32(8,true)*scale[2]+origin[2]-cz,z=-(h.getInt32(4,true)*scale[1]+origin[1]-cy),intensity=h.getUint16(12,true),t=.65+.35*(intensity?Math.min(1,Math.log1p(intensity)/9):.75);selector.take(i,x,y,z,t);}if(i%Math.max(1,Math.floor(n/40))===0)postMessage({progress:Math.floor(i/n*100)});}const data=selector.finish();postMessage(data,[data.p.buffer,data.tone.buffer]);}catch(e){postMessage({error:e.message||String(e)});}finally{try{zip?.delete();if(ptr)M._free(ptr);if(point)M._free(point);}catch{}}};
