@@ -1,8 +1,7 @@
 name: Lab publish queue
 on:
-  pull_request_target:
-    branches: [main]
-    types: [labeled, ready_for_review, reopened, synchronize]
+  issue_comment:
+    types: [created]
   push:
     branches: [main]
     paths:
@@ -10,7 +9,7 @@ on:
       - 'scripts/lab-publish-queue.py'
   workflow_dispatch:
   schedule:
-    - cron: '17,32,47 * * * *'
+    - cron: '*/5 * * * *'
 permissions:
   contents: write
   pull-requests: write
@@ -18,15 +17,16 @@ permissions:
   pages: write
 concurrency:
   group: lab-publication
-  queue: max
   cancel-in-progress: false
 jobs:
   publish:
     if: >-
-      github.event_name != 'pull_request_target' ||
-      (github.event.pull_request.head.repo.full_name == github.repository &&
-      startsWith(github.event.pull_request.head.ref, 'lab-queue/') &&
-      contains(github.event.pull_request.labels.*.name, 'lab-ready'))
+      github.event_name != 'issue_comment' ||
+      (github.event.issue.pull_request != null &&
+      (github.event.comment.author_association == 'OWNER' ||
+       github.event.comment.author_association == 'MEMBER' ||
+       github.event.comment.author_association == 'COLLABORATOR') &&
+      github.event.comment.body == '/lab-publish')
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
