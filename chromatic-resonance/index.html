@@ -1,131 +1,175 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chromatic Resonance — v.08</title><style>
-*{box-sizing:border-box}body{margin:0;background:#131310;color:#e7e2d8;font:12px/1.55 Arial,sans-serif}header,.intro,.controls,footer{max-width:1600px;margin:auto;padding:18px 24px}header{display:flex;justify-content:space-between;letter-spacing:.16em}a{color:inherit;text-decoration:none}h1{font-weight:400;font-size:clamp(30px,5vw,54px);letter-spacing:-.05em;margin:0}.intro{padding-top:0}.intro p,footer p{color:#a7a297;margin:4px 0 10px}#stage{height:min(77vh,1000px);min-height:320px;position:relative;background:#292924;overflow:hidden}canvas{display:block;width:100%;height:100%}#stage:fullscreen{width:100%;height:100%}#hint{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;cursor:pointer;background:transparent;border:0;width:100%;height:100%;color:#e6e0cf;letter-spacing:.18em;text-shadow:0 1px 9px #000}#hint[hidden]{display:none}#full{position:absolute;right:12px;bottom:12px;background:#171713ad}.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid #35342e}button,select,.file,.version{font:inherit;background:#22211d;color:inherit;border:1px solid #646057;padding:8px 12px;cursor:pointer}button:hover,.file:hover,.version:hover{background:#38372e}button:disabled{opacity:.45}label{display:flex;gap:7px;align-items:center}input[type=range]{width:85px;accent-color:#d7bca0}#file{display:none}#status{color:#aca79c;flex:1;min-width:160px}.version{display:inline-block}.version[aria-current]{border-color:#dbc2a4}@media(max-width:600px){header,.intro,.controls,footer{padding:13px}#stage{height:61vh}}
-</style></head><body><header><a href="../">← THE LAB</a><span>AUDIO / V.08</span></header><div class="intro"><h1>Chromatic Resonance</h1><p>Acoustic traces — a self-contained musical composition inscribes a changing field.</p></div><div id="stage"><canvas id="c"></canvas><button id="hint" type="button">PLAY COMPOSITION</button><button id="full">FULLSCREEN</button></div><div class="controls"><button id="play">Play composition</button><button id="pause">Pause</button><button id="reset">New seed</button><label class="file" for="file">Use audio file</label><input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" ><label>Sensitivity <input id="intensity" type="range" min=".35" max="1.8" step=".05" value="1"></label><label>Flow <input id="flow" type="range" min="0" max="1.8" step=".05" value="1.0"></label><label>Tempo <input id="tempo" type="range" min="60" max="130" value="74"></label><label>Palette <select id="palette"><option value="0">Ivory / oxidised copper</option><option value="1">Ultramarine / gold</option><option value="2">Graphite / rose</option></select></label><button id="save">Save still</button><span id="status" role="status">Silence · press play to begin</span></div><footer><p>V.08 — local sampled composition and live acoustic traces. The score uses original synthesized resonant material samples; no external downloads are required. Use your own audio for direct playback and analysis. V.07 — external recording dependency; playback failure reported. V.06 — inverse sonification. Earlier experiments are preserved.</p><a class="version" href="versions/v.01/">v.01</a> <a class="version" href="versions/v.02/">v.02</a> <a class="version" href="versions/v.03/">v.03</a> <a class="version" href="versions/v.04/">v.04</a> <a class="version" href="versions/v.05/">v.05</a> <a class="version" href="versions/v.06/">v.06</a> <a class="version" href="versions/v.07/">v.07</a> <a class="version" href="./" aria-current="page">v.08 · current</a></footer>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chromatic Resonance — v.09</title><style>
+*{box-sizing:border-box}body{margin:0;background:#131310;color:#e7e2d8;font:12px/1.55 Arial,sans-serif}header,.intro,.controls,footer{max-width:1600px;margin:auto;padding:18px 24px}header{display:flex;justify-content:space-between;letter-spacing:.16em}a{color:inherit;text-decoration:none}h1{font-weight:400;font-size:clamp(30px,5vw,54px);letter-spacing:-.05em;margin:0}.intro{padding-top:0}.intro p,footer p{color:#a7a297;margin:4px 0 10px}#stage{height:min(76vh,1000px);min-height:320px;position:relative;background:#292924;overflow:hidden}canvas{display:block;width:100%;height:100%}#stage:fullscreen{width:100%;height:100%}#hint{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;cursor:pointer;background:transparent;border:0;width:100%;height:100%;color:#e6e0cf;letter-spacing:.18em;text-shadow:0 1px 9px #000}#hint[hidden]{display:none}#full{position:absolute;right:12px;bottom:12px;background:#171713ad}.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid #35342e}button,select,.file,.version{font:inherit;background:#22211d;color:inherit;border:1px solid #646057;padding:8px 12px;cursor:pointer}button:hover,.file:hover,.version:hover{background:#38372e}button:disabled{opacity:.45}label{display:flex;gap:7px;align-items:center}input[type=range]{width:85px;accent-color:#d7bca0}#file{display:none}#status{color:#aca79c;flex:1;min-width:160px}.version{display:inline-block}.version[aria-current]{border-color:#dbc2a4}@media(max-width:600px){header,.intro,.controls,footer{padding:13px}#stage{height:61vh}}
+</style></head><body><header><a href="../">← THE LAB</a><span>AUDIO / V.09</span></header><div class="intro"><h1>Chromatic Resonance</h1><p>Matter Score — audible pressure forms, fractures and reconstitutes a field of pigment.</p></div><div id="stage"><canvas id="c"></canvas><button id="hint" type="button">PLAY MATTER SCORE</button><button id="full">FULLSCREEN</button></div><div class="controls"><button id="play">Play composition</button><button id="pause">Pause</button><button id="reset">New seed</button><label class="file" for="file">Use audio file</label><input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" ><label>Material response <input id="intensity" type="range" min=".35" max="1.8" step=".05" value="1"></label><label >Transport <input id="flow" type="range" min="0" max="1.8" step=".05" value="1.0"></label><label >Score pace <input id="tempo" type="range" min="60" max="130" value="88"></label><label>Palette <select id="palette"><option value="0">Porcelain / copper / cobalt</option><option value="1">Carbon / ochre / lilac</option><option value="2">Alabaster / carmine</option></select></label><button id="save">Save still</button><span id="status" role="status">Ready · press play to form the material</span></div><footer><p>V.09 — Matter Score. A spectral material simulation: deposition, advection, rupture, compression and granular accretion respond to the final audible signal. Independent modal percussion, resampled grains and spatial drones form the soundtrack. All sound is locally generated or loaded from a user file. V.08 — local score and filaments. V.07 — acoustic traces / external recording dependency. Earlier versions remain accessible.</p><a class="version" href="versions/v.01/">v.01</a> <a class="version" href="versions/v.02/">v.02</a> <a class="version" href="versions/v.03/">v.03</a> <a class="version" href="versions/v.04/">v.04</a> <a class="version" href="versions/v.05/">v.05</a> <a class="version" href="versions/v.06/">v.06</a> <a class="version" href="versions/v.07/">v.07</a> <a class="version" href="versions/v.08/">v.08</a> <a class="version" href="./" aria-current="page">v.09 · current</a></footer>
 <script>
 'use strict';
-const $=id=>document.getElementById(id),c=$('c'),stage=$('stage'),ctx=c.getContext('2d',{alpha:false}),TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
-const ink=document.createElement('canvas'),g=ink.getContext('2d',{alpha:false});
-let W=1,H=1,mobile=false,seed=Math.random()*10000,rs=seed>>>0,paused=false,active=false,mode='idle',last=0,phase=0,elapsed=0,drawAt=0,particles=[],bands=new Float32Array(12),fast=new Float32Array(12),old=new Float32Array(12),carry=new Float32Array(12),flux=0,rms=0,centroid=.5,motion=0,strokeCount=0,silence=0;
-const palettes=[
-{bg:[12,17,17],colors:[[65,111,105],[114,157,139],[207,215,187],[234,224,196],[222,193,140],[195,124,84],[155,83,66],[239,230,208],[188,205,194],[140,178,166],[242,205,153],[244,239,222]]},
-{bg:[12,15,26],colors:[[49,84,133],[70,125,158],[119,173,192],[185,215,214],[239,220,161],[218,162,80],[168,112,60],[220,220,188],[168,192,222],[131,149,207],[231,201,153],[241,233,217]]},
-{bg:[20,16,21],colors:[[89,74,103],[145,109,147],[201,172,186],[235,212,199],[183,158,147],[163,93,87],[209,130,112],[235,218,205],[194,177,203],[142,137,166],[220,192,173],[242,232,225]]}];
-function random(){rs=(Math.imul(rs,1664525)+1013904223)>>>0;return rs/4294967296}
-function col(a,alpha){return 'rgba('+a.join(',')+','+clamp(alpha,0,1)+')'}
-function pal(){return palettes[+$('palette').value]}
-function status(t){$('status').textContent=t}
-function clear(){particles=[];strokeCount=0;carry.fill(0);phase=0;elapsed=0;const p=pal();g.fillStyle=col(p.bg,1);g.fillRect(0,0,W,H);ctx.drawImage(ink,0,0);$('hint').hidden=active}
-function resize(){let w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight),d=Math.min(devicePixelRatio||1,1.6,1920/w,1200/h);mobile=w<700;let prev=document.createElement('canvas');prev.width=ink.width;prev.height=ink.height;if(prev.width&&prev.height)prev.getContext('2d').drawImage(ink,0,0);W=c.width=ink.width=Math.max(1,Math.round(w*d));H=c.height=ink.height=Math.max(1,Math.round(h*d));g.fillStyle=col(pal().bg,1);g.fillRect(0,0,W,H);if(strokeCount)g.drawImage(prev,0,0,W,H);ctx.drawImage(ink,0,0)}
-function reset(){seed=Math.random()*10000;rs=seed>>>0;clear()}
-function analyse(){an.getFloatFrequencyData(spectrum);an.getFloatTimeDomainData(waveform);let sum=0;for(let v of waveform)sum+=v*v;rms=Math.sqrt(sum/waveform.length);
-let sens=+$('intensity').value,total=0,weighted=0,change=0;
-for(let k=0;k<12;k++){let low=40*1.65**k,high=low*1.65,from=Math.max(1,Math.floor(low*an.fftSize/ac.sampleRate)),to=Math.min(spectrum.length,Math.max(from+1,Math.ceil(high*an.fftSize/ac.sampleRate)));let e=0;for(let i=from;i<to;i++){let d=spectrum[i];if(Number.isFinite(d))e+=10**(d/10)}e=Math.sqrt(e/Math.max(1,to-from));let v=clamp(Math.log1p(e*380*sens)/2.65,0,1);change+=Math.max(0,v-old[k]);old[k]=v;fast[k]=v;bands[k]=mix(bands[k],v,v>bands[k]?.46:.12);total+=v;weighted+=v*k/11}
-flux=mix(flux,change/12,.48);centroid=mix(centroid,total?weighted/total:.5,.15);motion=clamp(Math.log1p(rms*90*sens)/2.5,0,1);return rms>.00045&&total>.025}
-function emit(k,amp,onset){let a=k/11,sp=Math.min(W,H),t=phase,s=seed*.0017;
-// A sweeping source manifold, offset by measured spectral centroid and register.
-let u=(.50+.30*Math.sin(t*.32+s+a*2.2)),v=.50+.29*Math.sin(t*.42+s*.6+a*3.7);
-let angle=-.48+1.04*Math.sin(t*.16+s+a*.9);
-let spread=(.035+.13*amp)*(1-a*.45);
-let jitter=(random()-.5)*spread,offset=(a-.5)*.33+(random()-.5)*spread*.7;
-let x=u+Math.cos(angle)*jitter-Math.sin(angle)*offset*sp/W,y=v+Math.sin(angle)*jitter+Math.cos(angle)*offset*sp/H;
-let group=k<4?0:k<8?1:2,life=(1.1+random()*2.7)*(1.30-a*.42),speed=(.095+random()*.095)*(1.15+.62*amp);
-particles.push({x,y,px:x,py:y,k,group,age:0,life,speed,amp,heading:angle+(random()-.5)*.28+onset*.7*(random()-.5),phase:random()*TAU,ink:.44+random()*.56});
+const $=id=>document.getElementById(id),canvas=$('c'),stage=$('stage'),ctx=canvas.getContext('2d',{alpha:false});
+const TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
+let seed=(Math.random()*4294967295)>>>0,rs=seed,active=false,paused=false,mode='idle',last=0,acc=0,elapsed=0,quiet=0,frameCount=0;
+function rand(){rs=(Math.imul(rs,1664525)+1013904223)>>>0;return rs/4294967296}
+const pal=[
+{bg:[12,16,20],lo:[28,46,59],mid:[53,113,132],hot:[173,79,44],high:[229,215,179]},
+{bg:[16,13,17],lo:[50,35,64],mid:[112,92,132],hot:[181,123,40],high:[241,220,181]},
+{bg:[20,13,15],lo:[71,32,37],mid:[146,55,57],hot:[199,105,82],high:[240,222,204]}];
+const layer=document.createElement('canvas'),g=layer.getContext('2d',{alpha:false});
+let w=0,h=0,N=0,mat,pig,heat,vel,mat2,pig2,heat2,noise,noise2,im,stampCount=0,events=[],carry=0;
+const bands=new Float32Array(16),raw=new Float32Array(16),prev=new Float32Array(16);
+let rms=0,level=0,flux=0,centroid=0,low=0,mid=0,high=0,peak=0,transientAge=10;
+function status(s){$('status').textContent=s}
+function hash(x,y,s){let a=Math.imul(x+193,374761393)+Math.imul(y+773,668265263)+s|0;a=Math.imul(a^(a>>>13),1274126177);return ((a^(a>>>16))>>>0)/4294967295}
+function smoothNoise(x,y,size,seed){let u=x/size,v=y/size,X=Math.floor(u),Y=Math.floor(v),a=u-X,b=v-Y;a=a*a*(3-2*a);b=b*b*(3-2*b);return lerp(lerp(hash(X,Y,seed),hash(X+1,Y,seed),a),lerp(hash(X,Y+1,seed),hash(X+1,Y+1,seed),a),b)}
+function fit(){
+ let sw=Math.max(1,stage.clientWidth),sh=Math.max(1,stage.clientHeight),ratio=sw/sh,d=Math.min(devicePixelRatio||1,1.6,2048/sw,1280/sh);
+ canvas.width=Math.round(sw*d);canvas.height=Math.round(sh*d);
+ let nw=sw<700?400:640,nh=Math.round(nw/ratio);nh=clamp(nh,180,440);
+ if(w===nw&&h===nh)return;
+ let old=mat,op=pig,oh=heat,ow=w,hh=h;
+ w=layer.width=nw;h=layer.height=nh;N=w*h;mat=new Float32Array(N);pig=new Float32Array(N);heat=new Float32Array(N);vel=new Float32Array(N);mat2=new Float32Array(N);pig2=new Float32Array(N);heat2=new Float32Array(N);noise=new Float32Array(N);noise2=new Float32Array(N);im=g.createImageData(w,h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let i=y*w+x;noise[i]=.52*smoothNoise(x,y,13,seed)+.29*smoothNoise(x,y,4,seed+17)+.19*hash(x,y,seed+73);noise2[i]=smoothNoise(x,y,47,seed+311);if(old&&ow&&hh){let j=Math.min(hh-1,Math.floor(y/h*hh))*ow+Math.min(ow-1,Math.floor(x/w*ow));mat[i]=old[j];pig[i]=op[j];heat[i]=oh[j]}}
 }
-function field(p,t){let x=(p.x-.5)*W/Math.min(W,H),y=(p.y-.5)*H/Math.min(W,H),a=seed*.0013;let bass=(bands[0]+bands[1]+bands[2]+bands[3])/4,hi=(bands[8]+bands[9]+bands[10]+bands[11])/4;
-let v=.83*Math.sin(x*4.8+y*3.5+a+t*.23)+.64*Math.cos(x*2.5-y*5.2-a*.7+t*.17)+.38*Math.sin(x*9.2+y*8.1+a+t*.33);
-let bend=.22*Math.sin((x-y)*18+p.phase*.25+t*.4)*hi;
-return -.25+v*(.68+bass*.7)+bend+(.40-centroid)*.95+(p.k/11-.5)*.45;
+function reset(){
+ seed=(Math.random()*4294967295)>>>0;rs=seed;events=[];elapsed=0;stampCount=0;carry=0;transientAge=10;frameCount=0;w=0;h=0;mat=null;fit();paint();
 }
-function simulate(dt,audible){let flow=+$('flow').value,sp=Math.min(W,H);if(!audible){silence+=dt;return}silence=0;elapsed+=dt;phase+=dt*(.24+motion*.96);$('hint').hidden=true;
-let max=mobile?2600:6800,rate=mobile?210:420;
-for(let k=0;k<12;k++){let e=fast[k];if(e<.015)continue;carry[k]+=dt*rate*Math.pow(e,1.25)*(1+flux*4.1);let n=Math.min(40,Math.floor(carry[k]));carry[k]-=n;for(let i=0;i<n&&particles.length<max;i++)emit(k,e,flux)}
-let p=pal();
-// Slowly age the accumulated image only while sound is present.
-g.fillStyle=col(p.bg,1-Math.exp(-dt*.048));g.fillRect(0,0,W,H);
-let groups=Array.from({length:12},()=>[]);
-for(let q of particles){q.age+=dt;if(q.age>=q.life)continue;q.px=q.x;q.py=q.y;let target=field(q,phase),turn=Math.atan2(Math.sin(target-q.heading),Math.cos(target-q.heading));q.heading+=turn*Math.min(1,dt*(2.3+flow*3.1));let vel=q.speed*(.40+motion*1.35)*(.55+flow*.65);q.x+=Math.cos(q.heading)*vel*dt*sp/W;q.y+=Math.sin(q.heading)*vel*dt*sp/H;if(q.x<-.05||q.x>1.05||q.y<-.05||q.y>1.05){q.age=q.life;continue}groups[q.k].push(q)}
-particles=particles.filter(q=>q.age<q.life);
-g.lineCap='round';g.lineJoin='round';
-for(let k=0;k<12;k++){let e=bands[k],a=k/11,points=groups[k];if(!points.length)continue;let base=p.colors[k],width=sp*(.00065+.0012*(1-a)*e);
-for(let pass=0;pass<3;pass++){g.beginPath();for(let q of points){let fade=Math.min(1,q.age/.16,(q.life-q.age)/.35);if(fade<.02)continue;let dx=(q.x-q.px)*W,dy=(q.y-q.py)*H;let side=pass===0?0:pass===1?-.65:.65;let norm=Math.hypot(dx,dy)||1,ox=-dy/norm*width*side,oy=dx/norm*width*side;g.moveTo(q.px*W+ox,q.py*H+oy);g.lineTo(q.x*W+ox,q.y*H+oy);strokeCount++}
-g.lineWidth=Math.max(.40,width*(pass===0?1.45:.52));g.strokeStyle=col(base,(pass===0?.19:.28)*(.34+e*.66)*(1+flux*.9));g.stroke()}
-if(k>6&&flux>.018){g.beginPath();for(let i=0;i<points.length;i+=7){let q=points[i];if(q.age>.55)continue;g.moveTo(q.px*W,q.py*H);g.lineTo(q.x*W,q.y*H)}g.strokeStyle=col([250,240,213],.22+flux*.3);g.lineWidth=Math.max(.55,sp*.0008);g.stroke()}}
+function analyze(){
+ an.getFloatFrequencyData(spec);an.getFloatTimeDomainData(wave);let ss=0;for(let z of wave)ss+=z*z;rms=Math.sqrt(ss/wave.length);let sen=+$('intensity').value,sum=0,c=0,f=0;
+ for(let k=0;k<16;k++){let a=35*1.48**k,b=a*1.48,lo=Math.max(1,Math.floor(a*an.fftSize/ac.sampleRate)),hi=Math.min(spec.length,Math.max(lo+1,Math.ceil(b*an.fftSize/ac.sampleRate))),e=0,m=0;for(let j=lo;j<hi;j++){let z=Number.isFinite(spec[j])?10**(spec[j]/10):0;e+=z;m=Math.max(m,z)}
+ let v=clamp(Math.log1p(Math.sqrt(.64*m+.36*e/Math.max(1,hi-lo))*220*sen)/2.8,0,1);raw[k]=v;f+=Math.max(0,v-prev[k]);prev[k]=v;bands[k]=lerp(bands[k],v,v>bands[k]?.54:.14);sum+=v;c+=v*k/15;}
+ flux=lerp(flux,f/16,.55);centroid=lerp(centroid,sum?c/sum:.4,.18);level=lerp(level,clamp(Math.log1p(rms*70*sen)/2.3,0,1),.24);
+ low=(bands[0]+bands[1]+bands[2]+bands[3])/4;mid=(bands[4]+bands[5]+bands[6]+bands[7]+bands[8]+bands[9])/6;high=(bands[10]+bands[11]+bands[12]+bands[13]+bands[14]+bands[15])/6;
+ return rms>.0003&&sum>.045;
 }
-function render(){ctx.drawImage(ink,0,0);let v=ctx.createRadialGradient(W*.5,H*.5,Math.min(W,H)*.22,W*.5,H*.5,Math.hypot(W,H)*.64);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.36)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H)}
-// The composition is independent of the image. The final mix, including reverberation,
-// is the only input to the visual analysis.
-let ac,an,master,bus,comp,dry,wet,room,spectrum,waveform,buffers=[],loadPromise,sourceSet=new Set(),timer,next=0,beat=0,token=0,trackBuffer=null,trackNode=null,trackOffset=0,trackStarted=0;
-function setupAudio(){if(ac)return;ac=new (window.AudioContext||window.webkitAudioContext)();bus=ac.createGain();dry=ac.createGain();wet=ac.createGain();master=ac.createGain();comp=ac.createDynamicsCompressor();an=ac.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=.18;an.minDecibels=-100;an.maxDecibels=-8;spectrum=new Float32Array(an.frequencyBinCount);waveform=new Float32Array(an.fftSize);dry.gain.value=.95;wet.gain.value=.40;master.gain.value=.88;comp.threshold.value=-19;comp.knee.value=19;comp.ratio.value=3;comp.attack.value=.012;comp.release.value=.26;
-room=ac.createConvolver();let length=Math.floor(ac.sampleRate*4.8),imp=ac.createBuffer(2,length,ac.sampleRate);for(let k=0;k<2;k++){let a=imp.getChannelData(k);for(let i=0;i<length;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/length,4.5)*Math.min(1,i/900)}room.buffer=imp;bus.connect(dry).connect(master);bus.connect(room).connect(wet).connect(master);master.connect(comp).connect(an).connect(ac.destination)}
-function stop(){clearInterval(timer);timer=null;for(let s of sourceSet)try{s.stop()}catch(e){}sourceSet.clear();trackNode=null}
-function track(s,nodes){sourceSet.add(s);s.onended=()=>{sourceSet.delete(s);for(let n of nodes)try{n.disconnect()}catch(e){}}}
-
-let instruments=null;
-function makeInstruments(){
- if(instruments)return instruments;
- const sr=ac.sampleRate,base=130.81278265;
- let r=73123;const rand=()=>{r=(Math.imul(r,1664525)+1013904223)>>>0;return r/4294967296*2-1};
- function build(seconds,kind){
-   let b=ac.createBuffer(1,Math.ceil(sr*seconds),sr),a=b.getChannelData(0),lp=0,lp2=0;
-   const ratios=kind===0?[1,2,3,4.012,5.03,7.02]:kind===1?[1,2.002,3.01,4.06,6.25,8.4]:[1,1.998,3.004,4.01,5.013];
-   const amps=kind===0?[.56,.24,.14,.085,.04,.025]:kind===1?[.46,.22,.15,.09,.045,.025]:[.60,.19,.11,.06,.025];
-   for(let i=0;i<a.length;i++){
-      const t=i/sr;let y=0,n=rand();lp+=.075*(n-lp);lp2+=.008*(lp-lp2);
-      for(let k=0;k<ratios.length;k++){
-        let env=kind===0?Math.exp(-t*(.68+k*.57)):kind===1?Math.exp(-t*(1.45+k*.95)):Math.min(1,t/.33)*Math.exp(-t*(.19+k*.15));
-        let drift=kind===2?.62*Math.sin(t*1.9+k*.71)+.17*Math.sin(t*5.1):0;
-        y+=amps[k]*env*Math.sin(TAU*base*ratios[k]*t+drift+(kind===1?.10*Math.sin(TAU*base*t*2):0));
-      }
-      if(kind===1)y+=(lp-lp2)*.19*Math.exp(-t*16);if(kind===2)y+=(lp-lp2)*.09*Math.min(1,t/.5)*Math.exp(-t*.5);
-      const attack=Math.min(1,t/(kind===2?.14:.012)),tail=Math.min(1,(seconds-t)/.07);
-      a[i]=Math.tanh(y*.8)*attack*tail;
-   }
-   return b;
+// Deposition is made of filled fractured masses, not paths. Each active
+// frequency excites different scales, mineral ratios and surface topology.
+function deposit(k,a,burst=false){
+ let q=k/15,t=elapsed,ang=t*.13+seed*.000000003+q*TAU*1.37;
+ let orbit=.16+.14*Math.sin(t*.071+q*6.8);
+ let cx=w*(.5+orbit*Math.sin(ang+q*2.9)+(rand()-.5)*(.32+.10*high));
+ let cy=h*(.5+.28*Math.cos(ang*.89+q*4.3)+(rand()-.5)*.28);
+ let radius=h*(.035+.19*(1-q))*(.55+a*.85)*(burst?1.16:1),rx=radius*(1.15+rand()*1.45),ry=radius*(.62+rand()*.65);
+ let theta=ang+rand()*2,co=Math.cos(theta),si=Math.sin(theta),color=clamp(.17+.65*q+.20*(rand()-.5),.03,.98),mass=(.28+.65*a)*(burst?1.3:1),f1=3+Math.floor(rand()*5),f2=7+Math.floor(rand()*7),phase=rand()*TAU;
+ let extent=Math.ceil(Math.max(rx,ry)*1.6),x0=Math.max(1,Math.floor(cx-extent)),x1=Math.min(w-2,Math.ceil(cx+extent)),y0=Math.max(1,Math.floor(cy-extent)),y1=Math.min(h-2,Math.ceil(cy+extent));
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+ let i=y*w+x,dx=x-cx,dy=y-cy,u=(dx*co+dy*si)/rx,v=(-dx*si+dy*co)/ry,r=Math.hypot(u,v);
+ if(r>1.45)continue;
+ let th=Math.atan2(v,u),edge=.92+.16*Math.sin(th*f1+phase)+.095*Math.cos(th*f2-phase)+.10*(noise2[i]-.5);
+ let profile=clamp((edge-r)*4,0,1);if(profile<=0)continue;
+ let cells=.58+.42*Math.sin(u*(9+q*10)+Math.sin(v*8+phase)*2.1+phase)*Math.cos(v*11-u*4);
+ let fine=.58+.7*noise[i],fissure=Math.pow(Math.abs(Math.sin(u*12+v*9+noise2[i]*11+phase)),.44);
+ let structure=profile*(.19+.81*cells)*fine*(.28+.72*fissure);
+ if(burst){let split=Math.abs(Math.sin(th*5+phase+2*r));structure*=.20+.80*clamp((split-.12)*2.8,0,1)}
+ let add=structure*mass;
+ let old=mat[i],total=old+add;
+ pig[i]=total>.0001?(pig[i]*old+color*add)/total:color;mat[i]=Math.min(2.7,total);
+ heat[i]=Math.min(1.8,heat[i]+add*(.18+.55*q+.45*(burst?1:0)));vel[i]=Math.min(1,vel[i]+structure*.48);
  }
- instruments=[build(3.6,0),build(2.1,1),build(5.5,2)];
- return instruments;
+ stampCount++;events.push({x:cx,y:cy,r:radius,t:elapsed,power:a,k});if(events.length>16)events.shift();
 }
-function voice(t,kind,n,amp,pan,release=1.8){
- if(sourceSet.size>70)return;
- let b=makeInstruments()[kind],s=ac.createBufferSource(),env=ac.createGain(),p=ac.createStereoPanner();
- let rate=2**((n-48)/12),duration=Math.min(release,b.duration/rate),attack=Math.min(duration*.25,kind===2?.22:.012);
- s.buffer=b;s.playbackRate.value=rate;p.pan.value=clamp(pan,-.8,.8);
- env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(amp,t+attack);env.gain.exponentialRampToValueAtTime(.0001,t+duration);
- s.connect(env).connect(p).connect(bus);s.start(t);s.stop(t+duration+.01);track(s,[s,env,p]);
-}
-const harmony=[[45,52,55,59,64,67],[41,48,52,55,60,64],[48,55,59,62,64,69],[43,50,53,57,62,67],[46,53,57,60,64,69],[40,47,50,55,59,64],[45,52,57,60,64,71],[38,45,53,57,60,64]];
-function schedule(){
- if(mode!=='score'||paused)return;
- let bpm=+$('tempo').value;
- if(next<ac.currentTime-.15)next=ac.currentTime+.025;
- let guard=0;while(next<ac.currentTime+.18&&guard++<16){
- let i=beat++,bar=Math.floor(i/16),p=i%16,section=Math.floor(bar/4)%4,ch=harmony[(Math.floor(bar/2)+Math.floor(bar/7))%harmony.length];
- let arc=.76+.24*Math.sin((i%64)/64*Math.PI),pan=Math.sin(i*.29)*.65;
- if(p===0){voice(next,0,ch[0]-12,.20,-.2,2.8);for(let k=1;k<5;k++)voice(next+.06*k,2,ch[k],.084*arc,(k-2.5)*.21,3.6)}
- if([0,3,7,10,13].includes(p)){let n=ch[2+((p+bar)%4)];voice(next,0,n,.19*arc,pan,2.0);if(section!==0)voice(next+.09,1,n+12,.075,-pan,.68)}
- if((p+bar)%5===2)voice(next,1,ch[1]+12,.12,pan,.8);
- if(section===2&&p%4===1)voice(next,1,ch[0],.11,-pan,.65);
- if(p===8)voice(next,2,ch[2],.12,.33,2.5);
- next+=60/bpm/4*(1+.022*Math.sin(i*.69));
+function sample(A,x,y){x=clamp(x,0,w-1.001);y=clamp(y,0,h-1.001);let X=x|0,Y=y|0,j=Y*w+X,u=x-X,v=y-Y;return lerp(lerp(A[j],A[j+1],u),lerp(A[j+w],A[j+w+1],u),v)}
+function step(dt){
+ elapsed+=dt;transientAge+=dt;let motion=+$('flow').value;
+ carry+=dt*(13+30*level+18*mid);let n=Math.min(5,carry|0);carry-=n;
+ for(let j=0;j<n;j++){let total=0;for(let k=0;k<16;k++)total+=Math.pow(raw[k],1.3);let pick=rand()*total,k=0;for(;k<15;k++){pick-=Math.pow(raw[k],1.3);if(pick<=0)break}if(raw[k]>.015)deposit(k,raw[k]);}
+ if(flux>.045&&transientAge>.16){transientAge=0;for(let j=0;j<3;j++){let k=(rand()*16)|0;if(raw[k]>.02)deposit(k,Math.max(raw[k],flux*3),true)}}
+ // Shearing velocity and compression are modulated by the audio spectrum.
+ let t=elapsed,spin=(.18+low*.86)*motion,fracture=clamp(flux*6,0,1),scale=dt*25;
+ for(let y=1;y<h-1;y++){let Y=y/h-.5;for(let x=1;x<w-1;x++){let i=y*w+x,X=x/w-.5;
+ let vx=(Math.sin(Y*9+t*.22)+.62*Math.cos((X+Y)*12-t*.29)+.36*Math.sin(noise2[i]*9+t*.5))*spin;
+ let vy=(Math.cos(X*8-t*.19)-.65*Math.sin((X-Y)*11+t*.31)+.4*Math.cos(noise2[i]*8-t*.43))*spin;
+ let press=vel[i];vx+=(noise[i]-.5)*fracture*3.6;vy+=(noise2[i]-.5)*fracture*2.6;
+ let sx=x-vx*scale,sy=y-vy*scale;
+ let a=sample(mat,sx,sy),p=sample(pig,sx,sy),e=sample(heat,sx,sy);
+ let lap=(mat[i-1]+mat[i+1]+mat[i-w]+mat[i+w])*.25-mat[i];
+ let erosion=(.0019+.005*high)*dt*25,crack=fracture*Math.max(0,.20-noise[i])*Math.min(1,a)*.18;
+ let comp=(press*.014+low*.007)*(a>.45?1:0);
+ mat2[i]=clamp(a+lap*(.08+.08*low)-erosion*a-crack+comp,0,2.7);pig2[i]=p;heat2[i]=Math.max(0,e*.966-.0005);vel[i]*=.94;
  }}
-async function startScore(){
- let mine=++token;
- try{
- setupAudio();$('play').disabled=true;status('Starting composition…');
- await ac.resume();if(mine!==token)return;if(ac.state!=='running')throw Error('Audio is suspended; press Play again');
- stop();makeInstruments();mode='score';active=true;paused=false;reset();
- master.gain.setTargetAtTime(.88,ac.currentTime,.025);beat=0;next=ac.currentTime+.045;
- timer=setInterval(schedule,25);schedule();$('pause').textContent='Pause';$('play').textContent='Restart composition';status('Playing original sampled composition · live audio analysis');
- }catch(e){active=false;mode='idle';status('Audio: '+e.message);$('hint').hidden=false;$('hint').textContent='CLICK TO RETRY';}
+ [mat,mat2]=[mat2,mat];[pig,pig2]=[pig2,pig];[heat,heat2]=[heat2,heat];frameCount++;
+}
+function shade(){
+ let p=pal[+$('palette').value]||pal[0],d=im.data,t=elapsed;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+ let i=y*w+x,j=i*4,a=mat[i],q=pig[i],e=heat[i],n=noise[i],n2=noise2[i],X=x/w-.5,Y=y/h-.5;
+ let m=1-Math.exp(-a*1.5),dx=(mat[i+1]??a)-(mat[i-1]??a),dy=(mat[i+w]??a)-(mat[i-w]??a);
+ let bevel=clamp((-dx*.65-dy*.86)*1.5,-.6,.72),grain=(n-.5)*(.19+.26*m);
+ let strata=.5+.5*Math.sin(a*19+q*10+n2*11+Math.sin(n2*8)*1.1);
+ let mineral=clamp((q-.15)*1.4+.23*(strata-.5),0,1),ochre=clamp((q-.45)*2.2+.18*e,0,1);
+ let glint=Math.max(0,bevel-.12)*.58+Math.pow(clamp(strata,0,1),12)*Math.min(.18,a*.12)*(high+.35);
+ let vign=clamp(1-.66*(X*X+Y*Y),.65,1),density=clamp(m*(.73+.28*strata),0,1);
+ for(let k=0;k<3;k++){
+ let col=lerp(p.lo[k],p.mid[k],mineral);col=lerp(col,p.hot[k],ochre*.86);
+ col=lerp(col,p.high[k],clamp((a-.45)*.39+e*.19+glint,0,.9));
+ let lit=clamp(.89+bevel+grain, .27,1.6);
+ let bg=p.bg[k]+(n-.5)*7;
+ d[j+k]=clamp((lerp(bg,col*lit,density)+Math.max(0,e-.3)*glint*18)*vign,0,255);
+ }d[j+3]=255;
+ }
+ return im;
+}
+function paint(){g.putImageData(shade(),0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(layer,0,0,canvas.width,canvas.height);}
+// Independently composed electroacoustic score: resonant bodies, bowed
+// material, scraped surfaces and cut-up microsamples. No network requests.
+let ac,an,master,bus,spec,wave,bank=[],sources=new Set(),timer=null,next=0,beat=0,token=0,trackBuffer,trackOffset=0,trackStarted=0;
+function setup(){
+ if(ac)return;
+ ac=new(window.AudioContext||window.webkitAudioContext)();bus=ac.createGain();master=ac.createGain();
+ let dry=ac.createGain(),wet=ac.createGain(),room=ac.createConvolver(),delay=ac.createDelay(2),echo=ac.createGain(),fb=ac.createGain(),damp=ac.createBiquadFilter(),lim=ac.createDynamicsCompressor();
+ dry.gain.value=.90;wet.gain.value=.34;master.gain.value=.82;delay.delayTime.value=.317;echo.gain.value=.22;fb.gain.value=.29;damp.type='lowpass';damp.frequency.value=3100;lim.threshold.value=-16;lim.knee.value=17;lim.ratio.value=4;lim.attack.value=.006;lim.release.value=.18;
+ let sr=ac.sampleRate,L=Math.floor(sr*4.1),ir=ac.createBuffer(2,L,sr);for(let k=0;k<2;k++){let a=ir.getChannelData(k),lp=0;for(let i=0;i<L;i++){let r=Math.random()*2-1;lp+=.25*(r-lp);a[i]=lp*Math.pow(1-i/L,3.7)*Math.min(1,i/1200)}}
+ room.buffer=ir;bus.connect(dry).connect(master);bus.connect(room).connect(wet).connect(master);bus.connect(delay).connect(damp).connect(echo).connect(master);damp.connect(fb).connect(delay);
+ an=ac.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=.15;an.minDecibels=-100;an.maxDecibels=-6;spec=new Float32Array(an.frequencyBinCount);wave=new Float32Array(an.fftSize);master.connect(lim).connect(an).connect(ac.destination);
+}
+function makeBank(){
+ if(bank.length)return;let sr=ac.sampleRate,r=91783;function rn(){r=(Math.imul(r,1664525)+1013904223)>>>0;return r/4294967296*2-1}
+ const defs=[
+ {dur:3.8,f:146.83,r:[1,2.756,5.404,8.933,13.34,18.1],amp:[.55,.24,.12,.075,.045,.025],dec:[1,2.5,5,8,13,18],kind:0},
+ {dur:4.4,f:110,r:[1,1.502,2.006,3.013,4.08,5.17],amp:[.44,.23,.19,.09,.045,.025],dec:[.24,.34,.55,.85,1.2,1.9],kind:1},
+ {dur:2.6,f:185,r:[1,1.38,2.91,4.37,6.68,10.1],amp:[.40,.32,.15,.10,.07,.04],dec:[2,3,4.8,7,9,15],kind:2},
+ {dur:5.4,f:73.42,r:[1,2.01,3.007,4.013,5.04,6.12],amp:[.46,.23,.15,.09,.05,.03],dec:[.18,.28,.38,.62,.84,1.3],kind:3}
+ ];
+ for(let d of defs){let b=ac.createBuffer(1,Math.ceil(sr*d.dur),sr),a=b.getChannelData(0),lp=0,sl=0,prev=0;for(let i=0;i<a.length;i++){let t=i/sr,n=rn();lp+=.065*(n-lp);sl+=.006*(lp-sl);let rough=lp-sl,y=0,atk=Math.min(1,t/(d.kind===1?.30:d.kind===3?.50:.004));
+ for(let k=0;k<d.r.length;k++){let wob=(d.kind===1?.75:d.kind===3?1.6:.15)*Math.sin(t*(1.6+k*.41)+k*1.2)+rough*(d.kind===2?2.2:.34);let env=Math.exp(-t*d.dec[k]);y+=d.amp[k]*env*Math.sin(TAU*d.f*d.r[k]*t+wob);}
+ if(d.kind===0)y+=(n-prev)*.18*Math.exp(-t*36);
+ if(d.kind===1)y+=rough*.28*(.6+.4*Math.sin(t*17))*Math.exp(-t*.45);
+ if(d.kind===2)y+=(n*.18+rough*.85)*Math.exp(-t*3.7)*(.55+.45*Math.sin(t*63+Math.sin(t*9)));
+ if(d.kind===3)y+=rough*.10*Math.sin(t*3.1);
+ prev=n;a[i]=Math.tanh(y*.92)*atk*Math.min(1,(d.dur-t)/.09);}
+ bank.push(b);}
+}
+function attach(s,nodes){sources.add(s);s.onended=()=>{sources.delete(s);for(let n of nodes)try{n.disconnect()}catch(e){}}}
+function stop(){clearInterval(timer);timer=null;for(let s of sources)try{s.stop()}catch(e){}sources.clear()}
+function hit(t,kind,pitch,amp,pan,length,offset=0,reverse=false){
+ if(sources.size>105)return;let b=bank[kind],rate=2**(pitch/12);if(!b)return;
+ offset=clamp(offset,0,Math.max(0,b.duration-.05));let duration=Math.min(length,(b.duration-offset)/rate);if(duration<.025)return;
+ let s=ac.createBufferSource(),env=ac.createGain(),p=ac.createStereoPanner(),f=ac.createBiquadFilter();
+ s.buffer=b;s.playbackRate.value=rate;p.pan.value=clamp(pan,-.92,.92);f.type='lowpass';f.frequency.value=kind===2?6600:kind===0?8500:4100;f.Q.value=.55;
+ let attack=Math.min(duration*.24,kind===1||kind===3?.12:.005);env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(amp,t+attack);env.gain.exponentialRampToValueAtTime(.0001,t+duration);s.connect(f).connect(env).connect(p).connect(bus);s.start(t,offset);s.stop(t+duration+.01);attach(s,[s,env,p,f]);
+}
+const chords=[[0,3,7,10,14],[ -2,2,5,9,12],[-5,0,4,7,11],[-3,1,6,8,15],[0,2,7,11,13],[-7,-2,3,6,10]];
+function schedule(){
+ if(mode!=='score'||paused)return;let bpm=+$('tempo').value;if(next<ac.currentTime-.14)next=ac.currentTime+.02;let guard=0;
+ while(next<ac.currentTime+.18&&guard++<20){
+ let i=beat++,bar=Math.floor(i/16),p=i%16,scene=Math.floor(bar/4)%5,ch=chords[(Math.floor(bar/2)+Math.floor(bar/7))%chords.length],pan=Math.sin(i*.77)*.8,shape=.68+.32*Math.sin((i%64)/64*Math.PI);
+ // Overlapping, slowly changing harmonic bodies; an irregular pulse
+ // rather than a conventional four-on-the-floor drum sequence.
+ if(p===0){hit(next,3,ch[0]-12,.19,-.28,4.1);hit(next+.19,1,ch[2],.105,.48,3.3);if(scene!==2)hit(next+.31,1,ch[4],.075,-.54,3.0,.28)}
+ const patterns=[[0,5,11],[0,3,7,10,14],[2,8,13],[0,1,6,9,15],[0,7,12]];
+ if(patterns[scene].includes(p)){hit(next,0,ch[(p+bar)%ch.length]+(p%2?0:-5),.20*shape,pan,2.2);if(scene===1||scene===3)hit(next+.057,2,7+(p%5),.087,-pan,.27,.015)}
+ if((i*7+bar*3)%13<3){let count=scene===3?6:scene===2?2:4;for(let k=0;k<count;k++){let off=.10+((i*73+k*113)%490)/1000;hit(next+k*(.027+.008*(bar%4)),k%2?2:0,ch[(k+p)%5]+12+(k%3)*2,.072*shape*(1-k/(count+1)),Math.sin(i+k*1.8)*.83,.09+k*.022,off)}}
+ if((p===6||p===14)&&scene!==4){hit(next,2,-8+(bar%5),.115,-pan,.63,.02);hit(next+.11,3,ch[1],.075,pan,2.7,.3)}
+ if(p===9&&scene===4)hit(next,1,ch[3]-5,.17,.25,3.5,.75);
+ next+=60/bpm/4*(1+.038*Math.sin(i*.81)+(p===15?.11:0));
+ }}
+async function start(){
+ let mine=++token;$('play').disabled=true;status('Preparing local resonant samples…');
+ try{setup();await ac.resume();if(mine!==token)return;if(ac.state!=='running')throw Error('Audio context suspended');stop();makeBank();reset();mode='score';paused=false;active=true;quiet=0;beat=0;next=ac.currentTime+.07;master.gain.setTargetAtTime(.82,ac.currentTime,.03);schedule();timer=setInterval(schedule,25);$('hint').hidden=true;$('play').textContent='Restart score';$('pause').textContent='Pause';status('Playing · live material synthesis');}
+ catch(e){active=false;mode='idle';status('Audio error: '+e.message);$('hint').hidden=false;$('hint').textContent='CLICK TO RETRY';}
  finally{$('play').disabled=false}
 }
-function startTrack(offset=0){let s=ac.createBufferSource();s.buffer=trackBuffer;s.loop=true;s.connect(master);s.start(0,offset%trackBuffer.duration);trackStarted=ac.currentTime;trackOffset=offset;trackNode=s;track(s,[s]);}
-$('play').onclick=startScore;$('hint').onclick=startScore;
-$('file').onchange=async e=>{let f=e.target.files?.[0];if(!f)return;let mine=++token;try{setupAudio();await ac.resume();let b=await ac.decodeAudioData(await f.arrayBuffer());if(mine!==token)return;stop();trackBuffer=b;mode='track';paused=false;active=true;reset();master.gain.setTargetAtTime(.88,ac.currentTime,.04);startTrack();$('pause').textContent='Pause';status(f.name+' · direct audio analysis')}catch(err){status('Cannot play file: '+err.message)}};
-$('pause').onclick=async()=>{if(!active)return;paused=!paused;$('pause').textContent=paused?'Resume':'Pause';if(paused){if(mode==='track')trackOffset=(trackOffset+ac.currentTime-trackStarted)%trackBuffer.duration;stop();master.gain.setTargetAtTime(0,ac.currentTime,.03);status('Paused · image held')}else{await ac.resume();master.gain.setTargetAtTime(.88,ac.currentTime,.04);if(mode==='track')startTrack(trackOffset);else{next=ac.currentTime+.07;timer=setInterval(schedule,30);schedule()}status('Playing · analysing audible mix')}};
-$('reset').onclick=reset;$('palette').onchange=reset;
-$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(stage.requestFullscreen)stage.requestFullscreen().catch(()=>status('Fullscreen unavailable'))};
-$('save').onclick=()=>{let a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='chromatic-resonance-v08.png';a.click()};
-function frame(ms){requestAnimationFrame(frame);let dt=Math.min(.06,last?(ms-last)/1000:.016);last=ms;if(active&&!paused&&an){let audible=analyse();simulate(dt,audible);if(!audible&&mode==='score'&&silence>2){$('hint').hidden=false;$('hint').textContent='NO AUDIO DETECTED · CLICK TO RESTART';status('No audible signal · restart or select your own audio file')}else if(audible){$('hint').hidden=true;}if(ms-drawAt>=(mobile?33:16)){render();drawAt=ms}}}
-try{resize();clear();let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{resize();render()},100)}).observe(stage);requestAnimationFrame(frame)}catch(e){status('Renderer: '+e.message);$('play').disabled=true}
+function playTrack(offset){let s=ac.createBufferSource();s.buffer=trackBuffer;s.loop=true;s.connect(master);s.start(0,offset%trackBuffer.duration);trackStarted=ac.currentTime;trackOffset=offset;attach(s,[s])}
+$('play').onclick=start;$('hint').onclick=start;
+$('file').onchange=async e=>{let f=e.target.files?.[0];if(!f)return;let mine=++token;try{setup();await ac.resume();let b=await ac.decodeAudioData(await f.arrayBuffer());if(mine!==token)return;stop();trackBuffer=b;mode='track';active=true;paused=false;quiet=0;reset();master.gain.setTargetAtTime(.82,ac.currentTime,.03);playTrack(0);$('hint').hidden=true;$('pause').textContent='Pause';status(f.name+' · analysing actual audio')}catch(e){status('Audio file: '+e.message)}};
+$('pause').onclick=async()=>{if(!active)return;paused=!paused;$('pause').textContent=paused?'Resume':'Pause';if(paused){if(mode==='track')trackOffset=(trackOffset+ac.currentTime-trackStarted)%trackBuffer.duration;stop();master.gain.setTargetAtTime(0,ac.currentTime,.02);status('Paused · material held')}else{await ac.resume();master.gain.setTargetAtTime(.82,ac.currentTime,.03);if(mode==='track')playTrack(trackOffset);else{next=ac.currentTime+.045;schedule();timer=setInterval(schedule,25)}status('Playing · live material synthesis')}};
+$('reset').onclick=reset;$('palette').onchange=paint;$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else stage.requestFullscreen?.().catch(()=>status('Fullscreen unavailable'))};$('save').onclick=()=>{let a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='chromatic-resonance-v09.png';a.click()};
+function loop(ms){requestAnimationFrame(loop);let dt=Math.min(.065,last?(ms-last)/1000:.016);last=ms;if(!active||paused||!an)return;acc+=dt;if(acc<1/24)return;let d=Math.min(.055,acc);acc=0;try{if(analyze()){quiet=0;step(d);paint();$('hint').hidden=true;if(frameCount%48===0)status('Playing · material field · '+stampCount+' acoustic deposits')}else{quiet+=d;if(quiet>3&&mode==='score'){status('No audible signal · click to restart');$('hint').hidden=false;$('hint').textContent='RESTART SCORE'}}}catch(e){active=false;stop();status('Renderer error: '+e.message);$('hint').hidden=false;$('hint').textContent='CLICK TO RETRY'}}
+try{fit();paint();new ResizeObserver(()=>{fit();paint()}).observe(stage);requestAnimationFrame(loop)}catch(e){status('Renderer: '+e.message)}
 </script></body></html>
