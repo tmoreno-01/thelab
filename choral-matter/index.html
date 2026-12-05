@@ -46,7 +46,7 @@ const notes=[0,2,3,7,9,10,12,14,15,19,21,22];
 function emit(sim,pair,a,b,type,amount,opts,onNote){
  let spacing=60/opts.tempo*[.65,.42,.60][type]/(.65+opts.density*.65);
  if(sim.t-sim.lastGroup[type]<spacing)return;
- let x=(a.x+b.x)*.5,y=(a.y+b.y)*.5,degree=Math.floor(clamp((x+1)/2,0,.999)*notes.length),pitch=[43,55,67][type]+notes[degree]+(a.kind===2?0:-0);
+ let x=(a.x+b.x)*.5,y=(a.y+b.y)*.5,degree=Math.floor(clamp((x+1)/2,0,.999)*notes.length),pitch=[43,55,67][type]+notes[degree];
  if(type===2&&y>.15)pitch-=12;
  let velocity=Math.round(clamp(42+amount*61+Math.hypot(a.vx-b.vx,a.vy-b.vy)*34,42,112)),duration=60/opts.tempo*clamp([1.15,.63,.82][type]+amount*1.3,.3,2.3);
  let e={time:sim.t,note:clamp(pitch,36,96),velocity,duration,channel:type,pan:clamp(x,-.8,.8),cell:a.id,kind:['contact','penetration','release'][type],pair:[a.id,b.id]};
@@ -94,12 +94,12 @@ function form(b,t,layer){
 function fillForm(outer,holes,c,alpha=1){
  // Clip the subtractive geometry to the original silhouette. Even-odd
  // produces alternating overlap contours when negative impressions intersect.
- ctx.save();path(outer);ctx.clip();path(outer);for(let h of holes)path(h,true);ctx.fillStyle=color(c,alpha);ctx.fill('evenodd');ctx.restore()
+ ctx.save();path(outer);ctx.clip();path(outer);for(let h of holes)path(h,true);ctx.fillStyle=Array.isArray(c)?color(c,alpha):c;ctx.fill('evenodd');ctx.restore()
 }
-function fit(){let sw=Math.max(1,stage.clientWidth),sh=Math.max(1,stage.clientHeight),d=Math.min(devicePixelRatio||1,1.7,2200/sw,1300/sh);W=canvas.width=Math.round(sw*d);H=canvas.height=Math.round(sh*d);S=Math.min(W/2.32,H/1.45);dirty=true;draw()}
+function fit(){let sw=Math.max(1,stage.clientWidth),sh=Math.max(1,stage.clientHeight),d=Math.min(devicePixelRatio||1,1.7,2200/sw,1300/sh);W=canvas.width=Math.round(sw*d);H=canvas.height=Math.round(sh*d);S=Math.min(W/2.68,H/1.82);dirty=true;draw()}
 function draw(){
  let p=palettes[+$('palette').value]||palettes[0],t=sim.t,seed=sim.seed;
- ctx.fillStyle=color(p.bg);ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(W*.5,H*.48);ctx.scale(S,S);ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.fillStyle=color(p.bg);ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(W*.5,H*.47);ctx.scale(S,S);ctx.lineJoin='round';ctx.lineCap='round';
  // Fine lithographic paper grain; intentionally stable.
  for(let i=0;i<1500;i++){let x=(hash(i,211,seed)-.5)*W/S,y=(hash(i,219,seed)-.5)*H/S;circle(x,y,.00055+.00075*hash(i,223,seed),p.dust,.045+.095*hash(i,227,seed))}
  let ordered=sim.bodies.slice().sort((a,b)=>a.y+a.height*.28-b.y-b.height*.28);
@@ -107,13 +107,16 @@ function draw(){
  let base=b.mat===0?p.black:b.mat===1?p.cream:p.red,top=rgb(base,b.mat===2?p.gold:p.bg,b.flash*.12),n=b.id<3?14:10;
  // Offset layered shadows, each cast from the actual moving silhouette.
  ctx.save();ctx.shadowColor=color(p.shade,.23);ctx.shadowBlur=Math.max(1,S*.025);ctx.shadowOffsetX=S*.009;ctx.shadowOffsetY=S*.017;
- let back=form(b,t,1.25);fillForm(back.outer,back.holes,p.shade,.45);ctx.restore();
+ let back=form(b,t,1.25);path(back.outer);ctx.fillStyle=color(p.shade,.14);ctx.fill();ctx.restore();
  for(let i=n;i>=1;i--){let layer=i/n,fg=form(b,t,layer),side=rgb(base,p.ink,.27+.37*layer);if(i%3===0)side=rgb(side,p.gold,.20);
  fillForm(fg.outer,fg.holes,side);path(fg.outer);ctx.strokeStyle=color(rgb(base,p.ink,.42),.9);ctx.lineWidth=.00095;ctx.stroke()}
- let fg=form(b,t,0);fillForm(fg.outer,fg.holes,top);
+ let fg=form(b,t,0);
+ let grad=ctx.createLinearGradient(b.x-b.rx*.82,b.y-b.ry*.7,b.x+b.rx*.8,b.y+b.ry*.85);
+ grad.addColorStop(0,color(rgb(top,p.bg,b.mat===1?.30:.18)));grad.addColorStop(.30,color(rgb(top,p.bg,.055)));grad.addColorStop(.66,color(top));grad.addColorStop(1,color(rgb(top,p.ink,.28)));
+ fillForm(fg.outer,fg.holes,grad);
  // Material surface: clipped to the same counterforms, giving subtle engraved
  // parallel striations and larger internal divisions without a mosaic.
- ctx.save();path(fg.outer);for(let h of fg.holes)path(h,true);ctx.clip('evenodd');let co=Math.cos(b.a+.48),si=Math.sin(b.a+.48),span=Math.max(b.rx,b.ry)*1.8;
+ ctx.save();path(fg.outer);ctx.clip();path(fg.outer);for(let h of fg.holes)path(h,true);ctx.clip('evenodd');let co=Math.cos(b.a+.48),si=Math.sin(b.a+.48),span=Math.max(b.rx,b.ry)*1.8;
  for(let j=0;j<(b.id<3?150:85);j++){let n=b.id<3?150:85,u=(j/(n-1)-.5)*span*2,w=.006*Math.sin(j*.35+b.phase),a=[b.x+u*co-span*si,b.y+u*si+span*co],z=[b.x+u*co+(span+w)*si,b.y+u*si-(span+w)*co];let accent=j%11===0;seg(a,z,accent?rgb(top,p.bg,.55):p.ink,accent?.24:.095,accent?.00115:.00055)}
  for(let j=0;j<(b.id<3?400:160);j++){let x=b.x+(hash(j,b.id+701,seed)-.5)*b.rx*2.5,y=b.y+(hash(j,b.id+811,seed)-.5)*b.ry*2.5;circle(x,y,.00065+hash(j,b.id+923,seed)*.0013,j%7===0?p.bg:p.ink,.085+.09*hash(j,b.id+941,seed))}
  // Broad, asymmetrical internal relief panel.
@@ -122,7 +125,7 @@ function draw(){
  ctx.restore();
  path(fg.outer);ctx.strokeStyle=color(rgb(base,p.ink,.55),.94);ctx.lineWidth=.0016;ctx.stroke();
  // Fresh cuts reveal a luminous exposed edge which fades as the scar ages.
- ctx.save();path(fg.outer);ctx.clip();for(let i=0;i<fg.holes.length;i++){let h=fg.holes[i],strength=i===0?.28:Math.exp(-(t-b.cuts[i-1]?.t||0)*.25);path(h);ctx.strokeStyle=color(i===0?rgb(base,p.bg,.55):p.gold,.32+.55*clamp(strength,0,1));ctx.lineWidth=i===0?.0016:.0030;ctx.stroke()}ctx.restore()
+ ctx.save();path(fg.outer);ctx.clip();for(let i=0;i<fg.holes.length;i++){let h=fg.holes[i],strength=i===0?.28:Math.exp(-Math.max(0,t-(b.cuts[i-1]?.t??t))*.25);path(h);ctx.strokeStyle=color(i===0?rgb(base,p.bg,.55):p.gold,.32+.55*clamp(strength,0,1));ctx.lineWidth=i===0?.0016:.0030;ctx.stroke()}ctx.restore()
  }
  // Small contact engravings correspond to recorded note events only.
  for(let q of sim.pulse){let age=t-q.t,f=Math.exp(-age*2),r=.015+.025*q.amount+.012*age;for(let i=0;i<3;i++){let a=q.type*1.2+i*TAU/3;seg([q.x+Math.cos(a)*r,q.y+Math.sin(a)*r],[q.x+Math.cos(a)*(r+.012),q.y+Math.sin(a)*(r+.012)],p.gold,.84*f,.0018)}circle(q.x,q.y,.0028+.004*f,p.gold,.95*f)}
