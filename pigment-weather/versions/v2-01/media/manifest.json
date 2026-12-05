@@ -1,0 +1,26 @@
+{
+  "frames": 108,
+  "fps": 18,
+  "duration": 6.0,
+  "analysis": [
+    480,
+    270
+  ],
+  "output": [
+    960,
+    540
+  ],
+  "flow": "dis",
+  "palette": "natural",
+  "keyframes": [
+    0,
+    18,
+    36,
+    54,
+    72,
+    90,
+    107
+  ],
+  "source": "woodland.mp4",
+  "strength": 1.0
+}
