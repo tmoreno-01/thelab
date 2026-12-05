@@ -1,0 +1,37 @@
+name: Pigment v09 visual comparison
+on:
+  push:
+    branches: ['test/pigment-weather-v09-visual-20261205']
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            pigment-weather/versions/v.06/index.html
+            pigment-weather/versions/v.09/index.html
+            tests/pigment-v09-visual.mjs
+          sparse-checkout-cone-mode: false
+      - name: Get source footage
+        run: |
+          curl -fL --retry 1 --max-time 70 'https://videos.pexels.com/video-files/6937083/6937083-hd_1280_720_60fps.mp4' -o /tmp/woodland.mp4 || curl -fL --retry 1 --max-time 70 'https://videos.pexels.com/video-files/6937083/6937083-hd_1920_1080_60fps.mp4' -o /tmp/woodland.mp4
+          ffprobe -v error -show_entries stream=width,height,codec_name -of json /tmp/woodland.mp4
+      - name: Install Chromium test runtime
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Render both versions
+        run: |
+          python3 -m http.server 8765 >/tmp/pigment-http.log 2>&1 &
+          node tests/pigment-v09-visual.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pigment-v09-comparison
+          path: /tmp/pigment-preview/*.png
+          if-no-files-found: warn
