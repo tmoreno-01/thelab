@@ -43,10 +43,10 @@ function rayHit(origin,direction,ignore=-1){
  return best;
 }
 function buildScore(){
- score=[];let launched=0,hits=0,reflections=0;const duration=D,limit=360,seed=raySeed*103;
+ score=[];let launched=0,hits=0,reflections=0;const duration=D,seed=raySeed*103;
  const norm=(v,j)=>clamp((v-bounds.lo[j])/Math.max(bounds.hi[j]-bounds.lo[j],unit*.001));
  const pitchOf=(degree,base)=>base+scale[((degree%7)+7)%7]+12*Math.floor(degree/7);
- const clocks=[.625,.9375,1.09375,1.5625],offsets=[.25,.46,.72,1.13],palette=[[.65,.84,1],[1,.57,.25],[.73,.95,.92],[.76,.69,1]];
+ const clocks=[.9375,1.40625,1.71875,2.1875],offsets=[.25,.46,.72,1.13],palette=[[.65,.84,1],[1,.57,.25],[.73,.95,.92],[.76,.69,1]];
  for(let voice=0;voice<4;voice++){
  for(let k=0;k<Math.ceil(duration/clocks[voice]);k++){
  const start=offsets[voice]+k*clocks[voice];if(start>duration-2)break;
@@ -55,22 +55,21 @@ function buildScore(){
  // Scan direction evolves smoothly; aim at a measured target but the first real hit determines the sound.
  const target=field[Math.floor(hash(seed+voice*271+k*71)*field.length)],dir=norm3(sub3(target.p,origin));if(Math.hypot(...dir)<.5)continue;
  let d=dir,p=origin,previous=-1,time=start,energy=.95;launched++;
- for(let bounce=0;bounce<5&&energy>.16;bounce++){
- const hit=rayHit(p,d,previous);if(!hit)break;hits++;if(bounce)reflections++;
- const flight=clamp(hit.distance/unit*1.8,.065,1.2);time+=flight;if(time>duration-1.1)break;
+ for(let bounce=0;bounce<4&&energy>.16;bounce++){
+ const hit=rayHit(p,d,previous);if(!hit)break;const flight=clamp(hit.distance/unit*1.8,.065,1.2);time+=flight;if(time>duration-1.1)break;hits++;if(bounce)reflections++;
  const n=hit.node,curv=1-hit.incidence,depth=norm(hit.p[1],1),mass=clamp(Math.log1p(n.n)/6),length=hit.distance/unit;
  const degree=Math.round(depth*10+length*13+curv*3),ch=bounce===0?voice:(voice+1+bounce)%4;
  const pitch=ch===0?pitchOf(Math.floor(degree/3),33):ch===3?pitchOf(Math.round(curv*5+length*7),35):pitchOf(degree+(ch===2?3:0),ch===1?45:55);
  const dur=ch===0?.65+mass*.9:ch===1?.18+curv*.52:ch===2?.08+length*.3:.12+mass*.14;
  const velocity=clamp(Math.round((36+mass*45+hit.incidence*27)*energy),18,115);
- if(score.length<limit)score.push({time,duration:Math.min(dur,duration-time),pitch:clamp(pitch,0,127),velocity,channel:ch,a:{p:p.slice()},b:{...n,p:hit.p.slice()},kind:bounce?'reflection':'laser strike',bounce,flight,incidence:hit.incidence,distance:hit.distance,energy,color:palette[voice],pan:clamp((norm(hit.p[0],0)-.5)*1.6,-.8,.8)});
+ score.push({time,duration:Math.min(dur,duration-time),pitch:clamp(pitch,0,127),velocity,channel:ch,a:{p:p.slice()},b:{...n,p:hit.p.slice()},kind:bounce?'reflection':'laser strike',bounce,flight,incidence:hit.incidence,distance:hit.distance,energy,color:palette[voice],pan:clamp((norm(hit.p[0],0)-.5)*1.6,-.8,.8)});
  // Specular reflection about the measured tangent normal. No synthetic bounce if it escapes.
  d=norm3(sub3(d,mul3(hit.normal,2*dot3(d,hit.normal))));p=add3(hit.p,mul3(d,unit*.003));previous=n.id;energy*=.64+.15*hit.incidence;
  }
  }}
  score.sort((a,b)=>a.time-b.time||a.channel-b.channel);
  // Remove same-pitch overlaps on a MIDI track so external synths receive clean note-offs.
- const last=new Map();for(const e of score){const key=e.channel+':'+e.pitch,prev=last.get(key);if(prev&&prev.time+prev.duration>e.time)prev.duration=Math.max(.025,e.time-prev.time-.005);last.set(key,e);}
+ const last=new Map();for(const e of score){const key=e.channel+':'+e.pitch,prev=last.get(key);if(prev&&prev.time+prev.duration>e.time)prev.duration=Math.max(.001,e.time-prev.time-.002);last.set(key,e);}
  if(!score.length)throw Error('No laser intersections found in the sampled geometry');
  rayStats={launched,hits,reflections,notes:score.length};Object.assign(window.spatialResidueState,rayStats);
 }
@@ -89,7 +88,7 @@ function midiBytes(){
 function download(data,type,name){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);}
 function paintScore(){const c=$('roll'),ctx=c.getContext('2d');ctx.fillStyle='#090b0e';ctx.fillRect(0,0,c.width,c.height);
  for(let k=0;k<=24;k++){ctx.fillStyle='#25282c';ctx.fillRect(k*c.width/24,0,1,c.height);}
- for(const n of score){ctx.fillStyle=['#699ed4','#e6b26b','#d6e6f4','#df733b'][n.channel];ctx.fillRect(n.time/D*c.width,c.height-(n.pitch-28)/62*c.height,Math.max(2,n.duration/D*c.width),3);}
+ for(const n of score){ctx.fillStyle=['#699ed4','#e6b26b','#d6e6f4','#df733b'][n.channel];ctx.fillRect(n.time/D*c.width,c.height-4-clamp((n.pitch-28)/70)*(c.height-8),Math.max(2,n.duration/D*c.width),3);}
  ctx.fillStyle='#fff';ctx.fillRect(t/D*c.width,0,1,c.height);}
 
 const PLY_TYPES={char:[1,'getInt8'],int8:[1,'getInt8'],uchar:[1,'getUint8'],uint8:[1,'getUint8'],short:[2,'getInt16'],int16:[2,'getInt16'],ushort:[2,'getUint16'],uint16:[2,'getUint16'],int:[4,'getInt32'],int32:[4,'getInt32'],uint:[4,'getUint32'],uint32:[4,'getUint32'],float:[4,'getFloat32'],float32:[4,'getFloat32'],double:[8,'getFloat64'],float64:[8,'getFloat64']};
