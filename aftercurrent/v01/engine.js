@@ -91,10 +91,10 @@ async function parsePly(file){
  const standard=!!vertex.props.scale_0,hasColor=!!vertex.props.f_dc_0;
  const unpack=n=>[(n>>>21)/2047,((n>>>11)&1023)/1023,(n&2047)/2047];
  const decode=(dv,o,index)=>{
- if(packed){const g=k=>read(dv,o,vertex,k)>>>0,cb=Math.floor(index/256)*chunk.stride,c=k=>read(chunkView,cb,chunk,k),p=unpack(g('packed_position')).map((v,j)=>mix(c('min_'+'xyz'[j]),c('max_'+'xyz'[j]),v)),sc=unpack(g('packed_scale')).map((v,j)=>mix(c('min_scale_'+j),c('max_scale_'+j),v));
+ if(packed){const g=k=>read(dv,o,vertex,k)>>>0,cb=Math.floor(index/256)*chunk.stride,c=k=>read(chunkView,cb,chunk,k),p=unpack(g('packed_position')).map((v,j)=>mix(c('min_'+'xyz'[j]),c('max_'+'xyz'[j]),v)),sc=unpack(g('packed_scale')).map((v,j)=>mix(c(chunk.props['min_scale_'+j]?'min_scale_'+j:'min_scale_'+'xyz'[j]),c(chunk.props['max_scale_'+j]?'max_scale_'+j:'max_scale_'+'xyz'[j]),v));
  const q=g('packed_rotation'),largest=q>>>30,vals=[(q>>>20)&1023,(q>>>10)&1023,q&1023].map(v=>(v/1023-.5)*Math.SQRT2),quat=[];let k=0;const mag=Math.sqrt(Math.max(0,1-vals.reduce((a,v)=>a+v*v,0)));for(let j=0;j<4;j++)quat.push(j===largest?mag:vals[k++]);
  const col=g('packed_color'),rgb=[col>>>24,(col>>>16)&255,(col>>>8)&255].map((v,j)=>{const a='rgb'[j];return chunk.props['min_'+a]?mix(c('min_'+a),c('max_'+a),v/255):v/255;});
- return {p,sc,quat,alpha:(col&255)/255,rgb};}
+ return {p,sc,quat:[quat[3],quat[0],quat[1],quat[2]],alpha:(col&255)/255,rgb};}
  const g=(k,d=0)=>read(dv,o,vertex,k,d),p=['x','y','z'].map(k=>g(k)),sc=standard?[g('scale_0'),g('scale_1'),g('scale_2',Math.min(g('scale_0'),g('scale_1'))-2)]:null;
  const quat=[g('rot_0',1),g('rot_1'),g('rot_2'),g('rot_3')],alpha=vertex.props.opacity?1/(1+Math.exp(-g('opacity'))):1;
  const rgb=hasColor?[0,1,2].map(j=>clamp(.5+.2820947918*g('f_dc_'+j))):['red','green','blue'].map(k=>{const v=g(k,180);return clamp(vertex.props[k]?.size===1?v/255:v>1?v/255:v);});
