@@ -1,0 +1,1 @@
+Six-act arrival-time field orchestration. Synthetic data verifies numerical geometry/audio and MIDI; actual capture and browser shaders need visual testing. Retains repaired loader and optional proxy/haze.
