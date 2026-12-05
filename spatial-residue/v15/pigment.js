@@ -39,7 +39,7 @@ export function buildPigments(field,D,corridor){
    const substrateCandidates=walls.filter(c=>!source.includes(c)&&dist(c.p,center)<.37&&dot(c.normal,root.normal)>.72&&chroma(c.rgb)<chroma(pigment)*.55&&Math.abs(dot(sub(c.p,center),root.normal))<.085);
    const gray=clamp(lum(pigment)*.65+.15,.16,.65),substrate=substrateCandidates.length>=4?average(substrateCandidates,'rgb'):[gray*.98,gray,gray*1.025];
    source.forEach(c=>used.add(c));destination.forEach(c=>targets.add(c));
-   const start=clamp((2.9-center[2]-1.7)/5*D+picked*1.25+rand(band*37+picked)*1.6,0,D-9);
+   const start=clamp((2.9-center[2]-.95)/5*D+picked*1.25+rand(band*37+picked)*1.6,band*.19,D-9);
    const seed=rand(band*127+picked*71+13),travel=3.5+seed*2.0,release=2.8,arrival=start+travel;
    const targetCenter=average(destination,'p'),targetColor=average(destination,'rgb'),inherited=lerp(pigment,targetColor,.08+.12*seed);
    const parcels=Array.from({length:Math.min(900,Math.max(210,source.length*8))},(_,i)=>{
