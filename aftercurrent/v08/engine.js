@@ -326,8 +326,7 @@ function installLight(){
 function updateProxyLighting(sources){
  if(!mat||!proxyMaterial||!relightCam)return 0;
  const ambient=+$('ambient').value,power=+$('light').value,spill=$('spill').checked;
- const settings=ambient+'|'+power;if(settings!==lastLightSettings){proxyMaterial.emissive=C(ambient*.12,ambient*.12,ambient*.12);proxyMaterial.update();lastLightSettings=settings;}
- mat.setParameter('uRelightAmbient',ambient);mat.setParameter('uRelightBlend',+$('relightmix').value);mat.setParameter('uRelightSoftness',+$('softness').value);mat.setParameter('uRelightMap',lightTex);mat.update();
+ const settings=[ambient,power,$('relightmix').value,$('softness').value].join('|');if(settings!==lastLightSettings){proxyMaterial.emissive=C(ambient*.12,ambient*.12,ambient*.12);proxyMaterial.update();mat.setParameter('uRelightAmbient',ambient);mat.setParameter('uRelightBlend',+$('relightmix').value);mat.setParameter('uRelightSoftness',+$('softness').value);mat.setParameter('uRelightMap',lightTex);mat.update();lastLightSettings=settings;}
  relightCam.camera.fov=cam.camera.fov;relightCam.camera.nearClip=cam.camera.nearClip;relightCam.camera.farClip=cam.camera.farClip;
  // Spatially diverse, high-energy sources drive the real lights. No arbitrary camera lights.
  const selected=[];if(spill&&power>0){for(const e of sources.slice().sort((a,b)=>b.k-a.k)){if(selected.every(q=>dist(q.p,e.p)>unit*.075)){selected.push(e);if(selected.length===lamps.length)break;}}}
