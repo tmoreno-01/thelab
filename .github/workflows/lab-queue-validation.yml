@@ -1,0 +1,31 @@
+name: Lab queue validation
+on:
+  push:
+    branches: ['infra/lab-queue-*']
+    paths:
+      - 'scripts/lab-publish-queue.py'
+      - '.github/workflows/lab-queue-validation.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/lab-publish-queue.py'
+      - '.github/workflows/lab-queue-validation.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/lab-publish-queue.py
+          sparse-checkout-cone-mode: false
+      - name: Compile and test queue without publication credentials
+        env:
+          GH_TOKEN: unused
+        run: |
+          python3 -m py_compile scripts/lab-publish-queue.py
+          python3 scripts/lab-publish-queue.py --self-test

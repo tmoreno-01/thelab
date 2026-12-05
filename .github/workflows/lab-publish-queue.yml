@@ -39,7 +39,9 @@ jobs:
             scripts/lab-publish-queue.py
           sparse-checkout-cone-mode: false
       - name: Validate queue worker
-        run: python3 -m py_compile scripts/lab-publish-queue.py
+        run: |
+          python3 -m py_compile scripts/lab-publish-queue.py
+          GH_TOKEN=unused python3 scripts/lab-publish-queue.py --self-test
       - name: Publish ready experiments in order
         env:
           GH_TOKEN: ${{ github.token }}
