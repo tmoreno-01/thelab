@@ -270,7 +270,7 @@ function installLight(){
  mat=app.scene.gsplat.material;if(!mat?.getShaderChunks)throw Error('Unified Gaussian material unavailable');
  relightLayer=new pc.Layer({name:'Aftercurrent OFFSCREEN ONLY'});app.scene.layers.push(relightLayer);cam.camera.layers=[pc.LAYERID_WORLD];
  const mesh=makeProxyMesh();proxyMaterial=new pc.StandardMaterial();proxyMaterial.diffuse=C(.5,.5,.5);proxyMaterial.emissive=C(0,0,0);proxyMaterial.cull=pc.CULLFACE_NONE;proxyMaterial.twoSidedLighting=true;proxyMaterial.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('outputPS','gl_FragColor.a = 1.0;');proxyMaterial.update();
- proxy=new pc.Entity('Gaussian-derived tangent proxy');proxy.addComponent('render',{meshInstances:[new pc.MeshInstance(mesh,proxyMaterial,proxy)],layers:[relightLayer.id],castShadows:true,receiveShadows:true});app.root.addChild(proxy);
+ proxy=new pc.Entity('Gaussian-derived tangent proxy');proxy.addComponent('render',{meshInstances:[new pc.MeshInstance(mesh,proxyMaterial,proxy)],layers:[relightLayer.id],castShadows:true,receiveShadows:true});app.root.addChild(proxy);proxy.render.layers=[relightLayer.id];app.scene.layers.getLayerById(pc.LAYERID_WORLD)?.removeMeshInstances(proxy.render.meshInstances);
  const format=device.getRenderableHdrFormat?.([pc.PIXELFORMAT_RGBA16F],true)??pc.PIXELFORMAT_RGBA8;
  lightTex=new pc.Texture(device,{name:'Proxy illumination RGB and coverage',width:720,height:405,format,mipmaps:false,minFilter:pc.FILTER_LINEAR,magFilter:pc.FILTER_LINEAR,addressU:pc.ADDRESS_CLAMP_TO_EDGE,addressV:pc.ADDRESS_CLAMP_TO_EDGE});
  relightTarget=new pc.RenderTarget({name:'Aftercurrent light buffer',colorBuffer:lightTex,depth:true});
@@ -283,7 +283,7 @@ function installLight(){
  void modifySplatColor(vec2 gaussianUV,inout vec4 color){
  vec2 uv=gl_FragCoord.xy*screen_size.zw;
  vec3 sum=vec3(0.);float coverage=0.;float weights=0.;
- for(int y=-2;y<=2;y++){for(int x=-2;x<=2;x++){vec2 d=vec2(float(x),float(y));float w=exp(-dot(d,d)*.32);vec4 lit=textureLod(uRelightMap,uv+d*uRelightTexel*2.5,0.);sum+=lit.rgb*w;coverage+=lit.a*w;weights+=w;}}
+ for(int y=-1;y<=1;y++){for(int x=-1;x<=1;x++){vec2 d=vec2(float(x),float(y));float w=exp(-dot(d,d)*.55);vec4 lit=textureLod(uRelightMap,uv+d*uRelightTexel*3.8,0.);sum+=lit.rgb*w;coverage+=lit.a*w;weights+=w;}}
  vec3 light=sum/max(coverage,.001);float soft=smoothstep(.04,.58,coverage/weights);
  vec3 gain=vec3(uRelightAmbient)+max(vec3(0.),light*1.85-vec3(uRelightAmbient*.36))*soft;
  color.rgb=mix(color.rgb,color.rgb*gain,uRelightBlend);
@@ -301,7 +301,7 @@ function updateProxyLighting(sources){
  // Spatially diverse, high-energy sources drive the real lights. No arbitrary camera lights.
  const selected=[];if(spill&&power>0){for(const e of sources.slice().sort((a,b)=>b.k-a.k)){if(selected.every(q=>dist(q.p,e.p)>unit*.075)){selected.push(e);if(selected.length===lamps.length)break;}}}
  for(let i=0;i<lamps.length;i++){const l=lamps[i],e=selected[i];l.enabled=!!e;if(!e)continue;l.setPosition(...e.p);l.light.color=C(...e.c);l.light.range=clamp(e.r*4,unit*.13,unit*.34);l.light.intensity=clamp(e.k*power*1.5,0,18);}
- cloud.enabled=true;cam.camera.layers=[pc.LAYERID_WORLD];
+ cloud.enabled=true;if(cam.camera.layers.length!==1||cam.camera.layers[0]!==pc.LAYERID_WORLD)cam.camera.layers=[pc.LAYERID_WORLD];
  return selected.reduce((a,e)=>a+e.k,0);
 }
 
