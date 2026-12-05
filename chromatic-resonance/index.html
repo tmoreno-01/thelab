@@ -14,7 +14,7 @@ const palettes=[
 function rand(){rs=(Math.imul(rs,1664525)+1013904223)>>>0;return rs/4294967296}
 function hash(x,y,s){let a=Math.imul(x+719,374761393)+Math.imul(y+11,668265263)+s|0;a=Math.imul(a^(a>>>13),1274126177);return ((a^(a>>>16))>>>0)/4294967295}
 function status(t){$('status').textContent=t}
-function fit(){let sw=Math.max(1,stage.clientWidth),sh=Math.max(1,stage.clientHeight),d=Math.min(devicePixelRatio||1,1.55,1920/sw,1200/sh);W=canvas.width=Math.round(sw*d);H=canvas.height=Math.round(sh*d);S=Math.min(W/13.6,H/8.3);mobile=sw<720;paint()}
+function fit(){let sw=Math.max(1,stage.clientWidth),sh=Math.max(1,stage.clientHeight),d=Math.min(devicePixelRatio||1,1.55,1920/sw,1200/sh);W=canvas.width=Math.round(sw*d);H=canvas.height=Math.round(sh*d);S=Math.min(W/15.8,H/9.2);mobile=sw<720;paint()}
 function reset(){seed=(Math.random()*2147483647)>>>0;rs=seed;history=[];fragments=[];elapsed=0;timerow=0;idrow=0;layout=layoutTarget=0;layoutAge=0;frameCount=0;age=0;onset=0;bands.fill(0);raw.fill(0);prior.fill(0);paint()}
 function analyze(){
  an.getFloatFrequencyData(spec);an.getFloatTimeDomainData(wave);let ss=0;for(let q of wave)ss+=q*q;rms=Math.sqrt(ss/wave.length);let sensitivity=+$('intensity').value,sum=0,weighted=0,f=0;
@@ -33,15 +33,15 @@ function mix(a,b,t){return a.map((q,i)=>lerp(q,b[i],t))}
 function color(a,light=1,alpha=1){return 'rgba('+a.map(v=>Math.round(clamp(v*light,0,255))).join(',')+','+clamp(alpha,0,1)+')'}
 function paint(){
  let p=palettes[+$('palette').value]||palettes[0];ctx.fillStyle=color(p.bg);ctx.fillRect(0,0,W,H);polys=[];geomCount=0;if(!history.length)return;
- let angle=.24+Math.sin(elapsed*.083)*.22+(centroid-.35)*.25,ca=Math.cos(angle),sa=Math.sin(angle),elev=.25+.10*Math.sin(elapsed*.107),ce=Math.cos(elev),se=Math.sin(elev),zoom=S*(1+energy*.04),cx=W*.5,cy=H*.51;
+ let angle=.24+Math.sin(elapsed*.083)*.22+(centroid-.35)*.25,ca=Math.cos(angle),sa=Math.sin(angle),elev=.25+.10*Math.sin(elapsed*.107),ce=Math.cos(elev),se=Math.sin(elev),zoom=S*(1+energy*.04),cx=W*.51,cy=H*.54;
  let project=q=>{let [x,y,z]=q,X=ca*x-sa*z,Z=sa*x+ca*z,Y=y*ce-Z*se,Dd=y*se+Z*ce,f=1/(1+Dd*.029);return [cx+X*zoom*f,cy-Y*zoom*f,Dd]};
  function face(v,c,light=1,alpha=1,stroke=false){let a=v.map(project);if(a.some(q=>!Number.isFinite(q[0])||!Number.isFinite(q[1])))throw Error('Invalid geometry');polys.push({a,z:a.reduce((s,q)=>s+q[2],0)/a.length,c:color(c,light,alpha),stroke});geomCount++}
  function point(a,b,t){return a.map((q,i)=>lerp(q,b[i],t))}
- function normal(a,b,c){let u=b.map((v,i)=>v-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],d=Math.hypot(...n)||1;return clamp(.79+(.42*n[0]+.8*n[1]-.44*n[2])/d*.58,.32,1.48)}
+ function normal(a,b,c){let u=b.map((v,i)=>v-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],d=Math.hypot(...n)||1;return clamp(.92+(.42*n[0]+.8*n[1]-.44*n[2])/d*.65,.42,1.65)}
  let deform=+$('flow').value,density=+$('density').value||1,t=elapsed,ready=Math.min(1,history.length/18);
  // Three interlocked sheets, each folding a different portion of the
  // spectral history into a continuous triangulated optical surface.
- let count=mobile?2:3,U=Math.round((mobile?36:56)*density),V=Math.round((mobile?17:24)*density);
+ let count=mobile?2:3,U=Math.round((mobile?32:53)*Math.min(mobile?1.15:1.3,density)),V=Math.round((mobile?16:23)*Math.min(mobile?1.15:1.3,density));
  for(let sheet=0;sheet<count;sheet++){
  let grid=[],shear=.45*Math.sin(t*.12+sheet*2.4),theta=(sheet-1)*.61+layout*.22,ct=Math.cos(theta),st=Math.sin(theta);
  for(let j=0;j<=V;j++){let v=j/V;for(let i=0;i<=U;i++){
@@ -54,15 +54,15 @@ function paint(){
  }}
  for(let j=0;j<V;j++)for(let i=0;i<U;i++){
  let A=grid[j*(U+1)+i],B=grid[j*(U+1)+i+1],C=grid[(j+1)*(U+1)+i+1],E=grid[(j+1)*(U+1)+i],a=(A.a+B.a+C.a+E.a)*.25,b=(A.b+C.b)*.5,n=hash(i+sheet*127,j,seed),w=(A.r.energy+C.r.energy)*.5,edge=(A.env+C.env)*.5;
- if(a<.045||edge<.08||n<.045+(1-a)*.11+(onset>.27?.12:0))continue;
+ if(a<.045||edge<.08||n<.06+(1-a)*.13+(onset>.27?.16:0))continue;
  if(j/V>history.length/D&&n<.7)continue;
- let q=clamp(a*1.03+b*.22,0,1),m=clamp((a-.18)*1.55+Math.abs(A.grad)*.4,0,1),c=mix(p.ink,p.blue,m);c=mix(c,p.metal,clamp(q*.9+(sheet===1?.14:0),0,1));
+ let q=clamp(a*1.03+b*.22,0,1),m=clamp((a-.18)*1.55+Math.abs(A.grad)*.4,0,1),c=mix(p.ink,p.blue,m);c=mix(c,p.metal,clamp(q*1.12+(sheet===1?.19:0),0,1));
  let accent=(n>.83&&a>.15)||(A.r.flux>.04&&n>.58)||(Math.abs(A.grad)>.24&&n>.65);
- if(accent)c=mix(p.accent,p.glint,clamp((a-.15)*.76,0,.7));else if(a>.48&&n>.66)c=mix(c,p.white,.50);
+ if(accent)c=mix(p.accent,p.glint,clamp((a-.15)*.76,0,.7));else if(a>.36&&n>.64)c=mix(c,p.white,.65);
  let pts=[A.q,B.q,C.q,E.q],offset=(n-.5)*onset*.75*(1+a);
  if(onset>.18&&n>.82)pts=pts.map(z=>[z[0]+offset,z[1]+offset*.8,z[2]-offset*.6]);
  let [aa,bb,cc,ee]=pts,l=normal(aa,bb,cc),l2=normal(aa,cc,ee);
- let alpha=(.77+.23*a)*ready;
+ let alpha=(.87+.13*a)*ready;
  face([aa,bb,cc],c,l,alpha,n>.83);face([aa,cc,ee],mix(c,p.shadow,.13+n*.17),l2,alpha,false);
  // Engraved, contrasting micro-strata on selected real spectral cells.
  if(a>.32&&n>.63){
@@ -81,6 +81,25 @@ function paint(){
  let a0=pt(-w,-h,0),a1=pt(w,-h,0),a2=pt(w,h,.11+a*.12),a3=pt(-w,h,.11+a*.12);
  face([a0,a1,a2,a3],c,.83+a*.27,.80+.20*a,true);
  let n=3+Math.floor(a*10);for(let j=0;j<n;j++){let f=j/n,aa=point(a0,a3,f),bb=point(a1,a2,f),cc=point(a1,a2,f+.11/n),dd=point(a0,a3,f+.11/n);face([aa,bb,cc,dd],p.shadow,.88,.78)}
+ }
+
+ // Peripheral spectral islands are cut from the measured harmonic peaks,
+ // and recombine into compact architectural constellations, not ornamental rings.
+ let satellites=mobile?3:5;
+ for(let island=0;island<satellites;island++){
+ let centerU=(island+.5)/satellites,side=island%2===0?-1:1,r=history[Math.min(history.length-1,Math.floor((.15+island*.13)*(D-1)))];
+ let bx=(centerU-.5)*11.6+.30*Math.sin(t*.12+island),by=side*(1.65+.35*Math.sin(t*.2+island))+r.energy*.25,bz=side<0?-2.3:2.4;
+ let th=(island-2)*.38+layout*.24,ct=Math.cos(th),st=Math.sin(th),nu=mobile?11:18,nv=mobile?5:7;
+ for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){
+ let u=clamp(centerU+(i/(nu-1)-.5)*.26,0,1),v=clamp((j+island*3)/18,0,1),a=sample(u,v),n=hash(i+island*61,j,seed+331);
+ if(a<.15||n>.30+a*.67)continue;
+ let xx=(i/(nu-1)-.5)*(1.25+a*.52),yy=(j/(nv-1)-.5)*(.36+a*.38),d=.036+a*.025,off=(n-.5)*onset*.7;
+ let at=(x,y,z)=>[bx+x*ct-z*st+off,by+y+Math.sin(x*3.1+island)*a*.20,bz+x*st+z*ct+off];
+ let c=n>.82?mix(p.accent,p.glint,a*.5):n<.3?p.blue:mix(p.metal,p.white,a*.65);
+ let A=at(xx-d,yy-d,0),B=at(xx+d,yy-d,0),C=at(xx+d,yy+d,.03+a*.09),E=at(xx-d,yy+d,.03+a*.09);
+ face([A,B,C,E],c,.82+a*.38,.70+.30*a);
+ if(n>.68&&a>.35)face([A,C,at(xx,yy+.10+a*.17,.12)],p.white,.9,.80);
+ }
  }
  for(let q of fragments){let a=1-q.age/q.life,r=q.size*a,c=mix(p.accent,p.white,q.k/(M-1));face([[q.x-r,q.y,q.z],[q.x+r,q.y+r*.2,q.z],[q.x+Math.sin(q.spin+q.age)*r,q.y+r*1.6,q.z+r]],c,1.25,a)}
  polys.sort((a,b)=>b.z-a.z);
@@ -160,7 +179,7 @@ $('pause').onclick=async()=>{if(!active)return;paused=!paused;$('pause').textCon
 $('reset').onclick=reset;$('palette').onchange=paint;$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else stage.requestFullscreen?.().catch(()=>status('Fullscreen unavailable'))};$('save').onclick=()=>{let a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='chromatic-resonance-v11.png';a.click()};
 
 
-function loop(ms){requestAnimationFrame(loop);let dt=Math.min(.08,last?(ms-last)/1000:.016);last=ms;if(!active||paused||!an)return;try{if(analyze()){quiet=0;step(dt);if(frameCount%2===0||mobile)paint();$('hint').hidden=true;if(frameCount%100===0)status('Playing · '+geomCount+' generated facets')}else{quiet+=dt;if(quiet>3&&mode==='score'){$('hint').hidden=false;$('hint').textContent='RESTART SCORE';status('No audible signal detected')}}}catch(e){active=false;stop();status('Renderer: '+e.message);$('hint').hidden=false;$('hint').textContent='CLICK TO RETRY'}}
+function loop(ms){requestAnimationFrame(loop);let dt=Math.min(.08,last?(ms-last)/1000:.016);last=ms;if(!active||paused||!an)return;try{if(analyze()){quiet=0;step(dt);if(frameCount%2===0)paint();$('hint').hidden=true;if(frameCount%100===0)status('Playing · '+geomCount+' generated facets')}else{quiet+=dt;if(quiet>3&&mode==='score'){$('hint').hidden=false;$('hint').textContent='RESTART SCORE';status('No audible signal detected')}}}catch(e){active=false;stop();status('Renderer: '+e.message);$('hint').hidden=false;$('hint').textContent='CLICK TO RETRY'}}
 $('density').oninput=paint;
 try{fit();reset();new ResizeObserver(fit).observe(stage);requestAnimationFrame(loop)}catch(e){status('Renderer: '+e.message)}
 </script></body></html>
