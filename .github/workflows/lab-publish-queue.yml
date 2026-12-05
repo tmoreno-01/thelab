@@ -1,0 +1,46 @@
+name: Lab publish queue
+on:
+  pull_request_target:
+    branches: [main]
+    types: [labeled, ready_for_review, reopened, synchronize]
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/lab-publish-queue.yml'
+      - 'scripts/lab-publish-queue.py'
+  workflow_dispatch:
+  schedule:
+    - cron: '17,32,47 * * * *'
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  pages: write
+concurrency:
+  group: lab-publication
+  queue: max
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: >-
+      github.event_name != 'pull_request_target' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'lab-queue/') &&
+      contains(github.event.pull_request.labels.*.name, 'lab-ready'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      # Never check out or execute a PR's code with the privileged token.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/lab-publish-queue.py
+          sparse-checkout-cone-mode: false
+      - name: Validate queue worker
+        run: python3 -m py_compile scripts/lab-publish-queue.py
+      - name: Publish ready experiments in order
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/lab-publish-queue.py
