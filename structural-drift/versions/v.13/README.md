@@ -1,0 +1,3 @@
+# v.13 — Coherent fragment field
+
+Removes v.12 individual-Gaussian wallpaper pass. Independent source-neighbourhood cache (up to 480k sampled real records, 7200 groups), interleaved overlapping rotated fragments, actual local positions and covariance, small support kernel, seed-dependent material motion, higher minimum secondary structure visibility. Black backing and opaque exports retained. Cache generated once per source in existing worker, reused on regroup. Synthetic tests check original record identity, coherent neighbourhood bounds, deterministic cache and variation. JS/control checks passed. GPU compilation and actual PLY visual/performance not verified; full visible coverage depends on source density and geometry. Extra render cost may be noticeable.
