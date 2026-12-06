@@ -1,0 +1,3 @@
+# v.04 — Structural collage
+
+Actual adjacent Gaussian records grouped in small source voxels, capped membership, independent group placement, 3D rotation, size growth and contraction, measured covariance projected into collage. Overlap and sampled alpha coverage adapt group size; no generated background or duplicate layer. Transparent gaps may remain for sparse captures or extreme settings. 30,000 synthetic records verified retained exactly once with valid local extents. JS syntax and control wiring checked; real GPU render and aesthetic unverified. Higher SH and exact depth sorting not included.
