@@ -1,0 +1,340 @@
+export const vertex=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPosition;
+layout(location=1) in vec4 aColor;
+layout(location=2) in vec3 aScale;
+layout(location=3) in vec4 aQuat;
+layout(location=4) in vec4 aGroup;
+layout(location=5) in vec2 aGroupInfo;
+uniform vec3 uEye,uRight,uUp,uForward;
+uniform vec2 uResolution,uViewCenter,uPermutation;
+uniform float uFov,uTime,uSeed,uGrid,uSpread,uCohesion,uMemory,uRotation,uScale,uStretch,uLift,uEcho,uChaos,uSize,uOpacity,uMode,uOriginal,uPulse,uCoverage,uLayer,uCount,uSmear,uGroupCount,uFill,uSharpness,uViewZoom,uRandomness,uExtremes,uRegions,uRegionalScale,uMotionDiversity,uCompositionVariation,uScaleRange,uMorph,uLayoutStrength,uFeatureScale,uMacroContrast,uDirection,uScaleFamily,uDensityFamily,uMotionFamily,uNegativeSpace,uAnchorCount,uTerritorySplit,uCompositionBias;
+out vec2 vLocal;out vec4 vColor;out float vShape;
+vec3 sdhash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.xxy+p.yzz)*p.zyx);}
+vec3 sdrot(vec3 p,vec3 axis,float a){float s=sin(a),c=cos(a);return p*c+cross(axis,p)*s+axis*dot(axis,p)*(1.-c);}
+vec3 sdquat(vec3 p,vec4 q){return p+2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);}
+float sdnoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(sdhash(i).x,sdhash(i+vec3(1,0,0)).x,f.x),mix(sdhash(i+vec3(0,1,0)).x,sdhash(i+vec3(1,1,0)).x,f.x),f.y),mix(mix(sdhash(i+vec3(0,0,1)).x,sdhash(i+vec3(1,0,1)).x,f.x),mix(sdhash(i+vec3(0,1,1)).x,sdhash(i+vec3(1,1,1)).x,f.x),f.y),f.z);}
+vec3 trajectory(vec3 h,vec3 pivot,float t){
+ float tau=6.2831853;float family=floor(h.x*11.),f=family/11.;
+ float rate=.22+1.2*h.y;float k=t*rate*.15+h.z*tau;
+ float wander=sdnoise(vec3(f*9.,h.z*4.,t*.16)),pulse=pow(.5+.5*sin(t*.36+h.y*23.+sin(t*.13+f*6.)),3.);
+ float theta=k+2.2*sdnoise(vec3(h.xy*7.,t*.09));
+ float r=.4+.86*h.z+.36*sin(k*1.7+f*tau);
+ vec3 ribbon=vec3(cos(theta)*r,sin(theta*2.3+f*tau)*(.3+.45*h.y),sin(theta)*r);
+ vec3 cloud=vec3(sin(k*.77+h.x*21.),sin(k*.91+h.y*18.),cos(k*1.21+h.z*19.));
+ vec3 plume=vec3(sin(theta*1.7+f*8.)*(.2+.85*h.z),(.5-h.y)*1.85+sin(k*.65)*.35,cos(theta*1.2)*(.35+.9*h.x));
+ vec3 flock=vec3(cos(t*.22+f*tau),.6*sin(t*.18+f*14.),sin(t*.22+f*tau))*.85+cloud*(.13+.55*h.z);
+ float m=smoothstep(.19,.79,.5+.5*sin(t*.075+h.x*3.+sin(t*.035)));
+ float n=smoothstep(.12,.87,.5+.5*cos(t*.057+h.z*6.));
+ vec3 path=mix(mix(ribbon,plume,m),flock,n);
+ if(uMode>.5&&uMode<1.5)path=ribbon;
+ else if(uMode>1.5&&uMode<2.5)path=plume;
+ else if(uMode>2.5&&uMode<3.5)path=flock;
+ else if(uMode>3.5)path=cloud;
+ vec3 turbulent=vec3(sin(k*1.8+sin(k*.52+h.x*17.)),cos(k*1.47+sin(k*.66+h.y*12.)),sin(k*1.17+cos(k*.72+h.z*13.)));
+ vec3 d=mix(cloud,path,uCohesion)+uChaos*(.16+.56*pulse)*turbulent;
+ d+=uChaos*(wander-.5)*vec3(sin(f*19.+t*.3),cos(f*13.+t*.24),sin(f*8.+t*.17));
+ d.y+=uLift*(.25+h.z*.8);return pivot*uMemory+d*uSpread;
+}
+void main(){
+ vShape=0.;vec3 p=aPosition;
+ vec4 collagePos=vec4(0.);vec4 collageColor=vec4(0.);float morphWeight=1.;
+ if(uMorph<.99999){
+  float id=aGroupInfo.x,n=max(1.,aGroupInfo.y);
+  vec3 h=sdhash(vec3(id*.013+uSeed*.019,id*.027+43.7,id*.041+11.3));
+  vec3 h2=sdhash(vec3(id*.041+19.,id*.009+uSeed*.023,73.));
+  float t=uTime-(h.z<.18?uEcho*4.:0.);
+  float aspect=uResolution.x/uResolution.y;
+  float tilesX=max(1.,ceil(sqrt(max(1.,uGroupCount/4.)*aspect)));
+  float tilesY=max(1.,ceil(uGroupCount/(4.*tilesX)));
+  vec2 lattice=vec2(tilesX,tilesY);
+  uint total=uint(max(1.,uGroupCount));
+  float slot=float((uint(id)*uint(uPermutation.x)+uint(uPermutation.y))%total);
+  float tile=mod(slot,tilesX*tilesY),layer=floor(slot/(tilesX*tilesY));
+  vec2 offset=vec2(mod(layer,2.)*.5,floor(layer/2.)*.5)-.25;
+  vec2 uv=(vec2(mod(tile,tilesX),floor(tile/tilesX))+.5+offset)/lattice;
+  float tau=6.2831853,phase=t*.16+uSeed*.017;
+  // Continuous trajectories: no random changes at time boundaries.
+  vec3 rates=vec3(.041,.057,.033)+h2*.065;
+  vec3 drift=.34*sin(t*rates+h*23.3)+.16*sin(t*(rates*.6180339)+h2*37.1);
+  vec2 regionUV=uv*4.2;
+  float slow=t*.043+uSeed*.01;
+  vec2 regional=.26*vec2(sin(regionUV.y*2.1+slow+sin(regionUV.x*1.6)),cos(regionUV.x*1.9-slow*.83+cos(regionUV.y*1.4)))+
+    .17*vec2(cos(regionUV.x*3.4+regionUV.y+slow*.61),sin(regionUV.y*3.1-regionUV.x-slow*.73));
+  float regionalPulse=.5+.29*sin(regionUV.x*1.4+regionUV.y*.9+slow)+.19*cos(regionUV.y*2.2-regionUV.x*1.1-slow*.59);
+  float regionContrast=sin(regionUV.x*1.65+regionUV.y*.82+slow*.75)*cos(regionUV.y*1.37-regionUV.x*.48-slow*.43);
+  float motionFamily=.65+.45*h2.y+uMotionDiversity*.22*sin(regionUV.x*1.8-regionUV.y+slow*.5);
+  vec2 warp=vec2(sin(uv.y*tau+phase+1.3*sin(uv.x*tau*2.-phase*.7)),sin(uv.x*tau-phase*.8+1.1*cos(uv.y*tau*2.+phase*.4)));
+  vec2 ribbons=vec2(sin(uv.y*tau*2.+phase),.45*cos(uv.x*tau-phase));
+  vec2 bloom=vec2(sin(uv.x*tau)*cos(uv.y*tau+phase),sin(uv.y*tau)*cos(uv.x*tau-phase));
+  vec2 swarms=vec2(sin((uv.x+uv.y)*tau*2.+phase),cos((uv.y-uv.x)*tau*2.-phase));
+  if(uMode>.5&&uMode<1.5)warp=ribbons;
+  else if(uMode>1.5&&uMode<2.5)warp=bloom;
+  else if(uMode>2.5&&uMode<3.5)warp=swarms;
+  else if(uMode>3.5)warp=mix(warp,swarms,.7);
+  else warp=mix(mix(warp,ribbons,.5+.5*sin(t*.049)),bloom,.35+.35*cos(t*.073));
+  float pulse=pow(.5+.5*sin(t*(.11+.62*h.y)+h.z*31.+sin(t*.071+h.x*9.)),3.);
+  float beat=.5+.5*sin(t*(.17+.51*h2.x)+h2.y*21.);
+  float pitch=min(uResolution.x/tilesX,uResolution.y/tilesY);
+  vec2 edge=sin(uv*3.14159265);
+  vec2 jitter=vec2(sin(t*(.13+.45*h.x)+h.z*23.),cos(t*(.11+.40*h.y)+h2.x*29.));
+  // Shared large currents, bounded edge motion, independent fragment wandering.
+  vec2 q=uv+warp*edge*(.008+.037*uSpread)*uCohesion*motionFamily;
+  q+=jitter*(.18+.42*uChaos)*pitch/uResolution;
+  q+=vec2((h.x-.5)*.7,(h.y-.5)*.7)/lattice;
+  q+=uMemory*aGroup.xy*.065+vec2(0.,uLift*.05)*edge;
+  q+=edge*regional*uRegions*.10;
+  q+=edge*vec2(sin(regionUV.y*2.4+slow*.49),cos(regionUV.x*2.2-slow*.63))*uCompositionVariation*.035;
+  q+=drift.xy*uRandomness*(.007+.022*regionalPulse)*edge;
+  q+=vec2(sin(t*.12+h.z*17.),cos(t*.14+h.x*13.))*uRandomness*pitch/uResolution*.46;
+  // Macro composition transforms only real fragments. One layer retains near-uniform coverage.
+  float ang=uDirection*3.14159265/180.;
+  mat2 rot2=mat2(cos(ang),sin(ang),-sin(ang),cos(ang));
+  vec2 zc=rot2*((uv-.5)*vec2(aspect,1.));
+  float freq=uFeatureScale,ph=slow*.55+uSeed*.027;
+  vec2 shift=vec2(0.);float feature=0.;float tilt=0.;float elongate=0.;
+  if(uMode>4.5&&uMode<5.5){
+    float strata=zc.y*freq*6.283+1.8*sin(zc.x*freq*2.1+ph);
+    shift=vec2(.065*sin(strata*.5+ph),.15*sin(strata));
+    feature=cos(strata);tilt=.6*sin(strata*.5);elongate=.55;
+  }else if(uMode>5.5&&uMode<6.5){
+    float cut=sin(zc.x*freq*5.4+zc.y*2.2+ph)*cos(zc.y*freq*4.9-zc.x*2.);
+    shift=vec2(.19*tanh(cut*3.),.11*sin(zc.y*5.+ph));
+    feature=tanh(cut*2.5);tilt=.3*cut;elongate=.15;
+  }else if(uMode>6.5&&uMode<7.5){
+    float weave=zc.y*freq*6.283+2.5*sin(zc.x*freq*2.7+ph);
+    shift=vec2(.11*sin(weave*.5),.095*sin(weave));
+    feature=.75*cos(weave);tilt=.65*cos(zc.x*freq*2.7+ph);elongate=1.1;
+  }else if(uMode>7.5&&uMode<8.5){
+    float rad=length(zc),azimuth=atan(zc.y,zc.x+1e-7);
+    float twist=1.8*exp(-rad*2.2)*sin(rad*freq*5.+ph);
+    vec2 spun=mat2(cos(twist),sin(twist),-sin(twist),cos(twist))*zc;
+    shift=(spun-zc)*.62;
+    feature=sin(rad*freq*13.+ph+3.*azimuth);tilt=twist;elongate=.38;
+  }else if(uMode>8.5&&uMode<9.5){
+    float fault=zc.y+.32*sin(zc.x*freq*3.7+ph);
+    float side=tanh(fault*freq*9.);
+    shift=vec2(.18*side,.11*sin(zc.x*freq*6.+ph)*side);
+    feature=2.*exp(-abs(fault)*freq*8.)-1.;tilt=.6*side;elongate=.35;
+  }else if(uMode>9.5&&uMode<10.5){
+    vec2 island=vec2(sin(zc.x*freq*5.+ph)*cos(zc.y*freq*3.3),cos(zc.y*freq*5.6-ph)*sin(zc.x*freq*3.1));
+    shift=-.14*island;feature=cos(zc.x*freq*5.1+ph)*cos(zc.y*freq*5.6-ph);tilt=.4*island.x;
+  }else if(uMode>10.5&&uMode<11.5){
+    shift=.032*vec2(sin(zc.y*freq*8.7+ph),cos(zc.x*freq*8.3-ph));
+    feature=.35*sin(zc.x*freq*8.+zc.y*freq*6.+ph);tilt=.15*feature;
+  }else if(uMode>11.5&&uMode<12.5){
+    float fold=sin(zc.x*freq*6.2+ph+1.4*sin(zc.y*freq*3.));
+    shift=vec2(.16*fold,.085*cos(zc.x*freq*6.2+ph));
+    feature=fold;tilt=.9*fold;elongate=.85;
+  }else if(uMode>12.5&&uMode<13.5){
+    float pockets=cos(zc.x*freq*5.+ph)*sin(zc.y*freq*5.7-ph);
+    shift=.12*vec2(sin(zc.y*freq*4.+ph),cos(zc.x*freq*5.-ph));feature=tanh(pockets*2.8);tilt=.75*pockets;
+  }else if(uMode>13.5&&uMode<14.5){
+    float crossA=sin((zc.x+zc.y)*freq*5.+ph),crossB=cos((zc.x-zc.y)*freq*5.-ph);
+    shift=.12*vec2(crossA,crossB);feature=crossA*crossB;tilt=.7*(crossA-crossB);elongate=.65;
+  }
+  float grammar=step(4.5,uMode)*(1.-step(14.5,uMode))*uLayoutStrength;
+  float freeLayer=layer<.5?.16:1.;
+  q+=transpose(rot2)*shift/vec2(aspect,1.)*edge*grammar*freeLayer;
+  float macro=exp(feature*uMacroContrast*grammar*freeLayer*.72);
+  // Independent spatial placement, not just warping a shared grid.
+  float hard=step(14.5,uMode), familyScale=1., familyStretch=0., familyAngle=0.;
+  float isAnchor=0., densityScale=1.;
+  if(hard>.5){
+    float k=uMode-15.;
+    vec2 dest=uv, ruv=uv;
+    vec3 h3=sdhash(vec3(id*.067+uSeed*.041,id*.019+13.,97.));
+    float shapePhase=uSeed*.031;
+    float lane,fracLane;
+    float split=uTerritorySplit,bias=uCompositionBias;
+    float coverageFraction=.58;
+    if(uDensityFamily>.5&&uDensityFamily<1.5)coverageFraction=.34;
+    else if(uDensityFamily>1.5&&uDensityFamily<2.5)coverageFraction=.19;
+    else if(uDensityFamily>2.5)coverageFraction=.075;
+    coverageFraction=clamp(coverageFraction*(1.-uNegativeSpace*.86),.018,.76);
+    bool baseCohort=h3.z<coverageFraction;
+    float angle=tau*(ruv.x+h3.y*.04);
+    float rad=sqrt(clamp(ruv.y,.0001,1.));
+    if(k<.5){
+      dest=ruv+(h3.xy-.5)/lattice*.85;
+    }else if(k<1.5){
+      float slabs=2.+floor(split*4.);
+      lane=floor(ruv.x*slabs);fracLane=fract(ruv.x*slabs);
+      float width=mix(.92,.46,uNegativeSpace);
+      dest=vec2((lane+.5+(fracLane-.5)*width)/slabs,.05+.9*ruv.y);
+      dest.x+=.04*sin(ruv.y*6.+lane*2.2+shapePhase);
+      familyStretch=.32;familyAngle=.3*sin(lane*2.+shapePhase);
+    }else if(k<2.5){
+      float lanes=3.+floor(uFeatureScale*2.);
+      lane=floor(ruv.y*lanes);fracLane=fract(ruv.y*lanes);
+      float cx=.05+.9*ruv.x;
+      float cy=(lane+.5)/lanes+.075*sin(cx*9.+lane*1.6+shapePhase)+.035*sin(cx*19.-lane*.8+shapePhase);
+      dest=vec2(cx,cy+(fracLane-.5)*mix(.72,.12,uNegativeSpace)/lanes);
+      familyStretch=1.8;familyAngle=atan(.68*cos(cx*9.+lane*1.6+shapePhase));
+    }else if(k<3.5){
+      float islands=3.+floor(split*5.);lane=floor(ruv.x*islands);
+      vec3 ih=sdhash(vec3(lane+3.,uSeed*.016+11.,71.));
+      float a2=tau*fract(ruv.x*islands);
+      dest=.16+.68*ih.xy+vec2(cos(a2),sin(a2))*rad*mix(.14,.045,uNegativeSpace);
+      familyAngle=h3.x*tau;familyStretch=.12;
+    }else if(k<4.5){
+      float side=ruv.y<.5?-1.:1.;float v=fract(ruv.y*2.);
+      float fault=.5+.23*(ruv.x-.5)+.045*sin(ruv.x*13.+shapePhase);
+      float gap=.018+.16*uNegativeSpace;
+      dest=vec2(.03+.94*ruv.x,side<0.?mix(.03,fault-gap,v):mix(fault+gap,.97,v));
+      familyAngle=side*.45;familyStretch=.45;
+    }else if(k<5.5){
+      float rr=pow(rad,mix(1.1,2.7,uNegativeSpace));
+      dest=vec2(.5+bias*.24,.5+.11*sin(shapePhase))+vec2(cos(angle),sin(angle))*rr*vec2(.39,.37);
+      familyAngle=angle*.4;
+    }else if(k<6.5){
+      float side=floor(ruv.x*4.),along=fract(ruv.x*4.);
+      float edgeDepth=.02+ruv.y*mix(.27,.075,uNegativeSpace);
+      if(side<.5)dest=vec2(along,edgeDepth);
+      else if(side<1.5)dest=vec2(1.-edgeDepth,along);
+      else if(side<2.5)dest=vec2(1.-along,1.-edgeDepth);
+      else dest=vec2(edgeDepth,1.-along);
+      familyAngle=side*1.570796;familyStretch=.65;
+    }else if(k<7.5){
+      float islands=4.+floor(split*6.);lane=floor(ruv.x*islands);
+      vec3 ih=sdhash(vec3(lane+23.,uSeed*.019+1.,79.));
+      float a2=tau*fract(ruv.x*islands);
+      float rr=pow(ruv.y,.6)*mix(.24,.09,uNegativeSpace);
+      dest=.17+.66*ih.xy+rr*vec2(cos(a2)*(1.+ih.z*.6),sin(a2)*(.6+ih.z*.5));
+      familyAngle=ih.z*3.;familyStretch=.25;
+    }else if(k<8.5){
+      float arms=2.+floor(split*4.);lane=floor(ruv.x*arms);
+      float rr=.035+.415*ruv.y;
+      float a2=lane*tau/arms+rr*(8.+uFeatureScale*3.)+shapePhase+(fract(ruv.x*arms)-.5)*mix(2.,.45,uNegativeSpace);
+      dest=.5+vec2(cos(a2),sin(a2))*rr;familyAngle=a2;familyStretch=.85;
+    }else if(k<9.5){
+      float bands=3.+floor(uFeatureScale*2.);
+      lane=floor(ruv.y*bands);fracLane=fract(ruv.y*bands);
+      float yy=(lane+.5+(fracLane-.5)*mix(.93,.40,uNegativeSpace))/bands;
+      yy+=.028*sin(ruv.x*9.+lane*.6+shapePhase)+.045*sin(ruv.x*3.+shapePhase);
+      dest=vec2(ruv.x,yy);familyAngle=.35*cos(ruv.x*9.+lane*.6+shapePhase);familyStretch=1.05;
+    }else if(k<10.5){
+      float panels=2.+floor(split*3.);lane=floor(ruv.x*panels);fracLane=fract(ruv.x*panels);
+      dest=vec2((lane+.5+(fracLane-.5)*mix(.94,.62,uNegativeSpace))/panels,.06+.88*ruv.y);
+      dest.y+=.07*sin(lane*3.+shapePhase);familyAngle=(h3.x-.5)*.6;
+    }else if(k<11.5){
+      vec2 corner=vec2(step(.5,fract(uSeed*.043)),step(.5,fract(uSeed*.067)));
+      vec2 tpos=pow(clamp(ruv,vec2(0.),vec2(1.)),vec2(1.4+uNegativeSpace*2.8,1.1+uNegativeSpace*2.));
+      dest=mix(tpos,1.-tpos,corner)*.92+.04;familyAngle=.6*(ruv.x-ruv.y);familyStretch=.45;
+    }else if(k<12.5){
+      float cells=4.+floor(uFeatureScale*3.);
+      vec2 cell=floor(ruv*cells),inside=fract(ruv*cells);
+      dest=(cell+.5+(inside-.5)*mix(.98,.76,uNegativeSpace))/cells;familyAngle=.08*sin(cell.x+cell.y);
+    }else{
+      float side=ruv.y<.5?-1.:1.;
+      dest=vec2(.03+.94*ruv.x,.5+side*(ruv.x-.5)*.8+(fract(ruv.y*2.)-.5)*mix(.4,.09,uNegativeSpace));
+      familyAngle=side*.67;familyStretch=1.35;
+    }
+    if((k>.5&&k<4.5)||(k>8.5&&k<10.5)||k>12.5){
+      float cs=cos(ang),sn=sin(ang);
+      float fit=1./max(1.,max(abs(cs)+abs(sn)/aspect,abs(cs)+abs(sn)*aspect));
+      dest=.5+rot2*((dest-.5)*vec2(aspect,1.))/vec2(aspect,1.)*fit;
+    }
+    dest+=vec2(bias*.13*sin(ruv.y*3.14159265),bias*.06*sin(ruv.x*3.14159265));
+    vec2 flow=vec2(0.);float ft=t*.045+h3.x*5.,magnitude=(.014+.028*uRandomness);
+    if(uMotionFamily<.5)flow=vec2(sin(ft*.8+h3.y*9.),cos(ft*.7+h3.z*11.))*.38;
+    else if(uMotionFamily<1.5)flow=vec2(sin(t*.07+dest.y*12.+shapePhase),.2*cos(t*.045+dest.x*6.));
+    else if(uMotionFamily<2.5){vec2 d=dest-.5;flow=vec2(-d.y,d.x)*sin(t*.055+length(d)*9.+shapePhase)*2.4;}
+    else if(uMotionFamily<3.5)flow=vec2(.7*sin(t*.051+dest.x*13.),sin(t*.062+dest.x*17.+shapePhase));
+    else flow=(dest-.5)*sin(t*.073+shapePhase+dest.y*3.)*2.2;
+    vec2 motion=flow*magnitude+drift.xy*(.004+.016*uMotionDiversity);
+    vec2 residual=q-uv;
+    q=baseCohort?uv+residual*.65:mix(uv,dest,uLayoutStrength)+residual*.32+motion;
+    if(uScaleFamily<.5)familyScale=mix(.52,1.13,h2.z);
+    else if(uScaleFamily<1.5)familyScale=h2.z<.72?mix(.55,1.05,h2.x):mix(1.25,2.9,h2.x);
+    else if(uScaleFamily<2.5)familyScale=h2.z<.91?mix(.28,.95,h2.x):mix(1.8,4.5,h2.x);
+    else familyScale=h2.z<.55?mix(.24,.67,h2.x):mix(.85,4.4,h2.x);
+    isAnchor=uScaleFamily>1.5&&slot<uAnchorCount?1.:0.;
+    if(isAnchor>.5){q=mix(q,.14+.72*h3.xy,.48)+motion;familyScale=mix(8.,19.,h2.x);}
+    if(baseCohort&&isAnchor<.5){familyScale=mix(.74,1.16,h2.x);familyStretch=0.;familyAngle=0.;}
+    densityScale=baseCohort?mix(1.38,.58,uNegativeSpace):mix(1.12,.78,uNegativeSpace);
+    if(uDensityFamily<.5)densityScale*=1.2;
+    else if(uDensityFamily>2.5&&isAnchor<.5)densityScale*=.78;
+  }
+  // The same transform is applied to every original Gaussian in a source fragment.
+  // Mostly small fragments, with a minority of clearly defined larger accents.
+  float sizeClass=h2.z<.70?mix(.62,.98,h2.x):(h2.z<.92?mix(1.04,1.48,h2.x):mix(1.6,2.12,h2.x));
+  float range=mix(1.,sizeClass,uScale)*exp((h2.z-.5)*uScaleRange*mix(.95,1.45,grammar))*macro;
+  if(hard>.5)range=familyScale*densityScale*exp((h2.x-.5)*uScaleRange*.42)*mix(.85,1.15,uScale);
+  float growth=mix(1.,.72+.64*pulse+.20*beat,uPulse);
+  // Asynchronous blooms, smooth at every instant.
+  float wave=.5+.5*sin(t*(.035+.045*h2.y)+h.x*31.);
+  float gate=.5+.5*sin(t*(.019+.023*h.y)+h2.x*21.);
+  float envelope=pow(wave,5.)*pow(gate,3.);
+  float giant=step(.965,h2.z)*envelope;
+  float tiny=step(h2.z,.12)*pow(1.-wave,4.)*gate;
+  float extreme=exp(uExtremes*(giant*1.7-tiny*1.25));
+  growth*=extreme*exp(drift.z*uRandomness*.24+regionContrast*uRegionalScale*.65);
+  float depth=mix(.8,1.2,h2.y);
+  float maxRadius=hard>.5?mix(pitch*10.,min(uResolution.x,uResolution.y)*.20,isAnchor):pitch*mix(15.,18.,grammar);
+  float radiusPx=clamp(pitch*(.92+1.8*uCoverage)*uFill*uSize*range*growth*depth,.45,max(.45,maxRadius));
+  vec3 axis=normalize(h2-.5+vec3(.001,.002,.003));
+  float theta=uRotation*((h.x-.5)*tau+1.05*sin(t*(.065+.14*h.y)+h2.z*17.))+drift.z*uRandomness*.45+tilt*grammar+familyAngle*hard;
+  float bend=1.+uStretch*(.12+.8*beat)+uSmear*.65*pulse*step(.82,h2.x)+elongate*grammar+familyStretch*hard;
+  vec3 stretch=vec3(sqrt(bend),1./sqrt(bend),1.);
+  float factor=radiusPx/aGroup.w;
+  vec3 local=sdrot((p-aGroup.xyz)*factor,axis,theta)*stretch;
+  vec4 quat=normalize(aQuat);
+  vec3 ss=min(aScale,vec3(aGroup.w*.75))*factor;
+  vec3 ax=sdrot(sdquat(vec3(ss.x,0,0),quat),axis,theta)*stretch;
+  vec3 ay=sdrot(sdquat(vec3(0,ss.y,0),quat),axis,theta)*stretch;
+  vec3 az=sdrot(sdquat(vec3(0,0,ss.z),quat),axis,theta)*stretch;
+  // Preserve measured covariance axes and local arrangement; only modest density support.
+  vec3 xx=vec3(ax.x,ay.x,az.x),yy=vec3(ax.y,ay.y,az.y);
+  float support=clamp(radiusPx/sqrt(n)*mix(.23,.075,uSharpness),.21,1.65);
+  // Tighten covariance rather than smoothing over the fragment's local details.
+  float crisp=mix(1.,.67,uSharpness);xx*=crisp;yy*=crisp;
+  float aa=dot(xx,xx)+support*support,bb=dot(xx,yy),cc=dot(yy,yy)+support*support;
+  float mid=(aa+cc)*.5,disc=sqrt(max(0.,(aa-cc)*(aa-cc)*.25+bb*bb));
+  float l1=max(.06,mid+disc),l2=max(.06,mid-disc);
+  // Symmetric covariance square root: no eigenvector flips around isotropy.
+  float determinant=max(.000001,aa*cc-bb*bb);
+  float rootDet=sqrt(determinant),denom=sqrt(max(.000001,aa+cc+2.*rootDet));
+  vec2 basisX=vec2(aa+rootDet,bb)/denom,basisY=vec2(bb,cc+rootDet)/denom;
+  vec2 corner=vec2((gl_VertexID&1)==0?-1.:1.,(gl_VertexID&2)==0?-1.:1.);
+  float limit=min(1.,mix(54.,88.,isAnchor)/max(.001,3.*sqrt(l1)));
+  vec2 pos=q*uResolution+local.xy+3.*limit*(basisX*corner.x+basisY*corner.y);
+  collagePos=vec4((pos/uResolution-uViewCenter)*2.*uViewZoom,0.,1.);
+  vLocal=corner*3.;
+  collageColor=vec4(aColor.rgb,clamp(aColor.a*uOpacity,.002,.98));
+  float stagger=.32*(.65*h2.y+.35*uv.y);
+  morphWeight=smoothstep(stagger,stagger+.68,uMorph);
+  if(uMorph<=.00001){gl_Position=collagePos;vShape=uSharpness;vColor=collageColor;return;}
+ }
+ // Original capture is the endpoint, never a second image or overlay.
+ vec3 center=p;float phi=0.;vec3 deform=vec3(1.);vec3 axis=vec3(0.,0.,1.);
+ vec3 d=center-uEye;vec3 view=vec3(dot(d,uRight),dot(d,uUp),dot(d,uForward));
+ if(view.z<.025){gl_Position=mix(collagePos,vec4(2.,2.,0.,1.),morphWeight);vColor=vec4(collageColor.rgb,collageColor.a*(1.-morphWeight));return;}
+ float focal=.5*uResolution.y/tan(uFov*.5),iz=1./view.z;
+ // Project all three oriented covariance axes through the perspective Jacobian.
+ vec3 ss=min(aScale,vec3(.055));vec4 q=normalize(aQuat);
+ vec3 ax=sdrot(sdquat(vec3(ss.x,0,0),q)*deform,axis,phi);
+ vec3 ay=sdrot(sdquat(vec3(0,ss.y,0),q)*deform,axis,phi);
+ vec3 az=sdrot(sdquat(vec3(0,0,ss.z),q)*deform,axis,phi);
+ vec3 x=vec3(dot(ax,uRight),dot(ay,uRight),dot(az,uRight));
+ vec3 y=vec3(dot(ax,uUp),dot(ay,uUp),dot(az,uUp));
+ vec3 z=vec3(dot(ax,uForward),dot(ay,uForward),dot(az,uForward));
+ vec3 jx=focal*iz*(x-view.x*iz*z),jy=focal*iz*(y-view.y*iz*z);
+ float a=dot(jx,jx)+.16,b=dot(jx,jy),c=dot(jy,jy)+.16;
+ float mid=(a+c)*.5,disc=sqrt(max(0.,(a-c)*(a-c)*.25+b*b));
+ float l1=max(.16,mid+disc),l2=max(.16,mid-disc);
+ float detRoot=sqrt(max(.000001,a*c-b*b)),denom=sqrt(max(.000001,a+c+2.*detRoot));
+ vec2 basisX=vec2(a+detRoot,b)/denom,basisY=vec2(b,c+detRoot)/denom;
+ vec2 corner=vec2((gl_VertexID&1)==0?-1.:1.,(gl_VertexID&2)==0?-1.:1.);
+ vec2 extent=3.*min(1.,90./max(.001,3.*sqrt(l1)))*(basisX*corner.x+basisY*corner.y);
+ vec2 pixel=view.xy*focal*iz+extent;
+ vec4 targetPos=vec4(pixel*2./uResolution,0.,1.);
+ gl_Position=mix(collagePos,targetPos,morphWeight);
+ vLocal=corner*3.;vColor=mix(collageColor,vec4(aColor.rgb,aColor.a),morphWeight);vShape=uSharpness*(1.-morphWeight);
+}
+`;
+export const fragment=`#version 300 es
+precision highp float;
+in vec2 vLocal;in vec4 vColor;in float vShape;out vec4 outColor;
+void main(){float d=dot(vLocal,vLocal);if(d>9.)discard;float g=exp(-.5*d);float a=vColor.a*mix(g,pow(g,1.22),vShape);if(a<.008)discard;outColor=vec4(vColor.rgb,clamp(a,0.,.98));}
+`;
