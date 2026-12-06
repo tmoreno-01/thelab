@@ -1,0 +1,3 @@
+# v.16 — Architectural bias
+
+88% structure-led recipe probability, independent structured/abstract seed buttons, default mixed intact/fractured mosaic, local merge bounds, real coherent-group ranking and signed material flag (no extra buffer), preservation-aware deformation/clarity and protected mutation. Geometry heuristic rewards intact material, scale distribution and balanced group size. Original records retained; black backing, fine coverage and orbit retained. GPU blending is still approximate. Synthetic identity/selection tests and static JS/control checks performed. Real PLY visual results and browser GPU compilation/performance remain unverified.
