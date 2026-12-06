@@ -1,0 +1,138 @@
+function regroup(data,o){
+ const n=data.length/14,mode=o.mode,seed=o.seed>>>0;
+ let rs=(seed^0x9e3779b9)>>>0||1;
+ const rand=()=>{rs^=rs<<13;rs^=rs>>>17;rs^=rs<<5;return (rs>>>0)/4294967296};
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ const grid=Math.max(4,Math.round(o.grid)),maxMembers=Math.max(8,Math.round(o.members));
+ const dims=mode===7?[Math.max(2,Math.round(grid*.40)),Math.max(2,Math.round(grid*.40)),Math.max(2,Math.round(grid*.40))]:mode===8?[Math.max(3,Math.round(grid*.65)),Math.max(3,Math.round(grid*.65)),Math.max(3,Math.round(grid*.65))]:mode===9?[Math.max(2,Math.round(grid*.16)),grid,Math.max(2,Math.round(grid*.30))]:mode===4?[Math.max(3,Math.round(grid*.24)),grid,Math.max(3,Math.round(grid*.24))]:mode===5?[grid,Math.max(3,Math.round(grid*.11)),Math.max(3,Math.round(grid*.35))]:[grid,grid,grid];
+ const shift=[rand()-.5,rand()-.5,rand()-.5],axes=rand()<.5?[0,1,2]:[2,1,0];
+ const keys=new Uint32Array(n),order=new Uint32Array(n);
+ for(let i=0;i<n;i++){const k=i*14;let key=0;for(let j=0;j<3;j++){const dim=dims[j],coord=(data[k+axes[j]]+1.12)/2.24*dim+shift[j];key=key*dim+clamp(Math.floor(coord),0,dim-1)}keys[i]=key;order[i]=i;}
+ order.sort((a,b)=>keys[a]-keys[b]||a-b);
+ const patches=[];
+ for(let i=0;i<n;){
+   const u=rand(),variation=o.diversity;
+   let target=Math.round(maxMembers*Math.exp((u-.5)*variation*2.6));
+   if(mode===1&&u>.85)target=Math.round(maxMembers*(3+rand()*5));
+   target=clamp(target,8,mode>=7?32768:2048);
+   let end=i+1;while(end<n&&keys[order[end]]===keys[order[i]]&&end-i<target)end++;
+   const mass=end-i,p=[0,0,0],c=[0,0,0];let radius=0;
+   for(let j=i;j<end;j++){const k=order[j]*14;for(let a=0;a<3;a++){p[a]+=data[k+a]/mass;c[a]+=data[k+3+a]/mass;}}
+   for(let j=i;j<end;j++){const k=order[j]*14,sc=Math.min(.04,Math.max(data[k+7],data[k+8],data[k+9]));radius=Math.max(radius,Math.hypot(data[k]-p[0],data[k+1]-p[1],data[k+2]-p[2])+sc*1.8);}
+   const chroma=Math.max(...c)-Math.min(...c),luma=.2126*c[0]+.7152*c[1]+.0722*c[2];
+   let bias=0;
+   if(o.bias===1)bias=clamp(p[1],-1,1);
+   if(o.bias===2)bias=clamp(-p[1],-1,1);
+   if(o.bias===3)bias=chroma*2-1;
+   if(o.bias===4)bias=2*luma-1;
+   if(o.bias===5)bias=1-2*luma;
+   if(o.bias===6)bias=clamp(Math.hypot(...p)-.55,-1,1);
+   if(o.bias===7)bias=clamp(Math.log2(mass/Math.max(1,maxMembers))*.4,-1,1);
+   patches.push({start:i,end,p,c,mass,radius:Math.max(radius,1e-6),key:keys[order[i]],weight:Math.exp(bias*o.emphasis*1.25),rand:rand()});
+   i=end;
+ }
+ // Sorted buckets bring together similar materials; cross-source pairing uses shuffled patches.
+ const pool=patches.slice();
+ if(mode===3)pool.sort((a,b)=>{const bin=p=>Math.floor(p.c[0]*5)*36+Math.floor(p.c[1]*5)*6+Math.floor(p.c[2]*5);return bin(a)-bin(b)||a.rand-b.rand});
+ else if(mode===7||mode===8||mode===9)pool.sort((a,b)=>a.key-b.key||a.start-b.start);
+ else if(mode===4)pool.sort((a,b)=>Math.floor(a.p[1]*8)-Math.floor(b.p[1]*8)||a.rand-b.rand);
+ else for(let i=pool.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+ const groups=[];let hybrids=0,mergedPatches=0,maxGroup=0,intact=0;
+ const merge=clamp(o.merge,0,1),locality=clamp(o.locality,0,1);
+ for(let i=0;i<pool.length;){
+   const probability=mode===0?merge*.42:mode===1?merge*.7:mode===7?merge*.6:merge;
+   const howMany=rand()<probability?Math.min(pool.length-i,2+Math.floor(rand()*(1+merge*(mode>=7?24:8)))):1;
+   const parts=pool.slice(i,i+howMany);i+=howMany;
+   const mass=parts.reduce((s,p)=>s+p.mass,0),center=[0,0,0];let radius=0,weight=0;
+   for(const p of parts){for(let a=0;a<3;a++)center[a]+=p.p[a]*p.mass/mass;weight+=p.weight*p.mass/mass;}
+   const hybrid=parts.length>1;
+   const coherent=mode===7||(mode===8&&rand()<.70)||(mode===9&&rand()<.42);
+   if(coherent)intact++;
+   if(hybrid&&!coherent){hybrids++;mergedPatches+=parts.length;}
+   const largest=Math.max(...parts.map(p=>p.radius));
+   for(let j=0;j<parts.length;j++){
+     const p=parts[j];
+     let q=[0,0,0,1],offset=[0,0,0],scale=1;
+     if(coherent){offset=p.p.map((x,a)=>x-center[a]);}
+     else if(hybrid){
+       // Recenter each source patch, retaining its internal arrangement; fuse transformed patches around one centroid.
+       const angle=(rand()-.5)*Math.PI*2*(1-locality*.8),ax=rand()-.5,ay=rand()-.5,az=rand()-.5,an=Math.hypot(ax,ay,az)||1,s=Math.sin(angle*.5)/an;
+       q=[ax*s,ay*s,az*s,Math.cos(angle*.5)];
+       scale=clamp(Math.exp((rand()-.5)*o.diversity*2.7)*Math.pow(largest/p.radius,.28),.18,5.5);
+       const a=j*2.399963+rand()*.8,spread=largest*(.28+o.separation*1.9)*Math.sqrt(j/Math.max(1,parts.length-1));
+       offset=[Math.cos(a)*spread,Math.sin(a)*spread,(rand()-.5)*spread*.6];
+       if(j===0)offset=[0,0,0];
+       if(mode===5)offset=[(j-(parts.length-1)*.5)*largest*(.3+o.separation),Math.sin(a)*largest*.23,0];
+       if(mode===6)offset=offset.map((x,a)=>x*(1-locality*.35)+(p.p[a]-center[a])*locality*.22);
+     }
+     p.transform={q,offset,scale};
+     radius=Math.max(radius,Math.hypot(...offset)+p.radius*scale);
+   }
+   groups.push({parts,mass,center,radius:Math.max(radius,1e-6),weight,coherent});maxGroup=Math.max(maxGroup,mass);
+ }
+ for(let i=groups.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[groups[i],groups[j]]=[groups[j],groups[i]];}
+ // Largest structures get stable low IDs and are composited last, over the smaller shards.
+ const ranked=groups.slice().sort((a,b)=>b.mass-a.mass),heroes=ranked.slice(0,Math.min(16,ranked.length));
+ const heroSet=new Set(heroes),ordered=heroes.concat(groups.filter(g=>!heroSet.has(g)));
+ const out=new Float32Array(n*29);let at=0;
+ for(let id=ordered.length-1;id>=0;id--){
+   const g=ordered[id];
+   for(const p of g.parts){
+     const {q,offset,scale}=p.transform,[qx,qy,qz,qw]=q;
+     for(let j=p.start;j<p.end;j++){
+       const k=order[j]*14,x=(data[k]-p.p[0])*scale,y=(data[k+1]-p.p[1])*scale,z=(data[k+2]-p.p[2])*scale;
+       const tx=2*(qy*z-qz*y),ty=2*(qz*x-qx*z),tz=2*(qx*y-qy*x);
+       out.set(data.subarray(k,k+14),at);
+       out[at+14]=g.center[0];out[at+15]=g.center[1];out[at+16]=g.center[2];out[at+17]=g.radius;out[at+18]=id;out[at+19]=g.mass;
+       out[at+20]=x+qw*tx+qy*tz-qz*ty+offset[0];out[at+21]=y+qw*ty+qz*tx-qx*tz+offset[1];out[at+22]=z+qw*tz+qx*ty-qy*tx+offset[2];out[at+23]=scale;
+       out[at+24]=qx;out[at+25]=qy;out[at+26]=qz;out[at+27]=qw;out[at+28]=g.weight;
+       at+=29;
+     }
+   }
+ }
+ if(at!==out.length)throw Error('Regrouping lost source records');
+ return {data:out,count:n,groups:groups.length,patches:patches.length,hybrids,mergedPatches,maxGroup,intact};
+}
+function mosaicFragments(source,seed=73){
+ const n=source.length/14,budget=Math.min(Math.floor(n*.38),480000),grid=28,order=new Uint32Array(budget),keys=new Uint32Array(budget);
+ let x=(seed^0x4a39b70d)>>>0||1;
+ const rand=()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296};
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ for(let i=0;i<budget;i++){
+   const start=Math.floor(i*n/budget),end=Math.floor((i+1)*n/budget);
+   const idx=start+Math.floor(rand()*Math.max(1,end-start)),k=idx*14;
+   let key=0;for(let a=0;a<3;a++)key=key*grid+clamp(Math.floor((source[k+a]+1.12)/2.24*grid),0,grid-1);
+   order[i]=idx;keys[i]=key;
+ }
+ // Keep source neighbourhoods together, even when the main artwork is regrouped into giant intact pieces.
+ const sorted=Uint32Array.from({length:budget},(_,i)=>i);
+ sorted.sort((a,b)=>keys[a]-keys[b]||order[a]-order[b]);
+ const patches=[];
+ for(let i=0;i<budget;){
+   const target=32+Math.floor(rand()*80);
+   let end=i+1;while(end<budget&&keys[sorted[end]]===keys[sorted[i]]&&end-i<target)end++;
+   const mass=end-i,p=[0,0,0];let radius=0;
+   for(let j=i;j<end;j++){const k=order[sorted[j]]*14;for(let a=0;a<3;a++)p[a]+=source[k+a]/mass;}
+   for(let j=i;j<end;j++){const k=order[sorted[j]]*14,sc=Math.min(.04,Math.max(source[k+7],source[k+8],source[k+9]));radius=Math.max(radius,Math.hypot(source[k]-p[0],source[k+1]-p[1],source[k+2]-p[2])+sc*1.7);}
+   patches.push({i,end,p,r:Math.max(radius,1e-6),mass});i=end;
+ }
+ // Randomize whole patches, not their individual colours. This removes scan-order bands.
+ for(let i=patches.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[patches[i],patches[j]]=[patches[j],patches[i]];}
+ // Prefer locally coherent patches over singletons when sufficient material is available.
+ const rich=patches.filter(p=>p.mass>=8),small=patches.filter(p=>p.mass<8);
+ const chosen=rich.concat(small).slice(0,Math.min(7200,patches.length));
+ // Shuffle again to avoid size classes mapping to horizontal bands.
+ for(let i=chosen.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[chosen[i],chosen[j]]=[chosen[j],chosen[i]];}
+ const count=chosen.reduce((s,p)=>s+p.mass,0),out=new Float32Array(count*20),selected=new Uint8Array(n);let at=0;
+ for(let id=0;id<chosen.length;id++){
+   const g=chosen[id];
+   for(let j=g.i;j<g.end;j++){
+     const k=order[sorted[j]]*14;selected[k/14]=1;out.set(source.subarray(k,k+14),at);
+     out[at+14]=g.p[0];out[at+15]=g.p[1];out[at+16]=g.p[2];out[at+17]=g.r;out[at+18]=id;out[at+19]=g.mass;at+=20;
+   }
+ }
+ return {data:out,count,groups:chosen.length,selected};
+}
+function splitSource(data,seed){const coverage=mosaicFragments(data,seed),remaining=new Float32Array((data.length/14-coverage.count)*14);let at=0;for(let i=0;i<coverage.selected.length;i++)if(!coverage.selected[i]){remaining.set(data.subarray(i*14,i*14+14),at);at+=14;}if(at!==remaining.length)throw Error('Source split mismatch');delete coverage.selected;return {coverage,remaining};}
+let source=null;
+self.onmessage=e=>{const {id,data,options}=e.data;try{let coverage=null;if(data){const split=splitSource(data,options.seed);source=split.remaining;coverage=split.coverage;}if(!source)throw Error('No cached source');const result=regroup(source,options);if(coverage)result.coverage=coverage;const transfer=[result.data.buffer];if(result.coverage)transfer.push(result.coverage.data.buffer);self.postMessage({id,result},transfer)}catch(error){self.postMessage({id,error:error.message})}};
