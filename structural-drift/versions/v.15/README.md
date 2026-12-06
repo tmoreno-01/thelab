@@ -1,0 +1,3 @@
+# v.15 — Architectural compositions
+
+Six new worlds, explicit large/medium/fine hierarchy and six styles, coherent affine deformation applied to geometry/covariance, mutation with one-step undo without changing the seed or fragment grouping, composition recipe bias and bounded worker retry based on actual group-size distribution. Not visual aesthetic scoring. Retains v.14 orbit, black backing, disjoint fine cohort and original scan reassembly. Source-order blending remains approximate. Synthetic checks cover source identity, world selection, geometry score and JS/control wiring. Real PLY appearance, GPU shader compilation and performance unverified; extra retry can increase regroup latency.
