@@ -1,0 +1,3 @@
+# v.19 — Cross-source material / Gaussian clarity
+
+Multi-file PLY loading (up to 12), equal/proportional total-budget sampling, source-aware patch formation, mixed-source grafting, source provenance in both GPU buffers and individual/gallery reassembly. Direct individual Gaussian footprint, independently limited covariance eigenaxes, streak suppression, density support and point/fragment softness variation. Black backing, prior seed worlds and camera retained. Multi-source limit 4m sampled Gaussians; actual rendering/performance and desktop/mobile navigation not yet verified. Static shader checks and synthetic source identity and fusion tests passed. No batch export yet.
