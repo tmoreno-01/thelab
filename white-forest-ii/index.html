@@ -506,58 +506,59 @@ function botGraphX(f,j,g,v,key,limit,complex,reach){
  const radial=a=>side.clone().multiplyScalar(Math.cos(a)).addScaledVector(normal,Math.sin(a)),baseAngle=R()*6.283185,windDir=radial(R()*6.283185),edges=[],leafDefs=[],branchDefs=[],rootDefs=[],particleDefs=[],names=j?['broad leaf sprays','compound leaves','fern fans','lobed skeletons','hanging sprays','climbing ribbons','needle fans']:['branching saplings','fern fronds','grass tufts','creeping stems','rosettes','broom growth','young brambles'];
  // Everything in this graph is generated once per visible identity. No time-dependent angles.
  const point=(p,d,L,bend,arch,t)=>p.clone().addScaledVector(d,L*t).addScaledVector(bend,L*arch*t*t).addScaledVector(axis,L*.06*curl*Math.sin(Math.PI*t));
- const edge=(a,b,start,end,weight,depth,tag=0)=>{if(edges.length>=limit)return;const u=clamp(start,0,.995),w=clamp(Math.max(u+.004,end),u+.004,1);edges.push({a,b,start:u,end:w,w:weight,depth:clamp(depth,0,1),tag,seed:R(),pulse:R()});};
+ const edge=(a,b,start,end,weight,depth,tag=0)=>{if(edges.length>=limit)return;const u=Math.max(0,start),w=Math.max(u+.004,end);edges.push({a,b,start:u,end:w,w:weight,depth:clamp(depth,0,1),tag,seed:R(),pulse:R()});};
  const curve=(fn,steps,start,duration,w,depth,tag)=>{let prev=fn(0);for(let k=1;k<=steps;k++){const t=k/steps,p=fn(t);edge(prev,p,start+duration*(k-1)/steps,start+duration*t,w*(1-.26*t),depth+.10*t,tag);prev=p;}};
  const attach=(fn,t,start,duration)=>({p:fn(t),birth:start+duration*t});
- const addLeaf=(p,d,birth,L,shape,fold,depth,group)=>leafDefs.push({p,d:d.clone().normalize(),birth:clamp(birth,0,.87),L:Math.max(.003,L),shape,fold,depth,group,seed:R(),bend:R()*2-1});
+ const addLeaf=(p,d,birth,L,shape,fold,depth,group,parent=null)=>leafDefs.push({p,d:d.clone().normalize(),birth:Math.max(0,birth),L:Math.max(.003,L),shape,fold,depth,group,parent,seed:R(),bend:R()*2-1});
  const shape=j?[0,1,2,3,1,4,5][kind]:[0,2,5,1,3,5,4][kind];
  let shoots=Math.max(1,Math.min(8,Math.round((j?[2,2,4,2,3,2,4][kind]:[1,4,7,3,6,3,2][kind])*Math.pow(1.5,v.SpreadVar*signed()))));
- const rootCount=Math.floor(1+v.Roots*4);
+ const rootCount=v.Roots>.005?Math.floor(1+v.Roots*4):0;
  for(let i=0;i<rootCount;i++){const d=radial(baseAngle+i*2.399963+signed()*.6),L=scale*(.13+.34*R())*v.Roots,fn=t=>root.clone().addScaledVector(d,L*t).addScaledVector(axis,-L*.08*t*t);rootDefs.push({fn,steps:3+Math.floor(3*complex),start:i*.015,duration:.12+R()*.08});}
  // Distinct ground forms and canopy architectures, with fixed attachment points and staged branching.
  for(let i=0;i<shoots;i++){
   const a=baseAngle+i*(kind===1?2.1:2.399963)+v.Asymmetry*signed()*.65,rad=radial(a),tangent=radial(a+Math.PI*.5),horizontal=j?[.44,.58,.83,.42,.55,1.0,.68][kind]:[.16,.78,.38,1.12,1.0,.48,.72][kind],vertical=j?[.85,.8,.60,.8,-.85,.36,.66][kind]:[1.2,.55,1.25,.20,.43,1.0,.80][kind],d=axis.clone().multiplyScalar(vertical).addScaledVector(rad,horizontal*spread).normalize(),L=scale*(.72+.57*R())*(i===0?1:.77),arch=(.10+.22*R())*curl*(kind===1||kind===4?1.55:.7),start=.04+v.Stagger*(i/shoots)*.14,duration=.38+.13*R(),fn=t=>point(root,d,L,tangent,arch*signedFixedX(key+i*31),t).addScaledVector(rad,L*.16*Math.sin(Math.PI*t)*spread);
-  branchDefs.push({fn,steps:7+Math.floor(complex*6),start,duration,w:.74,depth:.12,tag:0});
+  const trunk={fn,steps:7+Math.floor(complex*6),start,duration,w:.74,depth:.12,tag:0,parent:null};branchDefs.push(trunk);
   // Narrow grass, needles and fronds are blades; other structures develop secondary petioles.
   if((!j&&kind===2)||(j&&kind===6)){addLeaf(root,d,start+.04,L*(.85+.2*R()),5,.15+R()*.35,.25,i);}
   const B=Math.max(1,Math.min(12,Math.round((2+complex*6)*branchVar*(kind===1||kind===2?1.4:.85)*variance(v.SpreadVar,.9))));
   for(let b=0;b<B;b++){
    const u=clamp(.18+.78*(b+.5)/B+signed()*v.Asymmetry*.075,.12,.96),at=attach(fn,u,start,duration),sideAngle=a+(b%2?1:-1)*(1.0+.4*R())+signed()*v.Asymmetry*.65,brad=radial(sideAngle),bside=radial(sideAngle+Math.PI*.5),rise=j?(kind===4?-.68:.18+.62*R()):.20+.78*R(),bd=axis.clone().multiplyScalar(rise).addScaledVector(brad,.66+.65*spread).normalize(),bl=L*(.17+.30*R())*spread*(1-u*(kind===1||kind===2?.85:.42)),bs=at.birth+.035+v.Stagger*R()*.12,bdur=.16+.09*R(),bcurl=arch*(signed()*.85+.25),bf=t=>point(at.p,bd,bl,bside,bcurl,t);
-   if((!j&&kind===4)||(j&&kind===0)){addLeaf(at.p,bd,bs,bl*(1.45+.7*R()),shape,signed()*v.CurlVar,.47,b);continue;}
-   branchDefs.push({fn:bf,steps:4+Math.floor(complex*4),start:bs,duration:bdur,w:.54,depth:.40+.2*u,tag:1});
+   if((!j&&kind===4)||(j&&kind===0)){addLeaf(at.p,bd,bs,bl*(1.45+.7*R()),shape,signed()*v.CurlVar,.47,b,trunk);continue;}
+   const branch={fn:bf,steps:4+Math.floor(complex*4),start:bs,duration:bdur,w:.54,depth:.40+.2*u,tag:1,parent:trunk};branchDefs.push(branch);
    const nleaf=Math.max(1,Math.min(7,Math.round((1.0+complex*3.4)*variance(v.LeafCountVar,kind===1?1.6:1))));
    for(let l=0;l<nleaf;l++){const t=clamp(.27+.70*(l+.5)/nleaf+signed()*.10*v.Asymmetry,.18,.98),p=bf(t),birth=bs+bdur*t+.025+v.Stagger*.08*R(),ld=bd.clone().multiplyScalar(.52).addScaledVector(bside,(l%2?1:-1)*(.55+.55*R())).addScaledVector(axis,.10+.28*R()).normalize(),LL=bl*(j?.78:.63)*variance(v.LeafVar)*(kind===1?.68:1);
-    addLeaf(p,ld,birth,LL,shape,signed()*v.CurlVar,.65+.20*t,b);
-    if(R()<v.Secondary*complex*.72&&l%2===0){const d2=ld.clone().addScaledVector(axis,.48).addScaledVector(bside,signed()*.48).normalize(),L2=bl*(.17+.25*R()),ss=birth+.035,sd=.13,ff=q=>point(p,d2,L2,brad,bcurl*.45,q);branchDefs.push({fn:ff,steps:3+Math.floor(complex*3),start:ss,duration:sd,w:.36,depth:.71,tag:2});addLeaf(ff(1),d2,ss+sd,L2*.90,shape,signed()*v.CurlVar,.90,b);}
+    addLeaf(p,ld,birth,LL,shape,signed()*v.CurlVar,.65+.20*t,b,branch);
+    if(R()<v.Secondary*complex*.72&&l%2===0){const d2=ld.clone().addScaledVector(axis,.48).addScaledVector(bside,signed()*.48).normalize(),L2=bl*(.17+.25*R()),ss=birth+.035,sd=.13,ff=q=>point(p,d2,L2,brad,bcurl*.45,q);const twig={fn:ff,steps:3+Math.floor(complex*3),start:ss,duration:sd,w:.36,depth:.71,tag:2,parent:branch};branchDefs.push(twig);addLeaf(ff(1),d2,ss+sd,L2*.90,shape,signed()*v.CurlVar,.90,b,twig);}
    }
   }
  }
  function signedFixedX(k){return botRandX(k)()*2-1;}
  // Allocate the finite line budget across structural anatomy and distributed leaves rather than clipping late plants.
- const stemLimit=Math.max(12,Math.floor(limit*(.24+.11*v.Secondary))),rootLimit=Math.floor(limit*.06);
- for(const r of rootDefs){if(edges.length>=rootLimit)break;curve(r.fn,r.steps,r.start,r.duration,.24,.06,3);}
- const structural=branchDefs.filter(b=>b.tag===0),secondary=branchDefs.filter(b=>b.tag!==0);
- for(const b of structural){if(edges.length>=stemLimit)break;curve(b.fn,b.steps,b.start,b.duration,b.w,b.depth,b.tag);}
- const spare=Math.max(0,stemLimit-edges.length),stride=Math.max(1,Math.ceil(secondary.reduce((a,b)=>a+b.steps,0)/Math.max(1,spare)));
- for(let i=0;i<secondary.length;i+=stride){if(edges.length>=stemLimit)break;const b=secondary[i];curve(b.fn,Math.min(b.steps,Math.max(2,stemLimit-edges.length)),b.start,b.duration,b.w,b.depth,b.tag);}
- const room=Math.max(0,limit-edges.length),perLeaf=Math.round(16+complex*18+v.Mesh*20),maxLeaves=Math.max(0,Math.min(leafDefs.length,Math.floor(room/Math.max(9,perLeaf)))),selected=[];
- for(let i=0;i<maxLeaves;i++)selected.push(leafDefs[Math.min(leafDefs.length-1,Math.floor((i+.5)*leafDefs.length/maxLeaves))]);
+ const stemLimit=Math.max(12,Math.floor(limit*(.30+.13*v.Secondary))),rootLimit=Math.floor(limit*.06),drawn=new Set();
+ for(const r of rootDefs){if(edges.length>=rootLimit)break;curve(r.fn,Math.min(r.steps,Math.max(1,rootLimit-edges.length)),r.start,r.duration,.24,.06,3);}
+ const structural=branchDefs.filter(b=>b.tag===0),secondary=branchDefs.filter(b=>b.tag===1),tertiary=branchDefs.filter(b=>b.tag===2);
+ const trunkBudget=Math.max(structural.length*2,Math.floor((stemLimit-edges.length)*.56));
+ for(let i=0;i<structural.length;i++){const b=structural[i];if(edges.length>=stemLimit)break;const steps=Math.max(1,Math.min(b.steps,Math.floor(trunkBudget/Math.max(1,structural.length)),stemLimit-edges.length));curve(b.fn,steps,b.start,b.duration,b.w,b.depth,b.tag);drawn.add(b);}
+ function chooseBranches(pool,quota){const allowed=pool.filter(b=>drawn.has(b.parent)),available=Math.min(quota,stemLimit-edges.length);if(available<2||!allowed.length)return;const step=Math.min(5,Math.max(2,Math.floor(available/Math.max(1,allowed.length)))),count=Math.min(allowed.length,Math.floor(available/step));for(let i=0;i<count;i++){const b=allowed[Math.min(allowed.length-1,Math.floor((i+.5)*allowed.length/count))];curve(b.fn,step,b.start,b.duration,b.w,b.depth,b.tag);drawn.add(b);}}
+ chooseBranches(secondary,Math.floor(Math.max(0,stemLimit-edges.length)*(.72+.20*(1-v.Secondary))));chooseBranches(tertiary,Math.max(0,stemLimit-edges.length));if(edges.length<stemLimit){chooseBranches(secondary.filter(b=>!drawn.has(b)),Math.max(0,stemLimit-edges.length));}
+ const eligibleLeaves=leafDefs.filter(f=>!f.parent||drawn.has(f.parent)),room=Math.max(0,limit-edges.length),perLeaf=Math.round(16+complex*18+v.Mesh*20),maxLeaves=Math.max(0,Math.min(eligibleLeaves.length,Math.floor(room/Math.max(9,perLeaf)))),selected=[];
+ for(let i=0;i<maxLeaves;i++)selected.push(eligibleLeaves[Math.min(eligibleLeaves.length-1,Math.floor((i+.5)*eligibleLeaves.length/maxLeaves))]);
  const leafBudget=Math.floor(room/Math.max(1,selected.length));
  for(const f0 of selected){
   const LR=botRandX((key+Math.floor(f0.seed*2147483647))|0),ls=()=>LR()*2-1,L=f0.L,shape=f0.shape,[lside,lup]=botBasisX(f0.d,side),aspect=[.30,.23,.105,.41,.17,.047][shape]*Math.pow(2.3,v.LeafVar*ls()),width=L*aspect,fold=f0.fold,arch=.12*curl*(.5+LR()),asym=v.Asymmetry*ls()*.46,slope=.08+.15*LR(),lobes=shape===3?4:shape===4?5:2,serration=(shape===3?.26:shape===2?.16:.06)*v.Mesh;
   const mid=t=>f0.p.clone().addScaledVector(f0.d,L*t).addScaledVector(lup,L*(arch*Math.sin(Math.PI*t)+fold*.20*t*t)).addScaledVector(lside,L*.075*fold*Math.sin(Math.PI*t));
   const margin=(t,sign)=>{const env=Math.pow(Math.max(0,Math.sin(Math.PI*t)),shape===5?.7:shape===3?.53:1.08),rib=1+serration*Math.sin(t*Math.PI*lobes*2);return mid(t).addScaledVector(lside,sign*width*env*rib*(1+sign*asym)).addScaledVector(lup,width*env*fold*.65);};
-  const N=Math.max(3,Math.min(12,Math.round((4+complex*4)*Math.pow(1.8,v.VeinVar*ls())),Math.floor(leafBudget/(v.Mesh>.55?6:4)))),birth=f0.birth,span=Math.max(.05,Math.min(.24,.99-birth)),mark=t=>birth+span*t;
+  const N=Math.max(3,Math.min(12,Math.round((4+complex*4)*Math.pow(1.8,v.VeinVar*ls())),Math.floor(leafBudget/(v.Mesh>.55?6:4)))),birth=f0.birth,span=.18+.08*LR(),mark=t=>birth+span*t;
   let prev=mid(0),left=prev,right=prev;
   for(let k=1;k<=N;k++){const t=k/N,m=mid(t),a=margin(t,1),b=margin(t,-1),from=(k-1)/N,tag=4,depth=f0.depth+.08*t;edge(prev,m,mark(from),mark(t),.48,depth,tag);
    edge(left,a,mark(from)+span*.14,mark(t)+span*.14,.30,depth,5);edge(right,b,mark(from)+span*.14,mark(t)+span*.14,.30,depth,5);
-   if(k<N){const t2=Math.min(.999,t+slope),e1=margin(t2,1),e2=margin(t2,-1),later=mark(t)+span*.12;edge(m,e1,later,Math.min(1,later+span*.22),.29,depth,6);edge(m,e2,later,Math.min(1,later+span*.22),.29,depth,6);
+   if(k<N){const t2=Math.min(.999,t+slope),e1=margin(t2,1),e2=margin(t2,-1),later=mark(t)+span*.12;edge(m,e1,later,later+span*.22,.29,depth,6);edge(m,e2,later,later+span*.22,.29,depth,6);
     if(v.Mesh>.24){const v1=botMixX(m,e1,.53),v2=botMixX(m,e2,.53),q=Math.min(.999,t2+.12);if(LR()<v.Mesh){edge(v1,margin(q,1),later+span*.12,later+span*.34,.16,depth,7);edge(v2,margin(q,-1),later+span*.12,later+span*.34,.16,depth,7);}if(v.Mesh>.62&&k%2===0){edge(v1,botMixX(mid(Math.min(.99,t+.13)),margin(q,1),.5),later+span*.20,later+span*.36,.115,depth,7);edge(v2,botMixX(mid(Math.min(.99,t+.13)),margin(q,-1),.5),later+span*.20,later+span*.36,.115,depth,7);}}
    }
    if(k===N||k%3===0)particleDefs.push({p:m.clone(),direction:f0.d.clone().addScaledVector(lside,ls()*.6).normalize(),depth,seed:LR(),birth:mark(t),weight:.65});prev=m;left=a;right=b;
   }
  }
- return {edges,particles:particleDefs,root,scale,windDir,axis,name:names[kind],kind};
+ const maxT=Math.max(1,...edges.map(e=>e.end));for(const e of edges){e.start/=maxT;e.end/=maxT;}for(const p of particleDefs)p.birth/=maxT;return {edges,particles:particleDefs,root,scale,windDir,axis,name:names[kind],kind,selectedLeaves:selected.length,connected:eligibleLeaves.length};
 }
 function drawBotanicalVII(emit,line){prepBotanicalVII();let active=0,total=0,edgeCount=0;for(const [j,g,group] of [[0,'understory',13],[1,'foliation',14]]){
  if($(g+'ToggleIV').getAttribute('aria-pressed')!=='true')continue;
