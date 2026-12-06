@@ -1,0 +1,3 @@
+# v.10 — Hybrid material
+
+Seven source regrouping regimes, seeded variable-size partitions, cross-source coherent patch fusion with independent rigid rotations/scale/offsets, colour and height biased pairing, source-region weighting, cached PLY in browser worker, material locks and rebuild-on-seed. Original records retained for reassembly. No generated background or duplicate source points. CPU tests verify every original record preserved and distinct cross-region hybrids in seven modes; JS syntax and control wiring checked. GPU compilation, actual PLY appearance and high-density memory/performance unverified. Sparse gaps possible. Initial PLY load still samples according to quality and rejects outliers.
