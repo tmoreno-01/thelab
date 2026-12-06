@@ -59,8 +59,7 @@ main{max-width:1800px;margin:0 auto;padding:12px clamp(20px,3.1vw,48px) 56px}
 <main>
  <section class="project-grid" aria-label="LifeAfterLogic projects">
   <a class="project-tile" href="unwritten/" aria-label="Unwritten — evolutionary drawing"><img src="./media/unwritten-preview.svg" alt="" loading="lazy" decoding="async"><div class="tile-top">GESTURAL STUDIES · V.03</div><h2 class="tile-title">Unwritten</h2></a>
-  <a class="project-tile" href="white-forest/" aria-label="White Forest — measured point cloud study" style="background:#090909"><div class="tile-top">LIDAR STUDY · V.27</div><h2 class="tile-title">White Forest</h2></a>
-  <a class="project-tile" href="white-forest-ii/" aria-label="White Forest II — scanner residue study" style="background:#090909"><div class="tile-top">LIDAR STUDY · V.02-06</div><h2 class="tile-title">White Forest II</h2></a>
+  <a class="project-tile" href="white-forest-series/" data-activity-keys="white-forest white-forest-ii" aria-label="White Forest — choose V1 or V2" style="background:#090909"><div class="tile-top">LIDAR STUDY · V1 / V2</div><h2 class="tile-title">White Forest</h2></a>
   <a class="project-tile" href="pigment-weather/" aria-label="Pigment Weather — browser computational painting"><img src="./pigment-weather/versions/v2-01/media/poster.jpg" alt="" loading="lazy" decoding="async"><div class="tile-top">COMPUTATIONAL PAINTING · V2-03</div><h2 class="tile-title">Pigment Weather II</h2></a>
   <a class="project-tile" href="aftercurrent/" aria-label="Aftercurrent — spatial composition" style="background:radial-gradient(ellipse at 64% 44%,#493629 0%,#19242d 23%,#080a0d 65%);"><div class="tile-top">AUDIOVISUAL STUDY · V.10</div><h2 class="tile-title">Aftercurrent</h2></a>
   <a class="project-tile" href="spatial-residue/skatepark/" aria-label="Spatial Residue — Skatepark v.01" style="background:radial-gradient(ellipse at 34% 68%,#243b40 0%,#17201e 18%,#080a0b 58%);"><div class="tile-top">025 / SPATIAL RESIDUE · SKATEPARK V.01</div><h2 class="tile-title">Spatial Residue / Skatepark</h2></a>
@@ -154,8 +153,11 @@ main{max-width:1800px;margin:0 auto;padding:12px clamp(20px,3.1vw,48px) 56px}
   const update = activity => {
     const now = Date.now() / 1000;
     const stamp = entry => {
-      const value = activity[entry.key];
-      return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= now ? value : 0;
+      const keys = [entry.key, ...(entry.tile.dataset.activityKeys || '').split(/\s+/).filter(Boolean)];
+      return Math.max(0, ...keys.map(key => {
+        const value = activity[key];
+        return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= now ? value : 0;
+      }));
     };
     const sorted = [...tiles].sort((a, b) => stamp(b) - stamp(a) || a.index - b.index);
     let archived = 0, audioActive = 0;
