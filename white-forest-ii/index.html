@@ -444,7 +444,7 @@ function syncChopStateIX(){
  allChopsOnVI=anySignal20();
  const el=$('allChopsVI');el.setAttribute('aria-pressed',String(allChopsOnVI));el.textContent=allChopsOnVI?'Turn off all CHOPs':'Turn on all CHOPs';
  resetChop24();chopRefreshIX=allChopsOnVI&&gpuRayV.busyChop;
- if(!allChopsOnVI){$('chopDispatchVI').textContent='All CHOPs off · illumination cleared';lineGeo.setDrawRange(0,0);particleGeo25.setDrawRange(0,0);filaments.visible=false;signalParticles25.visible=false;geometryMetrics25=[];scoreEvents.length=0;if(directVoices25.length)releaseDirect25();}
+ if(!allChopsOnVI){$('growthStatusX').textContent='Both growth layers disabled';$('chopDispatchVI').textContent='All CHOPs off · illumination cleared';lineGeo.setDrawRange(0,0);particleGeo25.setDrawRange(0,0);filaments.visible=false;signalParticles25.visible=false;geometryMetrics25=[];scoreEvents.length=0;if(directVoices25.length)releaseDirect25();}
  else if(nodes.length){if(intelligenceOn)buildIntelligence21();updateFilaments(true);}
  syncQuick();
 }
@@ -541,14 +541,14 @@ function botGraphX(f,j,g,v,key,limit,complex,reach){
  for(let i=0;i<structural.length;i++){const b=structural[i];if(edges.length>=stemLimit)break;const steps=Math.max(1,Math.min(b.steps,Math.floor(trunkBudget/Math.max(1,structural.length)),stemLimit-edges.length));curve(b.fn,steps,b.start,b.duration,b.w,b.depth,b.tag);drawn.add(b);}
  function chooseBranches(pool,quota){const allowed=pool.filter(b=>drawn.has(b.parent)),available=Math.min(quota,stemLimit-edges.length);if(available<2||!allowed.length)return;const step=Math.min(5,Math.max(2,Math.floor(available/Math.max(1,allowed.length)))),count=Math.min(allowed.length,Math.floor(available/step));for(let i=0;i<count;i++){const b=allowed[Math.min(allowed.length-1,Math.floor((i+.5)*allowed.length/count))];curve(b.fn,step,b.start,b.duration,b.w,b.depth,b.tag);drawn.add(b);}}
  chooseBranches(secondary,Math.floor(Math.max(0,stemLimit-edges.length)*(.72+.20*(1-v.Secondary))));chooseBranches(tertiary,Math.max(0,stemLimit-edges.length));if(edges.length<stemLimit){chooseBranches(secondary.filter(b=>!drawn.has(b)),Math.max(0,stemLimit-edges.length));}
- const eligibleLeaves=leafDefs.filter(f=>!f.parent||drawn.has(f.parent)),room=Math.max(0,limit-edges.length),perLeaf=Math.round(16+complex*18+v.Mesh*20),maxLeaves=Math.max(0,Math.min(eligibleLeaves.length,Math.floor(room/Math.max(9,perLeaf)))),selected=[];
+ const eligibleLeaves=leafDefs.filter(f=>!f.parent||drawn.has(f.parent)),room=Math.max(0,limit-edges.length),perLeaf=Math.round(25+complex*25+v.Mesh*26),maxLeaves=Math.max(0,Math.min(eligibleLeaves.length,Math.floor(room/Math.max(9,perLeaf)))),selected=[];
  for(let i=0;i<maxLeaves;i++)selected.push(eligibleLeaves[Math.min(eligibleLeaves.length-1,Math.floor((i+.5)*eligibleLeaves.length/maxLeaves))]);
  const leafBudget=Math.floor(room/Math.max(1,selected.length));
  for(const f0 of selected){
   const LR=botRandX((key+Math.floor(f0.seed*2147483647))|0),ls=()=>LR()*2-1,L=f0.L,shape=f0.shape,[lside,lup]=botBasisX(f0.d,side),aspect=[.30,.23,.105,.41,.17,.047][shape]*Math.pow(2.3,v.LeafVar*ls()),width=L*aspect,fold=f0.fold,arch=.12*curl*(.5+LR()),asym=v.Asymmetry*ls()*.46,slope=.08+.15*LR(),lobes=shape===3?4:shape===4?5:2,serration=(shape===3?.26:shape===2?.16:.06)*v.Mesh;
   const mid=t=>f0.p.clone().addScaledVector(f0.d,L*t).addScaledVector(lup,L*(arch*Math.sin(Math.PI*t)+fold*.20*t*t)).addScaledVector(lside,L*.075*fold*Math.sin(Math.PI*t));
   const margin=(t,sign)=>{const env=Math.pow(Math.max(0,Math.sin(Math.PI*t)),shape===5?.7:shape===3?.53:1.08),rib=1+serration*Math.sin(t*Math.PI*lobes*2);return mid(t).addScaledVector(lside,sign*width*env*rib*(1+sign*asym)).addScaledVector(lup,width*env*fold*.65);};
-  const N=Math.max(3,Math.min(12,Math.round((4+complex*4)*Math.pow(1.8,v.VeinVar*ls())),Math.floor(leafBudget/(v.Mesh>.55?6:4)))),birth=f0.birth,span=.18+.08*LR(),mark=t=>birth+span*t;
+  const N=Math.max(3,Math.min(12,Math.round((4+complex*4)*Math.pow(1.8,v.VeinVar*ls())),Math.floor(leafBudget/(v.Mesh>.62?9:v.Mesh>.24?7:5)))),birth=f0.birth,span=.18+.08*LR(),mark=t=>birth+span*t;
   let prev=mid(0),left=prev,right=prev;
   for(let k=1;k<=N;k++){const t=k/N,m=mid(t),a=margin(t,1),b=margin(t,-1),from=(k-1)/N,tag=4,depth=f0.depth+.08*t;edge(prev,m,mark(from),mark(t),.48,depth,tag);
    edge(left,a,mark(from)+span*.14,mark(t)+span*.14,.30,depth,5);edge(right,b,mark(from)+span*.14,mark(t)+span*.14,.30,depth,5);
