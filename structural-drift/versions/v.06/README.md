@@ -1,0 +1,3 @@
+# v.06 — Evolving scale
+
+Preserves crisp source Gaussian collage. Cursor-anchored GPU zoom 1–16x, drag pan, touch pinch and fit reset. New seed bijectively permutes source fragment slots and resets phase without reloading. Smooth seeded drift, regional noise currents and occasional smoothly ramped size extremes. No generated background. Numerical checks verify permutation and cursor zoom anchor; JS syntax and controls checked. Browser shader compilation, touch UI, actual PLY visuals and device performance unverified. Enlarged Gaussians may appear soft at high zoom; transparent gaps may remain.
