@@ -1,0 +1,3 @@
+# v.07 — Continuous collage and reassembly
+
+Stable overlap (no periodic synchronous pixel reads or scale jumps), continuous seeded paths, covariance square root to remove orientation flips, additional regional and size controls, randomise look, click-to-reassemble/disperse with adjustable duration and staggered source fragment transitions. Zoom and seed retained. Actual source Gaussians only. JavaScript and static wiring checked; browser GPU compilation, real PLY aesthetics and performance unverified. Original endpoint remains approximate DC-colour rendering with source-order compositing. Sparse gaps possible.
