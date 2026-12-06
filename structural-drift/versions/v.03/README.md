@@ -1,0 +1,3 @@
+# v.03 — Full-frame pigment field
+
+Screen-space independent Gaussian marks, source DC colours and measured scale, smooth per-record motion, grow/shrink pulses, fine anisotropy, source-derived opaque underpainting and secondary soft Gaussian layer. Default 256 subdivisions with live up to 1024; no empty background in abstract mode. Original layout remains 3D preview. Fullscreen matches viewport. Synthetic source-colour palette checked for complete opaque coverage; JS syntax and control wiring checked. Actual browser GLSL, real PLY performance and visual quality unverified. No exact depth sorting or higher SH.
