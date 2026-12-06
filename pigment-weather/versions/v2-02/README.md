@@ -1,0 +1,2 @@
+# Pigment Weather II v2-02
+Browser-native rebuild of the draft offline approach. Uses the archived woodland source, a local analysis worker and WebGL2 geometry renderer (Canvas fallback). No Python or upload. Live and detailed modes are both streaming browser analysis; not an offline precomputation mode. Output depends on hardware. Optional local recording. Synthetic translated-frame test checks finite stable geometry and positive estimated motion; real-footage browser performance and appearance not yet measured. v2-01 remains playable.
