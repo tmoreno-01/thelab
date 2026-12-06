@@ -1,0 +1,3 @@
+# v.14 — Spatial exploration
+
+Perspective orbit of 3D fragment centres, local positions and covariance, drag orbit, shift/right drag pan, dolly, pinch and Reset camera; flat view preserved as default. Fine and main cohorts partition original records without duplication, both morph to original coordinates (no backing-layer fade), opaque black clear always. Four new worlds, wider seed scale and direction variation. Full-frame coverage intended in normal flat abstraction; orbit may reveal edges. Source-order alpha blending remains approximate, real PLY visual coverage and performance unverified. JS and synthetic identity checks passed; actual GPU compilation unverified.
