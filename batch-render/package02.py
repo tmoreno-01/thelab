@@ -21,4 +21,6 @@ manifest=p/'manifest.json'
 if manifest.exists():
     valid={f.name for f in kept};manifest.write_text(json.dumps([r for r in json.loads(manifest.read_text()) if r['file'] in valid],indent=2))
 (p/'README.txt').write_text(f'Structural Drift collection 02. {len(kept)} accepted actual v19 renders. Automated blank/duplicate screening, not human curation. Source credits and seeds in manifest.json; failures in log.json. No synthetic substitutes. Source licenses apply.\n')
-if not kept: raise SystemExit('No accepted stills')
+if not kept:
+    print('No accepted stills; diagnostic artifact only.')
+    raise SystemExit('No accepted stills')
