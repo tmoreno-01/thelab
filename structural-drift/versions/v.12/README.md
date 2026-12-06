@@ -1,0 +1,3 @@
+# v.12 — Full-frame material
+
+Opaque black backing and PNG exports, plus a bounded second rendering pass of up to 32,768 reused actual source Gaussians. Coverage uses source covariance, source colour, continuous placement and minimum overlapping support; fades out during original scan reassembly. All v.11 seed worlds retained. Coverage tone control. JS and shader source wiring, sampling identity and lattice overlap tested numerically; real PLY visual appearance and actual GPU compilation/performance unverified. Exact visible coverage is not guaranteed for every capture, especially black source material. Adds an extra render pass; no invented image/texture.
