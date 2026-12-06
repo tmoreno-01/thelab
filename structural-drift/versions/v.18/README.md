@@ -1,0 +1,3 @@
+# v.18 — Selective clarity
+
+Six live softness controls and Crisp / Balanced / Painterly presets; fragment-stable softness using existing seed hashes. Sharper main and fine Gaussian covariance and smaller screen-space footprint caps, modest support floors, structural protection and clarity-biased random deformation. No image-space blur; no regroup required for controls. Original reconstruction, black backing, architecture bias and 3D exploration retained. Static checks and numerical softness tests passed. Actual GPU compilation and real PLY visual coverage/performance unverified. Sharper kernels may reveal gaps in sparse source material. Batch exporter deferred.
