@@ -144,7 +144,7 @@ function regroup(data,o){
        out.set(data.subarray(k,k+14),at);
        out[at+14]=g.center[0];out[at+15]=g.center[1];out[at+16]=g.center[2];out[at+17]=g.radius;out[at+18]=id;out[at+19]=g.mass;
        out[at+20]=x+qw*tx+qy*tz-qz*ty+offset[0];out[at+21]=y+qw*ty+qz*tx-qx*tz+offset[1];out[at+22]=z+qw*tz+qx*ty-qy*tx+offset[2];out[at+23]=scale;
-       out[at+24]=qx;out[at+25]=qy;out[at+26]=qz;out[at+27]=qw;out[at+28]=g.macro?-4:g.coherent?-g.weight:g.weight;
+       out[at+24]=qx;out[at+25]=qy;out[at+26]=qz;out[at+27]=qw;out[at+28]=g.macro?-1:g.coherent?-g.weight:g.weight;
        out[at+29]=data[k+14];at+=30;
      }
    }
