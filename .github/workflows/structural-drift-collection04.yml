@@ -1,0 +1,58 @@
+name: Structural Drift collection 04 — foreground-only
+on:
+  push:
+    branches: ['render-batch/structural-drift-collection04']
+permissions:
+  contents: read
+jobs:
+  render:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install renderer dependencies
+        run: |
+          npm install --no-save playwright @playcanvas/splat-transform
+          npx playwright install --with-deps chromium
+      - name: Download diverse splat sources and render structural compositions
+        env:
+          SHARD: \${{ matrix.shard }}
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/render-http.log 2>&1 &
+          node batch-render/collection04.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Collection04-shard-\${{ matrix.shard }}
+          path: batch-output/
+          if-no-files-found: warn
+          retention-days: 7
+  collection:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Collection04-shard-*
+          path: shard-results
+      - name: Assemble and curate collection
+        run: |
+          python -m pip install pillow numpy
+          python batch-render/combine04.py
+          python batch-render/package04.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Structural-Drift-Collection-04
+          path: batch-output/
+          if-no-files-found: warn
+          retention-days: 7
