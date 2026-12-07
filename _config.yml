@@ -1,0 +1,22 @@
+# Keep original film files in Git. Grade Separation players already fall back to raw GitHub URLs.
+# Exclude duplicate publication of these large binaries so Pages stays within its size limit.
+exclude:
+  - grade-separation/v01/rendered/grade-separation.mp4
+  - grade-separation/v02/rendered/grade-separation.mp4
+  - grade-separation/v03/rendered/grade-separation.mp4
+  - grade-separation/v04/rendered/grade-separation.mp4
+  - grade-separation/v05/rendered/grade-separation.mp4
+  - grade-separation/v06/rendered/grade-separation.mp4
+  - grade-separation/v07/rendered/grade-separation.mp4
+  - grade-separation/v08/rendered/grade-separation.mp4
+  - grade-separation/v09/rendered/grade-separation.mp4
+  - grade-separation/v10/rendered/grade-separation.mp4
+  - grade-separation/v11/rendered/grade-separation.mp4
+  - grade-separation/v12/rendered/crossing.mp4
+  - grade-separation/v12/rendered/night.mp4
+  - grade-separation/v12/rendered/procession.mp4
+  - grade-separation/v12/rendered/study.mp4
+  - grade-separation/v13/rendered/movement-1.mp4
+  - grade-separation/v13/rendered/movement-2.mp4
+  - grade-separation/v13/rendered/movement-3.mp4
+  - grade-separation/v13/rendered/study.mp4
