@@ -289,10 +289,9 @@ function groupFor(mesh,center,scale){
 function clearLayerGroups(layer){
   if(!layer)return;
   if(layer.baseGroup)scene.remove(layer.baseGroup);
-  for(const echo of layer.echoes||[]){
-    scene.remove(echo.group);
-    try{echo.mesh.dispose()}catch(e){}
-  }
+  // Echo meshes share the base mesh's PackedSplats source; do not dispose
+  // each echo or it would invalidate the shared source used by the base layer.
+  for(const echo of layer.echoes||[]) scene.remove(echo.group);
   layer.baseGroup=null;
   layer.echoes=[];
 }
@@ -391,8 +390,8 @@ function updateArtwork(t){
   inner.baseMesh.opacity=state.innerOpacity;
   surf.baseGroup.position.set(-split,Math.sin(t*.18)*.006,0);
   inner.baseGroup.position.set(split,Math.cos(t*.16)*.008,0);
-  surf.baseGroup.rotation.set(Math.PI+Math.sin(t*.14)*.012,Math.sin(t*.12)*.025,Math.cos(t*.13)*.012);
-  inner.baseGroup.rotation.set(Math.PI+Math.cos(t*.15)*.018,Math.sin(t*.11+.8)*.035,Math.cos(t*.17)*.02);
+  surf.baseGroup.rotation.set(Math.PI+Math.sin(t*.14)*.012,Math.sin(t*.12)*.025,Math.PI/2+Math.cos(t*.13)*.012);
+  inner.baseGroup.rotation.set(Math.PI+Math.cos(t*.15)*.018,Math.sin(t*.11+.8)*.035,Math.PI/2+Math.cos(t*.17)*.02);
 
   for(const layer of [surf,inner]){
     const sign=layer.kind==="surface"?-1:1;
@@ -410,7 +409,7 @@ function updateArtwork(t){
       echo.group.rotation.set(
         Math.PI+Math.sin(local*.17+phase)*state.spread*.10,
         Math.sin(local*.12+phase*1.4)*state.spread*.15,
-        Math.cos(local*.14+phase*.7)*state.spread*.09
+        Math.PI/2+Math.cos(local*.14+phase*.7)*state.spread*.09
       );
       echo.uniforms.time.value=local;
       echo.uniforms.phase.value=phase;
