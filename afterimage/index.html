@@ -183,9 +183,13 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 </main>
 
 <div class="version-history">
-  <div class="version-copy"><strong>Version history / v.01</strong>v.01 — First dual-layer X-Splat study: photographic surface and converted internal density, independently unfolded and accumulated as temporal ghost structures. Density opacity is an artistic display mapping, not a physically exact X-ray renderer.</div>
+  <div class="version-copy"><strong>Version history / v.02</strong>
+    <div>v.02 — First real specimen conversion: uses the official joint X-Splat surface mask and softplus density, with an improved density-to-opacity display mapping. Fixes shared GPU splat-buffer lifecycle and frames the flower upright. Tested against the 112,847-Gaussian Tulip checkpoint. Known issue: final visual tuning still needs your browser/GPU test.</div>
+    <div style="margin-top:5px">v.01 — Initial dual-layer study; preserved as a playable archive. Known issue: echo rebuilds could invalidate shared splat data and specimen framing was not yet refined.</div>
+  </div>
   <nav class="version-switcher" aria-label="Playable versions">
-    <a class="version-button active" href="versions/v.01/" aria-current="page">v.01</a>
+    <a class="version-button" href="versions/v.01/">v.01</a>
+    <a class="version-button active" href="versions/v.02/" aria-current="page">v.02</a>
   </nav>
 </div>
 </div>
