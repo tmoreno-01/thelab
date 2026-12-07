@@ -23,14 +23,14 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Download diverse splat sources and render structural compositions
         env:
-          SHARD: \${{ matrix.shard }}
+          SHARD: ${{ matrix.shard }}
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/render-http.log 2>&1 &
           node batch-render/collection04.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Collection04-shard-\${{ matrix.shard }}
+          name: Collection04-shard-${{ matrix.shard }}
           path: batch-output/
           if-no-files-found: warn
           retention-days: 7
