@@ -190,7 +190,7 @@ vec4 sunAtV(vec3 p){vec3 g=(p-rayMinVII)*rayInvVII;if(any(lessThan(g,vec3(0.)))|
 vec3 chopAt(vec3 p){vec3 g=(p-rayMinVII)*rayInvVII;if(any(lessThan(g,vec3(0.)))||any(greaterThan(g,vec3(1.))))return vec3(0.);g*=${CHOP_M.toFixed(1)};float z=floor(g.z),zn=min(${CHOP_M.toFixed(1)},z+1.);vec2 a=vec2(mod(z,16.),floor(z/16.))*${CHOP_N.toFixed(1)}+g.xy+.5;vec2 b=vec2(mod(zn,16.),floor(zn/16.))*${CHOP_N.toFixed(1)}+g.xy+.5;vec3 e=mix(texture2D(chopTex,a/vec2(${CHOP_W.toFixed(1)},${CHOP_H.toFixed(1)})).rgb,texture2D(chopTex,b/vec2(${CHOP_W.toFixed(1)},${CHOP_H.toFixed(1)})).rgb,fract(g.z));return e*e*4.;}
 vec4 fieldAt(vec3 p){vec3 g=(p-fieldMin)*fieldInv;if(any(lessThan(g,vec3(0.)))||any(greaterThan(g,vec3(1.))))return vec4(0.);g*=63.;float z=floor(g.z),zn=min(63.,z+1.);vec2 a=vec2(mod(z,8.),floor(z/8.))*64.+g.xy+.5;vec2 b=vec2(mod(zn,8.),floor(zn/8.))*64.+g.xy+.5;return mix(texture2D(field,a/512.),texture2D(field,b/512.),fract(g.z));}
 `;
-U.surfaceMode16={value:1};U.highlightRoll16={value:.70};U.branchCoverage={value:.4};U.tint={value:.28};U.edgeFade={value:0};
+U.surfaceMode16={value:1};U.highlightRoll16={value:.35};U.branchCoverage={value:.4};U.tint={value:.28};U.edgeFade={value:0};
 const material=new T.ShaderMaterial({uniforms:U,depthTest:true,depthWrite:true,transparent:false,vertexShader:`
 uniform float size,exposure,px,span,orthoMode,orthoHeight,viewportHeight,obsTime,wind,sceneHeight,observation,memory,signals,ready,fillGain,coverage;
 uniform mat4 lightMatrix;uniform sampler2D field,windTex,windStructureTex,chopTex,sunTexV;uniform float sunReadyV; uniform vec3 rayMinVII,rayInvVII,sunDirVII; varying vec3 vSunDirVII,vViewVII,vChopDirVII; varying vec4 vSunTransportV;uniform vec3 fieldMin,fieldInv;uniform float windTime,windTurb,windGust,lowWind,treeSway,plantFlutter;uniform vec2 windDir;attribute float aTone,aSparse;uniform float branchCoverage,edgeFade,floorDetail;
@@ -374,7 +374,7 @@ const lineU={wind:U.wind,sceneHeight:U.sceneHeight,span:U.span,fieldMin:U.fieldM
 const lineMat=new T.ShaderMaterial({uniforms:lineU,transparent:true,blending:T.AdditiveBlending,depthTest:true,depthWrite:false,toneMapped:false,vertexShader:`
 uniform float wind,sceneHeight,span,windTime,windTurb,windGust,lowWind,treeSway,plantFlutter;uniform sampler2D windTex,windStructureTex;uniform vec3 fieldMin,fieldInv;uniform vec2 windDir;attribute float aGlow;attribute vec3 aColour;varying float vGlow;varying vec3 vColour;
 ${windGLSL}
-void main(){vec3 p=forestWind(position);vGlow=aGlow;vColour=aColour;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}
+void main(){vec3 p=forestWind(position);vGlow=aGlow;vColour=aColour;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);gl_Position.z-=min(.00035,max(.00002,abs(gl_Position.w)*.000012));}
 `,fragmentShader:'uniform float threads;varying float vGlow;varying vec3 vColour;void main(){gl_FragColor=vec4(vColour*max(0.,vGlow)*threads*2.7,1.);}'});
 const filaments=new T.LineSegments(lineGeo,lineMat);filaments.frustumCulled=false;filaments.renderOrder=5;scene.add(filaments);
 const particleMax25=18000,particleXYZ25=new Float32Array(particleMax25*3),particleRGB25=new Float32Array(particleMax25*3),particleGain25=new Float32Array(particleMax25),particleGeo25=new T.BufferGeometry();
@@ -1358,25 +1358,25 @@ function lifeGeometry20(cache,time,line,particle,emitters,stampLights,palette){
  // Primary living edges first: actual graph links, variable growth front and retreat.
  const rankedEdges=st.activeEdges.slice().sort((a,b)=>es[b].form+es[b].heat*.22-es[a].form-es[a].heat*.22||a-b).slice(0,mobile?2400:8500);
  for(const id of rankedEdges){
-  const e=es[id],a=vs[e.dir>0?e.a:e.b],b=vs[e.dir>0?e.b:e.a];if(!permitted(a)||!permitted(b)||e.bridge&&!c.links)continue;
+  const e=es[id],a=vs[e.dir>0?e.a:e.b],b=vs[e.dir>0?e.b:e.a];if(!lifeAllowed20(a,c)||!lifeAllowed20(b,c)||e.bridge&&!c.links)continue;const showPrimary=permitted(a)&&permitted(b);if(!showPrimary&&!weave)continue;
   const col=inkFor(a),g=(e.form*(.20+.80*trace)+e.heat*.68)*layer(a),front=ease24(Math.min(1,e.form*2.4+e.heat*.42));if(g<.003||front<.002)continue;
   const end=a.p.clone().lerp(b.p,front),d=end.clone().sub(a.p),len=d.length();if(len<.00001)continue;
-  if(e.bridge){links++;const side=a.normal.clone().multiplyScalar(Math.min(step*.7,e.len*.06)*e.r),n=6+Math.floor(arch*8);let last=a.p;for(let k=1;k<=n;k++){const t=k/n,p=a.p.clone().lerp(end,t).addScaledVector(side,Math.sin(t*Math.PI));line(last,p,g*.85,g*.70,col,4);last=p;}}
-  else {line(a.p,end,g*1.25,g*(.45+.75*front),col,a.family);if(a.family===3&&c.ground&&front>.2){const neighbors=b.adj.filter(j=>j.to!==e.a&&j.to!==e.b&&vs[j.to].family===3&&!es[j.id].bridge).slice(0,3);for(const j of neighbors){const q=vs[j.to].p;if(q.distanceTo(end)<step*2.6){const tip=end.clone().lerp(q,front*.65);line(end,tip,g*.55,g*.18,col,3);particle(tip,g*.35,col,3);}}}}
+  if(showPrimary&&e.bridge){links++;const side=a.normal.clone().multiplyScalar(Math.min(step*.7,e.len*.06)*e.r),n=6+Math.floor(arch*8);let last=a.p;for(let k=1;k<=n;k++){const t=k/n,p=a.p.clone().lerp(end,t).addScaledVector(side,Math.sin(t*Math.PI));line(last,p,g*.85,g*.70,col,4);last=p;}}
+  else if(showPrimary) {line(a.p,end,g*1.25,g*(.45+.75*front),col,a.family);if(a.family===3&&c.ground&&front>.2){const neighbors=b.adj.filter(j=>j.to!==e.a&&j.to!==e.b&&vs[j.to].family===3&&!es[j.id].bridge).slice(0,3);for(const j of neighbors){const q=vs[j.to].p;if(q.distanceTo(end)<step*2.6){const tip=end.clone().lerp(q,front*.65);line(end,tip,g*.55,g*.18,col,3);particle(tip,g*.35,col,3);}}}}
   // Secondary fine fibres are attached to live measured edge endpoints, with tapered offset.
   if(weave&&fibre>0&&e.r<fibre*.55&&e.form>.13){const tangent=d.clone().normalize(),side=a.normal.clone().cross(tangent).normalize(),n=1+Math.floor(arch*2),amp=Math.min(step*.12,len*.08)*(.3+.7*scaleVar);for(let k=0;k<n;k++){const sign=k%2?1:-1,mid=a.p.clone().lerp(end,.5).addScaledVector(side,sign*amp*(1+k*.55));line(a.p,mid,g*weaveGain*.26,g*weaveGain*.42,col,4);line(mid,end,g*weaveGain*.42,g*weaveGain*.15,col,4);}}
-  if(stampLights&&e.r<.24&&front>.23&&g>.06){const power=a.family===3?V('siteGroundLight16'):V('siteSurfaceLight16')+(weave?V('siteWeaveLight16')*.45:0);if(power>0)emitters.push({p:a.p.clone().lerp(end,.5),g:g*power*.65,col});}
+  if(stampLights&&e.r<.24&&front>.23&&g>.06){const power=a.family===3?V('siteGroundLight16'):(showPrimary?V('siteSurfaceLight16'):0)+(weave?V('siteWeaveLight16')*.45:0);if(power>0)emitters.push({p:a.p.clone().lerp(end,.5),g:g*power*.65,col});}
   if(weave&&detail>.45&&e.r<detail*.28&&front>.5){const side=a.normal.clone().cross(d).normalize().multiplyScalar(step*.035),n=2+Math.floor(arch*4);for(let k=1;k<=n;k++){const t=k/(n+1),p=a.p.clone().lerp(end,t);line(p.clone().sub(side),p.clone().add(side),g*.32,g*.32,col,4);}}
  }
  // Travelling packets are the same events that drive the next vertex, not independent loop animations.
  if(signals)for(const p of st.packets){
-  const a=vs[p.from],b=vs[p.to];if(!lifeAllowed20(a,c)||!lifeAllowed20(b,c))continue;const col=inkFor(a),e=es[p.edge],n=2+Math.floor(detail*5),head=clamp(p.t,0,1);
+  const a=vs[p.from],b=vs[p.to];if(!lifeAllowed20(a,c)||!lifeAllowed20(b,c)||(!surface&&a.family!==3&&b.family!==3))continue;const col=inkFor(a),e=es[p.edge],n=2+Math.floor(detail*5),head=clamp(p.t,0,1);
   for(let k=0;k<n;k++){const t=clamp(head-k*.055,0,1),q=a.p.clone().lerp(b.p,t);if(e.bridge)q.addScaledVector(a.normal,Math.sin(t*Math.PI)*Math.min(step*.7,e.len*.06)*e.r);particle(q,p.power*(1-k/(n+1))*symGain*.8,col,4);}
   if(stampLights&&p.power>.65&&e.r<.18)emitters.push({p:a.p.clone().lerp(b.p,head),g:p.power*symLight*.40,col});
  }
  // Each junction develops a distinct grammar from degree, visit history and actual local tangent plane.
  for(const id of hubs){
-  const v=vs[id];if(!weave||size<=0||symGain<=0||!permitted(v))continue;const col=inkFor(v),ink=col.map(x=>.72*x+.28),maturity=ease24(v.form*1.4),memory=v.mem,energy=(.30*v.form+.55*v.heat+.15*memory)*symGain,degree=v.adj.length;
+  const v=vs[id];if(!weave||size<=0||symGain<=0||!lifeAllowed20(v,c))continue;const col=inkFor(v),ink=col.map(x=>.72*x+.28),maturity=ease24(v.form*1.4),memory=v.mem,energy=(.30*v.form+.55*v.heat+.15*memory)*symGain,degree=v.adj.length;
   if(energy<.008)continue;junctions++;
   const scale=(.23+1.15*Math.pow(v.r,.8)+scaleVar*Math.pow(lifeHash20(v.key,35),3)*1.6),r=step*size*scale*(.55+.45*maturity),angle=lifeHash20(v.key,73)*Math.PI*2;
   const at=(a,rr,z=0)=>v.p.clone().addScaledVector(v.axis,Math.cos(a)*rr).addScaledVector(v.side,Math.sin(a)*rr).addScaledVector(v.normal,z);
@@ -1400,10 +1400,10 @@ function lifeGeometry20(cache,time,line,particle,emitters,stampLights,palette){
     if(arch>.55&&glyph>.55&&e.mem>.09){const tip=end.clone().addScaledVector(side,rr*2.5),tail=tip.clone().addScaledVector(dir,rr*.8);stroke(end,tip,.30);stroke(tip,tail,.48);for(let j=0;j<3;j++){const q=tip.clone().addScaledVector(dir,rr*.28*j);stroke(q,q.clone().addScaledVector(side,rr*(.3+.3*j)),.32);}particle(tail,energy*.34,ink,4);}
    }
   }
-  if(stampLights&&symLight>0&&v.r<.28)emitters.push({p:v.p,g:energy*symLight*.48,col:ink});
+  if(stampLights&&symLight>0&&weaveGain>0&&v.r<.28)emitters.push({p:v.p,g:energy*symLight*weaveGain*.48,col:ink});
  }
  // Higher-order assemblies: trace a measured two-hop neighbourhood around mature hubs.
- if(arch>.2&&hier>.2&&weave){for(const id of hubs.slice(0,mobile?36:110)){const v=vs[id];if(v.mem<.08||v.form<.22||v.r>arch*.32)continue;const members=v.adj.filter(a=>!es[a.id].bridge&&vs[a.to].form>.10&&permitted(vs[a.to])).slice(0,7);if(members.length<2)continue;const ink=inkFor(v),g=(v.form*.5+v.mem*.5)*symGain*.34,outer=[];for(const a of members){const q=vs[a.to],edge=es[a.id],end=v.p.clone().lerp(q.p,ease24(Math.min(1,edge.form*1.8)));if(end.distanceTo(v.p)<step*.08)continue;outer.push(end);line(v.p,end,g*.45,g*.8,ink,4);const next=q.adj.find(b=>b.to!==id&&!es[b.id].bridge&&vs[b.to].form>.12&&permitted(vs[b.to]));if(next){const w=vs[next.to],tip=end.clone().lerp(w.p,ease24(Math.min(1,es[next.id].form*1.7)));line(end,tip,g*.65,g*.25,ink,4);if(signals)particle(tip,g*.6,ink,4);}}if(marks&&outer.length>=3){outer.sort((a,b)=>Math.atan2(a.clone().sub(v.p).dot(v.side),a.clone().sub(v.p).dot(v.axis))-Math.atan2(b.clone().sub(v.p).dot(v.side),b.clone().sub(v.p).dot(v.axis)));for(let i=0;i<outer.length;i++){const a=outer[i],b=outer[(i+1)%outer.length];if(a.distanceTo(b)>step*2.5)continue;const m=a.clone().lerp(b,.5);line(a,m,g*.15,g*.35,ink,4);line(m,b,g*.35,g*.15,ink,4);if(detail>.55)particle(m,g*.45,ink,4);}}}}
+ if(arch>.2&&hier>.2&&weave){for(const id of hubs.slice(0,mobile?36:110)){const v=vs[id];if(v.mem<.08||v.form<.22||v.r>arch*.32)continue;const members=v.adj.filter(a=>!es[a.id].bridge&&vs[a.to].form>.10&&permitted(vs[a.to])).slice(0,7);if(members.length<2)continue;const ink=inkFor(v),g=(v.form*.5+v.mem*.5)*symGain*weaveGain*.58,outer=[];for(const a of members){const q=vs[a.to],edge=es[a.id],end=v.p.clone().lerp(q.p,ease24(Math.min(1,edge.form*1.8)));if(end.distanceTo(v.p)<step*.08)continue;outer.push(end);line(v.p,end,g*.45,g*.8,ink,4);const next=q.adj.find(b=>b.to!==id&&!es[b.id].bridge&&vs[b.to].form>.12&&permitted(vs[b.to]));if(next){const w=vs[next.to],tip=end.clone().lerp(w.p,ease24(Math.min(1,es[next.id].form*1.7)));line(end,tip,g*.65,g*.25,ink,4);if(signals)particle(tip,g*.6,ink,4);}}if(marks&&outer.length>=3){outer.sort((a,b)=>Math.atan2(a.clone().sub(v.p).dot(v.side),a.clone().sub(v.p).dot(v.axis))-Math.atan2(b.clone().sub(v.p).dot(v.side),b.clone().sub(v.p).dot(v.axis)));for(let i=0;i<outer.length;i++){const a=outer[i],b=outer[(i+1)%outer.length];if(a.distanceTo(b)>step*2.5)continue;const m=a.clone().lerp(b,.5);line(a,m,g*.15,g*.35,ink,4);line(m,b,g*.35,g*.15,ink,4);if(detail>.55)particle(m,g*.45,ink,4);}}}}
  // Granular structure uses only original retained scan points; local wave phase follows actual activation age.
  if(grain||c.ground)for(const id of chosen.slice(0,mobile?1600:6500)){
   const v=vs[id];if(v.family===3?!c.ground:!grain)continue;const col=inkFor(v),g=(v.heat*.78+v.form*.24)*(v.family===3?groundGain:grainGain),phase=Math.exp(-v.age*(.6+.8*v.r));
