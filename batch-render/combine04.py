@@ -4,6 +4,7 @@ import json, shutil
 root = Path("batch-output")
 shards = Path("shard-results")
 root.mkdir(exist_ok=True)
+shards.mkdir(exist_ok=True)
 all_manifest = []
 all_sources = []
 all_logs = []
