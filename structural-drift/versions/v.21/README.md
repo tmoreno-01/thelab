@@ -6,4 +6,4 @@
 - Macro source regions use composition-aware placement, more varied screen scale and milder deformation; non-hero fragments have a smaller minimum footprint.
 - Default clarity and architecture bias increased.
 
-Static JavaScript parsing and synthetic worker tests are checked separately. Browser/WebGL shader compilation and visual quality on user PLY captures still require a live browser check.
+Static JavaScript parsing and synthetic worker tests passed. Browser/WebGL shader compilation and visual quality on user PLY captures still require a live browser check.
