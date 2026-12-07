@@ -10,10 +10,10 @@ Test page: https://tmoreno-01.github.io/thelab/afterimage/
 2. Extract it. The archive includes pretrained insect and flower models.
 3. Choose one full joint checkpoint named `iteration_15000.pickle` (or the highest iteration in that specimen's folder). Prefer one of the flower specimens for this experiment. The flower checkpoint folders are named for the Tulip and Eustoma captures.
 4. Download `convert_xsplat.py` and `convert_xsplat_windows.bat` from this folder.
-5. For the easiest Windows setup, drag the specimen folder or its `iteration_*.pickle` file onto `convert_xsplat_windows.bat`. It installs the two small CPU-only dependencies and runs the converter. Alternatively, install them manually:
+5. For the easiest Windows setup, drag the specimen folder or its `iteration_*.pickle` file onto `convert_xsplat_windows.bat`. It installs NumPy and runs the converter. Alternatively, install them manually:
 
    ```powershell
-   py -m pip install numpy plyfile
+   py -m pip install numpy
    ```
 
 6. Run the converter, pointing at the checkpoint file or its specimen folder:
@@ -42,7 +42,7 @@ The conversion is CPU-only. You do not need to install X-Splat, PyTorch, CUDA ex
 - Lets the two layers drift, fracture, bloom and overlap.
 - Supports camera orbit, still capture and browser video recording.
 
-The X-ray density-to-opacity conversion is an artistic display mapping, not a physically exact X-ray projection. The surface PLY retains the official X-Splat SH and opacity parameters.
+The X-ray density-to-opacity conversion uses softplus density and a Gaussian-scale path-length approximation with an artistic display gain (default 60). It is designed to make the hidden volume legible as a translucent artwork layer, not to reproduce a physically exact X-ray projection. The surface PLY retains the official X-Splat SH and opacity parameters.
 
 ## Performance
 
@@ -50,7 +50,7 @@ The converter defaults to a maximum of 450,000 Gaussians per layer to keep the b
 
 ## Important licence note
 
-The official X-Splat dataset and pretrained checkpoints are CC BY-NC 4.0. The underlying X-Splat software is also released under a research/evaluation, non-commercial Gaussian-Splatting licence. This is suitable for experimental non-commercial research and personal tests; do not use the released models or derived outputs commercially without obtaining the required permission. Check the upstream terms before redistribution.
+The archive README states CC BY-NC 4.0 for the supplied checkpoints. Its DATA.md also notes that the Flower source dataset has separate terms. Cite X-Splat and Ijiri et al. (2014), and treat the resulting Flower-derived assets as non-commercial experimental material unless the relevant rights holders grant broader permission. Check the upstream terms before redistribution.
 
 Sources:
 - [X-Splat code](https://github.com/zezeaaa/X-Splat)
