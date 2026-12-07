@@ -524,7 +524,8 @@ void main(){
     if(world>1.5&&isAnchor<.5){radiusPx=max(radiusPx,min(pitch*.68,screen*.055));}
   }
   // Apply the same affine deformation to centres and covariance axes: structural plates stay coherent.
-  float sdMacro=step(3.9,-aMaterialWeight);
+  // Macro-reserved source regions remain intact 3D Gaussian geometry, not synthetic screen-space overlays.
+  float sdMacro=0.;
   if(sdMacro>.5){
     float mc=max(1.,uMacroCount),phase=uSeed*.071,tRank=(id+.5)/mc,rr=tRank*6.2831853+phase;
     vec2 center=.5+vec2(cos(rr)*(.18+.19*h2.x),sin(rr)*(.16+.18*h2.y));
