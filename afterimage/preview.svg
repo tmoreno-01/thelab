@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+<defs>
+ <radialGradient id="bg"><stop offset="0" stop-color="#20242d"/><stop offset=".56" stop-color="#0c0f15"/><stop offset="1" stop-color="#050609"/></radialGradient>
+ <linearGradient id="petalA" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e6b5a6" stop-opacity=".72"/><stop offset=".48" stop-color="#9c83b5" stop-opacity=".43"/><stop offset="1" stop-color="#5d9fa5" stop-opacity=".08"/></linearGradient>
+ <linearGradient id="petalB" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#69b9b7" stop-opacity=".68"/><stop offset=".5" stop-color="#9a8cc3" stop-opacity=".34"/><stop offset="1" stop-color="#e7c2b0" stop-opacity=".12"/></linearGradient>
+ <linearGradient id="inner" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7dd1c7"/><stop offset=".5" stop-color="#b39bc7"/><stop offset="1" stop-color="#e6a98e"/></linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="24"/></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="5"/></filter>
+ <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 .13 0"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/>
+<g opacity=".24" filter="url(#blur)" fill="none" stroke-width="56">
+ <path d="M790 468C530 225 440 340 570 510C675 650 795 580 800 450C820 220 1000 205 1040 380C1080 550 910 640 800 450" stroke="#6c8fbc"/>
+ <path d="M795 455C980 210 1175 315 1050 500C940 660 820 570 800 450" stroke="#c18eac"/>
+</g>
+<g transform="translate(800 455)">
+ <g fill="url(#petalA)" stroke="#e6c4c0" stroke-opacity=".34" stroke-width="2">
+  <ellipse rx="94" ry="250" transform="rotate(-66) translate(0 -110)"/>
+  <ellipse rx="88" ry="236" transform="rotate(3) translate(0 -115)"/>
+  <ellipse rx="90" ry="246" transform="rotate(69) translate(0 -110)"/>
+  <ellipse rx="76" ry="215" transform="rotate(142) translate(0 -104)"/>
+  <ellipse rx="80" ry="218" transform="rotate(213) translate(0 -102)"/>
+ </g>
+ <g fill="url(#petalB)" stroke="#9bd4d0" stroke-opacity=".4" stroke-width="1.5" transform="translate(18 12) scale(.78)">
+  <ellipse rx="78" ry="215" transform="rotate(-58) translate(0 -102)"/>
+  <ellipse rx="78" ry="224" transform="rotate(12) translate(0 -104)"/>
+  <ellipse rx="72" ry="215" transform="rotate(83) translate(0 -100)"/>
+  <ellipse rx="70" ry="195" transform="rotate(155) translate(0 -95)"/>
+  <ellipse rx="74" ry="200" transform="rotate(225) translate(0 -98)"/>
+ </g>
+ <g fill="none" stroke="url(#inner)" stroke-width="2.2" opacity=".9">
+  <path d="M0 25C-25 -65 -80 -150 -160 -240M0 25C30 -80 75 -165 165 -245M0 25C-5 -70 -12 -175 -5 -315M0 25C70 70 150 115 245 155M0 25C-85 65 -160 115 -240 165M0 25C-40 100 -55 185 -85 270M0 25C40 100 55 180 90 265"/>
+  <path d="M-160 -240l-28 -26m28 26l8 -35M165 -245l30 -25m-30 25l-4 -35M-5 -315l-18 -30m18 30l20 -30M245 155l34 2m-34 -2l18 25M-240 165l-34 4m34 -4l-18 24M-85 270l-20 29m20 -29l20 22M90 265l22 29m-22 -29l-19 22"/>
+ </g>
+ <g fill="#e4c7d2" opacity=".85">
+  <circle cx="0" cy="25" r="10"/><circle cx="-160" cy="-240" r="5"/><circle cx="165" cy="-245" r="5"/><circle cx="-5" cy="-315" r="4"/><circle cx="245" cy="155" r="5"/><circle cx="-240" cy="165" r="5"/>
+ </g>
+</g>
+<g fill="none" stroke-width="2" opacity=".35">
+ <path d="M575 430C445 330 420 210 545 180C700 142 815 255 800 450" stroke="#d3a6b7"/>
+ <path d="M930 470C1080 590 1200 525 1190 395C1180 265 1085 195 1000 240" stroke="#8cc9ca"/>
+ <path d="M635 610C495 685 475 785 605 790C750 795 800 665 800 455" stroke="#9b8ebf"/>
+ <path d="M1020 625C1155 700 1265 625 1210 520C1160 425 1080 435 1000 500" stroke="#d6b29a"/>
+</g>
+<g opacity=".12" fill="none" stroke="#d4d7df">
+ <path d="M0 150H1600M0 750H1600M240 0V900M1360 0V900" stroke-dasharray="2 18"/>
+</g>
+<rect width="1600" height="900" filter="url(#grain)" opacity=".24"/>
+</svg>
