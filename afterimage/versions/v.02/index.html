@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08090c">
+<meta name="robots" content="noindex,nofollow">
+<title>Afterimage v.02 — LifeAfterLogic Lab</title>
+<style>
+:root{color-scheme:light;--paper:#f4f4f1;--white:#fff;--ink:#171817;--muted:#777a76;--line:#e3e4df;--soft:#f0f1ed}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+body{min-height:100svh}button,input,select{font:inherit}button{cursor:pointer}
+.app{min-height:100svh;display:grid;grid-template-rows:62px minmax(0,1fr)}
+.topbar{height:62px;padding:0 25px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:20px;background:rgba(255,255,255,.9)}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:inherit}.mark{width:27px;height:27px;display:block}.brand-name{font-size:15px;font-weight:700;letter-spacing:-.65px}.brand-sub{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-left:4px}.top-meta{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+main{min-height:0;display:grid;grid-template-columns:326px minmax(0,1fr);gap:13px;padding:13px}
+.panel{min-height:0;overflow:auto;background:var(--white);border:1px solid var(--line);padding:20px 19px 16px;display:flex;flex-direction:column;gap:16px}
+.eyebrow{font-size:9px;letter-spacing:.17em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:39px;line-height:.92;letter-spacing:-2.5px;font-weight:500;margin:8px 0 0}
+.intro{font-size:11px;line-height:1.65;color:#777970;margin:11px 0 0;max-width:278px}
+.section{border-top:1px solid var(--line);padding-top:13px;display:flex;flex-direction:column;gap:10px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.section-title{font-size:9px;text-transform:uppercase;letter-spacing:.15em;color:#6d6e68}.small-note{font-size:9px;color:#999a94;font-variant-numeric:tabular-nums}
+.file-card{border:1px dashed #c6c7c0;background:#fbfbfa;padding:10px;display:flex;align-items:center;gap:9px;min-height:57px;position:relative;transition:background .18s,border-color .18s}
+.file-card.drag{background:#eff1ed;border-color:#555}.file-symbol{width:27px;height:27px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;font-size:14px;flex:0 0 auto}
+.file-copy{min-width:0;display:flex;flex-direction:column;gap:4px;flex:1}.file-copy strong{font-size:10px;font-weight:500}.file-copy span{font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-card input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.file-state{font-size:9px;color:#8a8c85;min-height:12px}
+.btn{min-height:33px;border:1px solid #d6d7d1;background:#fff;color:#222;padding:0 9px;font-size:9px;letter-spacing:.08em;text-transform:uppercase;transition:background .16s,border .16s}
+.btn:hover{background:#f1f1ed;border-color:#aaa}.btn.primary{background:#191919;border-color:#191919;color:#fff}.btn.primary:hover{background:#383838}
+.btn:disabled{opacity:.35;cursor:not-allowed}.btn.wide{width:100%}
+.button-row{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.presets button,.segmented button{height:31px;background:#fff;border:1px solid var(--line);font-size:8px;color:#666;letter-spacing:.02em;padding:0 4px}
+.presets button.active,.segmented button.active{background:#1b1b1b;color:#fff;border-color:#1b1b1b}
+.control{display:flex;flex-direction:column;gap:4px}.control-label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10px}.control-label output{font-variant-numeric:tabular-nums;color:#777970}
+input[type=range]{width:100%;height:3px;appearance:none;background:#deded9;outline:none;margin:5px 0 3px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;background:#202020;border:0}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#202020;border:0}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;color:#555}.toggle-row label{display:flex;align-items:center;gap:6px;cursor:pointer}.toggle-row input{accent-color:#222;width:13px;height:13px}
+.select{width:100%;height:33px;border:1px solid var(--line);background:#fff;padding:0 9px;font-size:10px;color:#222}
+.segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.statusline{display:flex;align-items:center;gap:7px;font-size:9px;color:#777970;min-height:14px}.dot{width:6px;height:6px;border-radius:50%;background:#aaa;display:inline-block;flex:0 0 auto}.dot.live{background:#3a9a67;box-shadow:0 0 0 3px #e2f2e8}
+.instructions{font-size:9px;line-height:1.6;color:#777970}.instructions a{color:#292a27;text-decoration:underline;text-underline-offset:2px}
+.command{font:9px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;background:#f4f4f1;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere;color:#444}
+.capture-note{font-size:9px;line-height:1.55;color:#898a84}
+.stage{min-width:0;min-height:0;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#171a22 0%,#0a0b10 47%,#050608 100%);border:1px solid #d7d8d3;display:grid;place-items:center}
+#art{display:block;max-width:100%;max-height:100%;outline:none;touch-action:none}
+.stage-tools{position:absolute;top:13px;right:13px;display:flex;gap:5px;z-index:3}
+.tool-btn{width:34px;height:34px;border:1px solid rgba(255,255,255,.17);background:rgba(20,22,26,.72);color:#eee;font-size:14px;backdrop-filter:blur(10px)}
+.tool-btn:hover{background:rgba(255,255,255,.16)}
+.stage-caption{position:absolute;left:16px;bottom:13px;font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:#858b91;pointer-events:none}
+.stage-status{position:absolute;right:16px;bottom:13px;font-size:8px;letter-spacing:.08em;color:#777f86;pointer-events:none;text-align:right}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none;padding:25px;z-index:2}
+.overlay-card{max-width:340px;background:rgba(13,15,18,.82);border:1px solid rgba(255,255,255,.12);padding:19px 22px;font-size:10px;line-height:1.7;color:#aeb3b8;backdrop-filter:blur(14px)}
+.overlay-card strong{display:block;font-size:13px;color:#f2f3f3;font-weight:500;margin-bottom:6px}
+.hidden{display:none!important}footer{font-size:8px;color:#999a94;line-height:1.55;margin-top:auto}
+.stage:fullscreen{width:100vw;height:100vh;border:0}
+.version-history{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px 20px 14px;border-top:1px solid var(--line);background:#fff}
+.version-copy{font-size:9px;line-height:1.55;color:#858780;max-width:760px}
+.version-copy strong{display:block;font-size:9px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#555750;margin-bottom:3px}
+.version-switcher{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.version-button{display:inline-flex;align-items:center;justify-content:center;min-width:54px;height:29px;padding:0 10px;border:1px solid #d7d8d2;background:#fff;color:#555;font-size:9px;letter-spacing:.08em;text-decoration:none}
+.version-button.active{background:#191919;border-color:#191919;color:#fff}
+@media(max-width:700px){.version-history{align-items:flex-start;flex-direction:column;padding:13px 16px;gap:10px}}
+
+@media(max-width:980px){main{grid-template-columns:300px minmax(0,1fr);padding:9px;gap:9px}.panel{padding:17px 15px}}
+@media(max-width:700px){.app{grid-template-rows:54px auto}.topbar{height:54px;padding:0 14px}.top-meta{font-size:8px}main{display:flex;flex-direction:column;padding:8px;gap:8px}.stage{order:0;min-height:58svh}.panel{order:1;overflow:visible}.stage-tools{top:8px;right:8px}.tool-btn{width:32px;height:32px}.stage-caption{left:10px;bottom:9px}.stage-status{right:10px;bottom:9px}.panel{gap:14px}.intro{max-width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@sparkjsdev/spark":"https://sparkjs.dev/releases/spark/2.4.0/spark.module.js"}}
+</script>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+<a class="brand" href="../../../" aria-label="LifeAfterLogic Lab home">
+<svg class="mark" viewBox="0 0 112 112" fill="none" aria-hidden="true"><path d="M17 17V95H95M17 17H95V95" stroke="currentColor" stroke-width="8"/><path d="M17 56H95" stroke="currentColor" stroke-width="8"/></svg>
+<span class="brand-name">LifeAfterLogic</span><span class="brand-sub">Lab / 001</span>
+</a>
+<div class="top-meta">X-Splat / surface, density &amp; memory</div>
+</header>
+<main>
+<aside class="panel">
+<div>
+<div class="eyebrow">Experiment 001 / X-Splat temporal sculpture</div>
+<h1>Afterimage</h1>
+<p class="intro">A specimen holds two versions of itself: the surface recorded by light, and the hidden density beneath it. Pull them apart. Let their histories drift, overlap and become something else.</p>
+</div>
+
+<section class="section">
+<div class="section-head"><span class="section-title">01 / Load a specimen</span><span class="small-note">Matching X-Splat pair</span></div>
+<div class="file-card" id="surfaceDrop">
+<div class="file-symbol">◌</div><div class="file-copy"><strong>Surface / RGB</strong><span id="surfaceName">Choose surface_rgb.ply</span></div>
+<input id="surfaceInput" type="file" accept=".ply">
+</div>
+<div class="file-state" id="surfaceState">Photographic Gaussian surface</div>
+<div class="file-card" id="interiorDrop">
+<div class="file-symbol">◉</div><div class="file-copy"><strong>Interior / density</strong><span id="interiorName">Choose interior_density.ply</span></div>
+<input id="interiorInput" type="file" accept=".ply">
+</div>
+<div class="file-state" id="interiorState">X-ray density converted into spectral Gaussians</div>
+<div class="statusline"><span class="dot" id="loadDot"></span><span id="loadStatus">Waiting for the two matching PLY files</span></div>
+<div class="button-row"><button class="btn" id="resetCamera">Reset camera</button><button class="btn" id="randomise">Recompose</button></div>
+</section>
+
+<section class="section">
+<div class="section-head"><span class="section-title">02 / States of matter</span><span class="small-note">Composition presets</span></div>
+<div class="presets" id="presets">
+<button class="active" data-preset="afterimage">Afterimage</button>
+<button data-preset="bloom">Bloom</button>
+<button data-preset="fracture">Fracture</button>
+<button data-preset="drift">Drift</button>
+</div>
+</section>
+
+<section class="section">
+<div class="section-head"><span class="section-title">03 / Separation</span><span class="small-note">Two realities</span></div>
+<div class="control"><label class="control-label" for="unfold"><span>Unfold the interior</span><output id="unfoldOut">0.42</output></label><input id="unfold" type="range" min="0" max="1.8" step=".01" value=".42"></div>
+<div class="control"><label class="control-label" for="innerOpacity"><span>Internal density</span><output id="innerOpacityOut">0.78</output></label><input id="innerOpacity" type="range" min=".05" max="1" step=".01" value=".78"></div>
+<div class="control"><label class="control-label" for="echoes"><span>Echo layers</span><output id="echoesOut">3</output></label><input id="echoes" type="range" min="0" max="4" step="1" value="3"></div>
+</section>
+
+<section class="section">
+<div class="section-head"><span class="section-title">04 / Temporal behaviour</span><span class="small-note">Spatial memory</span></div>
+<div class="control"><label class="control-label" for="spread"><span>Spatial drift</span><output id="spreadOut">0.68</output></label><input id="spread" type="range" min="0" max="1.8" step=".01" value=".68"></div>
+<div class="control"><label class="control-label" for="lag"><span>Memory delay</span><output id="lagOut">0.52 s</output></label><input id="lag" type="range" min=".05" max="1.8" step=".01" value=".52"></div>
+<div class="control"><label class="control-label" for="deform"><span>Organic distortion</span><output id="deformOut">0.66</output></label><input id="deform" type="range" min="0" max="1.5" step=".01" value=".66"></div>
+<div class="control"><label class="control-label" for="fragment"><span>Fragmentation</span><output id="fragmentOut">0.24</output></label><input id="fragment" type="range" min="0" max="1" step=".01" value=".24"></div>
+<div class="control"><label class="control-label" for="echoOpacity"><span>Echo opacity</span><output id="echoOpacityOut">0.25</output></label><input id="echoOpacity" type="range" min=".03" max=".6" step=".01" value=".25"></div>
+</section>
+
+<section class="section">
+<div class="section-head"><span class="section-title">05 / View</span><span class="small-note">Layers</span></div>
+<div class="toggle-row">
+<label><input id="showSurface" type="checkbox" checked> Surface</label>
+<label><input id="showInterior" type="checkbox" checked> Interior</label>
+<label><input id="showEchoes" type="checkbox" checked> Echoes</label>
+</div>
+<div class="toggle-row">
+<label><input id="autoOrbit" type="checkbox" checked> Auto orbit</label>
+<label><input id="pause" type="checkbox"> Pause time</label>
+</div>
+<div class="segmented" id="ratios"><button class="active" data-ratio="landscape">16:9</button><button data-ratio="square">1:1</button><button data-ratio="portrait">9:16</button></div>
+</section>
+
+<section class="section">
+<div class="section-head"><span class="section-title">06 / Capture</span><span class="small-note">Local output</span></div>
+<div class="button-row"><button class="btn primary" id="still">Save still</button><button class="btn" id="record">Record video</button></div>
+<div class="capture-note">Drag to orbit · scroll to zoom. The two Gaussian layers stay on your device. Video recording uses the browser's available recording format.</div>
+<div class="statusline"><span class="dot" id="gpuDot"></span><span id="gpuStatus">Initialising browser renderer…</span></div>
+</section>
+
+<section class="section">
+<div class="section-head"><span class="section-title">07 / Get the specimen</span><span class="small-note">First-time setup</span></div>
+<div class="instructions">Download the 63 MB pretrained X-Splat archive, extract it, then convert a full <strong>iteration_*.pickle</strong> checkpoint using the included script. It creates the matching surface and interior PLY files.</div>
+<div class="button-row">
+<a class="btn primary" style="display:grid;place-items:center;text-decoration:none" href="https://huggingface.co/datasets/zezeaaa/X-Splat/resolve/main/xsplat_checkpoints_and_results.zip">Download models</a>
+<a class="btn" style="display:grid;place-items:center;text-decoration:none" href="https://github.com/tmoreno-01/thelab/blob/main/afterimage/convert_xsplat.py">Converter script</a>
+</div>
+<a class="btn wide" style="display:grid;place-items:center;text-decoration:none" href="https://github.com/tmoreno-01/thelab/blob/main/afterimage/convert_xsplat_windows.bat">Download Windows drag-and-drop helper</a>
+<div class="instructions">On Windows, install the two small Python packages:</div>
+<div class="command">py -m pip install numpy plyfile</div>
+<div class="instructions">Then run the converter with the path to a full checkpoint:</div>
+<div class="command">py convert_xsplat.py --checkpoint "C:\path\to\iteration_15000.pickle" --output-dir "C:\afterimage_assets"</div>
+<div class="instructions">Load <strong>surface_rgb.ply</strong> and <strong>interior_density.ply</strong> above. Use a checkpoint from the same specimen for both layers. Conversion is CPU-only; no X-Splat installation or CUDA is required.</div>
+</section>
+
+<footer>LifeAfterLogic / Afterimage<br>Browser Gaussian sculpture · local files · X-Splat research assets</footer>
+</aside>
+
+<section class="stage" id="stage">
+<canvas id="art" tabindex="0" aria-label="Interactive Afterimage Gaussian artwork"></canvas>
+<div class="stage-tools">
+<button class="tool-btn" id="cameraBtn" title="Reset camera" aria-label="Reset camera">⌖</button>
+<button class="tool-btn" id="fullscreenBtn" title="Fullscreen" aria-label="Fullscreen">⛶</button>
+</div>
+<div class="stage-caption">Afterimage / surface &amp; hidden density</div>
+<div class="stage-status" id="stageStatus">waiting for matching Gaussian layers</div>
+<div class="overlay" id="overlay"><div class="overlay-card"><strong>Two versions of one specimen</strong><span>Load the matching surface_rgb.ply and interior_density.ply files to begin. The interior is derived from the specimen's X-ray density, not a generic particle effect.</span></div></div>
+</section>
+</main>
+
+<div class="version-history">
+  <div class="version-copy"><strong>Version history / v.02</strong>
+    <div>v.02 — First real specimen conversion: uses the official joint X-Splat surface mask and softplus density, with an improved density-to-opacity display mapping. Fixes shared GPU splat-buffer lifecycle and frames the flower upright. Tested against the 112,847-Gaussian Tulip checkpoint. Known issue: final visual tuning still needs your browser/GPU test.</div>
+    <div style="margin-top:5px">v.01 — Initial dual-layer study; preserved as a playable archive. Known issue: echo rebuilds could invalidate shared splat data and specimen framing was not yet refined.</div>
+  </div>
+  <nav class="version-switcher" aria-label="Playable versions">
+    <a class="version-button" href="../v.01/">v.01</a>
+    <a class="version-button active" href="./" aria-current="page">v.02</a>
+  </nav>
+</div>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { SparkRenderer, SplatMesh, dyno } from "@sparkjsdev/spark";
+
+const $ = id => document.getElementById(id);
+const canvas = $("art");
+const stage = $("stage");
+const overlay = $("overlay");
+const MAX_ECHOES = 4;
+const ratios = { landscape:16/9, square:1, portrait:9/16 };
+const echoTints = [0xb6cbd9,0x9cc6c2,0xd6b1c5,0xd9c8a4];
+const presets = {
+  afterimage:{unfold:.42,innerOpacity:.78,echoes:3,spread:.68,lag:.52,deform:.66,fragment:.24,echoOpacity:.25},
+  bloom:{unfold:.88,innerOpacity:.94,echoes:4,spread:1.18,lag:.74,deform:1.12,fragment:.12,echoOpacity:.21},
+  fracture:{unfold:1.55,innerOpacity:.68,echoes:4,spread:1.52,lag:.28,deform:1.35,fragment:.82,echoOpacity:.22},
+  drift:{unfold:.26,innerOpacity:.83,echoes:4,spread:1.22,lag:1.28,deform:.42,fragment:.18,echoOpacity:.17}
+};
+const state = {
+  unfold:.42,innerOpacity:.78,echoes:3,spread:.68,lag:.52,deform:.66,fragment:.24,echoOpacity:.25,
+  showSurface:true,showInterior:true,showEchoes:true,autoOrbit:true,paused:false,ratio:"landscape"
+};
+let renderer,scene,camera,controls,spark,rendererReady=false,lastFrame=0,elapsed=0,seed=0,recorder=null,recordChunks=[];
+const layers = {surface:null,interior:null};
+
+function setStatus(message,good=false){
+  $("gpuStatus").textContent=message;
+  $("gpuDot").classList.toggle("live",good);
+}
+function loadMessage(message,good=false){
+  $("loadStatus").textContent=message;
+  $("loadDot").classList.toggle("live",good);
+}
+function overlayMessage(title,message){
+  $("overlay").classList.remove("hidden");
+  $("overlay").querySelector("strong").textContent=title;
+  $("overlay").querySelector("span").textContent=message;
+}
+function hideOverlay(){overlay.classList.add("hidden");}
+
+function makeEchoModifier(u){
+  return dyno.dynoBlock({gsplat:dyno.Gsplat},{gsplat:dyno.Gsplat},({gsplat})=>{
+    const modifier=new dyno.Dyno({
+      inTypes:{gsplat:dyno.Gsplat,time:"float",phase:"float",deform:"float",fragment:"float"},
+      outTypes:{gsplat:dyno.Gsplat},
+      globals:()=>[dyno.unindent([
+        "float palHash(vec3 p){",
+        " p=fract(p*0.1031); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z);",
+        "}",
+        "vec3 palFlow(vec3 p,float t,float s){",
+        " return vec3(sin(p.y*3.2+t*.19+s),cos(p.z*3.8-t*.16+s*1.3),sin(p.x*3.1+p.y*1.7+t*.14+s*.7));",
+        "}"
+      ].join(String.fromCharCode(10)))],
+      statements:({inputs,outputs})=>dyno.unindentLines([
+        outputs.gsplat+" = "+inputs.gsplat+";",
+        "vec3 p = "+inputs.gsplat+".center;",
+        "float id = float("+inputs.gsplat+".index);",
+        "float s = "+inputs.phase+" + id*.00013;",
+        "float t = "+inputs.time+";",
+        "float d = "+inputs.deform+";",
+        "float f = "+inputs.fragment+";",
+        "float h = palHash(p*8.7+vec3(s));",
+        "vec3 flow = palFlow(p,t,s);",
+        "vec3 radial = normalize(p+vec3(.0001));",
+        "float wave = sin(dot(p,normalize(vec3(.7,1.0,.9)))*6.7-t*.38+s*1.7);",
+        "vec3 move = (flow*.62+radial*wave*.24)*d*.052;",
+        "float breakUp = smoothstep(1.0-f*.74,1.08,h+.12*sin(t*.17+s*2.0));",
+        outputs.gsplat+".center += move;",
+        outputs.gsplat+".center += normalize(flow+radial*.2)*breakUp*f*.085;",
+        outputs.gsplat+".scales *= 1.0+sin(t*.29+s*1.5)*d*.085;",
+        outputs.gsplat+".rgba.a *= 1.0-breakUp*f*.92;"
+      ].join(String.fromCharCode(10)))
+    });
+    return {gsplat:modifier.apply({gsplat,time:u.time,phase:u.phase,deform:u.deform,fragment:u.fragment}).gsplat};
+  });
+}
+
+async function parsePly(file){
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  const mesh=new SplatMesh({fileBytes:bytes,fileName:file.name,lod:true,lodAbove:250000});
+  await mesh.initialized;
+  if(!mesh.packedSplats) throw new Error("No standard Gaussian splats were found in "+file.name);
+  return mesh;
+}
+
+function groupFor(mesh,center,scale){
+  const group=new THREE.Group();
+  mesh.position.copy(center).multiplyScalar(-1);
+  group.add(mesh);
+  group.scale.setScalar(scale);
+  group.rotation.x=Math.PI;
+  group.userData.splatMesh=mesh;
+  scene.add(group);
+  return group;
+}
+
+function clearLayerGroups(layer){
+  if(!layer)return;
+  if(layer.baseGroup)scene.remove(layer.baseGroup);
+  // Echo meshes share the base mesh's PackedSplats source; do not dispose
+  // each echo or it would invalidate the shared source used by the base layer.
+  for(const echo of layer.echoes||[]) scene.remove(echo.group);
+  layer.baseGroup=null;
+  layer.echoes=[];
+}
+function clearLayer(layer){
+  if(!layer)return;
+  clearLayerGroups(layer);
+  try{layer.baseMesh.dispose()}catch(e){}
+}
+
+async function loadLayer(kind,file){
+  const nameId=kind==="surface"?"surfaceName":"interiorName";
+  const stateId=kind==="surface"?"surfaceState":"interiorState";
+  $(nameId).textContent=file.name;
+  $(stateId).textContent="Reading Gaussian file…";
+  loadMessage("Loading "+kind+" layer…");
+  try{
+    const mesh=await parsePly(file);
+    if(layers[kind])clearLayer(layers[kind]);
+    layers[kind]={kind,baseMesh:mesh,packed:mesh.packedSplats,echoes:[],fileName:file.name};
+    $(stateId).textContent=mesh.numSplats.toLocaleString("en-GB")+" Gaussians loaded";
+    if(layers.surface&&layers.interior)buildArtwork();
+    else overlayMessage("One layer loaded","Now load the matching "+(kind==="surface"?"interior_density.ply":"surface_rgb.ply")+" from the same X-Splat checkpoint.");
+  }catch(error){
+    console.error(error);
+    $(stateId).textContent="Could not load this PLY";
+    loadMessage("Load failed · "+String(error.message||error));
+    overlayMessage("Could not read this Gaussian file",String(error.message||error));
+  }
+}
+
+function buildArtwork(){
+  try{
+    clearLayerGroups(layers.surface);
+    clearLayerGroups(layers.interior);
+    const surfaceMesh=layers.surface.baseMesh;
+    const interiorMesh=layers.interior.baseMesh;
+    const surfaceBox=surfaceMesh.getBoundingBox(true);
+    const interiorBox=interiorMesh.getBoundingBox(true);
+    const combined=surfaceBox.clone().union(interiorBox);
+    const center=combined.getCenter(new THREE.Vector3());
+    const size=combined.getSize(new THREE.Vector3());
+    const maxDim=Math.max(size.x,size.y,size.z,.0001);
+    const scale=2.15/maxDim;
+
+    for(const kind of ["surface","interior"]){
+      const layer=layers[kind];
+      layer.baseGroup=groupFor(layer.baseMesh,center.clone(),scale);
+      layer.echoes=[];
+      layer.baseMesh.editable=false;
+      layer.baseMesh.raycastable=false;
+      layer.baseMesh.opacity=kind==="surface"?.98:state.innerOpacity;
+      for(let i=0;i<MAX_ECHOES;i++){
+        const mesh=new SplatMesh({splats:layer.packed,editable:false,raycastable:false});
+        mesh.initialized.then(()=>{
+          const uniforms={
+            time:dyno.dynoFloat(0),
+            phase:dyno.dynoFloat((i+1)*1.731+(kind==="surface"?0:2.41)+seed),
+            deform:dyno.dynoFloat(state.deform),
+            fragment:dyno.dynoFloat(state.fragment)
+          };
+          mesh.objectModifier=makeEchoModifier(uniforms);
+          mesh.updateGenerator();
+          mesh.recolor.setHex(kind==="surface"?echoTints[i]:[0x6faeb5,0x8e8bc2,0xc48fa9,0xcab28b][i]);
+          mesh.opacity=state.echoOpacity;
+          const group=groupFor(mesh,center.clone(),scale);
+          layer.echoes.push({mesh,group,uniforms,index:i+1});
+        }).catch(error=>console.error(error));
+      }
+    }
+    $("stageStatus").textContent="two Gaussian layers · "+surfaceMesh.numSplats.toLocaleString("en-GB")+" surface / "+interiorMesh.numSplats.toLocaleString("en-GB")+" interior";
+    loadMessage("Both layers loaded · artwork ready",true);
+    hideOverlay();
+    fitCamera();
+    updateArtwork(elapsed);
+  }catch(error){
+    console.error(error);
+    overlayMessage("Could not assemble the specimen",String(error.message||error));
+    loadMessage("Assembly failed");
+  }
+}
+
+function fitCamera(){
+  if(!camera||!controls)return;
+  camera.position.set(0,0,4.3);
+  controls.target.set(0,0,0);
+  controls.update();
+}
+
+function updateArtwork(t){
+  if(!layers.surface||!layers.interior||!layers.surface.baseGroup||!layers.interior.baseGroup)return;
+  const surf=layers.surface,inner=layers.interior;
+  const split=state.unfold*.24;
+  surf.baseGroup.visible=state.showSurface;
+  inner.baseGroup.visible=state.showInterior;
+  surf.baseMesh.opacity=.98;
+  inner.baseMesh.opacity=state.innerOpacity;
+  surf.baseGroup.position.set(-split,Math.sin(t*.18)*.006,0);
+  inner.baseGroup.position.set(split,Math.cos(t*.16)*.008,0);
+  surf.baseGroup.rotation.set(Math.PI+Math.sin(t*.14)*.012,Math.sin(t*.12)*.025,Math.PI/2+Math.cos(t*.13)*.012);
+  inner.baseGroup.rotation.set(Math.PI+Math.cos(t*.15)*.018,Math.sin(t*.11+.8)*.035,Math.PI/2+Math.cos(t*.17)*.02);
+
+  for(const layer of [surf,inner]){
+    const sign=layer.kind==="surface"?-1:1;
+    for(const echo of layer.echoes){
+      const i=echo.index,age=i/MAX_ECHOES,local=t-i*state.lag;
+      const phase=i*2.399963+(layer.kind==="surface"?0:1.8)+seed;
+      const distance=state.spread*(.075+age*.37);
+      const angle=phase+local*.065;
+      echo.group.visible=state.showEchoes&&i<=state.echoes&&(layer.kind==="surface"?state.showSurface:state.showInterior);
+      echo.group.position.set(
+        sign*split+Math.cos(angle)*distance,
+        Math.sin(angle*.81+local*.05)*distance*.5,
+        Math.sin(angle)*distance*.7
+      );
+      echo.group.rotation.set(
+        Math.PI+Math.sin(local*.17+phase)*state.spread*.10,
+        Math.sin(local*.12+phase*1.4)*state.spread*.15,
+        Math.PI/2+Math.cos(local*.14+phase*.7)*state.spread*.09
+      );
+      echo.uniforms.time.value=local;
+      echo.uniforms.phase.value=phase;
+      echo.uniforms.deform.value=state.deform*(.32+age*.85)*(layer.kind==="interior"?1.25:1);
+      echo.uniforms.fragment.value=state.fragment*(.25+age*.9);
+      echo.mesh.opacity=state.echoOpacity*Math.pow(.76,i-1)*(layer.kind==="interior"?1:.8);
+    }
+  }
+  controls.autoRotate=state.autoOrbit;
+}
+
+function fitCanvas(){
+  if(!rendererReady)return;
+  const maxW=Math.max(1,stage.clientWidth-28),maxH=Math.max(1,stage.clientHeight-28),ratio=ratios[state.ratio];
+  let w=maxW,h=w/ratio;
+  if(h>maxH){h=maxH;w=h*ratio}
+  canvas.style.width=w+"px";canvas.style.height=h+"px";
+  const outW=state.ratio==="portrait"?720:state.ratio==="square"?1000:1440;
+  const outH=state.ratio==="portrait"?1280:state.ratio==="square"?1000:810;
+  renderer.setSize(outW,outH,false);
+  camera.aspect=ratio;camera.updateProjectionMatrix();
+  $("stageStatus").textContent=layers.surface&&layers.interior?"two Gaussian layers · "+outW+" × "+outH:"waiting for matching Gaussian layers";
+}
+function setRange(id,value,suffix=""){
+  $(id).value=value;state[id]=Number(value);
+  $(id+"Out").textContent=Number(value).toFixed(id==="echoes"?0:2)+suffix;
+}
+function applyPreset(name){
+  const p=presets[name];if(!p)return;
+  for(const [key,value] of Object.entries(p))setRange(key,value,key==="lag"?" s":"");
+  document.querySelectorAll("#presets button").forEach(b=>b.classList.toggle("active",b.dataset.preset===name));
+  updateArtwork(elapsed);
+}
+function randomise(){
+  seed=Math.random()*100;
+  const names=Object.keys(presets);
+  applyPreset(names[Math.floor(Math.random()*names.length)]);
+  for(const layer of [layers.surface,layers.interior]){
+    if(!layer)continue;
+    for(const echo of layer.echoes)echo.uniforms.phase.value=echo.index*1.731+seed;
+  }
+}
+function saveStill(){
+  renderer.domElement.toBlob(blob=>{
+    if(!blob){loadMessage("Still capture failed");return}
+    const url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="lifeafterlogic-afterimage.png";a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),20000);
+  },"image/png");
+}
+function toggleRecording(){
+  if(recorder&&recorder.state!=="inactive"){recorder.stop();return}
+  if(!canvas.captureStream||!window.MediaRecorder){loadMessage("Video recording is unavailable in this browser");return}
+  try{
+    const stream=canvas.captureStream(30);
+    const types=["video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
+    const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||"";
+    recorder=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:18000000}:{videoBitsPerSecond:18000000});
+    recordChunks=[];
+    recorder.ondataavailable=e=>{if(e.data&&e.data.size)recordChunks.push(e.data)};
+    recorder.onstop=()=>{
+      const type=recorder.mimeType||"video/webm",blob=new Blob(recordChunks,{type}),url=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=url;a.download="lifeafterlogic-afterimage."+(type.includes("mp4")?"mp4":"webm");a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      $("record").textContent="Record video";$("record").classList.add("primary");
+      loadMessage("Video capture downloaded",true);recorder=null;
+    };
+    recorder.start(1000);$("record").textContent="Stop recording";$("record").classList.remove("primary");
+    loadMessage("Recording canvas at 30 fps",true);
+  }catch(error){loadMessage("Recording failed · "+String(error.message||error))}
+}
+function bindDrop(kind){
+  const zone=$(kind==="surface"?"surfaceDrop":"interiorDrop");
+  const input=$(kind==="surface"?"surfaceInput":"interiorInput");
+  input.addEventListener("change",e=>{if(e.target.files[0])loadLayer(kind,e.target.files[0])});
+  zone.addEventListener("dragover",e=>{e.preventDefault();zone.classList.add("drag")});
+  zone.addEventListener("dragleave",()=>zone.classList.remove("drag"));
+  zone.addEventListener("drop",e=>{
+    e.preventDefault();zone.classList.remove("drag");
+    const f=Array.from(e.dataTransfer.files).find(x=>/\.ply$/i.test(x.name));
+    if(f)loadLayer(kind,f);
+  });
+}
+function bindAll(){
+  bindDrop("surface");bindDrop("interior");
+  $("presets").addEventListener("click",e=>{const b=e.target.closest("button[data-preset]");if(b)applyPreset(b.dataset.preset)});
+  $("randomise").addEventListener("click",randomise);
+  $("resetCamera").addEventListener("click",fitCamera);
+  $("cameraBtn").addEventListener("click",fitCamera);
+  $("fullscreenBtn").addEventListener("click",()=>{if(!document.fullscreenElement)stage.requestFullscreen?.();else document.exitFullscreen?.()});
+  $("still").addEventListener("click",saveStill);
+  $("record").addEventListener("click",toggleRecording);
+  $("ratios").addEventListener("click",e=>{const b=e.target.closest("button[data-ratio]");if(!b)return;state.ratio=b.dataset.ratio;document.querySelectorAll("#ratios button").forEach(x=>x.classList.toggle("active",x===b));fitCanvas()});
+  for(const id of ["unfold","innerOpacity","echoes","spread","lag","deform","fragment","echoOpacity"]){
+    $(id).addEventListener("input",e=>{
+      state[id]=Number(e.target.value);
+      $(id+"Out").textContent=state[id].toFixed(id==="echoes"?0:2)+(id==="lag"?" s":"");
+      updateArtwork(elapsed);
+    });
+  }
+  $("showSurface").addEventListener("change",e=>{state.showSurface=e.target.checked;updateArtwork(elapsed)});
+  $("showInterior").addEventListener("change",e=>{state.showInterior=e.target.checked;updateArtwork(elapsed)});
+  $("showEchoes").addEventListener("change",e=>{state.showEchoes=e.target.checked;updateArtwork(elapsed)});
+  $("autoOrbit").addEventListener("change",e=>{state.autoOrbit=e.target.checked;controls.autoRotate=state.autoOrbit});
+  $("pause").addEventListener("change",e=>{state.paused=e.target.checked});
+  stage.addEventListener("dragover",e=>{e.preventDefault()});
+  stage.addEventListener("drop",e=>{
+    e.preventDefault();
+    const files=Array.from(e.dataTransfer.files).filter(f=>/\.ply$/i.test(f.name));
+    for(const f of files){
+      const name=f.name.toLowerCase();
+      if(name.includes("surface")||name.includes("rgb"))loadLayer("surface",f);
+      else if(name.includes("interior")||name.includes("density")||name.includes("xray"))loadLayer("interior",f);
+    }
+  });
+}
+async function init(){
+  try{
+    renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:"high-performance"});
+    renderer.setPixelRatio(1);renderer.setClearColor(0x08090c,1);renderer.outputColorSpace=THREE.SRGBColorSpace;
+    scene=new THREE.Scene();scene.background=new THREE.Color(0x08090c);
+    camera=new THREE.PerspectiveCamera(42,16/9,.01,1000);camera.position.set(0,0,4.3);
+    spark=new SparkRenderer({renderer});scene.add(spark);
+    controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);
+    controls.enableDamping=true;controls.dampingFactor=.055;controls.enablePan=true;controls.autoRotate=true;controls.autoRotateSpeed=.16;controls.minDistance=.35;controls.maxDistance=30;controls.update();
+    rendererReady=true;fitCanvas();
+    const ro=new ResizeObserver(fitCanvas);ro.observe(stage);window.addEventListener("resize",fitCanvas,{passive:true});
+    setStatus("Spark renderer active · local GPU",true);
+    renderer.setAnimationLoop(ms=>{
+      const now=ms*.001,dt=lastFrame?Math.min(now-lastFrame,.05):0;lastFrame=now;
+      if(!state.paused)elapsed+=dt;
+      controls.update();updateArtwork(elapsed);renderer.render(scene,camera);
+    });
+    bindAll();
+  }catch(error){
+    console.error(error);setStatus("Renderer unavailable");
+    overlayMessage("WebGL renderer unavailable","Use an up-to-date Chrome, Edge or Safari browser with hardware acceleration enabled.");
+  }
+}
+init();
+</script>
+</body>
+</html>
