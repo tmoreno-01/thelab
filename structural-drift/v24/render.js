@@ -609,14 +609,14 @@ void main(){
   float family=sdArtFamily();
   float erosion=artGroup.y*uRegionalContrast*uPainterlyFlow*(1.-heroMask*.8);
   // Large coherent movements for each artistic family, confined to secondary material.
-  vec2 z=q-.5;float phase=uSeed*.019;
+  vec2 artOffset=q-.5;float artPhase=uSeed*.019;
   vec2 artDisplacement=vec2(0.);
-  if(family<1.5)artDisplacement=z*.10*artGroup.x;
-  else if(family<2.5)artDisplacement=vec2(.09*sin(q.y*7.+phase),.055*sin(q.x*4.+phase));
-  else if(family<3.5)artDisplacement=vec2(.07*sin(q.y*15.+phase),.025*cos(q.y*15.+phase));
-  else if(family<4.5)artDisplacement=vec2(.06*sin(q.x*5.+phase),.06*cos(q.y*5.-phase));
-  else if(family<5.5)artDisplacement=z*.14*artGroup.y;
-  else artDisplacement=vec2(.10*tanh(z.y*5.),-.075*tanh(z.x*5.));
+  if(family<1.5)artDisplacement=artOffset*.10*artGroup.x;
+  else if(family<2.5)artDisplacement=vec2(.09*sin(q.y*7.+artPhase),.055*sin(q.x*4.+artPhase));
+  else if(family<3.5)artDisplacement=vec2(.07*sin(q.y*15.+artPhase),.025*cos(q.y*15.+artPhase));
+  else if(family<4.5)artDisplacement=vec2(.06*sin(q.x*5.+artPhase),.06*cos(q.y*5.-artPhase));
+  else if(family<5.5)artDisplacement=artOffset*.14*artGroup.y;
+  else artDisplacement=vec2(.10*tanh(artOffset.y*5.),-.075*tanh(artOffset.x*5.));
   q+=artDisplacement*uRegionalContrast*(1.-heroMask*.88);
   
   float softness=sdLocalSoftness(sdPointKey(h2.y),heroMask,heroMask);
