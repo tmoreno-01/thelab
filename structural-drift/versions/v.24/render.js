@@ -606,7 +606,19 @@ void main(){
   float heroMask=max(isAnchor,sdIntactFlag*.82);
   vec3 artGroup=sdArtField(q);
   float calm=(1.-artGroup.x)*uRegionalContrast*uQuietRegions;
+  float family=sdArtFamily();
   float erosion=artGroup.y*uRegionalContrast*uPainterlyFlow*(1.-heroMask*.8);
+  // Large coherent movements for each artistic family, confined to secondary material.
+  vec2 z=q-.5;float phase=uSeed*.019;
+  vec2 artDisplacement=vec2(0.);
+  if(family<1.5)artDisplacement=z*.10*artGroup.x;
+  else if(family<2.5)artDisplacement=vec2(.09*sin(q.y*7.+phase),.055*sin(q.x*4.+phase));
+  else if(family<3.5)artDisplacement=vec2(.07*sin(q.y*15.+phase),.025*cos(q.y*15.+phase));
+  else if(family<4.5)artDisplacement=vec2(.06*sin(q.x*5.+phase),.06*cos(q.y*5.-phase));
+  else if(family<5.5)artDisplacement=z*.14*artGroup.y;
+  else artDisplacement=vec2(.10*tanh(z.y*5.),-.075*tanh(z.x*5.));
+  q+=artDisplacement*uRegionalContrast*(1.-heroMask*.88);
+  
   float softness=sdLocalSoftness(sdPointKey(h2.y),heroMask,heroMask);
   softness=mix(softness,.42,calm*(1.-heroMask*.92));
   float clarity=uClarityBias*.72;
@@ -623,7 +635,7 @@ void main(){
   float elong=uAbstraction*(1.-protect*.87)*(.2+.55*h2.y)*(1.-clarity*.65);
   stretch=mix(stretch,vec3(1.),clamp(protect*.85+clarity*.36,0.,1.));
   if(style>2.5&&style<3.5)elong*=2.;
-  elong+=erosion*mix(.45,1.15,step(1.5,sdArtFamily())*(1.-step(2.5,sdArtFamily())));
+  elong+=erosion*mix(.45,1.55,step(1.5,family)*(1.-step(2.5,family)));
   shear+=erosion*.24*sin(q.y*8.);
   if(sdMacro>.5){shear=0.;elong=0.;stretch=vec3(1.);}
   mat3 warpMat=mat3(1.+elong,shear,0.,shear*.38,1./(1.+elong*.48),0.,0.,0.,1.);
