@@ -30,6 +30,6 @@ jobs:
         if: always()
         with:
           name: structural-drift-v26-webgl-smoke
-          path: v26-smoke.png
+          path: v26-smoke.json
           if-no-files-found: ignore
           retention-days: 3

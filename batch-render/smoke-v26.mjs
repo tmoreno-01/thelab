@@ -8,13 +8,13 @@ try{
  await page.locator('#demo').click();
  await page.waitForFunction(()=>window.structuralDriftState?.ready||window.structuralDriftState?.error,null,{timeout:120000});
  await page.waitForFunction(()=>window.structuralDriftState?.frames>0,null,{timeout:30000});
- const state=await page.evaluate(()=>window.structuralDriftState);
- if(state.error)throw Error(state.error);
- if(!state.ready||!state.count)throw Error('Synthetic source did not load');
- const controls=await page.evaluate(()=>['fieldFill','sweepStrength','excavationDepth','anchorPresence','materialVariance','colourSeparation'].every(id=>!!document.getElementById(id)));
- if(!controls)throw Error('A v26 layer control is missing');
- await page.screenshot({path:'v26-smoke.png'});
+ const result=await page.evaluate(()=>{const state=window.structuralDriftState;const canvas=document.querySelector('#stage canvas');const gl=canvas?.getContext('webgl2');return {ready:state?.ready,error:state?.error,gaussians:state?.count,frames:state?.frames,canvas:canvas?{width:canvas.width,height:canvas.height}:null,webgl:gl?.getParameter(gl.VERSION),glError:gl?.getError(),layerControls:['fieldFill','sweepStrength','excavationDepth','anchorPresence','materialVariance','colourSeparation'].every(id=>!!document.getElementById(id))};});
+ if(result.error)throw Error(result.error);
+ if(!result.ready||!result.gaussians||!result.frames)throw Error('Synthetic source did not render');
+ if(!result.canvas?.width||!result.canvas?.height||!result.webgl)throw Error('WebGL2 canvas was not created');
+ if(result.glError!==0)throw Error('WebGL error '+result.glError);
+ if(!result.layerControls)throw Error('A v26 layer control is missing');
  if(errors.length)throw Error(errors.join('; '));
- const stat=await fs.stat('v26-smoke.png');if(stat.size<15000)throw Error('Rendered screenshot unexpectedly small');
- console.log(JSON.stringify({ready:state.ready,gaussians:state.count,frames:state.frames,layerControls:controls,screenshotBytes:stat.size}));
+ await fs.writeFile('v26-smoke.json',JSON.stringify(result,null,2));
+ console.log(JSON.stringify(result));
 } finally {await browser.close();}
