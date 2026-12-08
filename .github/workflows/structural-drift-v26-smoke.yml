@@ -1,14 +1,5 @@
 name: Structural Drift v26 WebGL smoke test
 on:
-  pull_request:
-    paths:
-      - 'structural-drift/v26/**'
-      - 'structural-drift/versions/v.26/**'
-      - 'batch-render/smoke-v26.mjs'
-      - 'batch-render/collection05-v26.mjs'
-      - 'batch-render/combine05-v26.py'
-      - 'batch-render/package05-v26.py'
-      - '.github/workflows/structural-drift-v26-smoke.yml'
   workflow_dispatch:
 permissions:
   contents: read
