@@ -1,0 +1,3 @@
+# v.24 — Composition fields
+
+Six seed-selected or manual artistic families, continuous shared fields for quiet and detailed passages, selective source-hue emphasis, directional deformation and fragment-local dissolution. Preserves v23 dense real-Gaussian underpainting and original scan reassembly. New art-direction controls are live shader controls. Static JS syntax, shader delimiters and uniform wiring checked; browser GPU compilation, image quality and performance still require representative PLY testing.
