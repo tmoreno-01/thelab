@@ -77,10 +77,15 @@ def encode(records, max_edge, quality):
         dest = stills / name
         with Image.open(source) as im:
             image = im.convert("RGB")
-            image.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
-            image.save(dest, "WEBP", quality=quality, method=6)
+            if max_edge >= 1800 and quality >= 88 and max(image.size) <= max_edge:
+                shutil.copy2(source, dest)
+            else:
+                image.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
+                image.save(dest, "WEBP", quality=quality, method=6)
+        with Image.open(dest) as final_image:
+            dimensions = list(final_image.size)
         output.append({**record, "render_file": record["file"], "file": "stills/" + name,
-                       "bytes": dest.stat().st_size, "dimensions": list(Image.open(dest).size)})
+                       "bytes": dest.stat().st_size, "dimensions": dimensions})
     return output
 
 final_records = encode(selected, 1800, 88)
