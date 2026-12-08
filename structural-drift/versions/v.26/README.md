@@ -1,0 +1,5 @@
+# Structural Drift v.26 — Material Excavation
+
+Five independently composited real-material stages: source underpainting, directional Gaussian sweeps, source-detail coverage, medium source neighbourhoods and preserved anchors. Main source fragments receive continuous per-fragment excavation masks that reveal lower layers, with correctly ranked hero / medium / fine opacity classes. Six composition families now vary the continuous material field, and seed variance affects spatial placement, scale and colour. New controls expose underpainting, sweep strength, excavation depth, anchor preservation, material variance and colour separation.
+
+The browser smoke test compiles the WebGL2 shaders and renders the built-in synthetic Gaussian diagnostic. Actual quality still needs evaluation against representative user PLY captures.
