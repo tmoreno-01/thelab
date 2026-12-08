@@ -22,6 +22,8 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
+      - name: Validate compact collection scripts
+        run: python3 -m py_compile batch-render/combine05-v26.py batch-render/package05-v26.py
       - name: Serve and compile v26 in WebGL2
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/v26-http.log 2>&1 &
