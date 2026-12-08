@@ -695,7 +695,7 @@ void main(){
   float boundary=smoothstep(.38,1.,length(aPatchLocal.xyz)/max(aGroup.w,1e-6));
   float dissolve=uEdgeDissolve*boundary*(.25+.75*artPoint.y)*(1.-heroMask*.65)*uRegionalContrast;
   float artOpacity=mix(1.,.18,localQuiet*(1.-artLarge*.82))*(1.-dissolve*.62);
-  float excavationGlobal=sdnoise(vec3(q*4.7+uSeed*.001,id*.013+uSeed*.007));
+  float excavationGlobal=sdnoise(vec3(q*4.7+vec2(uSeed*.001),id*.013+uSeed*.007));
   float excavationLocal=sdnoise(vec3(aPatchLocal.xy/max(aGroup.w,1e-5)*1.7,id*.019+uSeed*.011));
   float excavationField=.58*excavationGlobal+.42*excavationLocal+.14*(artPoint.y-.5);
   float excavationMask=smoothstep(.29,.73,excavationField);

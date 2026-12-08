@@ -85,13 +85,13 @@ def encode(records, max_edge, quality):
 
 final_records = encode(selected, 1800, 88)
 size = sum(p.stat().st_size for p in delivery.rglob("*") if p.is_file())
-if size > 100 * 1024 * 1024:
+if size > 92 * 1024 * 1024:
     final_records = encode(selected, 1600, 82)
 size = sum(p.stat().st_size for p in delivery.rglob("*") if p.is_file())
-if size > 100 * 1024 * 1024:
+if size > 92 * 1024 * 1024:
     final_records = encode(selected, 1440, 78)
 size = sum(p.stat().st_size for p in delivery.rglob("*") if p.is_file())
-if size > 100 * 1024 * 1024:
+if size > 92 * 1024 * 1024:
     raise SystemExit(f"Compact collection still exceeds 100 MB ({size/1024/1024:.1f} MB)")
 
 (delivery / "manifest.json").write_text(json.dumps(final_records, indent=2))
@@ -134,6 +134,9 @@ The train, garden, treehill and stump environment splats are from a cakewalk / M
 Source-specific rights and attribution remain applicable. The selected stills are derived experimental compositions, not original source scans.
 """
 (delivery / "SOURCE-CREDITS.txt").write_text(credits)
+size = sum(p.stat().st_size for p in delivery.rglob("*") if p.is_file())
+if size > 100 * 1024 * 1024:
+    raise SystemExit(f"Final delivery pack exceeds the 100 MB ceiling ({size/1024/1024:.1f} MB)")
 (delivery / "README.txt").write_text(
     f"Structural Drift Collection 05 — v26 Material Excavation\n\n"
     f"{len(final_records)} selected stills from {len(manifest)} rendered candidates.\n"
@@ -143,4 +146,7 @@ Source-specific rights and attribution remain applicable. The selected stills ar
     f"No raw PNG intermediates or rejected candidates are included.\n\n"
     f"Note: source licences in SOURCE-CREDITS.txt remain applicable.\n"
 )
+size = sum(p.stat().st_size for p in delivery.rglob("*") if p.is_file())
+if size > 100 * 1024 * 1024:
+    raise SystemExit(f"Final delivery pack exceeds the 100 MB ceiling ({size/1024/1024:.1f} MB)")
 print(f"Collection 05: {len(final_records)} WebP stills / {size/1024/1024:.1f} MB; {len(rejected)} rejected.")
