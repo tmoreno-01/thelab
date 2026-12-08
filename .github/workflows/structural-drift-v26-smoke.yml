@@ -1,0 +1,40 @@
+name: Structural Drift v26 WebGL smoke test
+on:
+  pull_request:
+    paths:
+      - 'structural-drift/v26/**'
+      - 'structural-drift/versions/v.26/**'
+      - 'batch-render/smoke-v26.mjs'
+      - 'batch-render/collection05-v26.mjs'
+      - 'batch-render/combine05-v26.py'
+      - 'batch-render/package05-v26.py'
+      - '.github/workflows/structural-drift-v26-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Validate compact collection scripts
+        run: python3 -m py_compile batch-render/combine05-v26.py batch-render/package05-v26.py
+      - name: Serve and compile v26 in WebGL2
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/v26-http.log 2>&1 &
+          node batch-render/smoke-v26.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: structural-drift-v26-webgl-smoke
+          path: v26-smoke.json
+          if-no-files-found: ignore
+          retention-days: 3
