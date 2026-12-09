@@ -205,8 +205,8 @@ footer{font:8px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:#5f6a6e;m
 </main>
 
 <div class="version-history">
- <div class="version-copy"><strong>Version history / v.01</strong><div>v.01 — Initial three-species cellular study. Filament, Mineral and Pigment share a coupled neural reaction-diffusion field. Includes visual-memory presets, local image imprinting and live rule mutation. Known issue: the rule is seeded and mutated rather than trained through an image-optimisation loop; GPU shader compilation still needs a real browser test.</div></div>
- <nav class="version-switcher" aria-label="Playable versions"><a class="version-button active" href="versions/v.01/" aria-current="page">v.01</a></nav>
+ <div class="version-copy"><strong>Version history / v.02</strong><div>v.02 — Fixes the WebGPU fragment shader: renames the reserved WGSL identifier `active` to `speciesMask`. No simulation behaviour is intentionally changed. v.01 is preserved unchanged as a historical build, but its shader contains the reserved identifier and will not start. The corrected shader still needs confirmation on a real device.</div></div>
+ <nav class="version-switcher" aria-label="Playable versions"><a class="version-button" href="versions/v.01/">v.01</a><a class="version-button active" href="versions/v.02/" aria-current="page">v.02</a></nav>
 </div>
 
 </div>
@@ -398,8 +398,8 @@ fn fs(@builtin(position) pos:vec4<f32>)->@location(0) vec4<f32> {
   let uv=pos.xy/params.view;
   let gridPos=uv*params.grid-vec2<f32>(0.5,0.5);
   let v=sampleV(gridPos);
-  let active=vec3<f32>(params.palette1.w,params.palette2.w,params.palette3.w);
-  let signal=clamp(v*active,vec3<f32>(0.0),vec3<f32>(1.0));
+  let speciesMask=vec3<f32>(params.palette1.w,params.palette2.w,params.palette3.w);
+  let signal=clamp(v*speciesMask,vec3<f32>(0.0),vec3<f32>(1.0));
   let a=smoothstep(0.018,0.24,signal.x);
   let b=smoothstep(0.018,0.24,signal.y);
   let c=smoothstep(0.018,0.24,signal.z);
@@ -644,7 +644,7 @@ function record(){
   recording.ondataavailable=event=>{if(event.data&&event.data.size)recordedChunks.push(event.data);};
   recording.onstop=()=>{
    const type=recording.mimeType||"video/webm",blob=new Blob(recordedChunks,{type}),url=URL.createObjectURL(blob),a=document.createElement("a");
-   a.href=url;a.download="organisms-that-remember-v01.webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+   a.href=url;a.download="organisms-that-remember-v02.webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
    recording=null;$("recordBtn").textContent="Record field";$status("Recording exported",true);
   };
   recording.start(1000);$("recordBtn").textContent="Stop & save";$status("Recording live field",true);
