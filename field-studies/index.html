@@ -43,7 +43,7 @@ for(const item of studies){
   if(active&&active.card===card){stopActive();return;}
   stopActive();
   const video=document.createElement("video");video.controls=true;video.playsInline=true;video.preload="none";video.poster="../media/"+item.poster;
-  const source=document.createElement("source");source.src="../media/"+item.file;source.type="video/mp4";video.append(source);
+  const source=document.createElement("source");source.src=["field-studies-001.mp4","field-studies-002.mp4","field-studies-004.mp4","field-studies-005.mp4","field-studies-london.mp4","field-studies-taipei.mp4","field-studies-007-flowers.mp4","field-studies-008-flowers.mp4","field-studies-009-flowers.mp4","field-studies-010-flowers.mp4","field-studies-011-flowers.mp4"].includes(item.file)?"https://raw.githubusercontent.com/tmoreno-01/thelab/507bb1c2a776e82ea6c0b7b3e217e2e40a420f3d/media/"+item.file:"../media/"+item.file;source.type="video/mp4";video.append(source);
   visual.replaceChildren(video);button.textContent="close";button.setAttribute("aria-label","Close "+item.title);
   active={card,visual,video,preview,button};video.load();video.play().catch(()=>{});
  });
