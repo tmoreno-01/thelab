@@ -18,6 +18,8 @@ The intended hybrid is:
 - scripts/nt-preflight.ps1 — safely inventories ComfyUI, GPU, model files and API nodes.
 - scripts/nt-download-edit-models.ps1 — optional one-command download of the selected edit model and its dependencies.
 - schemas/run_manifest.schema.json — format for recording real mutation history.
+- workflows/nt_flux2_klein_4b_local_edit.json — first single-image edit worker workflow.
+- FIRST_LOCAL_TEST.md — exact steps for the first manual patch test.
 
 ## First setup
 
