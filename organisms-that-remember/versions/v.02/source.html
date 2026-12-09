@@ -644,7 +644,7 @@ function record(){
   recording.ondataavailable=event=>{if(event.data&&event.data.size)recordedChunks.push(event.data);};
   recording.onstop=()=>{
    const type=recording.mimeType||"video/webm",blob=new Blob(recordedChunks,{type}),url=URL.createObjectURL(blob),a=document.createElement("a");
-   a.href=url;a.download="organisms-that-remember-v01.webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+   a.href=url;a.download="organisms-that-remember-v02.webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
    recording=null;$("recordBtn").textContent="Record field";$status("Recording exported",true);
   };
   recording.start(1000);$("recordBtn").textContent="Stop & save";$status("Recording live field",true);
