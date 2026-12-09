@@ -1,10 +1,16 @@
-# Organisms That Remember — v.01
+# Organisms That Remember — v.02
 
 **LifeAfterLogic Lab experiment / Artificial life / WebGPU**
 
 Playable page: https://tmoreno-01.github.io/thelab/organisms-that-remember/
 
-## Concept
+## v.02 change
+
+Fixes the startup failure reported in Chrome: the fragment shader used `active` as a WGSL identifier, but that word is reserved. The variable is now named `speciesMask`. This is a shader-compilation fix; no simulation behaviour is intentionally changed.
+
+The original v.01 playable archive remains preserved unchanged.
+
+## Experiment
 
 Three artificial cellular species grow from separate seed colonies and influence one another as their territories meet. Their shared field is driven by a compact neural update rule and reaction-diffusion chemistry.
 
@@ -12,9 +18,7 @@ Three artificial cellular species grow from separate seed colonies and influence
 - **Mineral** — dense cellular clusters
 - **Pigment** — flowing, painterly membranes
 
-The interface treats the simulation as a specimen instrument: species readouts, visual-memory presets, adjustable behaviour and mutation records.
-
-## v.01 implementation
+## Implementation
 
 - 160 × 120 cellular field, updated locally with WebGPU
 - 34 → 64 → 6 neural update network; 2,632 float parameters including global rule values
@@ -27,8 +31,8 @@ The interface treats the simulation as a specimen instrument: species readouts, 
 
 ## Important distinction
 
-This is an original NCA-inspired prototype, not a reproduction of Orkhan Mammadov's trained system. The visual-memory presets and image imprint currently influence a compact rule signature and palette; they do not train the network against an image. That learning stage is a possible later direction, not something v.01 claims to have solved.
+This is an original NCA-inspired prototype, not a reproduction of Orkhan Mammadov's trained system. The visual-memory presets and image imprint currently influence a compact rule signature and palette; they do not train the network against an image. That learning stage is a possible later direction, not something this version claims to have solved.
 
 ## Requirements and known issues
 
-WebGPU is required (recent Chrome or Edge with hardware acceleration). The JavaScript has been syntax-checked, but the WGSL shaders still require a real browser/GPU run. Visual quality and long-run stability are not yet validated.
+WebGPU is required (recent Chrome or Edge with hardware acceleration). JavaScript syntax and the reserved-word correction have been checked. A real-device run is still required to confirm visual quality, long-run stability and GPU performance.
