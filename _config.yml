@@ -20,3 +20,13 @@ exclude:
   - grade-separation/v13/rendered/movement-2.mp4
   - grade-separation/v13/rendered/movement-3.mp4
   - grade-separation/v13/rendered/study.mp4
+  # Older Negative City films remain in Git; players fall back to raw URLs.
+  - negative-city/v05/rendered/film.mp4
+  - negative-city/v06/rendered/film.mp4
+  - negative-city/v08/rendered/film.mp4
+  - negative-city/v09/rendered/film.mp4
+  - negative-city/v10/rendered/film.mp4
+  - negative-city/v11/rendered/film.mp4
+  - negative-city/v12/rendered/film.mp4
+  - negative-city/v13/rendered/film.mp4
+  - negative-city/v14/rendered/film.mp4
