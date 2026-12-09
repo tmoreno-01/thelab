@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="490" viewBox="0 0 1200 490">
+<defs>
+ <radialGradient id="bg"><stop stop-color="#182126"/><stop offset=".62" stop-color="#0b1014"/><stop offset="1" stop-color="#06090c"/></radialGradient>
+ <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b1f5df"/><stop offset=".45" stop-color="#48b9aa"/><stop offset="1" stop-color="#1c5962"/></linearGradient>
+ <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe0a7"/><stop offset=".5" stop-color="#d88a4e"/><stop offset="1" stop-color="#6e3b34"/></linearGradient>
+ <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#edb9e5"/><stop offset=".48" stop-color="#a36ec6"/><stop offset="1" stop-color="#523b83"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="20"/></filter>
+</defs>
+<rect width="1200" height="490" fill="url(#bg)"/>
+<g opacity=".16" stroke="#8da6a2" stroke-width="1"><path d="M0 82H1200M0 408H1200M90 0V490M1110 0V490"/></g>
+<g fill="none" stroke-linecap="round" filter="url(#glow)">
+ <g stroke="url(#teal)" stroke-width="3">
+  <path d="M90 346C190 300 180 195 310 194S420 270 520 208 620 92 710 144 820 240 940 158 1040 98 1120 142"/>
+  <path d="M150 390C250 340 275 250 330 220S410 130 500 155 600 225 690 200 800 95 865 100 975 175 1090 250"/>
+  <path d="M260 80C330 135 320 190 400 210S500 275 550 340 650 420 750 365 830 275 930 300 1040 390 1130 350"/>
+  <path d="M115 220C190 220 220 150 290 120S380 80 450 115M350 430C420 380 430 315 500 280M760 58C760 140 820 170 870 215S950 270 1030 265"/>
+  <path d="M180 290l-48-40m48 40l-22 62m150-142l-48-45m48 45l55-42m-20 142l-42 50m42-50l75 12m100-70l-30-60m30 60l65 35m130-100l-45-50m45 50l76 0m-30 130l-35 70m35-70l85-18m70-70l25-55m-25 55l68 42"/>
+ </g>
+ <g stroke="url(#amber)" stroke-width="4">
+  <path d="M350 120C410 95 470 110 490 165S460 260 520 280 620 270 650 330 630 405 700 420"/>
+  <path d="M430 78C470 125 520 120 555 165S590 245 650 250 720 220 760 265 780 340 840 350"/>
+  <path d="M505 180l-45-35m45 35l48-42m-22 112l-65 12m65-12l48 54m72-64l-10-62m10 62l65 28m15 82l-45 43m45-43l68-6"/>
+ </g>
+ <g stroke="url(#violet)" stroke-width="4">
+  <path d="M650 80C610 140 650 185 710 210S830 200 850 260 820 360 900 385 1030 355 1080 420"/>
+  <path d="M720 60C770 115 810 125 845 165S885 245 955 240 1050 200 1110 245"/>
+  <path d="M700 210C665 265 690 315 740 335S830 305 860 350 900 430 970 440"/>
+  <path d="M790 170l-35-55m35 55l66-15m-5 105l-55 40m55-40l74 5m10 85l-10 60m10-60l80-10m-40-180l28-58m-28 58l68 25"/>
+ </g>
+</g>
+<g opacity=".45" filter="url(#soft)">
+ <ellipse cx="360" cy="205" rx="150" ry="90" fill="#3eb9aa"/>
+ <ellipse cx="640" cy="278" rx="135" ry="110" fill="#d88a4e"/>
+ <ellipse cx="900" cy="278" rx="160" ry="105" fill="#9d66c3"/>
+</g>
+<g fill="#0c1215" stroke-width="2">
+ <g stroke="#80ddc7"><circle cx="310" cy="194" r="22"/><circle cx="500" cy="155" r="15"/><circle cx="690" cy="200" r="19"/><circle cx="865" cy="100" r="17"/></g>
+ <g stroke="#eab078"><circle cx="490" cy="165" r="24"/><circle cx="650" cy="250" r="27"/><circle cx="840" cy="350" r="20"/></g>
+ <g stroke="#c99be4"><circle cx="850" cy="260" r="24"/><circle cx="955" cy="240" r="18"/><circle cx="970" cy="440" r="21"/></g>
+</g>
+<g fill="none" stroke="#e6f1ed" opacity=".28"><circle cx="650" cy="250" r="42"/><circle cx="850" cy="260" r="38"/><circle cx="310" cy="194" r="35"/></g>
+<g fill="#b4c4bf" font-family="monospace" font-size="12" letter-spacing="3"><text x="38" y="42">LIFEAFTERLOGIC / LAB 002</text><text x="38" y="462">FILAMENT 01</text><text x="538" y="462">MINERAL 02</text><text x="1015" y="462">PIGMENT 03</text></g>
+<g fill="#d8e8e1" font-family="monospace" font-size="10" letter-spacing="2" opacity=".72"><text x="965" y="42">NCA / 2632 PARAMETERS</text></g>
+</svg>

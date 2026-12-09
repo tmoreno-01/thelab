@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080a0d">
+<meta name="robots" content="noindex,nofollow">
+<title>Organisms That Remember v.01 — LifeAfterLogic Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#080a0d;--panel:#101317;--panel2:#14181d;--ink:#edf0ed;--muted:#858d91;--faint:#596166;--line:#272e33;--soft:#1b2126;--mint:#a4e2ce;--amber:#e9bd82;--violet:#c5a1e6}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+body{min-height:100svh}
+button,input{font:inherit}
+button{cursor:pointer}
+.app{min-height:100svh;display:grid;grid-template-rows:56px minmax(0,1fr) auto}
+.topbar{height:56px;padding:0 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:18px;background:#0b0e11}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;min-width:0}
+.mark{width:25px;height:25px;display:block;flex:0 0 auto}
+.brand-name{font-size:14px;font-weight:700;letter-spacing:-.55px}
+.brand-sub{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-left:3px}
+.top-meta{display:flex;align-items:center;gap:18px;font:9px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.11em;text-transform:uppercase;color:#8e999d}
+.live-state{display:flex;align-items:center;gap:7px}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#8bd4b4;box-shadow:0 0 10px #8bd4b455}
+main{min-height:0;display:grid;grid-template-columns:304px minmax(0,1fr);gap:11px;padding:11px}
+.panel{min-height:0;overflow:auto;background:var(--panel);border:1px solid var(--line);padding:19px 17px 15px;display:flex;flex-direction:column;gap:16px;scrollbar-width:thin;scrollbar-color:#394147 transparent}
+.eyebrow,.section-title,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:32px;line-height:.96;letter-spacing:-1.8px;font-weight:500;margin:9px 0 0}
+.intro{font-size:11px;line-height:1.58;color:#9aa2a3;margin:10px 0 0;max-width:255px}
+.section{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.section-title{color:#a4adb0}
+.small-note{font:9px ui-monospace,SFMono-Regular,Menlo,monospace;color:#626c71}
+.specimens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.specimen{min-width:0;text-align:left;border:1px solid var(--line);background:#13181c;padding:9px 7px 8px;color:#aab2b3;transition:border-color .16s,background .16s}
+.specimen:hover{background:#1a2025}
+.specimen.active{border-color:#7d9991;background:#1b2526;color:#f1f5f1}
+.specimen-mark{display:block;width:17px;height:17px;border-radius:50%;margin-bottom:8px;position:relative}
+.specimen-mark:after{content:"";position:absolute;inset:4px;border:1px solid #ffffff80;border-radius:50%}
+.specimen strong{display:block;font-size:9px;font-weight:500;letter-spacing:.03em;white-space:nowrap}
+.specimen small{display:block;font:8px ui-monospace,SFMono-Regular,Menlo,monospace;color:#778187;margin-top:4px}
+.specimen[data-species="filament"] .specimen-mark{background:#64cdbb}
+.specimen[data-species="mineral"] .specimen-mark{background:#e9ad72}
+.specimen[data-species="pigment"] .specimen-mark{background:#b78ad8}
+.source-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.source{min-height:35px;text-align:left;padding:7px 8px;border:1px solid var(--line);background:#12171b;color:#aab1b2;font-size:9px;letter-spacing:.015em}
+.source.active{border-color:#859b93;color:#f0f3ef;background:#1b2425}
+.upload{position:relative;display:flex;align-items:center;gap:9px;border:1px dashed #3c464b;background:#12171b;padding:10px;min-height:47px;cursor:pointer}
+.upload:hover{border-color:#83948e}
+.upload-icon{width:23px;height:23px;border:1px solid #3b4549;border-radius:50%;display:grid;place-items:center;color:#b5c4bd;font-size:14px;flex:0 0 auto}
+.upload-copy{min-width:0;display:flex;flex-direction:column;gap:3px}
+.upload-copy strong{font-size:10px;font-weight:500}
+.upload-copy span{font:8px ui-monospace,SFMono-Regular,Menlo,monospace;color:#7c878a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:205px}
+.upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.control{display:flex;flex-direction:column;gap:5px}
+.control-label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10px;color:#c1c7c6}
+.control-label output{font:9px ui-monospace,SFMono-Regular,Menlo,monospace;color:#93b9aa}
+input[type=range]{width:100%;height:3px;appearance:none;background:#30383d;outline:none;margin:5px 0 3px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;background:#b5d7c8;border:0;box-shadow:0 0 0 3px #b5d7c81a}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#b5d7c8;border:0}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.btn{min-height:34px;border:1px solid #394247;background:#151b1f;color:#c6cecb;padding:0 9px;font:9px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.07em;text-transform:uppercase;transition:background .16s,border .16s}
+.btn:hover{background:#20282d;border-color:#59686c}
+.btn.primary{background:#c2e2d2;border-color:#c2e2d2;color:#101613}
+.btn.primary:hover{background:#d4eee0}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.full{width:100%}
+.species-list{display:flex;flex-direction:column;gap:7px}
+.species-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10px;color:#b9c1bf}
+.species-left{display:flex;align-items:center;gap:8px}
+.species-dot{width:7px;height:7px;border-radius:50%}
+.species-dot.f{background:#64cdbb}.species-dot.m{background:#e9ad72}.species-dot.p{background:#b78ad8}
+.toggle{appearance:none;width:26px;height:14px;border:1px solid #465056;border-radius:20px;background:#242b30;position:relative;cursor:pointer;margin:0;flex:0 0 auto}
+.toggle:after{content:"";position:absolute;left:2px;top:2px;width:8px;height:8px;border-radius:50%;background:#879196;transition:transform .16s,background .16s}
+.toggle:checked{background:#344b43;border-color:#789889}
+.toggle:checked:after{transform:translateX(12px);background:#c1e5d3}
+.statusline{display:flex;align-items:center;gap:7px;font:9px ui-monospace,SFMono-Regular,Menlo,monospace;color:#7d898d;min-height:14px}
+.status-dot{width:6px;height:6px;border-radius:50%;background:#69757a;display:inline-block;flex:0 0 auto}
+.status-dot.good{background:#8bd4b4;box-shadow:0 0 0 3px #8bd4b41c}
+.note{font-size:9px;line-height:1.5;color:#788286}
+footer{font:8px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:#5f6a6e;margin-top:auto}
+.stage{min-width:0;min-height:0;position:relative;overflow:hidden;background:#06090c;border:1px solid #252d32;isolation:isolate}
+#art{display:block;width:100%;height:100%;min-height:580px;outline:none}
+.stage:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 48%,transparent 35%,rgba(0,0,0,.34) 100%);mix-blend-mode:multiply}
+.stage:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.13;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:64px 64px;mask-image:linear-gradient(transparent,black 15%,black 85%,transparent)}
+.hud{position:absolute;z-index:3;display:flex;gap:6px;pointer-events:none}
+.hud.top{left:13px;right:13px;top:13px;justify-content:space-between;align-items:flex-start}
+.hud.bottom{left:13px;right:13px;bottom:13px;justify-content:space-between;align-items:flex-end}
+.hud-box{min-width:95px;padding:8px 9px;background:rgba(9,13,16,.78);border:1px solid rgba(154,177,174,.19);backdrop-filter:blur(10px)}
+.hud-label{display:block;font:8px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.13em;text-transform:uppercase;color:#78878a}
+.hud-value{display:block;margin-top:5px;font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:#d6e3dc;letter-spacing:.02em}
+.hud-value.large{font-size:14px}
+.hud-right{display:flex;gap:6px}
+.stage-tools{position:absolute;z-index:4;top:66px;right:13px;display:flex;gap:5px}
+.tool-btn{width:31px;height:31px;border:1px solid #394247;background:rgba(13,18,21,.82);color:#c5d0cc;font-size:13px}
+.tool-btn:hover{background:#20282d}
+.gpu-overlay{position:absolute;z-index:5;inset:0;display:grid;place-items:center;padding:24px;pointer-events:none}
+.gpu-card{max-width:330px;border:1px solid #39464a;background:rgba(12,17,20,.94);padding:17px 19px;font-size:10px;line-height:1.6;color:#aab5b4;text-align:left}
+.gpu-card strong{display:block;font:10px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.13em;text-transform:uppercase;color:#e3ece6;margin-bottom:7px}
+.stage-caption{position:absolute;z-index:3;left:14px;bottom:70px;font:8px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#778286;pointer-events:none}
+.hidden{display:none!important}
+@media(max-width:920px){main{grid-template-columns:278px minmax(0,1fr);padding:8px;gap:8px}.panel{padding:16px 14px}#art{min-height:500px}}
+@media(max-width:680px){.app{grid-template-rows:52px auto auto}.topbar{height:52px;padding:0 13px}.brand-name{font-size:13px}.brand-sub{font-size:8px}.top-meta{font-size:8px;gap:9px}main{display:flex;flex-direction:column;padding:7px;gap:7px}.stage{order:0;height:58svh;min-height:390px}.panel{order:1;overflow:visible}.panel h1{font-size:30px}#art{height:100%;min-height:0}.hud{left:8px;right:8px}.hud.top{top:8px}.hud.bottom{bottom:8px}.hud-box{min-width:78px;padding:7px}.hud-label{font-size:7px}.hud-value{font-size:9px}.hud-value.large{font-size:11px}.stage-tools{top:53px;right:8px}.stage-caption{left:9px;bottom:59px;font-size:7px}.panel{gap:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.version-history{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;padding:15px 20px 17px;border-top:1px solid #252d32;background:#0b0e11}
+.version-copy{max-width:850px;display:flex;flex-direction:column;gap:6px;font-size:9px;line-height:1.55;color:#7d888c}
+.version-copy strong{font:9px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:#b4c0bd}
+.version-switcher{display:flex;gap:5px;flex:0 0 auto}
+.version-button{min-width:48px;height:30px;padding:0 11px;display:grid;place-items:center;border:1px solid #394247;color:#b9c4c0;font:9px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;text-decoration:none}
+.version-button:hover{background:#20282d;border-color:#66777a}
+.version-button.active{background:#c2e2d2;border-color:#c2e2d2;color:#101613}
+@media(max-width:680px){.version-history{align-items:flex-start;flex-direction:column;padding:14px 12px;gap:12px}.version-copy{font-size:9px}.version-switcher{width:100%}.version-button{flex:1}}
+
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+<a class="brand" href="../../../" aria-label="LifeAfterLogic lab home">
+<svg class="mark" viewBox="0 0 112 112" fill="none" aria-hidden="true"><path d="M17 17V95H95M17 17H95V95" stroke="currentColor" stroke-width="8"/><path d="M17 56H95" stroke="currentColor" stroke-width="8"/></svg>
+<span class="brand-name">LifeAfterLogic</span><span class="brand-sub">Lab / 002</span>
+</a>
+<div class="top-meta"><span>WebGPU / Cellular systems</span><span class="live-state"><i class="live-dot"></i><span id="gpuStatus">Initialising field</span></span></div>
+</header>
+<main>
+<aside class="panel">
+<div>
+<div class="eyebrow">Experiment 002 / Artificial life</div>
+<h1>Organisms<br>That Remember</h1>
+<p class="intro">Small artificial organisms grow from a handful of cells. Their local rules carry a visual memory, allowing separate species to develop, meet and leave traces of one another.</p>
+</div>
+<section class="section">
+<div class="section-head"><span class="section-title">01 / Specimens</span><span class="small-note">Three active strains</span></div>
+<div class="specimens">
+<button class="specimen active" data-species="filament" type="button"><span class="specimen-mark"></span><strong>Filament</strong><small>F / 01</small></button>
+<button class="specimen active" data-species="mineral" type="button"><span class="specimen-mark"></span><strong>Mineral</strong><small>M / 02</small></button>
+<button class="specimen active" data-species="pigment" type="button"><span class="specimen-mark"></span><strong>Pigment</strong><small>P / 03</small></button>
+</div>
+<div class="species-list">
+<label class="species-row"><span class="species-left"><i class="species-dot f"></i>Filament field</span><input class="toggle" id="showFilament" type="checkbox" checked aria-label="Show Filament"></label>
+<label class="species-row"><span class="species-left"><i class="species-dot m"></i>Mineral field</span><input class="toggle" id="showMineral" type="checkbox" checked aria-label="Show Mineral"></label>
+<label class="species-row"><span class="species-left"><i class="species-dot p"></i>Pigment field</span><input class="toggle" id="showPigment" type="checkbox" checked aria-label="Show Pigment"></label>
+</div>
+</section>
+<section class="section">
+<div class="section-head"><span class="section-title">02 / Visual memory</span><span class="small-note" id="memoryLabel">Old master / 04</span></div>
+<div class="source-grid" id="memorySources">
+<button class="source active" type="button" data-memory="painting">Old paintings</button>
+<button class="source" type="button" data-memory="mineral">Mineral forms</button>
+<button class="source" type="button" data-memory="botanical">Botanical</button>
+<button class="source" type="button" data-memory="architecture">Architecture</button>
+</div>
+<label class="upload">
+<span class="upload-icon">↥</span><span class="upload-copy"><strong>Imprint a local image</strong><span id="uploadName">Image is analysed in this browser only</span></span>
+<input id="imageInput" type="file" accept="image/*">
+</label>
+<p class="note">The image is reduced to a compact visual signature. Its pixels are not used as a texture or stored by the experiment.</p>
+</section>
+<section class="section">
+<div class="section-head"><span class="section-title">03 / Behaviour</span><span class="small-note">Live parameters</span></div>
+<div class="control"><label class="control-label" for="growth"><span>Growth pressure</span><output id="growthOut">1.00</output></label><input id="growth" type="range" min=".45" max="1.8" step=".01" value="1"></div>
+<div class="control"><label class="control-label" for="exchange"><span>Cross-species exchange</span><output id="exchangeOut">0.72</output></label><input id="exchange" type="range" min="0" max="1.5" step=".01" value=".72"></div>
+<div class="control"><label class="control-label" for="neural"><span>Neural influence</span><output id="neuralOut">0.55</output></label><input id="neural" type="range" min="0" max="1.5" step=".01" value=".55"></div>
+<div class="control"><label class="control-label" for="mutation"><span>Mutation amplitude</span><output id="mutationOut">0.18</output></label><input id="mutation" type="range" min=".02" max=".6" step=".01" value=".18"></div>
+</section>
+<section class="section">
+<div class="section-head"><span class="section-title">04 / Intervention</span><span class="small-note">Rule evolution</span></div>
+<div class="action-grid">
+<button class="btn primary" id="reseedBtn" type="button">New generation</button>
+<button class="btn" id="mutateBtn" type="button">Mutate rule</button>
+</div>
+<button class="btn full" id="pauseBtn" type="button">Pause field</button>
+<div class="statusline"><i class="status-dot good" id="fieldDot"></i><span id="fieldStatus">Three specimens developing</span></div>
+</section>
+<section class="section">
+<div class="section-head"><span class="section-title">05 / Capture</span><span class="small-note">Local output</span></div>
+<div class="action-grid">
+<button class="btn" id="stillBtn" type="button">Save still</button>
+<button class="btn" id="recordBtn" type="button">Record field</button>
+</div>
+<button class="btn full" id="fullscreenBtn" type="button">Expand field ↗</button>
+</section>
+<footer>LOCAL GPU SIMULATION · NO REMOTE MODEL<br>Rule weights mutate in place. Memory stays in this session.</footer>
+</aside>
+<section class="stage" id="stage" aria-label="Live artificial organism simulation">
+<canvas id="art" aria-label="Three artificial cellular organisms growing and interacting"></canvas>
+<div class="hud top">
+<div class="hud-box"><span class="hud-label">Specimen group</span><span class="hud-value large">OTR / 002</span></div>
+<div class="hud-right">
+<div class="hud-box"><span class="hud-label">Rule parameters</span><span class="hud-value">2,632 / NCA</span></div>
+<div class="hud-box"><span class="hud-label">Field state</span><span class="hud-value" id="fieldMode">GROWING</span></div>
+</div>
+</div>
+<div class="stage-tools"><button class="tool-btn" id="stagePause" type="button" aria-label="Pause simulation">Ⅱ</button><button class="tool-btn" id="stageStill" type="button" aria-label="Save still">↓</button></div>
+<div class="stage-caption">Cellular field / 160 × 120 / 3 coupled species</div>
+<div class="hud bottom">
+<div class="hud-box"><span class="hud-label">Generation</span><span class="hud-value" id="generationReadout">001</span></div>
+<div class="hud-box"><span class="hud-label">Field steps</span><span class="hud-value" id="stepsReadout">000000</span></div>
+<div class="hud-box"><span class="hud-label">Mutation events</span><span class="hud-value" id="mutationsReadout">000</span></div>
+<div class="hud-box"><span class="hud-label">Simulation rate</span><span class="hud-value" id="fpsReadout">-- FPS</span></div>
+</div>
+<div class="gpu-overlay" id="gpuOverlay"><div class="gpu-card"><strong>Initialising cellular field</strong>Requesting a high-performance GPU device and compiling the local update rule.</div></div>
+</section>
+</main>
+
+<div class="version-history">
+ <div class="version-copy"><strong>Version history / v.01</strong><div>v.01 — Initial three-species cellular study. Filament, Mineral and Pigment share a coupled neural reaction-diffusion field. Includes visual-memory presets, local image imprinting and live rule mutation. Known issue: the rule is seeded and mutated rather than trained through an image-optimisation loop; GPU shader compilation still needs a real browser test.</div></div>
+ <nav class="version-switcher" aria-label="Playable versions"><a class="version-button" href="../../">Current</a><a class="version-button active" href="./" aria-current="page">v.01</a></nav>
+</div>
+
+</div>
+
+<script type="text/wgsl" id="simulation-shader">
+struct Cell {
+  chemistry: vec4<f32>,
+  memory: vec4<f32>,
+};
+struct Params {
+  grid: vec2<f32>,
+  view: vec2<f32>,
+  time: f32,
+  dt: f32,
+  growth: f32,
+  interaction: f32,
+  networkInfluence: f32,
+  padA: f32,
+  padB: f32,
+  padC: f32,
+  memoryCode: vec4<f32>,
+  palette1: vec4<f32>,
+  palette2: vec4<f32>,
+  palette3: vec4<f32>,
+};
+struct Genome {
+  w1: array<f32, 2176>,
+  b1: array<f32, 64>,
+  w2: array<f32, 384>,
+  b2: array<f32, 6>,
+  gain: f32,
+  fireRate: f32,
+};
+@group(0) @binding(0) var<storage, read> source: array<Cell>;
+@group(0) @binding(1) var<storage, read_write> destination: array<Cell>;
+@group(0) @binding(2) var<storage, read> genome: Genome;
+@group(0) @binding(3) var<uniform> params: Params;
+
+fn cellAt(x: i32, y: i32) -> Cell {
+  let w = i32(params.grid.x);
+  let h = i32(params.grid.y);
+  let xx = clamp(x, 0, w - 1);
+  let yy = clamp(y, 0, h - 1);
+  return source[u32(yy * w + xx)];
+}
+fn laplacian(c: f32, n: f32, s: f32, e: f32, w: f32, ne: f32, nw: f32, se: f32, sw: f32) -> f32 {
+  return 0.2 * (n + s + e + w) + 0.05 * (ne + nw + se + sw) - c;
+}
+fn hash(p: vec2<f32>, t: f32) -> f32 {
+  return fract(sin(dot(p, vec2<f32>(127.1, 311.7)) + t * 74.7) * 43758.5453);
+}
+@compute @workgroup_size(8, 8)
+fn main(@builtin(global_invocation_id) id: vec3<u32>) {
+  let width = u32(params.grid.x);
+  let height = u32(params.grid.y);
+  if (id.x >= width || id.y >= height) { return; }
+  let index = id.y * width + id.x;
+  let c = source[index];
+  let n = cellAt(i32(id.x), i32(id.y) - 1);
+  let s = cellAt(i32(id.x), i32(id.y) + 1);
+  let e = cellAt(i32(id.x) + 1, i32(id.y));
+  let w = cellAt(i32(id.x) - 1, i32(id.y));
+  let ne = cellAt(i32(id.x) + 1, i32(id.y) - 1);
+  let nw = cellAt(i32(id.x) - 1, i32(id.y) - 1);
+  let se = cellAt(i32(id.x) + 1, i32(id.y) + 1);
+  let sw = cellAt(i32(id.x) - 1, i32(id.y) + 1);
+
+  let averageChem = (n.chemistry + s.chemistry + e.chemistry + w.chemistry) * 0.25;
+  let averageMem = (n.memory + s.memory + e.memory + w.memory) * 0.25;
+  let lapU = vec3<f32>(
+    laplacian(c.chemistry.x,n.chemistry.x,s.chemistry.x,e.chemistry.x,w.chemistry.x,ne.chemistry.x,nw.chemistry.x,se.chemistry.x,sw.chemistry.x),
+    laplacian(c.chemistry.y,n.chemistry.y,s.chemistry.y,e.chemistry.y,w.chemistry.y,ne.chemistry.y,nw.chemistry.y,se.chemistry.y,sw.chemistry.y),
+    laplacian(c.chemistry.z,n.chemistry.z,s.chemistry.z,e.chemistry.z,w.chemistry.z,ne.chemistry.z,nw.chemistry.z,se.chemistry.z,sw.chemistry.z)
+  );
+  let lapV = vec3<f32>(
+    laplacian(c.memory.x,n.memory.x,s.memory.x,e.memory.x,w.memory.x,ne.memory.x,nw.memory.x,se.memory.x,sw.memory.x),
+    laplacian(c.memory.y,n.memory.y,s.memory.y,e.memory.y,w.memory.y,ne.memory.y,nw.memory.y,se.memory.y,sw.memory.y),
+    laplacian(c.memory.z,n.memory.z,s.memory.z,e.memory.z,w.memory.z,ne.memory.z,nw.memory.z,se.memory.z,sw.memory.z)
+  );
+  let gradX = (e.memory.xyz - w.memory.xyz) * 0.5;
+  let gradY = (s.memory.xyz - n.memory.xyz) * 0.5;
+
+  var features: array<f32, 34>;
+  features[0]=c.chemistry.x; features[1]=c.chemistry.y; features[2]=c.chemistry.z; features[3]=c.chemistry.w;
+  features[4]=c.memory.x; features[5]=c.memory.y; features[6]=c.memory.z; features[7]=c.memory.w;
+  features[8]=averageChem.x; features[9]=averageChem.y; features[10]=averageChem.z; features[11]=averageChem.w;
+  features[12]=averageMem.x; features[13]=averageMem.y; features[14]=averageMem.z; features[15]=averageMem.w;
+  features[16]=gradX.x; features[17]=gradY.x; features[18]=gradX.y; features[19]=gradY.y; features[20]=gradX.z; features[21]=gradY.z;
+  features[22]=lapU.x; features[23]=lapU.y; features[24]=lapU.z; features[25]=lapV.x; features[26]=lapV.y; features[27]=lapV.z;
+  features[28]=params.memoryCode.x; features[29]=params.memoryCode.y; features[30]=params.memoryCode.z; features[31]=params.memoryCode.w;
+  features[32]=f32(id.x)/params.grid.x; features[33]=f32(id.y)/params.grid.y;
+
+  var hidden: array<f32, 64>;
+  for (var h: u32=0u; h<64u; h=h+1u) {
+    var sum = genome.b1[h];
+    for (var j: u32=0u; j<34u; j=j+1u) {
+      sum = sum + features[j] * genome.w1[h*34u+j];
+    }
+    hidden[h] = tanh(sum);
+  }
+  var output: array<f32, 6>;
+  for (var o: u32=0u; o<6u; o=o+1u) {
+    var sum = genome.b2[o];
+    for (var h: u32=0u; h<64u; h=h+1u) {
+      sum = sum + hidden[h] * genome.w2[o*64u+h];
+    }
+    output[o] = tanh(sum);
+  }
+
+  let u = c.chemistry.xyz;
+  let v = c.memory.xyz;
+  let reaction = u * v * v;
+  let feed = vec3<f32>(0.036, 0.029, 0.026) + vec3<f32>(params.memoryCode.x*0.004, params.memoryCode.y*0.003, params.memoryCode.w*0.003);
+  let kill = vec3<f32>(0.060, 0.057, 0.051) + vec3<f32>(params.memoryCode.z*0.004, params.memoryCode.y*0.003, params.memoryCode.x*0.002);
+  let cross = vec3<f32>(
+    v.y*v.z - v.x*(v.y+v.z)*0.5,
+    v.x*v.z - v.y*(v.x+v.z)*0.5,
+    v.x*v.y - v.z*(v.x+v.y)*0.5
+  );
+  let neuralU = vec3<f32>(output[0],output[1],output[2]) * params.networkInfluence * genome.gain;
+  let neuralV = vec3<f32>(output[3],output[4],output[5]) * params.networkInfluence * genome.gain;
+  let du = 0.16*lapU - reaction + feed*(vec3<f32>(1.0)-u) + cross*params.interaction*0.035 + neuralU*0.004;
+  let dv = 0.08*lapV + reaction*params.growth - (kill+feed)*v + cross*params.interaction*0.12 + neuralV*0.006;
+
+  var nextU = u;
+  var nextV = v;
+  let randomValue = hash(vec2<f32>(f32(id.x),f32(id.y)),params.time);
+  if (randomValue < genome.fireRate) {
+    nextU = clamp(u + du*params.dt, vec3<f32>(0.0), vec3<f32>(1.0));
+    nextV = clamp(v + dv*params.dt, vec3<f32>(0.0), vec3<f32>(1.0));
+  }
+  let activity = max(max(nextV.x,nextV.y),nextV.z);
+  let nextAge = clamp(c.memory.w + activity*0.0012 + 0.00004,0.0,1.0);
+  let nutrient = clamp(c.chemistry.w + 0.0015 - dot(nextV,vec3<f32>(0.0007)),0.0,1.0);
+  destination[index] = Cell(vec4<f32>(nextU,nutrient),vec4<f32>(nextV,nextAge));
+}
+</script>
+
+<script type="text/wgsl" id="render-shader">
+struct Cell {
+  chemistry: vec4<f32>,
+  memory: vec4<f32>,
+};
+struct Params {
+  grid: vec2<f32>,
+  view: vec2<f32>,
+  time: f32,
+  dt: f32,
+  growth: f32,
+  interaction: f32,
+  networkInfluence: f32,
+  padA: f32,
+  padB: f32,
+  padC: f32,
+  memoryCode: vec4<f32>,
+  palette1: vec4<f32>,
+  palette2: vec4<f32>,
+  palette3: vec4<f32>,
+};
+@group(0) @binding(0) var<storage, read> state: array<Cell>;
+@group(0) @binding(1) var<uniform> params: Params;
+
+fn cellAt(x:i32,y:i32)->Cell {
+  let w=i32(params.grid.x);
+  let h=i32(params.grid.y);
+  let xx=clamp(x,0,w-1);
+  let yy=clamp(y,0,h-1);
+  return state[u32(yy*w+xx)];
+}
+fn sampleV(p:vec2<f32>)->vec3<f32> {
+  let base=vec2<i32>(floor(p));
+  let f=fract(p);
+  let a=cellAt(base.x,base.y).memory.xyz;
+  let b=cellAt(base.x+1,base.y).memory.xyz;
+  let c=cellAt(base.x,base.y+1).memory.xyz;
+  let d=cellAt(base.x+1,base.y+1).memory.xyz;
+  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
+}
+fn hash(p:vec2<f32>)->f32 {
+  return fract(sin(dot(p,vec2<f32>(127.1,311.7)))*43758.5453);
+}
+@vertex
+fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4<f32> {
+  var p=array<vec2<f32>,3>(vec2<f32>(-1.0,-1.0),vec2<f32>(3.0,-1.0),vec2<f32>(-1.0,3.0));
+  return vec4<f32>(p[i],0.0,1.0);
+}
+@fragment
+fn fs(@builtin(position) pos:vec4<f32>)->@location(0) vec4<f32> {
+  let uv=pos.xy/params.view;
+  let gridPos=uv*params.grid-vec2<f32>(0.5,0.5);
+  let v=sampleV(gridPos);
+  let active=vec3<f32>(params.palette1.w,params.palette2.w,params.palette3.w);
+  let signal=clamp(v*active,vec3<f32>(0.0),vec3<f32>(1.0));
+  let a=smoothstep(0.018,0.24,signal.x);
+  let b=smoothstep(0.018,0.24,signal.y);
+  let c=smoothstep(0.018,0.24,signal.z);
+  let p1=pow(a,0.76);
+  let p2=pow(b,0.78);
+  let p3=pow(c,0.76);
+  var colour=vec3<f32>(0.006,0.009,0.014);
+  colour=colour+params.palette1.rgb*p1*0.88;
+  colour=colour+params.palette2.rgb*p2*0.88;
+  colour=colour+params.palette3.rgb*p3*0.88;
+  let blend12=smoothstep(0.012,0.15,min(signal.x,signal.y));
+  let blend23=smoothstep(0.012,0.15,min(signal.y,signal.z));
+  let blend31=smoothstep(0.012,0.15,min(signal.z,signal.x));
+  colour=colour+(params.palette1.rgb+params.palette2.rgb)*0.5*blend12*0.36;
+  colour=colour+(params.palette2.rgb+params.palette3.rgb)*0.5*blend23*0.36;
+  colour=colour+(params.palette3.rgb+params.palette1.rgb)*0.5*blend31*0.36;
+  let gx=abs(sampleV(gridPos+vec2<f32>(1.0,0.0))-sampleV(gridPos-vec2<f32>(1.0,0.0)));
+  let gy=abs(sampleV(gridPos+vec2<f32>(0.0,1.0))-sampleV(gridPos-vec2<f32>(0.0,1.0)));
+  let edge=length(gx+gy);
+  let total=max(max(signal.x,signal.y),signal.z);
+  let contour=smoothstep(0.018,0.12,edge)*smoothstep(0.025,0.18,total);
+  colour=colour+vec3<f32>(0.44,0.61,0.64)*contour*0.23;
+  let grain=(hash(floor(pos.xy))-0.5)*0.012;
+  let radial=length((uv-vec2<f32>(0.5,0.5))*vec2<f32>(1.0,0.82));
+  let vignette=1.0-smoothstep(0.32,0.88,radial)*0.28;
+  colour=colour*vignette+vec3<f32>(grain);
+  return vec4<f32>(clamp(colour,vec3<f32>(0.0),vec3<f32>(1.0)),1.0);
+}
+</script>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const GRID_W=160,GRID_H=120,CELL_COUNT=GRID_W*GRID_H,PARAM_BYTES=112;
+const canvas=$("art"),stage=$("stage"),overlay=$("gpuOverlay");
+let device=null,context=null,format=null,computePipeline=null,renderPipeline=null;
+let stateBuffers=[],computeGroups=[],renderGroups=[],genomeBuffer=null,paramsBuffer=null;
+let readIndex=0,running=true,frameHandle=0,lastStepAt=0,stepCount=0,generation=1,mutationCount=0,frameCount=0,fps=0,fpsAt=0,elapsed=0;
+let genomeData=null,recording=null,recordedChunks=[];
+let memoryCode=[0.28,0.72,0.54,0.76],memoryName="Old master";
+let palettes=[
+ [0.34,0.82,0.72,1],
+ [0.91,0.57,0.31,1],
+ [0.69,0.47,0.88,1]
+];
+let visible=[true,true,true];
+let controls={growth:1,exchange:0.72,neural:0.55,mutation:0.18};
+let currentSeed=Math.floor(Math.random()*999999);
+const $status=(message,ok)=>{ $("gpuStatus").textContent=message; $("fieldDot").classList.toggle("good",!!ok); $("fieldStatus").textContent=message; };
+function mulberry32(a){return function(){let t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function createGenome(seed){
+ const rand=mulberry32(seed>>>0),data=new Float32Array(2632);
+ const w1=34*64,b1=2176,w2=b1+64,b2=w2+384,gain=b2+6,fire=gain+1;
+ const scale=0.075+memoryCode[1]*0.025+memoryCode[2]*0.012;
+ for(let i=0;i<w1;i++)data[i]=(rand()*2-1)*scale;
+ for(let i=0;i<64;i++)data[b1+i]=(rand()*2-1)*0.018;
+ for(let i=0;i<384;i++)data[w2+i]=(rand()*2-1)*0.055;
+ for(let i=0;i<6;i++)data[b2+i]=(rand()*2-1)*0.008;
+ data[gain]=0.78+memoryCode[3]*0.18;
+ data[fire]=0.965;
+ return data;
+}
+function createState(){
+ const data=new Float32Array(CELL_COUNT*8);
+ for(let y=0;y<GRID_H;y++)for(let x=0;x<GRID_W;x++){
+  const i=(y*GRID_W+x)*8;
+  data[i]=1;data[i+1]=1;data[i+2]=1;data[i+3]=1;
+ }
+ const seeds=[
+  {x:0.27,y:0.42,r:6.7,s:0},
+  {x:0.72,y:0.35,r:7.2,s:1},
+  {x:0.55,y:0.72,r:6.2,s:2}
+ ];
+ for(const seed of seeds){
+  const cx=seed.x*GRID_W,cy=seed.y*GRID_H;
+  for(let y=Math.max(0,Math.floor(cy-12));y<Math.min(GRID_H,Math.ceil(cy+12));y++){
+   for(let x=Math.max(0,Math.floor(cx-12));x<Math.min(GRID_W,Math.ceil(cx+12));x++){
+    const dx=x-cx,dy=y-cy,angle=Math.atan2(dy,dx);
+    const noise=Math.sin(angle*5+seed.s*2.1)*1.2+Math.cos(angle*8-seed.s)*.7;
+    if(Math.sqrt(dx*dx+dy*dy)<seed.r+noise){
+     const i=(y*GRID_W+x)*8;
+     const u=seed.s,v=4+seed.s;
+     data[i+u]=0.5+(Math.random()-.5)*0.035;
+     data[i+v]=0.24+(Math.random()-.5)*0.025;
+    }
+   }
+  }
+ }
+ return data;
+}
+function writeParams(time){
+ if(!device||!paramsBuffer)return;
+ const rect=canvas.getBoundingClientRect();
+ const values=new Float32Array([
+  GRID_W,GRID_H,Math.max(1,canvas.width),Math.max(1,canvas.height),
+  time,1,controls.growth,controls.exchange,controls.neural,0,0,0,
+  memoryCode[0],memoryCode[1],memoryCode[2],memoryCode[3],
+  palettes[0][0],palettes[0][1],palettes[0][2],visible[0]?1:0,
+  palettes[1][0],palettes[1][1],palettes[1][2],visible[1]?1:0,
+  palettes[2][0],palettes[2][1],palettes[2][2],visible[2]?1:0
+ ]);
+ device.queue.writeBuffer(paramsBuffer,0,values);
+}
+function resize(){
+ if(!context)return;
+ const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.7);
+ const w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;writeParams(elapsed);}
+}
+function showError(message){
+ overlay.classList.remove("hidden");
+ overlay.innerHTML="<div class='gpu-card'><strong>WebGPU could not start</strong>"+message+"<br><br>Try the latest Chrome or Edge with hardware acceleration enabled.</div>";
+ $("gpuStatus").textContent="GPU unavailable";
+ $status("GPU unavailable",false);
+}
+function createBindGroups(){
+ const simLayout=computePipeline.getBindGroupLayout(0),renderLayout=renderPipeline.getBindGroupLayout(0);
+ computeGroups=[
+  device.createBindGroup({layout:simLayout,entries:[{binding:0,resource:{buffer:stateBuffers[0]}},{binding:1,resource:{buffer:stateBuffers[1]}},{binding:2,resource:{buffer:genomeBuffer}},{binding:3,resource:{buffer:paramsBuffer}}]}),
+  device.createBindGroup({layout:simLayout,entries:[{binding:0,resource:{buffer:stateBuffers[1]}},{binding:1,resource:{buffer:stateBuffers[0]}},{binding:2,resource:{buffer:genomeBuffer}},{binding:3,resource:{buffer:paramsBuffer}}]})
+ ];
+ renderGroups=stateBuffers.map(buffer=>device.createBindGroup({layout:renderLayout,entries:[{binding:0,resource:{buffer}},{binding:1,resource:{buffer:paramsBuffer}}]}));
+}
+async function initGPU(){
+ if(!navigator.gpu){showError("This browser does not expose WebGPU.");return;}
+ try{
+  const adapter=await navigator.gpu.requestAdapter({powerPreference:"high-performance"});
+  if(!adapter){showError("No compatible GPU adapter was found.");return;}
+  device=await adapter.requestDevice();
+  device.lost.then(()=>showError("The GPU device was lost. Reload to initialise it again."));
+  context=canvas.getContext("webgpu");
+  if(!context)throw new Error("A WebGPU canvas context could not be created.");
+  format=navigator.gpu.getPreferredCanvasFormat();
+  resize();
+  context.configure({device,format,alphaMode:"opaque"});
+  paramsBuffer=device.createBuffer({size:PARAM_BYTES,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+  genomeBuffer=device.createBuffer({size:2632*4,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
+  genomeData=createGenome(currentSeed);
+  device.queue.writeBuffer(genomeBuffer,0,genomeData);
+  const initial=createState();
+  stateBuffers=[0,1].map(()=>device.createBuffer({size:initial.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST}));
+  stateBuffers.forEach(buffer=>device.queue.writeBuffer(buffer,0,initial));
+  const simModule=device.createShaderModule({code:$("simulation-shader").textContent});
+  const renderModule=device.createShaderModule({code:$("render-shader").textContent});
+  for(const module of [simModule,renderModule]){
+   const info=await module.getCompilationInfo();
+   const errors=info.messages.filter(m=>m.type==="error");
+   if(errors.length)throw new Error(errors.map(m=>m.message+" (line "+m.lineNum+")").join("\n"));
+  }
+  computePipeline=device.createComputePipeline({layout:"auto",compute:{module:simModule,entryPoint:"main"}});
+  renderPipeline=device.createRenderPipeline({layout:"auto",vertex:{module:renderModule,entryPoint:"vs"},fragment:{module:renderModule,entryPoint:"fs",targets:[{format}]},primitive:{topology:"triangle-list"}});
+  createBindGroups();
+  writeParams(0);
+  overlay.classList.add("hidden");
+  $("gpuStatus").textContent="GPU field active";
+  $status("Three specimens developing",true);
+  fpsAt=performance.now();
+  requestAnimationFrame(frame);
+ }catch(error){console.error(error);showError(String(error.message||error).replace(/\n/g,"<br>"));}
+}
+function frame(now){
+ if(!running||!device)return;
+ frameCount++;
+ if(now-fpsAt>1000){fps=frameCount*1000/(now-fpsAt);frameCount=0;fpsAt=now;$("fpsReadout").textContent=Math.round(fps)+" FPS";}
+ const update=now-lastStepAt>32;
+ const encoder=device.createCommandEncoder();
+ let renderIndex=readIndex;
+ if(update){
+  elapsed+=1;
+  writeParams(elapsed);
+  const pass=encoder.beginComputePass();
+  pass.setPipeline(computePipeline);
+  pass.setBindGroup(0,computeGroups[readIndex]);
+  pass.dispatchWorkgroups(Math.ceil(GRID_W/8),Math.ceil(GRID_H/8));
+  pass.end();
+  readIndex=1-readIndex;
+  renderIndex=readIndex;
+  lastStepAt=now;
+  stepCount++;
+  if(stepCount%10===0){
+   $("stepsReadout").textContent=String(stepCount).padStart(6,"0");
+  }
+ }
+ const render=encoder.beginRenderPass({colorAttachments:[{view:context.getCurrentTexture().createView(),loadOp:"clear",storeOp:"store",clearValue:{r:.006,g:.009,b:.014,a:1}}]});
+ render.setPipeline(renderPipeline);
+ render.setBindGroup(0,renderGroups[renderIndex]);
+ render.draw(3);
+ render.end();
+ device.queue.submit([encoder.finish()]);
+ frameHandle=requestAnimationFrame(frame);
+}
+function updateGeneration(){
+ if(!device)return;
+ generation++;
+ stepCount=0;elapsed=0;readIndex=0;lastStepAt=performance.now();
+ const data=createState();
+ stateBuffers.forEach(buffer=>device.queue.writeBuffer(buffer,0,data));
+ $("generationReadout").textContent=String(generation).padStart(3,"0");
+ $("stepsReadout").textContent="000000";
+}
+function mutate(){
+ if(!genomeData||!device)return;
+ const rand=mulberry32((currentSeed+mutationCount*7919+Date.now())>>>0);
+ const amount=controls.mutation;
+ for(let i=0;i<genomeData.length-2;i++){
+  if(rand()<0.045)genomeData[i]=clamp(genomeData[i]+(rand()*2-1)*amount,-1.2,1.2);
+ }
+ genomeData[2630]=clamp(genomeData[2630]+(rand()-.5)*amount*.35,.45,1.2);
+ genomeData[2631]=clamp(genomeData[2631]+(rand()-.5)*amount*.04,.88,.995);
+ device.queue.writeBuffer(genomeBuffer,0,genomeData);
+ mutationCount++;
+ $("mutationsReadout").textContent=String(mutationCount).padStart(3,"0");
+ $status("Rule mutation "+String(mutationCount).padStart(2,"0")+" introduced",true);
+}
+function setRunning(value){
+ running=value;
+ $("pauseBtn").textContent=running?"Pause field":"Resume field";
+ $("stagePause").textContent=running?"Ⅱ":"▶";
+ $("fieldMode").textContent=running?"GROWING":"PAUSED";
+ if(running){lastStepAt=performance.now()-34;fpsAt=performance.now();frameHandle=requestAnimationFrame(frame);}
+ else if(frameHandle)cancelAnimationFrame(frameHandle);
+}
+function saveStill(){
+ if(!canvas.toBlob)return;
+ canvas.toBlob(blob=>{
+  if(!blob)return;
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="organisms-that-remember-g"+String(generation).padStart(3,"0")+".png";a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),20000);
+ },"image/png");
+}
+function record(){
+ if(recording){recording.stop();return;}
+ if(!canvas.captureStream||!window.MediaRecorder){$status("Recording is not supported in this browser",false);return;}
+ try{
+  const stream=canvas.captureStream(30);
+  const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(type=>MediaRecorder.isTypeSupported(type))||"";
+  recording=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:16000000}:{videoBitsPerSecond:16000000});
+  recordedChunks=[];
+  recording.ondataavailable=event=>{if(event.data&&event.data.size)recordedChunks.push(event.data);};
+  recording.onstop=()=>{
+   const type=recording.mimeType||"video/webm",blob=new Blob(recordedChunks,{type}),url=URL.createObjectURL(blob),a=document.createElement("a");
+   a.href=url;a.download="organisms-that-remember-v01.webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+   recording=null;$("recordBtn").textContent="Record field";$status("Recording exported",true);
+  };
+  recording.start(1000);$("recordBtn").textContent="Stop & save";$status("Recording live field",true);
+ }catch(error){$status("Could not record: "+error.message,false);}
+}
+function hslToRgb(h,s,l){
+ const k=n=>(n+h*12)%12;
+ const a=s*Math.min(l,1-l);
+ const f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));
+ return [f(0),f(8),f(4)];
+}
+function setPaletteFromHue(h,s){
+ palettes=[hslToRgb(h,s,.63).concat(1),hslToRgb((h+.34)%1,s,.61).concat(1),hslToRgb((h+.67)%1,s,.65).concat(1)];
+}
+const memories={
+ painting:{name:"Old master",code:[0.28,0.72,0.54,0.76],palette:[[0.34,0.82,0.72,1],[0.91,0.57,0.31,1],[0.69,0.47,0.88,1]]},
+ mineral:{name:"Mineral forms",code:[0.08,0.88,0.72,0.26],palette:[[0.38,0.82,0.79,1],[0.95,0.67,0.37,1],[0.78,0.43,0.34,1]]},
+ botanical:{name:"Botanical",code:[0.36,0.58,0.68,0.86],palette:[[0.42,0.79,0.62,1],[0.94,0.64,0.36,1],[0.67,0.53,0.88,1]]},
+ architecture:{name:"Architecture",code:[0.68,0.76,0.48,0.32],palette:[[0.43,0.68,0.84,1],[0.91,0.68,0.48,1],[0.72,0.63,0.78,1]]}
+};
+function applyMemory(profile){
+ memoryCode=profile.code.slice();memoryName=profile.name;palettes=profile.palette.map(p=>p.slice());
+ if(device){
+  currentSeed=(currentSeed+Math.floor(memoryCode[0]*100000)+17)>>>0;
+  genomeData=createGenome(currentSeed);device.queue.writeBuffer(genomeBuffer,0,genomeData);
+  writeParams(elapsed);
+ }
+ $("memoryLabel").textContent=memoryName+" / 04";
+ document.querySelectorAll(".source").forEach(button=>button.classList.toggle("active",button.dataset.memory===profile.key));
+}
+async function imprintImage(file){
+ if(!file||!file.type.startsWith("image/"))return;
+ try{
+  const bitmap=await createImageBitmap(file),scratch=document.createElement("canvas");
+  scratch.width=64;scratch.height=64;
+  const ctx=scratch.getContext("2d",{willReadFrequently:true});
+  ctx.drawImage(bitmap,0,0,64,64);bitmap.close();
+  const pixels=ctx.getImageData(0,0,64,64).data;
+  let r=0,g=0,b=0,luma=0,luma2=0,saturation=0,edge=0,count=0;
+  const lum=new Float32Array(64*64);
+  for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+   const i=(y*64+x)*4,rr=pixels[i]/255,gg=pixels[i+1]/255,bb=pixels[i+2]/255;
+   r+=rr;g+=gg;b+=bb;
+   const hi=Math.max(rr,gg,bb),lo=Math.min(rr,gg,bb);
+   saturation+=hi===0?0:(hi-lo)/hi;
+   const value=rr*.2126+gg*.7152+bb*.0722;
+   lum[y*64+x]=value;luma+=value;luma2+=value*value;count++;
+  }
+  for(let y=1;y<63;y++)for(let x=1;x<63;x++){
+   const i=y*64+x;edge+=Math.abs(lum[i+1]-lum[i-1])+Math.abs(lum[i+64]-lum[i-64]);
+  }
+  const mean=luma/count,contrast=Math.sqrt(Math.max(0,luma2/count-mean*mean));
+  const hue=((Math.atan2(Math.sqrt(3)*(g-b),2*r-g-b)/(Math.PI*2))+1)%1;
+  const sat=saturation/count;
+  memoryCode=[hue,clamp(contrast*2.8,0,1),clamp(edge/(62*62)*1.8,0,1),clamp(sat,0,1)];
+  setPaletteFromHue(hue,clamp(.48+sat*.45,.42,.95));
+  memoryName="Image imprint";
+  if(device){currentSeed=(currentSeed+Math.floor(hue*100000)+53)>>>0;genomeData=createGenome(currentSeed);device.queue.writeBuffer(genomeBuffer,0,genomeData);writeParams(elapsed);}
+  $("memoryLabel").textContent="Image imprint / 04";
+  $("uploadName").textContent=file.name+" · local signature";
+  document.querySelectorAll(".source").forEach(button=>button.classList.remove("active"));
+  $status("Visual memory imprinted from local image",true);
+ }catch(error){console.error(error);$status("Image could not be analysed: "+error.message,false);}
+}
+function setControl(id,value){
+ controls[id]=Number(value);
+ $(id+"Out").textContent=Number(value).toFixed(2);
+ if(device)writeParams(elapsed);
+}
+function setSpeciesActive(name,active){
+ const index={filament:0,mineral:1,pigment:2}[name];
+ visible[index]=active;
+ const button=document.querySelector('.specimen[data-species="'+name+'"]');
+ if(button)button.classList.toggle("active",active);
+ if(device)writeParams(elapsed);
+}
+$("memorySources").addEventListener("click",event=>{
+ const button=event.target.closest("button[data-memory]");
+ if(!button)return;
+ const profile=memories[button.dataset.memory];profile.key=button.dataset.memory;
+ applyMemory(profile);
+ $("uploadName").textContent="Image is analysed in this browser only";
+});
+$("imageInput").addEventListener("change",event=>imprintImage(event.target.files[0]));
+$("growth").addEventListener("input",event=>setControl("growth",event.target.value));
+$("exchange").addEventListener("input",event=>setControl("exchange",event.target.value));
+$("neural").addEventListener("input",event=>setControl("neural",event.target.value));
+$("mutation").addEventListener("input",event=>setControl("mutation",event.target.value));
+$("showFilament").addEventListener("change",event=>setSpeciesActive("filament",event.target.checked));
+$("showMineral").addEventListener("change",event=>setSpeciesActive("mineral",event.target.checked));
+$("showPigment").addEventListener("change",event=>setSpeciesActive("pigment",event.target.checked));
+
+document.querySelectorAll(".specimen").forEach(button=>button.addEventListener("click",()=>{
+ const name=button.dataset.species;
+ const input=$("show"+name.charAt(0).toUpperCase()+name.slice(1));
+ input.checked=!input.checked;setSpeciesActive(name,input.checked);
+}));
+$("reseedBtn").addEventListener("click",()=>{currentSeed=(currentSeed+7919+Math.floor(Math.random()*9999))>>>0;genomeData=createGenome(currentSeed);if(device)device.queue.writeBuffer(genomeBuffer,0,genomeData);updateGeneration();$status("New generation seeded",true);});
+$("mutateBtn").addEventListener("click",mutate);
+$("pauseBtn").addEventListener("click",()=>setRunning(!running));
+$("stagePause").addEventListener("click",()=>setRunning(!running));
+$("stillBtn").addEventListener("click",saveStill);
+$("stageStill").addEventListener("click",saveStill);
+$("recordBtn").addEventListener("click",record);
+$("fullscreenBtn").addEventListener("click",()=>{if(!document.fullscreenElement&&stage.requestFullscreen)stage.requestFullscreen();else if(document.exitFullscreen)document.exitFullscreen();});
+$("growth").value=controls.growth;$("exchange").value=controls.exchange;$("neural").value=controls.neural;$("mutation").value=controls.mutation;
+const resizeObserver=new ResizeObserver(()=>{resize();if(device)writeParams(elapsed);});
+resizeObserver.observe(canvas);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&running){lastStepAt=performance.now()-34;fpsAt=performance.now();}});
+window.addEventListener("beforeunload",()=>{if(recording&&recording.state!=="inactive")recording.stop();});
+initGPU();
+})();
+</script>
+</body>
+</html>
