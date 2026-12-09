@@ -310,7 +310,8 @@ function resizeOverlay() {
 function updateMetadata() {
   const seed = $('seedInput').value.trim() || '—';
   const cfg = $('cfgInput').value.trim() || '—';
-  $('stageSeed').textContent = 'SEED / ' + seed + '   CFG / ' + cfg;
+  const model = $('modelInput').value.trim() || '—';
+  $('stageSeed').textContent = 'SEED / ' + seed + '   CFG / ' + cfg + '   MODEL / ' + model.slice(0,14);
 }
 function drawFallback() {
   if (!sourceReady() || state.current >= 0) return;
@@ -483,10 +484,12 @@ function renderPlaylist() {
     button.append(no,name,kind);button.addEventListener('click',()=>loadItem(index));
     li.appendChild(button);list.appendChild(li);
   });
+  $('nextButton').disabled=state.items.length<2;
 }
 function loadItem(index) {
   if(index<0||index>=state.items.length)return;
   state.current=index;state.reference=null;state.previous=null;state.cells=[];state.frame=0;state.pass++;
+  $('playButton').disabled=false;$('nextButton').disabled=state.items.length<2;
   const item=state.items[index];
   film.pause();film.removeAttribute('src');film.load();
   if(item.remote && $('corsCheck').checked) film.crossOrigin='anonymous'; else film.removeAttribute('crossorigin');
@@ -522,6 +525,7 @@ function clearSources() {
   film.pause();
   state.items.forEach(item=>{if(!item.remote)URL.revokeObjectURL(item.url);});
   state.items=[];state.current=-1;state.reference=null;state.previous=null;state.cells=[];
+  $('playButton').disabled=true;$('nextButton').disabled=true;
   film.removeAttribute('src');film.load();stage.classList.remove('has-film');
   renderPlaylist();updateSourceLabels();$('playButton').textContent='Play';
   setAnalysis('INTERNAL IMAGE / PIXEL ACCESS READY',true);
@@ -560,6 +564,7 @@ $('fullscreen').addEventListener('click',async()=>{
 });
 $('seedInput').addEventListener('input',updateMetadata);
 $('cfgInput').addEventListener('input',updateMetadata);
+$('modelInput').addEventListener('input',updateMetadata);
 $('scanSpeed').addEventListener('input',e=>{state.scanSpeed=Number(e.target.value);$('scanSpeedOut').textContent=fmt(state.scanSpeed);});
 $('scanDensity').addEventListener('input',e=>{state.density=Number(e.target.value);$('scanDensityOut').textContent=fmt(state.density);});
 $('overlayOpacity').addEventListener('input',e=>{state.opacity=Number(e.target.value);$('overlayOpacityOut').textContent=fmt(state.opacity);});
@@ -584,8 +589,9 @@ film.addEventListener('error',()=>{
 still.addEventListener('load',()=>{state.reference=null;state.previous=null;state.lastAnalysis=0;});
 window.addEventListener('resize',resizeOverlay);
 if('ResizeObserver' in window){resizeObserver=new ResizeObserver(resizeOverlay);resizeObserver.observe(stage);}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!raf)raf=requestAnimationFrame(tick);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;}else if(!raf)raf=requestAnimationFrame(tick);});
 window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);film.pause();state.items.forEach(item=>{if(!item.remote)URL.revokeObjectURL(item.url);});});
+$('playButton').disabled=true;$('nextButton').disabled=true;
 updateMetadata();updateSourceLabels();resizeOverlay();renderPlaylist();
 setState('Internal image / ready',true);
 logLine('internal image loaded / pixel field initialised');
