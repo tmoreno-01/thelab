@@ -32,7 +32,7 @@ h1{font-size:clamp(38px,5.1vw,66px);font-weight:400;letter-spacing:-.078em;line-
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:11px;align-items:stretch}
 .image-column{min-width:0;display:flex;flex-direction:column;gap:7px}
 .stage-wrap{min-height:500px;display:flex;align-items:center;justify-content:center;background:#050605;border:1px solid rgba(232,229,216,.24);padding:0;position:relative}
-.stage{position:relative;isolation:isolate;overflow:hidden;width:min(100%,760px);height:min(77vh,900px);aspect-ratio:4/5;background:#12120f}
+.stage{position:relative;isolation:isolate;overflow:hidden;width:auto;max-width:100%;height:min(77vh,900px);aspect-ratio:4/5;background:#12120f}
 .stage[data-ratio="landscape"]{width:100%;height:auto;aspect-ratio:16/9}
 .stage[data-ratio="square"]{width:min(100%,780px);height:auto;aspect-ratio:1/1}
 .stage img,.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#12120f}
@@ -44,7 +44,7 @@ h1{font-size:clamp(38px,5.1vw,66px);font-weight:400;letter-spacing:-.078em;line-
 .frame-rule:before,.frame-rule:after{content:"";position:absolute;background:rgba(245,239,225,.8)}
 .frame-rule:before{width:48px;height:5px;top:-3px;left:calc(50% - 24px)}
 .frame-rule:after{width:22px;height:3px;bottom:-2px;right:17px}
-.stage-data{position:absolute;z-index:4;top:28px;left:30px;color:rgba(250,245,233,.88);line-height:1.65;text-shadow:0 1px 5px #000;pointer-events:none}
+.stage-data{position:absolute;z-index:4;top:28px;left:30px;color:rgba(250,245,233,.88);line-height:1.65;white-space:pre-line;text-shadow:0 1px 5px #000;pointer-events:none}
 .stage-data.right{left:auto;right:29px;text-align:right}
 .stage-data.vertical{top:27%;right:27px;writing-mode:vertical-rl;letter-spacing:.15em;color:rgba(250,245,233,.7)}
 .stage-foot{position:absolute;z-index:4;bottom:28px;left:30px;right:30px;display:flex;justify-content:space-between;gap:12px;color:rgba(250,245,233,.85);text-shadow:0 1px 5px #000;pointer-events:none}
@@ -52,7 +52,7 @@ h1{font-size:clamp(38px,5.1vw,66px);font-weight:400;letter-spacing:-.078em;line-
 .stage-code{position:absolute;z-index:4;left:30px;bottom:52px;max-width:42%;font:7px/1.65 var(--mono);letter-spacing:.04em;color:rgba(250,245,233,.76);text-shadow:0 1px 5px #000;pointer-events:none;white-space:pre-line}
 .stage-hint{position:absolute;z-index:5;inset:0;display:none;place-items:center;background:rgba(0,0,0,.62);font:10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#eee9dc;pointer-events:none}
 .stage.drag-over .stage-hint{display:grid}
-.stage-tools{position:absolute;z-index:5;top:27px;right:29px;display:flex;gap:5px}
+.stage-tools{position:absolute;z-index:5;top:91px;right:29px;display:flex;gap:5px}
 .stage-tool{height:24px;padding:0 7px;border:1px solid rgba(245,239,225,.42);background:rgba(8,9,8,.55);color:#eee9dc;font:7px var(--mono);letter-spacing:.08em}
 .stage-tool:hover{background:rgba(245,239,225,.15)}
 .transport{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:2px 1px}
@@ -258,7 +258,8 @@ frame analysis / waiting</div>
 <div><h2>About this version</h2><p>v.02 replaces the decorative scan grid with real object detection and image-derived cluster analysis. Load a local MP4, then load the vision model. The first run downloads the model into your browser. Remote videos require CORS permission for pixel analysis.</p></div>
 </section>
 
-<nav class="version-switcher" aria-label="Experiment versions">
+<div class="version-notes" style="display:flex;gap:18px;flex-wrap:wrap;padding:0 0 10px;font:7px/1.5 var(--mono);color:#777a70"><span>v.01 — pixel-grid scan and frame-difference prototype</span><span>v.02 — object recognition, classification scores and image-derived colour clusters</span></div>
+<nav class="version-switcher" id="versionNav" aria-label="Experiment versions">
 <span class="version-label">Versions</span>
 <a class="version-button" href="./versions/v.01/"><span>v.01</span></a>
 <a class="version-button" href="./versions/v.02/" aria-current="page"><span>v.02</span><small>current</small></a>
@@ -520,6 +521,7 @@ still.addEventListener('load',()=>{state.lastPixel=0;});
 window.addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;}else if(!raf)raf=requestAnimationFrame(tick);});
 window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);film.pause();state.items.forEach(i=>{if(!i.remote)URL.revokeObjectURL(i.url);});});
+if(archived){$('versionNav').innerHTML='<span class="version-label">Versions</span><a class="version-button" href="../v.01/"><span>v.01</span></a><a class="version-button" href="./" aria-current="page"><span>v.02</span><small>archive</small></a><a class="version-button" href="../../"><span>current</span></a>';}else{$('versionNav').innerHTML='<span class="version-label">Versions</span><a class="version-button" href="./versions/v.01/"><span>v.01</span></a><a class="version-button" href="./versions/v.02/" aria-current="page"><span>v.02</span><small>current</small></a>';}
 updateSourceList();setMetadata();resize();setLive('Awaiting source',false);setModelStatus('VISION MODEL / NOT LOADED');log('perception field initialised / v.02');
 raf=requestAnimationFrame(tick);
 </script>
