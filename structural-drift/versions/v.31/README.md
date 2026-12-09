@@ -20,3 +20,5 @@ The main() shader declared a vec2 local composition offset and later declared a 
 - Confirmed the 3D projection call receives a vec3 local position.
 - Shader brace balance and static identifier checks are performed before publication.
 - A real browser WebGL2 compile and original-PLY load must still be checked after deployment.
+
+Publication note: this version supersedes the closed draft PR and is queued as a distinct commit for deployment.
