@@ -178,7 +178,7 @@ frame analysis / waiting</div>
 </div>
 <div class="transport">
 <div class="transport-left">
-<button class="btn primary" id="loadButton" type="button">Load MP4s</button>
+<button class="btn primary" id="loadButton" type="button">Load MP4s</button><button class="btn" id="clearButton" type="button">Clear</button>
 <button class="btn" id="playButton" type="button" disabled>Play</button>
 <button class="btn" id="nextButton" type="button" disabled>Next</button>
 <button class="btn" id="baselineButton" type="button" disabled>Set baseline</button>
@@ -503,7 +503,7 @@ $('loadButton').addEventListener('click',()=>$('fileInput').click());
 $('fileInput').addEventListener('change',e=>{addFiles(e.target.files);e.target.value='';});
 $('addUrl').addEventListener('click',addUrl);$('urlInput').addEventListener('keydown',e=>{if(e.key==='Enter')addUrl();});
 $('playButton').addEventListener('click',()=>{if(state.current<0)return;if(film.paused)film.play().then(()=>{$('playButton').textContent='Pause';setLive('Playback / active',true);}).catch(()=>setLive('Press play to start',false));else{film.pause();$('playButton').textContent='Play';setLive('Playback paused',false);}});
-$('nextButton').addEventListener('click',nextSource);$('baselineButton').addEventListener('click',setBaseline);$('boxesToggle').addEventListener('click',toggleBoxes);
+$('nextButton').addEventListener('click',nextSource);$('clearButton').addEventListener('click',clearSources);$('baselineButton').addEventListener('click',setBaseline);$('boxesToggle').addEventListener('click',toggleBoxes);
 $('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.requestFullscreen();}catch(e){log('fullscreen unavailable');}});
 $('visionButton').addEventListener('click',()=>loadVision().catch(()=>{}));$('runDetection').addEventListener('click',()=>loadVision().then(()=>runDetection()).catch(()=>{}));
 $('seedInput').addEventListener('input',setMetadata);$('cfgInput').addEventListener('input',setMetadata);$('modelInput').addEventListener('input',setMetadata);
