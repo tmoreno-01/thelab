@@ -8,7 +8,7 @@ Playable page: https://tmoreno-01.github.io/thelab/organisms-that-remember/
 
 Fixes the startup failure reported in Chrome: the fragment shader used `active` as a WGSL identifier, but that word is reserved. The variable is now named `speciesMask`. This is a shader-compilation fix; no simulation behaviour is intentionally changed.
 
-The original v.01 playable archive remains preserved unchanged.
+The original v.01 playable archive remains preserved unchanged as a historical snapshot. It contains the reserved-word shader error and will not start; use the current v.02 page.
 
 ## Experiment
 
