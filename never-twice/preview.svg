@@ -65,14 +65,6 @@
  </g>
  <rect width="720" height="900" filter="url(#grain)" opacity=".28"/>
  <rect x="17" y="17" width="686" height="866" fill="none" stroke="#f5ead8" stroke-opacity=".12"/>
- <g fill="none" stroke="#f4f0e7" stroke-width="1.1" opacity=".75">
-  <rect x="304" y="482" width="103" height="256"/>
-  <rect x="129" y="543" width="185" height="181" stroke-opacity=".4"/>
-  <path d="M0 180H720" stroke-opacity=".08"/><path d="M0 360H720" stroke-opacity=".08"/><path d="M0 540H720" stroke-opacity=".08"/><path d="M0 720H720" stroke-opacity=".08"/>
- </g>
- <g font-family="monospace" font-size="9" letter-spacing="1.5" fill="#f7f2e7" opacity=".8">
-  <text x="31" y="42">NT / OBSERVATION 001</text><text x="688" y="42" text-anchor="end">IDX 000</text>
-  <text x="31" y="866">PATCH FIELD / 12 × 15</text><text x="688" y="866" text-anchor="end">PASS 01</text>
- </g>
+
 </g>
 </svg>

@@ -156,7 +156,7 @@ input[type=range]::-moz-range-thumb{width:10px;height:10px;border-radius:50%;bac
 <div class="transport">
 <div class="transport-left">
 <button class="btn primary" id="loadButton" type="button">Load MP4s</button>
-<button class="btn" id="playButton" type="button">Pause</button>
+<button class="btn" id="playButton" type="button">Play</button>
 <button class="btn" id="nextButton" type="button">Next source</button>
 <button class="btn" id="memoryButton" type="button">Set memory</button>
 <input id="fileInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" multiple>
@@ -461,13 +461,13 @@ function updateSourceLabels() {
   if(item) {
     state.sourceName=item.name;
     $('stageSource').textContent='SOURCE / '+String(state.current+1).padStart(2,'0')+' — '+item.name.slice(0,22).toUpperCase();
-    $('stageMode').textContent='OBSERVATION / PIXEL READ';
+    $('stageMode').textContent='OBSERVATION / PASS '+String(state.pass).padStart(2,'0')+' / PIXEL READ';
     $('sourceCount').textContent=String(state.items.length).padStart(2,'0')+' FILMS';
     setState('Observing '+item.name,true);
   } else {
     state.sourceName='INTERNAL STUDY';
     $('stageSource').textContent='SOURCE / INTERNAL STUDY';
-    $('stageMode').textContent='OBSERVATION / TEMPORARY IMAGE';
+    $('stageMode').textContent='OBSERVATION / PASS '+String(state.pass).padStart(2,'0')+' / TEMPORARY IMAGE';
     $('sourceCount').textContent='00 FILMS';
     setState('Internal image / ready',true);
   }
@@ -544,6 +544,7 @@ function rememberFrame() {
   if(!state.cells.length)return;
   state.reference=state.cells.map(c=>({luma:c.luma}));
   state.pass++;
+  $('stageMode').textContent='OBSERVATION / PASS '+String(state.pass).padStart(2,'0')+' / MEMORY UPDATED';
   logLine('memory frame replaced / pass '+String(state.pass).padStart(2,'0'));
   setAnalysis('REFERENCE FRAME UPDATED',true);
 }
