@@ -96,8 +96,9 @@ float sdPointKey(float groupKey){
 // x: structural density, y: directional erosion, z: chromatic territory.
 float sdArtFamily(){return uCompositionFamily>.5?uCompositionFamily:1.+floor(sdhash(vec3(uSeed*.071,37.,91.)).x*6.);}
 float sdHeroMask(vec2 uv){
- float family=sdArtFamily(),phase=sdhash(vec3(uSeed*.019,17.,91.)).x*6.2831853;
- vec2 p=(uv-.5)*vec2(uResolution.x/uResolution.y,1.);
+ float family=sdArtFamily(),world=uWorld,phase=sdhash(vec3(uSeed*.019,17.,91.)).x*6.2831853;
+ float aspect=uResolution.x/uResolution.y;
+ vec2 p=(uv-.5)*vec2(aspect,1.);
  vec2 c0=vec2(.08*cos(phase),.06*sin(phase*1.3));
  vec2 c1=vec2(.23*cos(phase+2.1),.18*sin(phase+2.1));
  vec2 c2=vec2(.21*cos(phase+4.2),.17*sin(phase+4.2));
@@ -108,7 +109,46 @@ float sdHeroMask(vec2 uv){
  float diagonal=1.-smoothstep(.055,.17,abs(p.y-(.46*p.x+.055*sin(p.x*4.2+phase))));
  float islands=max(e0,max(e1*.86,e2*.72));
  float hero=islands;
- if(family<1.5)hero=max(hero,slab*.62);
+ if(world>23.5&&world<24.5){
+  vec2 a0=(vec2(.44+.07*sin(phase),.48+.05*cos(phase*1.3))-.5)*vec2(aspect,1.);
+  vec2 a1=(vec2(.73+.05*cos(phase+1.2),.28+.06*sin(phase+1.2))-.5)*vec2(aspect,1.);
+  vec2 a2=(vec2(.23+.05*sin(phase+2.4),.72+.05*cos(phase+2.4))-.5)*vec2(aspect,1.);
+  float m0=1.-smoothstep(.72,1.22,length((p-a0)/vec2(.31,.34)));
+  float m1=1.-smoothstep(.70,1.24,length((p-a1)/vec2(.25,.29)));
+  float m2=1.-smoothstep(.70,1.26,length((p-a2)/vec2(.22,.27)));
+  hero=max(m0,max(m1*.86,m2*.72));
+ }else if(world>24.5&&world<25.5){
+  vec2 a0=(vec2(.28,.64)-.5)*vec2(aspect,1.);
+  vec2 a1=(vec2(.72,.36)-.5)*vec2(aspect,1.);
+  float left=1.-smoothstep(.68,1.22,length((p-a0)/vec2(.30,.35)));
+  float right=1.-smoothstep(.68,1.22,length((p-a1)/vec2(.30,.35)));
+  float fault=1.-smoothstep(.04,.16,abs(p.y-(.20*sin(p.x*4.8+phase)+.04*p.x)));
+  hero=max(max(left,right),fault*.42);
+ }else if(world>25.5&&world<26.5){
+  float columns=1.-smoothstep(.08,.19,abs(abs(p.x)-aspect*.28));
+  float vertical=1.-smoothstep(.42,.68,abs(p.y));
+  hero=columns*vertical;
+ }else if(world>26.5&&world<27.5){
+  vec2 a0=(vec2(.25,.45)-.5)*vec2(aspect,1.);
+  vec2 a1=(vec2(.70,.28)-.5)*vec2(aspect,1.);
+  vec2 a2=(vec2(.64,.76)-.5)*vec2(aspect,1.);
+  float t0=1.-smoothstep(.68,1.2,length((p-a0)/vec2(.28,.32)));
+  float t1=1.-smoothstep(.68,1.2,length((p-a1)/vec2(.27,.30)));
+  float t2=1.-smoothstep(.68,1.2,length((p-a2)/vec2(.25,.29)));
+  hero=max(t0,max(t1,t2));
+ }else if(world>27.5&&world<28.5){
+  hero=max(slab*.96,islands*.34);
+ }else if(world>28.5&&world<29.5){
+  vec2 a0=(vec2(.22,.30)-.5)*vec2(aspect,1.);
+  vec2 a1=(vec2(.72,.25)-.5)*vec2(aspect,1.);
+  vec2 a2=(vec2(.30,.73)-.5)*vec2(aspect,1.);
+  vec2 a3=(vec2(.74,.70)-.5)*vec2(aspect,1.);
+  float i0=1.-smoothstep(.66,1.18,length((p-a0)/vec2(.25,.29)));
+  float i1=1.-smoothstep(.66,1.18,length((p-a1)/vec2(.25,.29)));
+  float i2=1.-smoothstep(.66,1.18,length((p-a2)/vec2(.25,.29)));
+  float i3=1.-smoothstep(.66,1.18,length((p-a3)/vec2(.25,.29)));
+  hero=max(max(i0,i1),max(i2,i3));
+ }else if(family<1.5)hero=max(hero,slab*.62);
  else if(family<2.5)hero=max(hero,diagonal*.68);
  else if(family<3.5)hero=max(hero,slab*.82);
  else if(family<4.5)hero=max(hero,max(e1,e2));
