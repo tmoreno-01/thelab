@@ -9,23 +9,11 @@
 
 ## 1. Artistic direction
 
-Never Twice should combine two different ideas without copying either project.
-
-### What the references actually contribute
-
-**Eastern Promises (2023)** is a moving-image series trained on more than 8,000 nineteenth-century European Orientalist paintings. The artist describes eleven moving-image works generated from that model, with object recognition, classification, clustering and data-analysis visualisations. This is the reference for the image having a continuous generative life and for the data language inhabiting the image.
-
-**VISIONS (2024–25)** began with a painting, selected local regions, described them, replaced them, then analysed the changed image again. Its early rule was: change something inside a square, pause, then move elsewhere. The final production system used Florence, CLIP, MiniCPM and SAM for perception/segmentation, FLUX.1 Fill for local generation, Python for orchestration, and TouchDesigner for presentation. Its final browser artworks played pre-generated patches and state data rather than running the production models on every viewer click.
-
-These are related but technically distinct works. Never Twice should borrow the *questions* they raise, not their imagery, dataset, interface or exact workflow.
-
-### Our direction
-
 **A photograph or painting that slowly acquires a different memory of itself.**
 
 The composition stays recognisable for a long time. The image has a quiet, almost continuous movement — a slight shift in light, fabric, foliage, smoke, water or painted texture — while a second process keeps selecting and rewriting individual details.
 
-Some regions are unusually volatile and are revisited several times. Other regions act as anchors and resist change. A replacement can introduce a new object, which can then become the source of another misreading. The work gradually drifts away from the source without turning into a generic full-frame morph.
+Some regions are unusually volatile and are revisited several times. Other regions act as anchors and resist change. A replacement can introduce a new object, which can then become the source of another reinterpretation. The work gradually drifts away from the source without turning into a generic full-frame morph.
 
 The three clocks are:
 
@@ -35,7 +23,7 @@ The three clocks are:
 
 The data marks must come from real processing and saved state. No decorative fake detections or made-up confidence numbers.
 
----
+The artwork should feel like a single image thinking, moving and gradually revising its own details. Changes are local and legible; the source composition remains present long enough for the viewer to notice what has changed and what has survived.
 
 ## 2. Production architecture
 
@@ -118,7 +106,7 @@ GroundingDINO is a possible later addition if Florence phrase grounding does not
 - The FLUX.2 Klein 4B weights are Apache 2.0, a better default for a studio project that may later be published or commercialised.
 - This is instruction-based image editing, not native masked inpainting. We will give it a larger context crop, then paste only the allowed edit area back into the full image. The crop gives the model context; the mask controls what survives.
 
-**Benchmark option, not the default: FLUX.1 Fill dev.** It is closer to the reference's local inpainting worker and has a dedicated fill workflow, but its model licence is non-commercial. Do not build the studio's default pipeline around it unless the licence is separately resolved.
+**Benchmark option, not the default: FLUX.1 Fill dev.** It has a dedicated fill workflow, but its model licence is non-commercial. Do not build the studio's default pipeline around it unless the licence is separately resolved.
 
 ### Motion
 
@@ -335,9 +323,7 @@ The preflight and model downloader are provided alongside this plan. Once the re
 
 ---
 
-## References
+## Technical references
 
-- https://orkhan.art/catalog/collections/visions/casestudy
-- https://www.orkhan.art/catalog/collections/eastern-promises
 - https://comfy.org/hub/workflows/flux-2-klein-4b-image-edit-cc078724f871/
 - https://huggingface.co/black-forest-labs/FLUX.2-klein-4B

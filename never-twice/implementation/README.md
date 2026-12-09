@@ -6,10 +6,7 @@ This folder contains the production plan and local setup helpers for the next Ne
 
 A fixed source image becomes a subtly living image. A perception system repeatedly finds and reinterprets local regions. Some regions remain stable; others mutate several times. A scanning/data layer exposes the system's actual attention, decisions, uncertainty and history.
 
-The intended hybrid is:
-- **Eastern Promises:** the image has a generative, moving-image life.
-- **VISIONS:** local regions are described, replaced, then analysed again.
-- **Never Twice:** subtle ambient motion + recursive local mutations + a visible memory/attention system. The combination, mutation rules, pacing and visual language are our own.
+Never Twice combines subtle ambient motion, recursive local mutations and a visible memory/attention system. Its mutation rules, pacing and visual language are developed specifically for this project.
 
 ## Files
 
