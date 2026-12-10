@@ -1,0 +1,7 @@
+# v.10 — specimen-driven accretion (research draft)
+
+New independent WebGPU renderer, no AI, no generated replacement specimens. Source GLB meshes are fetched from the published Mint specimen URLs at runtime, with local GLB import if remote access fails. Smithsonian NMNH, CC0: Acropora secale, Favia danai and Murex pecten. Source links are in the page. No scan binaries are included because the build environment could not retrieve them.
+
+The engine extracts spatial triangle patches with original UVs and texture maps, then grows, branches and retires fragments along persistent paths. Approximate tip repulsion, not a collision-free or fused-topology solver. Analytic studio lighting, normal-map sampling, GGX-style shading, 2048px shadow map and 4x MSAA. No measured HDR environment or true transmission yet.
+
+Validation: JavaScript syntax passed. CPU parser and simulation tested with a synthetic GLB fixture (not an artwork asset): 12 fragment types, 225 simulated seconds including warmup, 2,274 births, 1,917 retirements, finite positions. Layout checked at 390/768/1440 widths on the prior identical layout shell. WebGPU unavailable in local browser, actual scan retrieval, shader execution, visual quality and hardware performance not verified. Do not label lab-ready until real assets and GPU rendering are verified. Current v.09 and previous archives unchanged; draft version page only. Before publication update current page, archive navigation and actual rendered tile in accordance with LAB_VERSIONING.md.
