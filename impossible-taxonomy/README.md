@@ -61,3 +61,11 @@ Published for user-requested browser testing. No AI. WebGPU fragment growth engi
 ## v.11 — developmental anatomy
 
 Replaced the cropped-scan fragment system with continuous growing paths, asymmetric skeletal rails, ribs, partial membranes, branching fronds and fine secondary fibres. Each primary structure has an independent growth, maturation and retreat lifecycle. Uses vendored Three.js r159 (MIT) with physical materials, studio PMREM lighting, shadow map and antialiasing; no remote assets or AI. This returns to procedural geometry rather than preserving scanned specimens. Transparency is approximate, mesh intersections remain possible, and no real HDR capture or physical tissue solver is included. CPU geometry validated using the actual Three.js library over five checkpoints spanning 60 seconds, with finite vertices/normals and valid indices. GPU rendering, browser frame rate, visual quality and iPhone Safari not verified in this environment. Prior v.09 tile image remains explicitly labelled as an earlier preview until a real v.11 render is available.
+
+## v.12 — surface ecology (previous local prototype)
+
+Preserved from the standalone study: deforming perforated membranes and procedural material surfaces. Software renders were produced; browser GPU performance was not verified. User rejected the direction.
+
+## v.13 — cellular morphogenesis
+
+Independent topology-growing spring graphs with 38 colonies, local stochastic force events, edge rest-length expansion, soft inter-colony node repulsion, boundary accretion and removal, GPU-instanced curved cells and filaments, depth-sorted approximate translucent membranes, microrelief shading and shadow mapping. No AI, no reference images used as assets, no server. CPU simulation checked at 19.5, 34.5 and 49.5 seconds: finite node positions, 5,531 cumulative births and 1,410 removals at final checkpoint. Three actual native Mesa OpenGL renders from exported geometry with equivalent GLSL, no GL errors. Lab tile is a render of v.13, not a mockup. Browser WebGL2 disabled in the test environment, so live motion, actual GPU frame rate, Safari and complete collision avoidance remain unverified. Responsive layout shell checked at 390/768/1440 widths; archive links checked in markup. Material realism remains below the reference.

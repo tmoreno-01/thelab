@@ -1,0 +1,4 @@
+
+## v.13 — cellular morphogenesis
+
+Independent topology-growing spring graphs with 38 colonies, local stochastic force events, edge rest-length expansion, soft inter-colony node repulsion, boundary accretion and removal, GPU-instanced curved cells and filaments, depth-sorted approximate translucent membranes, microrelief shading and shadow mapping. No AI, no reference images used as assets, no server. CPU simulation checked at 19.5, 34.5 and 49.5 seconds: finite node positions, 5,531 cumulative births and 1,410 removals at final checkpoint. Three actual native Mesa OpenGL renders from exported geometry with equivalent GLSL, no GL errors. Lab tile is a render of v.13, not a mockup. Browser WebGL2 disabled in the test environment, so live motion, actual GPU frame rate, Safari and complete collision avoidance remain unverified. Responsive layout shell checked at 390/768/1440 widths; archive links checked in markup. Material realism remains below the reference.
