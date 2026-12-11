@@ -1,0 +1,1 @@
+Live articulated ribs, scalloped membranes, pinnate fronds and stochastic budding. Hinges and trailing branches have distinct spring responses. WebGL2 required.
