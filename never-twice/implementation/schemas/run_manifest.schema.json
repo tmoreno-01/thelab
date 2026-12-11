@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lifeafterlogic.com/lab/never-twice/run-manifest.schema.json",
+  "title": "Never Twice Run Manifest",
+  "type": "object",
+  "required": [
+    "project",
+    "run_id",
+    "created_at",
+    "source",
+    "models",
+    "transitions",
+    "render"
+  ],
+  "properties": {
+    "project": {
+      "const": "Never Twice"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "path",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      }
+    },
+    "models": {
+      "type": "object",
+      "properties": {
+        "perception": {
+          "type": "object"
+        },
+        "editor": {
+          "type": "string"
+        },
+        "motion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "index",
+          "region_id",
+          "before_image",
+          "after_image",
+          "mask",
+          "prompt",
+          "accepted"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "region_id": {
+            "type": "string"
+          },
+          "parent_region_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "before_image": {
+            "type": "string"
+          },
+          "after_image": {
+            "type": "string"
+          },
+          "mask": {
+            "type": "string"
+          },
+          "context_crop": {
+            "type": "string"
+          },
+          "generated_crop": {
+            "type": "string"
+          },
+          "retained_patch": {
+            "type": "string"
+          },
+          "source_reading": {
+            "type": "string"
+          },
+          "replacement_reading": {
+            "type": "string"
+          },
+          "mutation_mode": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "region_area_fraction": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "clip_similarity_before": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "clip_similarity_after": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "semantic_displacement": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "global_feature_drift": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "retry_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "accepted": {
+            "type": "boolean"
+          },
+          "rejection_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "motion": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "video_path": {
+          "type": "string"
+        },
+        "fps": {
+          "type": "number"
+        },
+        "frames": {
+          "type": "integer"
+        },
+        "camera_locked": {
+          "type": "boolean"
+        },
+        "mean_flow_magnitude": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "render": {
+      "type": "object",
+      "required": [
+        "video_path"
+      ],
+      "properties": {
+        "video_path": {
+          "type": "string"
+        },
+        "fps": {
+          "type": "number"
+        },
+        "duration_seconds": {
+          "type": "number"
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "contact_sheet": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "project": "Never Twice",
+  "version": "0.1",
+  "concept": "A subtly living image recursively reinterpreted through local mutations",
+  "source": {
+    "max_long_edge": 1024,
+    "preserve_aspect": true,
+    "working_color_space": "sRGB"
+  },
+  "perception": {
+    "florence2": "microsoft/Florence-2-large-ft",
+    "sam2": "facebook/sam2.1-hiera-small",
+    "clip": "openai/clip-vit-large-patch14",
+    "optional_feature_model": "facebook/dinov2-large",
+    "dense_region_caption": true,
+    "open_vocabulary_grounding": true,
+    "use_coco_ssd": false,
+    "min_region_area_fraction": 0.003,
+    "max_region_area_fraction": 0.18
+  },
+  "scheduler": {
+    "target_mutation_events": 10,
+    "one_region_per_event": true,
+    "max_mutations_per_region": 4,
+    "revisit_volatile_regions": true,
+    "region_weights": {
+      "held_object": 2.2,
+      "accessory": 1.7,
+      "background_object": 1.4,
+      "clothing": 1.2,
+      "architecture": 0.8,
+      "face": 0.15,
+      "hands": 0.1,
+      "pose_anchor": 0.02
+    },
+    "contagion_radius_fraction": 0.12,
+    "newly_revealed_regions_become_candidates": true
+  },
+  "mutation": {
+    "editor_model": "flux-2-klein-base-4b-fp8.safetensors",
+    "context_scale": 2,
+    "mask_expand_px": 28,
+    "feather_px": 32,
+    "max_retries": 2,
+    "composite_only_mask": true,
+    "retain_previous_shape_or_material_trace": true,
+    "crop_max_long_edge": 1024
+  },
+  "motion": {
+    "enabled": true,
+    "model_family": "Wan 2.2 I2V 14B",
+    "target_frames": 81,
+    "target_fps": 16,
+    "target_resolution_portrait": [
+      480,
+      832
+    ],
+    "camera": "locked",
+    "motion_level": "very_subtle",
+    "prompt": "A nearly still archival image with only restrained ambient movement: a faint shift of natural light, slight movement in fabric and small environmental details where appropriate, subtle atmospheric movement. Keep the camera completely locked. Preserve every figure, face, object identity, pose, silhouette, architecture, perspective and overall composition. No camera movement, no zoom, no cuts, no melting, no object replacement, no new objects.",
+    "reject_if_global_drift_exceeds_threshold": true,
+    "track_patches_with_optical_flow": true,
+    "fallback_to_static_plate": true
+  },
+  "quality": {
+    "protect_faces_hands_and_pose_by_default": true,
+    "preserve_unmasked_pixels": true,
+    "compare_semantic_displacement": true,
+    "compare_global_feature_drift": true,
+    "store_rejected_attempts": true,
+    "manual_review_after_first_run": true
+  },
+  "presentation": {
+    "scan_style": "sparse moving square cells with fine contours",
+    "show_actual_model_outputs": true,
+    "show_uncertainty": true,
+    "show_region_lineage": true,
+    "show_cumulative_change_field": true,
+    "show_palette_shift": true,
+    "avoid_generic_dashboard": true
+  }
+}
