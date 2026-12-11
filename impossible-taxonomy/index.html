@@ -1,156 +1,191 @@
 <!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Impossible Taxonomy — LifeAfterLogic Lab</title><style>
 *{box-sizing:border-box}body{margin:0;background:#0a0a0a;color:#ddd;font:13px Arial,sans-serif}header,footer,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 22px;border-bottom:1px solid #292929}a{color:inherit;text-decoration:none}h1{font-size:19px;font-weight:400;margin:0}small,output{font:10px monospace;color:#aaa}#stage{position:relative;background:black;height: min(76vh,62vw);min-height:260px}canvas{width:100%;height:100%;display:block}#stage:fullscreen,#stage.expanded{width:100vw;height:100dvh}#stage.expanded{position:fixed;inset:0;z-index:100}.controls{justify-content:flex-start}label{display:flex;gap:8px;align-items:center}input{width:95px;accent-color:#c4bca8}button,.version{background:#171717;color:#ddd;border:1px solid #444;padding:9px 12px;font:11px monospace;cursor:pointer}#versions{display:flex;flex-wrap:wrap;gap:6px}#error{position:absolute;inset:0;display:grid;place-items:center;white-space:pre-wrap;padding:24px;text-align:center}#error[hidden]{display:none}@media(max-width:600px){header,footer,.controls{padding:12px;gap:10px}h1{font-size:16px}#stage{height:65vw;min-height:240px}input{width:75px}}
-.version[aria-current]{background:#ddd;color:#111}</style></head><body><header><a id="home" href="https://tmoreno-01.github.io/thelab/">← lab</a><h1>Impossible Taxonomy</h1><small>LIVE STUDY / V.16</small></header><div id="stage"><canvas id="art"></canvas><div id="error" hidden></div></div><div class="controls"><label>Growth speed <input id="speed" type="range" min="0" max="2" step=".01" value="1"></label><label>Density <input id="density" type="range" min=".35" max="1" step=".01" value="1"></label><label>Quality <select id="quality"><option value="auto">Auto</option><option value="1">Full</option><option value=".65">Low</option></select></label><button id="pause">Pause</button><button id="seed">New seed</button><button id="full">Fullscreen</button><output id="status">Initialising</output></div><footer><span>Procedural growth / real-time 3D</span><div id="versions"><a class="version" href="./versions/v.01/">v.01</a><a class="version" href="./versions/v.02/">v.02</a><a class="version" href="./versions/v.03/">v.03</a><a class="version" href="./versions/v.04/">v.04</a><a class="version" href="./versions/v.05/">v.05</a><a class="version" href="./versions/v.06/">v.06</a><a class="version" href="./versions/v.07/">v.07</a><a class="version" href="./versions/v.08/">v.08</a><a class="version" href="./versions/v.09/">v.09</a><a class="version" href="./versions/v.10/">v.10</a><a class="version" href="./versions/v.11/">v.11</a><a class="version" href="./versions/v.12/">v.12</a><a class="version" href="./versions/v.13/">v.13</a><a class="version" href="./versions/v.14/">v.14</a><a class="version" href="./versions/v.15/">v.15</a><a class="version" href="./versions/v.16/" aria-current="page">v.16</a></div></footer><script>
-(() => {
-'use strict';
-const el = id => document.getElementById(id);
-const canvas = el('art'), stage = el('stage');
-const gl = canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});
-function fail(message){ el('error').hidden=false; el('error').textContent=message; }
-if(!gl){fail('This experiment requires WebGL2.');return;}
-const vertexSource=`#version 300 es
-void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}
-`;
-const fragmentSource=`#version 300 es
+.version[aria-current]{background:#ddd;color:#111}</style></head><body><header><a id="home" href="https://tmoreno-01.github.io/thelab/">← lab</a><h1>Impossible Taxonomy</h1><small>LIVE STUDY / V.17</small></header><div id="stage"><canvas id="art"></canvas><div id="error" hidden></div></div><div class="controls"><label>Growth speed <input id="speed" type="range" min="0" max="2" step=".01" value="1"></label><label>Density <input id="density" type="range" min=".35" max="1" step=".01" value="1"></label><label>Quality <select id="quality"><option value="auto">Auto</option><option value="1">Full</option><option value=".65">Low</option></select></label><button id="pause">Pause</button><button id="seed">New seed</button><button id="full">Fullscreen</button><output id="status">Initialising</output></div><footer><span>Procedural growth / real-time 3D</span><div id="versions"><a class="version" href="./versions/v.01/">v.01</a><a class="version" href="./versions/v.02/">v.02</a><a class="version" href="./versions/v.03/">v.03</a><a class="version" href="./versions/v.04/">v.04</a><a class="version" href="./versions/v.05/">v.05</a><a class="version" href="./versions/v.06/">v.06</a><a class="version" href="./versions/v.07/">v.07</a><a class="version" href="./versions/v.08/">v.08</a><a class="version" href="./versions/v.09/">v.09</a><a class="version" href="./versions/v.10/">v.10</a><a class="version" href="./versions/v.11/">v.11</a><a class="version" href="./versions/v.12/">v.12</a><a class="version" href="./versions/v.13/">v.13</a><a class="version" href="./versions/v.14/">v.14</a><a class="version" href="./versions/v.15/">v.15</a><a class="version" href="./versions/v.16/">v.16</a><a class="version" href="./versions/v.17/" aria-current="page">v.17</a></div></footer><script>(()=>{try{
+// Each colony owns a bounded mesh. Only newly deposited tissue is uploaded.
+const add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]), mul=(a,x)=>a.map(v=>v*x);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>mul(a,1/(Math.hypot(...a)||1)),blend=(a,b,t)=>add(mul(a,1-t),mul(b,t));
+const TAU=2*Math.PI,{sin,cos}=Math;
+const entropy=new Uint32Array(512);let cursor=512;
+function random(){if(cursor===512){crypto.getRandomValues(entropy);cursor=0;}return entropy[cursor++]/4294967296;}
+const range=(a,b)=>a+(b-a)*random(),direction=()=>norm([range(-1,1),range(-1,1),range(-.8,.8)]);
+const paints=[[.84,.94,.08],[.88,.24,.48],[.32,.72,.68],[.64,.36,.83],[.96,.52,.14],[.68,.79,.65]];
+let ticks=0,forks=0,joins=0,colonies=[],density=1;
+function transport(axis,d){let n=cross(d,cross(axis,d));return Math.hypot(...n)>.001?norm(n):norm(cross(d,Math.abs(d[2])<.8?[0,0,1]:[0,1,0]));}
+function vertex(c,p,n,col,uv,mat,old=p){
+ if(c.count>=c.capacity)return;
+ c.data.set([...p,...n,...col,...old,uv[0],uv[1],mat,ticks],c.count++*16);
+}
+function band(c,a,b,col,mat,u,rings=true){
+ const last=rings?a.length:a.length-1;
+ for(let i=0;i<last;i++){
+  let k=(i+1)%a.length;
+  for(let [row,ix] of [[0,i],[0,k],[1,i],[0,k],[1,k],[1,i]]){
+   let v=(row?b:a)[ix];vertex(c,v.p,v.n,col,[u+row*.06,ix/a.length],mat,row?a[ix].p:v.p);
+  }
+ }
+}
+function ring(p,d,axis,r,n=7){let side=transport(axis,d),up=cross(d,side);
+ return Array.from({length:n},(_,i)=>{let a=TAU*i/n,v=add(mul(side,cos(a)),mul(up,sin(a)));return {p:add(p,mul(v,r)),n:v};});
+}
+function arch(c,a,b,lift,r,col,mat){
+ let prev,ax=[0,0,1];for(let k=0;k<=5;k++){let t=k/5;
+ let p=add(blend(a,b,t),mul(lift,sin(Math.PI*t)));
+ let dir=norm(add(sub(b,a),mul(lift,Math.PI*cos(Math.PI*t))));
+ ax=transport(ax,dir);let next=ring(p,dir,ax,r*(.72+.28*sin(Math.PI*t)),5);
+ if(prev)band(c,prev,next,col,mat,k*.07);prev=next;}
+}
+function fan(c,p,d,axis,side,w,col,depth){
+ const reach=range(.27,.57)*w;
+ for(let j=0;j<3;j++){
+  let dir=norm(add(d,add(mul(axis,(j-1)*.83+range(-.24,.24)),mul(side,range(-.42,.42)))));
+  let end=add(p,mul(dir,reach));
+  arch(c,p,end,mul(side,reach*.36),depth===2?.016:.008,col,2);
+  if(depth>1)fan(c,end,dir,axis,side,w*.63,col,depth-1);
+ }
+}
+function bulb(c,p,d,axis,r,col){
+ let prev;const lobes=range(2.8,4.5);
+ for(let i=0;i<=7;i++){
+  let u=i/7,rad=r*(.025+.97*Math.pow(sin(Math.PI*u),.68));
+  let ringlet=ring(add(p,mul(d,r*u*2.2)),d,axis,rad,10);
+  for(let j=0;j<10;j++)ringlet[j].p=add(ringlet[j].p,mul(ringlet[j].n,rad*.17*cos(j*TAU/10*lobes+u*2.3)));
+  if(prev)band(c,prev,ringlet,col,3,u);prev=ringlet;
+ }
+}
+function tip(p,d,r,kind,depth=0){
+ return {p,d,axis:transport([0,1,0],d),r,kind,depth,age:0,life:Math.floor(range(24,73)),turn:direction(),force:direction(),phase:range(0,TAU),curl:range(-.22,.22),speed:range(.11,.19),width:range(.38,1.05),spacing:Math.floor(range(2,6)),period:range(.13,.27),countdown:Math.floor(range(4,12)),prev:null,rails:null,section:null};
+}
+function makeColony(index){
+ let foreground=index<6,z=foreground?range(-.4,1.5):range(-3.5,-.9);
+ let p=[range(-2.85,2.85),range(-1.2,1.2),z],col=paints[Math.floor(random()*6)],d=direction();
+ let c={count:0,uploaded:0,capacity:61440,data:new Float32Array(61440*16),born:ticks,span:range(105,170),tips:[],nodes:[],color:col,accent:paints[Math.floor(random()*6)],gpu:null};
+ for(let j=0;j<3;j++){let heading=norm(add(mul(d,j===1?-1:1),mul(direction(),.6)));c.tips.push(tip(p,heading,range(.045,.085),j===0?2:Math.floor(random()*4)));}
+ return c;
+}
+function grow(c,t){
+ t.age++;if(--t.countdown<=0){t.force=direction();t.countdown=Math.floor(range(5,16));}
+ t.turn=norm(blend(t.turn,t.force,.18));let pull=mul(t.turn,.12);
+ let d=norm(add(add(t.d,pull),mul(t.axis,t.curl)));
+ for(let i=0;i<3;i++){let bound=[5.9,3.0,3.0][i];if(Math.abs(t.p[i])>bound)d[i]-=.14*Math.sign(t.p[i]);}
+ d=norm(d);let axis=transport(t.axis,d),side=cross(d,axis);
+ let twist=.08*sin(t.age*.17+t.phase)+t.curl*.3;
+ axis=add(mul(axis,cos(twist)),mul(side,sin(twist)));side=cross(d,axis);
+ let old=t.p,p=add(old,mul(d,t.speed)),w=t.width*(.13+.87*sin(Math.PI*Math.min(.99,t.age/t.life)))*(.8+.2*sin(t.age*t.period+t.phase));
+ let col=c.color,accent=blend(col,c.accent,.66);
+ let section=ring(p,d,axis,t.r*(.55+.45*sin(Math.PI*t.age/t.life)),7);
+ if(t.prev)band(c,t.prev,section,col,0,t.age*.05);
+ let rails=[add(p,add(mul(axis,w),mul(side,w*.25*sin(t.age*.25)))),add(p,mul(axis,-w*.72))];
+ if(t.kind===0||t.kind===2){ // A pleated membrane is laid down behind the two growing edges.
+  let sheet=Array.from({length:9},(_,i)=>{let q=i/8,h=w*sin(q*Math.PI)*(.42+.18*cos(q*13+t.age*.23+t.phase));
+   let lip=w*sin(q*Math.PI)*(.43+.20*sin(q*9.+t.phase));
+   let pos=add(add(blend(rails[0],rails[1],q),mul(side,h)),mul(d,lip));
+   let slope=.65*cos(q*Math.PI)+.29*sin(q*13+t.age*.23);
+   return {p:pos,n:norm(add(side,mul(axis,slope)))};});
+  if(t.section)band(c,t.section,sheet,blend(col,c.accent,.17),1,t.age*.05,false);t.section=sheet;
+ }
+ if(t.rails){
+  for(let k=0;k<2;k++){let edge=ring(rails[k],d,axis,t.r*(k?.42:.60),5);
+   band(c,t.rails[k],edge,col,0,t.age*.05);t.rails[k]=edge;}
+ }else t.rails=rails.map(p=>ring(p,d,axis,t.r*.5,5));
+ if(t.kind!==0&&t.age%t.spacing===0){
+  arch(c,rails[0],rails[1],add(mul(side,w*range(.85,1.65)),mul(d,w*.40)),t.r*(t.kind===3?.28:.52),accent,0);
+ }
+ if(t.kind===3&&t.age%6===0){
+  let origin=rails[0];
+  for(let j=0;j<4;j++){let end=add(origin,add(mul(axis,w*range(.35,.85)),mul(side,w*(j-1.5)*.24)));
+   arch(c,origin,end,mul(d,w*range(.3,.68)),.009,accent,2);}
+ }
+ if(t.age%11===1&&random()<.48){
+  let root=rails[random()<.5?0:1],tint=blend(accent,[.87,.73,.64],.28);
+  if(random()<.58)fan(c,root,side,axis,d,w*1.5+.13,tint,2);
+  else for(let j=0;j<3;j++){let heading=norm(add(side,mul(direction(),.9)));bulb(c,add(root,mul(heading,.045)),heading,axis,range(.045,.13),tint);}
+ }
+ if(random()<.074&&t.depth<3&&c.tips.length<7&&c.count<c.capacity*.78){
+  let child=tip(rails[random()<.5?0:1],norm(add(mul(d,.32),mul(direction(),.86))),t.r*.74,Math.floor(random()*4),t.depth+1);
+  child.width=t.width*range(.65,1.09);c.tips.push(child);forks++;
+ }
+ if(t.age%6===0){for(let i=0;i<5&&c.nodes.length;i++){let n=c.nodes[Math.floor(random()*c.nodes.length)],gap=Math.hypot(...sub(p,n));
+  if(gap>.16&&gap<.55){arch(c,p,n,mul(side,.12),t.r*.6,accent,0);joins++;break;}}
+  c.nodes.push(p);
+ }
+ t.p=p;t.d=d;t.axis=axis;t.prev=section;
+}
+function step(){ticks++;for(let i=0;i<colonies.length;i++){let c=colonies[i];
+ if((c.count>=c.capacity-3500||!c.tips.length)&&ticks-c.born<c.span)c.span=ticks-c.born;
+ if(ticks-c.born>c.span+20){release(c);c=colonies[i]=makeColony(i);}
+ if(ticks-c.born<c.span&&c.count<c.capacity-3500){for(let t of [...c.tips]){if(c.count>c.capacity-3500)break;grow(c,t);}
+ c.tips=c.tips.filter(t=>t.age<t.life);}
+}}
+function restart(){for(let c of colonies)release(c);colonies=[];ticks=0;forks=joins=0;
+ for(let i=0;i<11;i++){let c=makeColony(i);colonies.push(c);for(let j=0;j<4+i%4;j++)step();}
+}
+
+const vs=`#version 300 es
 precision highp float;
-uniform vec2 resolution;
-uniform float clock,seed,density;
-out vec4 color;
-mat2 rotate(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
-float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
-float noise3(vec3 p){
- vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
- return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+1.),f.x),f.y),f.z);
-}
-float smoothUnion(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
-vec2 organism(vec3 p,float layer){
- float t=clock;float k=seed+layer*17.1;
- p.xy=rotate(layer*1.71+.4*sin(k)+.14*sin(t*.13+k))*p.xy;
- p.x+=t*(.12+.055*layer)+k;
- float course=floor((p.x+2.8)/5.6),x=mod(p.x+2.8,5.6)-2.8;
- float id=hash(vec3(course,layer,k)),s=id*6.283;
- float age=t*(.41+.26*id)+s+course*2.1;
- age+=1.7*(noise3(vec3(t*.18,course+s,layer))-.5);
- float bend=.58*sin(p.x*.97+k+t*.26)+.33*sin(p.x*1.9-t*.31+k);
- vec3 q=vec3(x,p.y-bend-(layer-1.)*.52,p.z-layer*.99+.48*sin(p.x*.85+k+t*.28));
- q.yz=rotate(.62*sin(x*1.35+s)+s+.3*sin(age))*q.yz;
- float longitudinal=clamp((x+2.4)/4.8,0.,1.);
- float taper=pow(max(.008,1.-pow(abs(x)/2.72,2.)),.72);
- float wave=.5+.5*sin(age-x*1.85+.7*sin(x*2.3-age*.48));
- float opening=smoothstep(.08,.88,wave);
- float width=(.45+.56*opening+.17*sin(2.3*x+s))*taper;
- vec2 v=q.yz/vec2(1.,mix(.39,1.05,id));float angle=atan(v.y,v.x),r=length(v);
- float pleat=sin(angle*4.+2.*x+s)*.065+sin(angle*7.-3.*x)*.028;
- float skin=r-width*(1.+pleat);
- float stripe=x*(5.5+8.*id)+s+1.35*sin(angle+2.*x)+.43*sin(angle*3.+age*.45);
- float rib=length(vec2(skin*.77,sin(stripe)*.115))-(.030+.026*taper+.015*sin(angle*2.+s));
- float mouth=cos(angle+.98*sin(1.3*x+s)+s);
- rib=max(rib,(mouth-.80)*.21);
- float keel=length(vec2(skin*.8,(mouth-.78)*.79))-.094*taper;
- float wall=max(abs(skin)*.70-.021,(mouth+.59+.34*sin(x*2.+age*.46))*.32);
- float folds=abs(skin+.16+.08*sin(5.*angle+3.*x))*.67-.022;
- folds=max(folds,max((mouth+.70)*.28,(sin(2.4*x+s)-.28)*.18));
- float distance=smoothUnion(smoothUnion(rib,keel,.069),min(wall,folds),.055);
- float material=layer*4.+step(min(rib,keel),min(wall,folds))*.2;
- // Secondary tissue forms where the advancing crest intersects the shell.
- float bed=length(vec2((r-width*.84)*.78,(mouth-.55)*.58))-.18*taper;
- if(bed<.22){
-   vec3 u=vec3(x*1.3,v*1.6);u+=.095*sin(u.yzx*7.+vec3(age*.52,s,-age*.33));
-   vec3 h=u*15.;float lace=abs(dot(sin(h),cos(h.zxy)))*.029-.011;
-   float subdivision=abs(dot(sin(h*2.39+.5),cos(h.yzx*2.39)))*.013-.004;
-   float porous=max(bed,min(lace,max(subdivision,bed+.062)));
-   if(porous<distance){distance=porous;material=layer*4.+1.;}
- }
- // Fine fronds split along the outer lip and curl as the crest passes.
- float radial=r-width;float axial=x+.18*sin(angle*2.+age*.48)+.19*radial*sin(s+angle*3.);
- float stalk=sin(axial*(13.+3.*id)+.65*sin(radial*7.+s))*.058;
- float tiltAngle=angle+radial*(.9+.7*sin(axial*5.+age))+.35*radial*radial*sin(age*.7+s);
- float branch=sin(tiltAngle*6.+s+2.*radial)*.12;
- float fork=abs(branch)-max(0.,radial-.13)*.29;
- float feather=length(vec2(stalk,min(abs(branch),abs(fork))))-(.012+.010*id);
- float extent=(.18+.53*opening+.12*sin(6.*x))*taper*(.62+.55*sin(x*2.2+s)*sin(x*2.2+s));
- feather=max(feather,max(-radial-.035,radial-extent));
- feather=max(feather,(cos(angle+.6*x+s)-.78)*.21);
- if(feather<distance){distance=feather;material=layer*4.+1.;}
- float cap=abs(x)-2.66;return vec2(max(distance,cap),material);
-}
-vec2 field(vec3 p){
- vec2 a=organism(p,0.),b=organism(p,1.);if(b.x<a.x)a=b;
- if(density>.48){b=organism(p,2.);if(b.x<a.x)a=b;} if(density>.82&&p.z>1.6){b=organism(p+vec3(0.,1.3,0.),3.);if(b.x<a.x)a=b;}return a;
-}
-vec3 normalAt(vec3 p,float e){
- vec2 h=vec2(e,-e);return normalize(h.xyy*field(p+h.xyy).x+h.yyx*field(p+h.yyx).x+h.yxy*field(p+h.yxy).x+h.xxx*field(p+h.xxx).x);
-}
-vec3 dye(float family,float cluster){
- float hue=fract(.12+.045*sin(seed)+family*.315+.09*cluster);
- return .06+.89*pow(.5+.5*cos(6.283*(hue+vec3(.01,-.23,-.53))),vec3(1.7));
-}
+precision highp int;
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 normal;
+layout(location=2) in vec3 pigment;
+layout(location=3) in vec3 previous;
+layout(location=4) in vec4 traits;
+uniform float clock,aspect,fade;
+uniform int pass;
+out vec3 P,N,C;out vec2 uv;out float mat;
+vec3 lightSpace(vec3 p){return vec3(dot(p,vec3(.832,0.,.555))/8.,dot(p,vec3(.285,.858,-.427))/6.,-dot(p,vec3(-.476,.514,.714))/10.);}
 void main(){
- vec2 uv=(2.*gl_FragCoord.xy-resolution)/resolution.y;
- vec3 eye=vec3(.16*sin(clock*.17),.18*cos(clock*.13),-3.95),ray=normalize(vec3(uv*.61,1.));
- float travel=.18;vec2 hit;bool found=false;
- for(int i=0;i<110;i++){
-  vec3 p=eye+ray*travel;hit=field(p);float eps=.0018+travel*.00047;
-  if(hit.x<eps){found=true;break;}travel+=clamp(hit.x*.68,.003,.60);if(travel>10.)break;
- }
- if(!found){color=vec4(.007,.006,.013,1.);return;}
- vec3 p=eye+ray*travel,n=normalAt(p,.0032+travel*.0003);
- vec3 key=normalize(vec3(-2.4,3.35,-2.3)-p);
- float shadow=1.,d=.035;
- for(int i=0;i<13;i++){float f=field(p+n*.016+key*d).x;shadow=min(shadow,10.*f/d);d+=clamp(f,.046,.34);}
- shadow=clamp(shadow,.06,1.);
- float ao=clamp(.38+1.5*field(p+n*.13).x+1.25*field(p+n*.33).x,.30,1.);
- float family=floor(hit.y/4.),cluster=step(.8,mod(hit.y,4.));
- float grain=noise3(p*58.),marble=noise3(p*4.+noise3(p*9.));
- vec3 c=dye(family,cluster);c=mix(c,vec3(.89,.79,.55),.19*marble+.21*cluster);
- float striae=sin(p.x*119.+7.*noise3(p*7.));
- c*=.70+.43*marble+.22*grain+.07*striae;
- float diffuse=max(dot(n,key),0.),edge=pow(1.-abs(dot(n,-ray)),2.5);
- float spec=pow(max(dot(n,normalize(key-ray)),0.),mix(44.,12.,cluster));
- vec3 back=normalize(vec3(2.,1.8,2.)-p);
- vec3 lit=c*(.095+1.55*shadow*diffuse)*ao;
- lit+=c*vec3(.40,.88,.96)*(.10+.58*max(dot(n,back),0.))*ao;
- lit+=vec3(.99,.94,.72)*shadow*spec*.65+mix(c,vec3(.58,.84,.89),.27)*edge*.19;
- lit*=exp(-.17*max(travel-3.,0.));color=vec4(pow(1.-exp(-lit*1.65),vec3(.79)),1.);
+ vec3 p=mix(previous,pos,smoothstep(0.,1.,clock-traits.w));
+ float time=clock*.071;float w=sin(.83*p.x+time*.81+1.35*p.z);
+ p.y+=.14*w+.065*sin(p.z*2.3-time);p.z+=.09*cos(p.y*1.7+time*.77);p.x+=.07*sin(p.y+time*.61);
+ P=p;N=normalize(normal+vec3(-.11*cos(.83*p.x+time*.81+1.35*p.z)*normal.y,0.,0.));C=pigment;uv=traits.xy;mat=traits.z;
+ float z=10.-p.z;gl_Position=pass==1?vec4(lightSpace(p),1.):vec4(p.x*3.9/aspect,p.y*3.9,(z-.6)*1.02-.6,z);
+}
+`,fs=`#version 300 es
+precision highp float;
+precision highp int;
+in vec3 P,N,C;in vec2 uv;in float mat;
+uniform sampler2D shadowMap;uniform int pass;uniform float fade;
+out vec4 frag;
+vec3 lightSpace(vec3 p){return vec3(dot(p,vec3(.832,0.,.555))/8.,dot(p,vec3(.285,.858,-.427))/6.,-dot(p,vec3(-.476,.514,.714))/10.);}
+float hash(vec2 p){return fract(sin(dot(p,vec2(37.17,91.3)))*43758.54);}
+float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+void main(){
+ if(fade<.999 && noise2(P.xy*6.+P.z*2.)>fade)discard;
+ if(pass==1){frag=vec4(1.);return;}
+ vec3 n=normalize(N),v=normalize(vec3(0.,0.,10.)-P),l=normalize(vec3(-.476,.514,.714));
+ if(dot(n,v)<0.)n=-n;
+ vec3 q=lightSpace(P+n*.009)*.5+.5;float vis=0.;
+ for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)vis+=smoothstep(-.001,.001,texture(shadowMap,q.xy+vec2(x,y)*.0013).r-q.z+.001);
+ vis/=9.;float film=step(.7,mat)*(1.-step(1.7,mat));
+ float grain=noise2(uv*vec2(76.,31.)),vein=sin(uv.y*101.+4.*noise2(uv*9.));
+ vec3 c=C*(.69+.27*noise2(uv*7.)+.20*grain+film*.06*vein);
+ float diffuse=max(dot(n,l),0.),edge=pow(1.-abs(dot(n,v)),2.6),spec=pow(max(dot(n,normalize(l+v)),0.),mix(34.,61.,film));
+ vec3 back=normalize(vec3(1.,.6,-.85));
+ vec3 lit=c*(.085+1.42*diffuse*(.12+.88*vis))+c*vec3(.38,.78,.96)*max(dot(n,back),0.)*.49;
+ lit+=c*(.08+.40*film)*max(dot(-n,l),0.)*(.25+.75*vis)+vec3(1.,.94,.78)*spec*vis*.58+mix(c,vec3(.62,.86,.9),.29)*edge*.18;
+ lit*=.21+.79*smoothstep(-4.5,1.6,P.z);frag=vec4(pow(1.-exp(-lit*1.58),vec3(.78)),1.);
 }
 `;
-function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
-try{
-const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertexSource));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragmentSource));gl.linkProgram(program);
-if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
-gl.useProgram(program);
+const canvas=document.getElementById('art'),stage=document.getElementById('stage'),el=id=>document.getElementById(id);
+const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});if(!gl)throw Error('WebGL2 is required.');
+function compile(type,source){let s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vs));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+const U=Object.fromEntries(['pass','aspect','fade','clock','shadowMap'].map(n=>[n,gl.getUniformLocation(program,n)]));
+const depth=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,depth);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,1024,1024,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+for(let [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+const fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Shadow buffer unavailable');gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+function release(c){if(c.gpu){gl.deleteVertexArray(c.vao);gl.deleteBuffer(c.gpu);}}
+function upload(c){if(!c.gpu){c.gpu=gl.createBuffer();c.vao=gl.createVertexArray();gl.bindVertexArray(c.vao);gl.bindBuffer(gl.ARRAY_BUFFER,c.gpu);gl.bufferData(gl.ARRAY_BUFFER,c.data.byteLength,gl.DYNAMIC_DRAW);let off=0;[3,3,3,3,4].forEach((s,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,64,off*4);off+=s;});}
+ if(c.uploaded<c.count){gl.bindBuffer(gl.ARRAY_BUFFER,c.gpu);gl.bufferSubData(gl.ARRAY_BUFFER,c.uploaded*64,c.data.subarray(c.uploaded*16,c.count*16));c.uploaded=c.count;}}
+let accum=0,paused=false,last=0,elapsed=0,frames=0;
+function draw(){let shown=colonies.slice(0,Math.ceil(colonies.length*Number(el('density').value)));shown.forEach(upload);gl.enable(gl.DEPTH_TEST);gl.uniform1f(U.clock,ticks+accum);gl.uniform1f(U.aspect,canvas.width/canvas.height);
+ for(let pass of [1,0]){gl.bindFramebuffer(gl.FRAMEBUFFER,pass?fbo:null);gl.bindTexture(gl.TEXTURE_2D,pass?null:depth);gl.viewport(0,0,pass?1024:canvas.width,pass?1024:canvas.height);gl.uniform1i(U.pass,pass);gl.clearColor(.007,.005,.012,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ for(let c of shown){gl.uniform1f(U.fade,Math.max(0,Math.min(1,1-(ticks+accum-c.born-c.span)/20)));gl.bindVertexArray(c.vao);gl.drawArrays(gl.TRIANGLES,0,c.count);}}}
+function resize(){let s=el('quality').value==='auto'?1:Number(el('quality').value),r=stage.getBoundingClientRect();canvas.width=Math.max(1,Math.round(r.width*s));canvas.height=Math.max(1,Math.round(r.height*s));draw();}
+restart();resize();new ResizeObserver(resize).observe(stage);
+el('seed').textContent='Regrow';el('seed').onclick=()=>{accum=0;restart();draw();};el('density').oninput=draw;el('quality').onchange=resize;el('pause').onclick=()=>{paused=!paused;el('pause').textContent=paused?'Play':'Pause';};el('full').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else if(stage.requestFullscreen)await stage.requestFullscreen();else stage.classList.toggle('expanded');};stage.onclick=()=>stage.classList.remove('expanded');
+function frame(now){requestAnimationFrame(frame);const dt=last?Math.min(.15,(now-last)/1000):0;last=now;if(document.hidden||paused||!Number(el('speed').value))return;
+ accum+=dt*8*Number(el('speed').value);while(accum>=1){step();accum--;}draw();frames++;elapsed+=dt;if(elapsed>1.5){el('status').textContent=Math.round(frames/elapsed)+' fps';elapsed=frames=0;}}
+requestAnimationFrame(frame);
 
-const uniforms=Object.fromEntries(['clock','seed','resolution','density'].map(name=>[name,gl.getUniformLocation(program,name)]));
-const urlSeed=new URLSearchParams(location.search).get('seed');
-let seed=urlSeed===null?crypto.getRandomValues(new Uint32Array(1))[0]:Number(urlSeed)>>>0;
-let time=0,paused=false,scale=1,elapsed=0,frames=0,last=0;
-function resize(){
- const box=stage.getBoundingClientRect(),quality=el('quality').value;
- const ratio=quality==='auto'?Math.min(1,1120/box.width)*scale:Number(quality);
- canvas.width=Math.max(1,Math.round(box.width*ratio));canvas.height=Math.max(1,Math.round(box.height*ratio));
- gl.viewport(0,0,canvas.width,canvas.height);
-}
-function draw(){
- gl.uniform2f(uniforms.resolution,canvas.width,canvas.height);gl.uniform1f(uniforms.clock,time);
- gl.uniform1f(uniforms.seed,(seed%65521)*.02371);gl.uniform1f(uniforms.density,Number(el('density').value));
- gl.drawArrays(gl.TRIANGLES,0,3);
-}
-el('seed').onclick=()=>{seed=crypto.getRandomValues(new Uint32Array(1))[0];time=0;draw();};
-el('density').oninput=draw;el('quality').onchange=()=>{scale=1;resize();draw();};
-el('pause').onclick=()=>{paused=!paused;el('pause').textContent=paused?'Play':'Pause';};
-el('full').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else if(stage.requestFullscreen)await stage.requestFullscreen();else stage.classList.toggle('expanded');};
-stage.onclick=()=>stage.classList.remove('expanded');
-new ResizeObserver(()=>{resize();draw();}).observe(stage);resize();draw();
-function animate(now){
- requestAnimationFrame(animate);const dt=last?(now-last)/1000:0;last=now;
- if(document.hidden||paused||Number(el('speed').value)===0)return;
- time+=Math.min(dt,.12)*Number(el('speed').value);draw();elapsed+=dt;frames++;
- if(elapsed>1.5){const fps=frames/elapsed;el('status').textContent=Math.round(fps)+' fps / seed '+seed;
- if(el('quality').value==='auto'&&fps<40&&scale>.43){scale=Math.max(.43,scale*.82);resize();}
- elapsed=0;frames=0;}
-}
-requestAnimationFrame(animate);
-}catch(error){fail(error.message);}
-})();
-
-</script></body></html>
+}catch(e){let panel=document.getElementById('error');panel.hidden=false;panel.textContent=e.message;}})();</script></body></html>
