@@ -1,172 +1,155 @@
 <!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Impossible Taxonomy — LifeAfterLogic Lab</title><style>
 *{box-sizing:border-box}body{margin:0;background:#0a0a0a;color:#ddd;font:13px Arial,sans-serif}header,footer,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 22px;border-bottom:1px solid #292929}a{color:inherit;text-decoration:none}h1{font-size:19px;font-weight:400;margin:0}small,output{font:10px monospace;color:#aaa}#stage{position:relative;background:black;height: min(76vh,62vw);min-height:260px}canvas{width:100%;height:100%;display:block}#stage:fullscreen,#stage.expanded{width:100vw;height:100dvh}#stage.expanded{position:fixed;inset:0;z-index:100}.controls{justify-content:flex-start}label{display:flex;gap:8px;align-items:center}input{width:95px;accent-color:#c4bca8}button,.version{background:#171717;color:#ddd;border:1px solid #444;padding:9px 12px;font:11px monospace;cursor:pointer}#versions{display:flex;flex-wrap:wrap;gap:6px}#error{position:absolute;inset:0;display:grid;place-items:center;white-space:pre-wrap;padding:24px;text-align:center}#error[hidden]{display:none}@media(max-width:600px){header,footer,.controls{padding:12px;gap:10px}h1{font-size:16px}#stage{height:65vw;min-height:240px}input{width:75px}}
-.version[aria-current]{background:#ddd;color:#111}</style></head><body><header><a id="home" href="https://tmoreno-01.github.io/thelab/">← lab</a><h1>Impossible Taxonomy</h1><small>LIVE STUDY / V.15</small></header><div id="stage"><canvas id="art"></canvas><div id="error" hidden></div></div><div class="controls"><label>Growth speed <input id="speed" type="range" min="0" max="2" step=".01" value="1"></label><label>Density <input id="density" type="range" min=".35" max="1" step=".01" value="1"></label><label>Quality <select id="quality"><option value="auto">Auto</option><option value="1">Full</option><option value=".65">Low</option></select></label><button id="pause">Pause</button><button id="seed">New seed</button><button id="full">Fullscreen</button><output id="status">Initialising</output></div><footer><span>Procedural growth / real-time 3D</span><div id="versions"><a class="version" href="./versions/v.01/">v.01</a><a class="version" href="./versions/v.02/">v.02</a><a class="version" href="./versions/v.03/">v.03</a><a class="version" href="./versions/v.04/">v.04</a><a class="version" href="./versions/v.05/">v.05</a><a class="version" href="./versions/v.06/">v.06</a><a class="version" href="./versions/v.07/">v.07</a><a class="version" href="./versions/v.08/">v.08</a><a class="version" href="./versions/v.09/">v.09</a><a class="version" href="./versions/v.10/">v.10</a><a class="version" href="./versions/v.11/">v.11</a><a class="version" href="./versions/v.12/">v.12</a><a class="version" href="./versions/v.13/">v.13</a><a class="version" href="./versions/v.14/">v.14</a><a class="version" href="./versions/v.15/" aria-current="page">v.15</a></div></footer><script>
+.version[aria-current]{background:#ddd;color:#111}</style></head><body><header><a id="home" href="https://tmoreno-01.github.io/thelab/">← lab</a><h1>Impossible Taxonomy</h1><small>LIVE STUDY / V.16</small></header><div id="stage"><canvas id="art"></canvas><div id="error" hidden></div></div><div class="controls"><label>Growth speed <input id="speed" type="range" min="0" max="2" step=".01" value="1"></label><label>Density <input id="density" type="range" min=".35" max="1" step=".01" value="1"></label><label>Quality <select id="quality"><option value="auto">Auto</option><option value="1">Full</option><option value=".65">Low</option></select></label><button id="pause">Pause</button><button id="seed">New seed</button><button id="full">Fullscreen</button><output id="status">Initialising</output></div><footer><span>Procedural growth / real-time 3D</span><div id="versions"><a class="version" href="./versions/v.01/">v.01</a><a class="version" href="./versions/v.02/">v.02</a><a class="version" href="./versions/v.03/">v.03</a><a class="version" href="./versions/v.04/">v.04</a><a class="version" href="./versions/v.05/">v.05</a><a class="version" href="./versions/v.06/">v.06</a><a class="version" href="./versions/v.07/">v.07</a><a class="version" href="./versions/v.08/">v.08</a><a class="version" href="./versions/v.09/">v.09</a><a class="version" href="./versions/v.10/">v.10</a><a class="version" href="./versions/v.11/">v.11</a><a class="version" href="./versions/v.12/">v.12</a><a class="version" href="./versions/v.13/">v.13</a><a class="version" href="./versions/v.14/">v.14</a><a class="version" href="./versions/v.15/">v.15</a><a class="version" href="./versions/v.16/" aria-current="page">v.16</a></div></footer><script>
 (() => {
 'use strict';
 const el = id => document.getElementById(id);
 const canvas = el('art'), stage = el('stage');
-const gl = canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
+const gl = canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});
 function fail(message){ el('error').hidden=false; el('error').textContent=message; }
 if(!gl){fail('This experiment requires WebGL2.');return;}
-const vertexSource = `#version 300 es
+const vertexSource=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}
+`;
+const fragmentSource=`#version 300 es
 precision highp float;
-layout(location=0) in vec3 position;
-layout(location=1) in vec3 normal;
-layout(location=2) in vec3 pigment;
-layout(location=3) in vec3 root;
-layout(location=4) in vec4 traits;
-layout(location=5) in vec2 uv;
-uniform float clock,aspect;
-out vec3 N,C,P;
-out vec2 tex;
-out float kind;
-void main(){
- float family=traits.y, phase=traits.z, along=traits.x;
- float localPhase=phase+.41*root.x+.32*sin(root.y*2.1+phase);
- float time=clock*(.20+.055*sin(phase))+localPhase;
- float pulse=.5+.5*sin(time+.62*sin(time*2.11+phase));
- float exposed=smoothstep(along*.68-.22,along*.68+.22,pulse);
- float opening=.06+.94*exposed;
- vec3 offset=position-root;
- float lag=sin(clock*.91+localPhase+along*4.8);
- float turn=(1.-opening)*(1.05+.45*sin(family))+lag*(.12+.16*along);
- mat2 rot=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
- offset.yz=rot*offset.yz;
- vec3 p=root+opening*offset;
- float wave=p.x*.67+clock*.59+phase;
- p.y+=.42*sin(wave)+.16*sin(p.x*1.4-clock*.47+phase);
- p.z+=.38*cos(wave*.83+phase);
- p.x+=.28*sin(clock*.33+phase);
- p.z+=.64*sin(clock*.22+phase);
- N=normal;N.yz=rot*N.yz;N.x-=N.y*.28*cos(wave);
- P=p;C=pigment;kind=family;tex=uv;
- float z=12.-p.z;
- gl_Position=vec4(p.x*3.9/aspect,p.y*3.9,(z-.55)*1.022-.55,z);
-}`;
-const fragmentSource = `#version 300 es
-precision highp float;
-in vec3 N,C,P;in vec2 tex;in float kind;
+uniform vec2 resolution;
+uniform float clock,seed,density;
 out vec4 color;
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+mat2 rotate(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+float noise3(vec3 p){
+ vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+1.),f.x),f.y),f.z);
+}
+float smoothUnion(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+vec2 organism(vec3 p,float layer){
+ float t=clock;float k=seed+layer*17.1;
+ p.xy=rotate(layer*1.71+.4*sin(k)+.14*sin(t*.13+k))*p.xy;
+ p.x+=t*(.12+.055*layer)+k;
+ float course=floor((p.x+2.8)/5.6),x=mod(p.x+2.8,5.6)-2.8;
+ float id=hash(vec3(course,layer,k)),s=id*6.283;
+ float age=t*(.41+.26*id)+s+course*2.1;
+ age+=1.7*(noise3(vec3(t*.18,course+s,layer))-.5);
+ float bend=.58*sin(p.x*.97+k+t*.26)+.33*sin(p.x*1.9-t*.31+k);
+ vec3 q=vec3(x,p.y-bend-(layer-1.)*.52,p.z-layer*.99+.48*sin(p.x*.85+k+t*.28));
+ q.yz=rotate(.62*sin(x*1.35+s)+s+.3*sin(age))*q.yz;
+ float longitudinal=clamp((x+2.4)/4.8,0.,1.);
+ float taper=pow(max(.008,1.-pow(abs(x)/2.72,2.)),.72);
+ float wave=.5+.5*sin(age-x*1.85+.7*sin(x*2.3-age*.48));
+ float opening=smoothstep(.08,.88,wave);
+ float width=(.45+.56*opening+.17*sin(2.3*x+s))*taper;
+ vec2 v=q.yz/vec2(1.,mix(.39,1.05,id));float angle=atan(v.y,v.x),r=length(v);
+ float pleat=sin(angle*4.+2.*x+s)*.065+sin(angle*7.-3.*x)*.028;
+ float skin=r-width*(1.+pleat);
+ float stripe=x*(5.5+8.*id)+s+1.35*sin(angle+2.*x)+.43*sin(angle*3.+age*.45);
+ float rib=length(vec2(skin*.77,sin(stripe)*.115))-(.030+.026*taper+.015*sin(angle*2.+s));
+ float mouth=cos(angle+.98*sin(1.3*x+s)+s);
+ rib=max(rib,(mouth-.80)*.21);
+ float keel=length(vec2(skin*.8,(mouth-.78)*.79))-.094*taper;
+ float wall=max(abs(skin)*.70-.021,(mouth+.59+.34*sin(x*2.+age*.46))*.32);
+ float folds=abs(skin+.16+.08*sin(5.*angle+3.*x))*.67-.022;
+ folds=max(folds,max((mouth+.70)*.28,(sin(2.4*x+s)-.28)*.18));
+ float distance=smoothUnion(smoothUnion(rib,keel,.069),min(wall,folds),.055);
+ float material=layer*4.+step(min(rib,keel),min(wall,folds))*.2;
+ // Secondary tissue forms where the advancing crest intersects the shell.
+ float bed=length(vec2((r-width*.84)*.78,(mouth-.55)*.58))-.18*taper;
+ if(bed<.22){
+   vec3 u=vec3(x*1.3,v*1.6);u+=.095*sin(u.yzx*7.+vec3(age*.52,s,-age*.33));
+   vec3 h=u*15.;float lace=abs(dot(sin(h),cos(h.zxy)))*.029-.011;
+   float subdivision=abs(dot(sin(h*2.39+.5),cos(h.yzx*2.39)))*.013-.004;
+   float porous=max(bed,min(lace,max(subdivision,bed+.062)));
+   if(porous<distance){distance=porous;material=layer*4.+1.;}
+ }
+ // Fine fronds split along the outer lip and curl as the crest passes.
+ float radial=r-width;float axial=x+.18*sin(angle*2.+age*.48)+.19*radial*sin(s+angle*3.);
+ float stalk=sin(axial*(13.+3.*id)+.65*sin(radial*7.+s))*.058;
+ float tiltAngle=angle+radial*(.9+.7*sin(axial*5.+age))+.35*radial*radial*sin(age*.7+s);
+ float branch=sin(tiltAngle*6.+s+2.*radial)*.12;
+ float fork=abs(branch)-max(0.,radial-.13)*.29;
+ float feather=length(vec2(stalk,min(abs(branch),abs(fork))))-(.012+.010*id);
+ float extent=(.18+.53*opening+.12*sin(6.*x))*taper*(.62+.55*sin(x*2.2+s)*sin(x*2.2+s));
+ feather=max(feather,max(-radial-.035,radial-extent));
+ feather=max(feather,(cos(angle+.6*x+s)-.78)*.21);
+ if(feather<distance){distance=feather;material=layer*4.+1.;}
+ float cap=abs(x)-2.66;return vec2(max(distance,cap),material);
+}
+vec2 field(vec3 p){
+ vec2 a=organism(p,0.),b=organism(p,1.);if(b.x<a.x)a=b;
+ if(density>.48){b=organism(p,2.);if(b.x<a.x)a=b;} if(density>.82&&p.z>1.6){b=organism(p+vec3(0.,1.3,0.),3.);if(b.x<a.x)a=b;}return a;
+}
+vec3 normalAt(vec3 p,float e){
+ vec2 h=vec2(e,-e);return normalize(h.xyy*field(p+h.xyy).x+h.yyx*field(p+h.yyx).x+h.yxy*field(p+h.yxy).x+h.xxx*field(p+h.xxx).x);
+}
+vec3 dye(float family,float cluster){
+ float hue=fract(.12+.045*sin(seed)+family*.315+.09*cluster);
+ return .06+.89*pow(.5+.5*cos(6.283*(hue+vec3(.01,-.23,-.53))),vec3(1.7));
+}
 void main(){
- vec3 n=normalize(N),v=normalize(vec3(0.,0.,12.)-P);if(dot(n,v)<0.)n=-n;
- vec3 l=normalize(vec3(-3.8,4.6,4.)-P),back=normalize(vec3(3.,1.,-1.5)-P);
- float grain=noise(tex*vec2(32.,13.)),ridges=sin(tex.y*78.+2.2*sin(tex.x*16.));
- float membrane=1.-step(.4,abs(kind-2.)),mineral=step(3.5,kind);
- float fibre=sin(tex.y*145.+sin(tex.x*29.)+grain*2.);
- float detail=(.10+.40*mineral)*grain+.06*ridges+.085*fibre*membrane;
- float dif=max(dot(n,l),0.),rim=pow(1.-abs(dot(n,v)),2.4);
- float spec=pow(max(dot(n,normalize(v+l)),0.),mix(42.,13.,mineral));
- float depth=.075+.925*smoothstep(-4.5,2.5,P.z);
- float occlusion=.47+.53*smoothstep(0.,.42,tex.x);
- vec3 light=C*(.10+1.2*dif+detail)*occlusion;
- light+=vec3(.28,.76,.85)*C*(.26+.70*membrane)*max(dot(n,back),0.);
- light+=vec3(.96,.93,.67)*spec*(.40+.35*membrane)+mix(C,vec3(.64,.89,1.),.35)*rim*(.16+.43*membrane);
- light*=depth*(.80+.4*exp(-.15*dot(P.xy,P.xy)));
- color=vec4(pow(1.-exp(-light*1.65),vec3(.79)),1.);
-}`;
+ vec2 uv=(2.*gl_FragCoord.xy-resolution)/resolution.y;
+ vec3 eye=vec3(.16*sin(clock*.17),.18*cos(clock*.13),-3.95),ray=normalize(vec3(uv*.61,1.));
+ float travel=.18;vec2 hit;bool found=false;
+ for(int i=0;i<110;i++){
+  vec3 p=eye+ray*travel;hit=field(p);float eps=.0018+travel*.00047;
+  if(hit.x<eps){found=true;break;}travel+=clamp(hit.x*.68,.003,.60);if(travel>10.)break;
+ }
+ if(!found){color=vec4(.007,.006,.013,1.);return;}
+ vec3 p=eye+ray*travel,n=normalAt(p,.0032+travel*.0003);
+ vec3 key=normalize(vec3(-2.4,3.35,-2.3)-p);
+ float shadow=1.,d=.035;
+ for(int i=0;i<13;i++){float f=field(p+n*.016+key*d).x;shadow=min(shadow,10.*f/d);d+=clamp(f,.046,.34);}
+ shadow=clamp(shadow,.06,1.);
+ float ao=clamp(.38+1.5*field(p+n*.13).x+1.25*field(p+n*.33).x,.30,1.);
+ float family=floor(hit.y/4.),cluster=step(.8,mod(hit.y,4.));
+ float grain=noise3(p*58.),marble=noise3(p*4.+noise3(p*9.));
+ vec3 c=dye(family,cluster);c=mix(c,vec3(.89,.79,.55),.19*marble+.21*cluster);
+ float striae=sin(p.x*119.+7.*noise3(p*7.));
+ c*=.70+.43*marble+.22*grain+.07*striae;
+ float diffuse=max(dot(n,key),0.),edge=pow(1.-abs(dot(n,-ray)),2.5);
+ float spec=pow(max(dot(n,normalize(key-ray)),0.),mix(44.,12.,cluster));
+ vec3 back=normalize(vec3(2.,1.8,2.)-p);
+ vec3 lit=c*(.095+1.55*shadow*diffuse)*ao;
+ lit+=c*vec3(.40,.88,.96)*(.10+.58*max(dot(n,back),0.))*ao;
+ lit+=vec3(.99,.94,.72)*shadow*spec*.65+mix(c,vec3(.58,.84,.89),.27)*edge*.19;
+ lit*=exp(-.17*max(travel-3.,0.));color=vec4(pow(1.-exp(-lit*1.65),vec3(.79)),1.);
+}
+`;
 function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 try{
 const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertexSource));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragmentSource));gl.linkProgram(program);
 if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
 gl.useProgram(program);
-const vertices=gl.createBuffer(),indices=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vertices);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
-let offset=0;[3,3,3,3,4,2].forEach((size,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,gl.FLOAT,false,72,offset*4);offset+=size;});
-const clockUniform=gl.getUniformLocation(program,'clock'),aspectUniform=gl.getUniformLocation(program,'aspect');
-const tau=Math.PI*2,{sin,cos}=Math;
-const add=(a,b)=>a.map((v,i)=>v+b[i]),scale=(a,k)=>a.map(v=>v*k),sub=(a,b)=>add(a,scale(b,-1)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>scale(a,1/(Math.hypot(...a)||1));
-const palette=[[.77,.95,.08],[.86,.18,.47],[.18,.67,.62],[.55,.25,.81],[.93,.52,.13],[.63,.84,.94]];
-let seed=0,time=0,paused=false,drawCount=0,drawEnds=[],speed=1;
-function build(value){
- seed=value>>>0;let state=seed;function rand(){state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296;}
- const data=[],faces=[];drawEnds=[];
- let pigment,phase;
- function tube(points,radius,anchor,kind,sides=7,flatten=1){
-  let axis=[0,0,1],first=data.length/18;
-  for(let j=0;j<points.length;j++){
-   let u=j/(points.length-1),p=points[j],direction=unit(sub(points[Math.min(j+1,points.length-1)],points[Math.max(0,j-1)]));
-   if(Math.abs(direction.reduce((s,x,k)=>s+x*axis[k],0))>.989)axis=[0,1,0];
-   axis=unit(cross(direction,cross(axis,direction)));let tangent=cross(direction,axis),r=radius(u);
-   for(let k=0;k<sides;k++){
-    let a=tau*k/sides,n=unit(add(scale(axis,cos(a)/flatten),scale(tangent,sin(a)))),v=add(p,add(scale(axis,r*cos(a)*flatten),scale(tangent,r*sin(a))));
-    data.push(...v,...n,...pigment,...anchor(u),u,kind,phase,0,u,k/sides);
-    if(j){let b=first+j*sides+k,c=first+j*sides+(k+1)%sides;faces.push(b-sides,c-sides,b,c-sides,c,b);}
-   }
-  }
- }
- const samples=(n,fn)=>Array.from({length:n+1},(_,k)=>fn(k/n));
- for(let colony=0;colony<8;colony++){
-  phase=rand()*tau;let tilt=(rand()-.5)*1.28,dir=rand()<.5?-1:1;
-  let baseY=colony===0?.35:colony===1?-1.45:(rand()-.5)*7,z=colony<2?1.0+colony*.7:-1-rand()*4;
-  let amp=.62+rand()*.63,freq=3+rand()*5;
-  function spine(u){let x=(u-.5)*13*dir;return [x,baseY+x*tilt*.52+amp*sin(u*freq+phase),z+.78*cos(5*u+phase)];}
-  let primary=(colony===0?(seed%3===0?2:0):colony===1?1:Math.floor(rand()*6)),secondary=(primary+1+Math.floor(rand()*5))%6;
-  pigment=palette[primary];tube(samples(72,spine),u=>.10+.058*sin(u*10+phase)**2,spine,0,10);
-  const sites=colony<3?32:19;
-  for(let j=0;j<sites;j++){
-   let u=(j+rand()*.78)/sites,origin=spine(u),fixed=()=>origin,angle=phase+u*4+(j%2)*Math.PI;
-   let w=.6+rand()*1.05,reach=.5+rand()*1.25,sign=dir;
-   function place(a,b,c){return add(origin,[a*sign,b*cos(angle)-c*sin(angle),b*sin(angle)+c*cos(angle)]);}
-   let type=Math.floor((u*3+colony+rand()*.75)%1.0*6);
-   if(colony===0&&u>.22&&u<.72)type=0;
-   if(colony===1&&u>.56&&u<.80)type=1;
-   pigment=palette[rand()<.74?primary:secondary];
-   if(type===0){ // Bent ribs with a hooked growing tip.
-    tube(samples(24,t=>place(reach*(1-cos(t*3.5)),w*sin(t*3.5),.26*t*t)),t=>.018+.072*(1-t),fixed,0,8);
-   }else if(type===1){ // Fan of forked capillaries sharing a single attachment.
-    for(let k=-3;k<=3;k++){
-     const ray=t=>place(.85*t+.17*sin(t*5)*k/3,w*t*(1-.22*t)+.08*sin(6*t+k)*t,k*.15*t*t);
-     tube(samples(13,ray),t=>.008+.03*(1-t),fixed,1,5);
-     for(let h=1;h<=3;h++){let b=ray(.22*h);
-      tube(samples(7,t=>add(b,[.22*t,.13*t*sin(angle+k),(.14+.03*h)*t*cos(k)+.13*t*t])),t=>.004+.014*(1-t),fixed,1,5);}
-    }
-   }else if(type===2){ // Pleated folded blade, broad in its middle.
-    let first=data.length/18;
-    function sheet(t,q){return place(t*reach*1.9,w*(.52*sin(t*3.8)+q*.43*sin(Math.PI*t)),.23*sin(t*6+q*2)+.085*cos(q*13+t*8)*sin(Math.PI*t));}
-    for(let h=0;h<=20;h++)for(let k=0;k<=10;k++){
-     let t=h/20,q=k/5-1,p=sheet(t,q),n=unit(cross(sub(sheet(t+.002,q),p),sub(sheet(t,q+.002),p)));
-     data.push(...p,...n,...pigment,...origin,t,2,phase,0,t,k/10);
-     if(h&&k){let b=first+h*11+k;faces.push(b-12,b-1,b,b-12,b,b-11);}
-    }
-   }else if(type===3){ // A corkscrew with a loosening outer coil.
-    let turns=1.3+rand()*2.4;tube(samples(36,t=>place(reach*t,.36*w*t*sin(turns*t*tau),.44*w*t*(1-cos(turns*t*tau)))),t=>.009+.046*(1-t),fixed,3,7);
-   }else if(type===4){ // Nodular crust growing in uneven bunches.
-    for(let h=0;h<9;h++){let x=rand()*.7,y=rand()*.45,b=rand()*.52,r=.045+.13*rand();
-     tube(samples(9,t=>place(x+.13*t,y+t*.31,b+.07*sin(t*3))),t=>.006+r*Math.pow(sin(Math.PI*t),.68)*(1+.19*cos(15*t+h)),fixed,4,8);}
-   }else{ // Perforated basket of strands with fine cross braces.
-    for(let k=0;k<6;k++){let a=k*tau/6;
-     tube(samples(22,t=>place(t*reach*1.8,w*sin(Math.PI*t)*.48*cos(a+t*3),w*sin(Math.PI*t)*.48*sin(a+t*3))),t=>.014+.022*sin(Math.PI*t),fixed,5,6);}
-    for(let k=1;k<5;k++){let t=k/5;
-     tube(samples(18,q=>place(t*reach*1.8,w*sin(Math.PI*t)*.48*cos(t*3+q*tau),w*sin(Math.PI*t)*.48*sin(t*3+q*tau))),()=>.014,fixed,5,5);}
-   }
-  }
-  drawEnds.push(faces.length);
- }
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
- gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(faces),gl.STATIC_DRAW);
- density();time=0;
+
+const uniforms=Object.fromEntries(['clock','seed','resolution','density'].map(name=>[name,gl.getUniformLocation(program,name)]));
+const urlSeed=new URLSearchParams(location.search).get('seed');
+let seed=urlSeed===null?crypto.getRandomValues(new Uint32Array(1))[0]:Number(urlSeed)>>>0;
+let time=0,paused=false,scale=1,elapsed=0,frames=0,last=0;
+function resize(){
+ const box=stage.getBoundingClientRect(),quality=el('quality').value;
+ const ratio=quality==='auto'?Math.min(1,1120/box.width)*scale:Number(quality);
+ canvas.width=Math.max(1,Math.round(box.width*ratio));canvas.height=Math.max(1,Math.round(box.height*ratio));
+ gl.viewport(0,0,canvas.width,canvas.height);
 }
-function density(){drawCount=drawEnds[Math.max(1,Math.ceil(drawEnds.length*Number(el('density').value)))-1];}
-let autoScale=1;
-function resize(){const rect=stage.getBoundingClientRect(),ratio=el('quality').value==='auto'?autoScale:Number(el('quality').value);canvas.width=Math.max(1,Math.round(rect.width*ratio));canvas.height=Math.max(1,Math.round(rect.height*ratio));gl.viewport(0,0,canvas.width,canvas.height);}
-function draw(){gl.clearColor(.004,.003,.008,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(clockUniform,time);gl.uniform1f(aspectUniform,canvas.width/canvas.height);gl.drawElements(gl.TRIANGLES,drawCount,gl.UNSIGNED_INT,0);}
-gl.enable(gl.DEPTH_TEST);
-const rawSeed=new URLSearchParams(location.search).get('seed');
-const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
-build(rawSeed===null?randomSeed():Number(rawSeed));resize();new ResizeObserver(()=>{resize();draw();}).observe(stage);
-el('seed').onclick=()=>{build(randomSeed());draw();};el('speed').oninput=()=>{speed=Number(el('speed').value);};
-el('density').oninput=()=>{density();draw();};el('quality').onchange=()=>{resize();draw();};
+function draw(){
+ gl.uniform2f(uniforms.resolution,canvas.width,canvas.height);gl.uniform1f(uniforms.clock,time);
+ gl.uniform1f(uniforms.seed,(seed%65521)*.02371);gl.uniform1f(uniforms.density,Number(el('density').value));
+ gl.drawArrays(gl.TRIANGLES,0,3);
+}
+el('seed').onclick=()=>{seed=crypto.getRandomValues(new Uint32Array(1))[0];time=0;draw();};
+el('density').oninput=draw;el('quality').onchange=()=>{scale=1;resize();draw();};
 el('pause').onclick=()=>{paused=!paused;el('pause').textContent=paused?'Play':'Pause';};
 el('full').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else if(stage.requestFullscreen)await stage.requestFullscreen();else stage.classList.toggle('expanded');};
 stage.onclick=()=>stage.classList.remove('expanded');
-let last=0,elapsed=0,frames=0;
-function animate(now){requestAnimationFrame(animate);const dt=last?Math.min(.12,(now-last)/1000):0;last=now;
- if(!document.hidden&&!paused){time+=dt*speed;draw();elapsed+=dt;frames++;}
- if(elapsed>=2){const fps=frames/elapsed;el('status').textContent=Math.round(fps)+' fps / seed '+seed;
- if(el('quality').value==='auto'&&fps<43&&autoScale>.65){autoScale=Math.max(.65,autoScale-.09);resize();}
- elapsed=frames=0;}}
-draw();requestAnimationFrame(animate);
+new ResizeObserver(()=>{resize();draw();}).observe(stage);resize();draw();
+function animate(now){
+ requestAnimationFrame(animate);const dt=last?(now-last)/1000:0;last=now;
+ if(document.hidden||paused||Number(el('speed').value)===0)return;
+ time+=Math.min(dt,.12)*Number(el('speed').value);draw();elapsed+=dt;frames++;
+ if(elapsed>1.5){const fps=frames/elapsed;el('status').textContent=Math.round(fps)+' fps / seed '+seed;
+ if(el('quality').value==='auto'&&fps<40&&scale>.43){scale=Math.max(.43,scale*.82);resize();}
+ elapsed=0;frames=0;}
+}
+requestAnimationFrame(animate);
 }catch(error){fail(error.message);}
 })();
 
