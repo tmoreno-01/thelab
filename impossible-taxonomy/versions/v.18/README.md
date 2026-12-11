@@ -1,0 +1,1 @@
+Stochastic growth in a shared density volume. Contacts fuse, tissue erodes, and light is attenuated through the volume. WebGL2 required.
