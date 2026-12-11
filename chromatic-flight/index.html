@@ -1,88 +1,103 @@
-<!doctype html>
-<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Chromatic Flight — LifeAfterLogic Lab</title>
-<style>
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Chromatic Flight — v.02</title><style>
 *{box-sizing:border-box}html,body{margin:0;background:#f5f5ee;color:#242722;font:13px/1.45 Arial,Helvetica,sans-serif}body{min-height:100svh}header,footer{display:flex;align-items:center;justify-content:space-between;padding:14px clamp(15px,3vw,38px);gap:12px}header a,footer a{color:inherit;text-decoration:none}header span{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#676c62}.stage{position:relative;height:clamp(380px,78svh,1000px);overflow:hidden;background:#edf2e6;isolation:isolate;margin:0 clamp(8px,1.5vw,22px);touch-action:none}canvas{display:block;width:100%;height:100%;touch-action:none}.hint{position:absolute;bottom:14px;left:15px;font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#586052;pointer-events:none}.status{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;pointer-events:none}.status[hidden]{display:none}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;padding:18px clamp(15px,3vw,38px);border-bottom:1px solid #d9ddd3}.controls label{display:flex;align-items:center;gap:8px;font-size:11px}.controls input[type=range]{width:110px;accent-color:#242722}.controls button,.filelabel,.versions a{border:1px solid #b9beb2;background:transparent;border-radius:0;color:inherit;font:inherit;padding:9px 13px;cursor:pointer}.filelabel input{position:absolute;opacity:0;width:1px;height:1px}.filelabel:focus-within,button:focus-visible,a:focus-visible{outline:2px solid #242722;outline-offset:3px}.filelabel{display:inline-flex!important}.note{padding:10px clamp(15px,3vw,38px);max-width:900px;color:#6c7267;font-size:11px}.note a{color:inherit}.versions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.versions a{background:#242722;color:#fff}.stage:fullscreen{margin:0;height:100%;width:100%}.stage:fullscreen .hint{bottom:24px}@media(max-width:600px){header{padding-top:12px}.stage{height:68svh;min-height:340px;margin:0 8px}.controls{gap:12px;justify-content:space-between}.controls label{flex:1 1 125px}.controls input[type=range]{width:90px}footer{flex-wrap:wrap}}
-</style></head><body><header><a id="home" href="../">LifeAfterLogic / lab</a><span>Chromatic Flight / v.01</span></header><main><div class="stage" id="stage"><canvas id="canvas" aria-label="Interactive coloured pigment orbiting a hovering hummingbird"></canvas><div class="status" id="status">Preparing specimen…</div><div class="hint">Move to disturb · press to disperse · release to reform</div></div><div class="controls"><label>Airflow <input id="flow" type="range" min="0" max="100" value="45"></label><label>Pigment <input id="amount" type="range" min="15" max="100" value="72"></label><label>Hover <input id="hover" type="range" min="0" max="100" value="35"></label><button id="reset">Reset</button><button id="pause">Pause</button><button id="full">Fullscreen</button><label class="filelabel">Replace specimen<input type="file" id="file" accept="image/*"></label></div><div class="note">v.01 — photographic specimen, inferred silhouette and thickness, three-dimensional particle positions. The bird has subtle hovering motion, not independently animated wings. Photograph: <a href="https://unsplash.com/photos/a-hummingbird-hovers-against-a-bright-white-background-LCpyhqukIsg">Alfonso Betancourt / Unsplash</a>. A local replacement image stays on your device.</div></main><footer><span>Interactive material study</span><nav class="versions" aria-label="Versions"><a id="v01" aria-current="page">v.01</a></nav></footer>
-<script>
-'use strict';
-const $=id=>document.getElementById(id), canvas=$('canvas'),stage=$('stage'),ctx=canvas.getContext('2d',{alpha:false});
-const base=location.pathname.includes('/versions/v.01/')?'../../':'./';$('home').href=base+'../';$('v01').href=base+'versions/v.01/';
-const source='https://images.unsplash.com/photo-1773594931562-49931b004af2?auto=format&fit=max&w=2000&q=88';
-const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=(a,b,x)=>{let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)},rand=(a,b)=>a+Math.random()*(b-a),gauss=()=>Math.sqrt(-2*Math.log(Math.max(1e-7,Math.random())))*Math.cos(6.2831853*Math.random());
-let W=0,H=0,dpr=1,scale=1,cx=0,cy=0,photo=null,field=null,fw=0,fh=0,bw=1,bh=1,sourceAlpha=true,ready=false,paused=false,visible=true,t=0,last=0,shiftX=0,shiftY=0,rot=0;
-const pointer={x:0,y:0,vx:0,vy:0,active:false,down:false,last:0},pal=[[32,24,188],[223,32,17],[158,204,5],[235,112,0],[28,29,26],[111,39,188]];
-let particles=[],sprites=[],groups=[],count=0,loadSerial=0;
-const capacity=matchMedia('(pointer:coarse)').matches?7000:14500;
-function size(){const r=stage.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);dpr=Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.5:2);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);scale=Math.min(W*.73/bw,H*.76/bh);cx=W*.5;cy=H*.48}
-new ResizeObserver(size).observe(stage);size();
-function extract(img){
- const a=document.createElement('canvas');const k=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));a.width=Math.round(img.naturalWidth*k);a.height=Math.round(img.naturalHeight*k);const c=a.getContext('2d',{willReadFrequently:true});c.drawImage(img,0,0,a.width,a.height);const im=c.getImageData(0,0,a.width,a.height),d=im.data,w=a.width,h=a.height;
- // Estimate pale backdrop from the four corners. Retain coloured and dark feather detail.
- const bg=[0,0,0];let ns=0;for(const [xx,yy] of [[0,0],[w-14,0],[0,h-14],[w-14,h-14]])for(let y=Math.max(0,yy);y<Math.min(h,yy+14);y+=3)for(let x=Math.max(0,xx);x<Math.min(w,xx+14);x+=3){let j=(y*w+x)*4;for(let q=0;q<3;q++)bg[q]+=d[j+q];ns++}bg.forEach((v,i)=>bg[i]=v/ns);
- let x0=w,y0=h,x1=0,y1=0,solid=0;
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){let j=4*(y*w+x),r=d[j],g=d[j+1],b=d[j+2],diff=Math.hypot(r-bg[0],g-bg[1],b-bg[2]),al=smooth(17,75,diff)*d[j+3]/255;
- if(d[j+3]<250)al=d[j+3]/255;
- if(al>.68){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);solid++}
- // Remove white matte from semi-transparent feathers.
- if(al>.045&&al<.98){for(let q=0;q<3;q++)d[j+q]=clamp((d[j+q]-(1-al)*bg[q])/al,0,255)}
- d[j+3]=Math.round(al*255)}
- if(solid<100||x1<=x0||y1<=y0)throw Error('No clear subject');
- c.putImageData(im,0,0);const pad=Math.round(Math.max(w,h)*.025);x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(w-1,x1+pad);y1=Math.min(h-1,y1+pad);
- photo=document.createElement('canvas');photo.width=x1-x0+1;photo.height=y1-y0+1;photo.getContext('2d').drawImage(a,x0,y0,photo.width,photo.height,0,0,photo.width,photo.height);sourceAlpha=true;
- buildField();
+
+.stage{background:#e7e9df}.versions a:not([aria-current]){color:#242722;background:transparent}.controls select{font:inherit;padding:7px;background:transparent;border:1px solid #b9beb2}.status{white-space:pre-line}.hint{background:rgba(235,237,227,.75);padding:7px 9px}.stage canvas{outline:none}.note{line-height:1.65}</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body><header><a id="home" href="../">LifeAfterLogic / lab</a><span>Chromatic Flight / v.02</span></header><main><div class="stage" id="stage"><div id="status" class="status">Loading animated 3D specimen…</div><div class="hint">Move to stir pigment · press to scatter · release to gather</div></div><div class="controls"><label>Airflow <input id="flow" type="range" min="0" max="100" value="55"></label><label>Density <input id="amount" type="range" min="20" max="100" value="80"></label><label>Wing speed <input id="flight" type="range" min="15" max="150" value="75"></label><label>Studio light <input id="light" type="range" min="60" max="150" value="100"></label><button id="pause">Pause</button><button id="reset">Reset</button><button id="full">Fullscreen</button><label class="filelabel">Load local rigged GLB<input type="file" id="file" accept=".glb"></label></div><div class="note" id="note">v.02 — actual 3D mesh and animated surface sampling, opaque micro-grains with physically based shading and mutual shadow maps. Real-time raster rendering, not offline ray tracing. Bird model: <a href="https://afk.ai/auto-rig/bird">afk.ai sample (CC0)</a>; alternative: <a href="https://mint.gg/free-3d-models/hovering-hummingbird">Mint hummingbird (CC0)</a>, static mesh with procedural wing deformation. The preview assets are replaceable and are not verified VFX-quality scans. v.01 — photographic cutout and inferred depth.</div></main><footer><span>Interactive material study</span><nav class="versions" aria-label="Versions"><a id="v01">v.01</a><a id="v02" aria-current="page">v.02</a></nav></footer><script>window.addEventListener('error',e=>{let s=document.getElementById('status');if(s&&!s.hidden)s.textContent='Unable to initialise 3D renderer. Try a WebGL2-capable browser or reload.'});</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const $=id=>document.getElementById(id),stage=$('stage'),status=$('status');
+const archive=location.pathname.includes('/versions/v.02/'),root=archive?'../../':'./';$('home').href=root+'../';$('v01').href=root+'versions/v.01/';$('v02').href=root+'versions/v.02/';
+const mobile=matchMedia('(pointer:coarse)').matches, reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const max=mobile?6500:22000,cell=.10,grid=new Map(),samples=[],meshes=[],staticWings=[];
+const palette=['#2920be','#e43e1a','#9ac500','#e99408','#242620','#6741c1'].map(x=>new THREE.Color(x));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),random=(a,b)=>a+(b-a)*Math.random(),normal=()=>Math.sqrt(-2*Math.log(Math.max(Math.random(),1e-8)))*Math.cos(Math.random()*Math.PI*2);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.17;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#e7eade');
+const camera=new THREE.PerspectiveCamera(33,1,.05,50);camera.position.set(3.7,1.25,6.8);camera.lookAt(0,0,0);
+const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment(),env=pmrem.fromScene(room,.055);scene.environment=env.texture;scene.environmentIntensity=.68;room.dispose();pmrem.dispose();
+const key=new THREE.DirectionalLight(0xfff1dd,3.35);key.position.set(-3.5,5.5,4);key.castShadow=true;key.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);Object.assign(key.shadow.camera,{left:-3.5,right:3.5,top:3.5,bottom:-3.5,near:.1,far:15});key.shadow.bias=-.00014;key.shadow.normalBias=.008;key.shadow.radius=3;scene.add(key,key.target);
+const fill=new THREE.DirectionalLight(0xdde9ff,.85);fill.position.set(4,1,2);scene.add(fill);const rim=new THREE.DirectionalLight(0xffffff,2.1);rim.position.set(1,3,-4);scene.add(rim);
+const rootBird=new THREE.Group();scene.add(rootBird);
+let bird=null,mixer=null,ready=false,paused=false,visible=true,stamp=0,t=0,frameId=0,clipName='',generation=0;
+const ptr=new THREE.Vector2(0,0),ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,0,1),0),hit=new THREE.Vector3(),target=new THREE.Vector3();let active=false,pressed=false;
+renderer.domElement.addEventListener('pointermove',e=>{const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);active=true});
+renderer.domElement.addEventListener('pointerdown',e=>{pressed=true;active=true;renderer.domElement.setPointerCapture?.(e.pointerId);const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1)});
+renderer.domElement.addEventListener('pointerup',e=>{pressed=false;if(e.pointerType!=='mouse')active=false});renderer.domElement.addEventListener('pointercancel',()=>{active=false;pressed=false});renderer.domElement.addEventListener('pointerleave',()=>{if(!pressed)active=false});
+const resize=()=>{const r=stage.getBoundingClientRect();renderer.setSize(Math.max(1,r.width),Math.max(1,r.height),false);camera.aspect=r.width/Math.max(1,r.height);camera.position.setLength(camera.aspect<1?9.8:7.8);camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(stage);resize();new IntersectionObserver(es=>visible=es[0].isIntersecting).observe(stage);
+const grainGeo=new THREE.IcosahedronGeometry(1,0);
+// Slightly irregular crushed grains, not luminous sprites.
+const pos=grainGeo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),f=1+.13*Math.sin(x*17+y*31+z*13);pos.setXYZ(i,x*f,y*f,z*f)}grainGeo.computeVertexNormals();
+const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.84,metalness:.015,envMapIntensity:.32,flatShading:true});
+const grains=new THREE.InstancedMesh(grainGeo,mat,max);grains.instanceMatrix.setUsage(THREE.DynamicDrawUsage);grains.castShadow=true;grains.receiveShadow=true;grains.frustumCulled=false;grains.count=0;scene.add(grains);
+const dummy=new THREE.Object3D(),tmp=new THREE.Vector3(),tmp2=new THREE.Vector3(),bounds=new THREE.Box3(),center=new THREE.Vector3(),dim=new THREE.Vector3();
+const particles=[],clumps=[];const color=new THREE.Color();
+function keyOf(x,y,z){return (x+128)*65536+(y+128)*256+z+128}
+function gridCoord(x){return Math.floor(x/cell)}
+function refreshSurface(){
+ grid.clear();for(const s of samples){s.mesh.getVertexPosition(s.index,tmp);s.mesh.localToWorld(tmp);s.x=tmp.x;s.y=tmp.y;s.z=tmp.z;const k=keyOf(gridCoord(s.x),gridCoord(s.y),gridCoord(s.z));let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(s)}
 }
-function buildField(){
- bw=photo.width;bh=photo.height;const r=256/Math.max(bw,bh);fw=Math.max(2,Math.round(bw*r));fh=Math.max(2,Math.round(bh*r));let a=document.createElement('canvas');a.width=fw;a.height=fh;let c=a.getContext('2d',{willReadFrequently:true});c.drawImage(photo,0,0,fw,fh);let d=c.getImageData(0,0,fw,fh).data;field=new Float32Array(fw*fh);
- for(let i=0;i<field.length;i++)field[i]=d[i*4+3]>105?10000:0;
- // Chamfer distance to silhouette edge: converts the flat image into a rounded depth envelope.
- for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){let i=y*fw+x;if(!field[i])continue;field[i]=Math.min(field[i],x?field[i-1]+1:1,y?field[i-fw]+1:1,x&&y?field[i-fw-1]+1.414:1)}
- for(let y=fh-1;y>=0;y--)for(let x=fw-1;x>=0;x--){let i=y*fw+x;if(!field[i])continue;field[i]=Math.min(field[i],x<fw-1?field[i+1]+1:1,y<fh-1?field[i+fw]+1:1,x<fw-1&&y<fh-1?field[i+fw+1]+1.414:1)}
+function closest(x,y,z){let best=.14*.14,near=null;const ix=gridCoord(x),iy=gridCoord(y),iz=gridCoord(z);for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){const a=grid.get(keyOf(ix+dx,iy+dy,iz+dz));if(!a)continue;for(let j=0;j<a.length;j++){const s=a[j],u=x-s.x,v=y-s.y,w=z-s.z,d=u*u+v*v+w*w;if(d<best){best=d;near=s}}}return near}
+function setupParticles(){
+ particles.length=0;clumps.length=0;
+ const total=mobile?8:12;for(let i=0;i<total;i++){let a=2*Math.PI*i/total+random(-.3,.3);clumps.push({phase:a,rate:random(.18,.45),rad:random(.65,1.2),height:random(-.62,.65),spread:random(.085,.19),color:i%palette.length,x:Math.cos(a),y:random(-.5,.5),z:Math.sin(a),tx:0,ty:0,tz:0,seed:random(0,10)})}
+ for(let i=0;i<max;i++){let c=clumps[i%total],sp=c.spread,loose=Math.random()<.13;const ox=normal()*sp*(loose?2.8:1),oy=normal()*sp*.7*(loose?2.8:1),oz=normal()*sp*.84*(loose?2.8:1);let rad=(.0028+Math.pow(Math.random(),3.3)*.011)*(mobile?1.3:1);particles.push({c,ox,oy,oz,x:c.x+ox,y:c.y+oy,z:c.z+oz,vx:0,vy:0,vz:0,r:rad,phase:random(0,6.28),loose});color.copy(palette[c.color]).multiplyScalar(random(.64,1.16));grains.setColorAt(i,color)}
+ if(grains.instanceColor)grains.instanceColor.needsUpdate=true;
 }
-function depth(x,y){if(!field)return 0;let u=Math.floor((x/bw+.5)*fw),v=Math.floor((y/bh+.5)*fh);if(u<0||u>=fw||v<0||v>=fh)return 0;return Math.min(Math.min(bw,bh)*.22,Math.sqrt(field[v*fw+u])*Math.max(bw,bh)/256*4.5)}
-function makeSprites(){sprites=pal.map(rgb=>Array.from({length:5},(_,i)=>{let c=document.createElement('canvas');c.width=c.height=32;let p=c.getContext('2d'),g=p.createRadialGradient(12,10,1,16,16,14),l=.65+i*.14;let col=rgb.map(v=>Math.round(clamp(v*l,0,255)));g.addColorStop(0,'rgba('+col.map(v=>Math.round(v+(255-v)*.25)).join(',')+',1)');g.addColorStop(.45,'rgba('+col.join(',')+',.97)');g.addColorStop(.78,'rgba('+col.map(v=>Math.round(v*.68)).join(',')+',.75)');g.addColorStop(1,'rgba('+col.join(',')+',0)');p.fillStyle=g;p.fillRect(0,0,32,32);return c}))}
-makeSprites();
-function init(){
- const b=Math.min(bw,bh),anchors=[[-.33,-.22], [.32,-.08],[-.24,.23],[.12,.40],[-.38,.03],[.28,.18]];
- groups=anchors.map((a,i)=>({x:a[0]*bw,y:a[1]*bh,z:rand(-.18,.18)*b,tx:a[0]*bw,ty:a[1]*bh,tz:0,phase:rand(0,6.28),speed:rand(.26,.59),radius:b*[.071,.08,.055,.075,.06,.051][i]}));
- particles=Array.from({length:capacity},(_,i)=>{let g=i%groups.length,c=groups[g],spread=Math.random()<.14?2.8:1,ox=gauss()*c.radius*spread,oy=gauss()*c.radius*.66*spread,oz=gauss()*c.radius*.85*spread;return {g,ox,oy,oz,x:c.x+ox,y:c.y+oy,z:c.z+oz,vx:0,vy:0,vz:0,r:Math.pow(Math.random(),2.7)*3.2+.38,s:Math.floor(rand(0,5)),phase:rand(0,6.28),loose:Math.random()<.11}});
- size();
+function staticDeform(time){
+ // A fallback mesh without bones: only the outer wing vertices bend around the shoulder.
+ for(const w of staticWings){let p=w.mesh.geometry.attributes.position,old=w.base;const beat=Math.sin(time*26)*.53;for(let i=0;i<p.count;i++){let x=old[i*3],y=old[i*3+1],z=old[i*3+2];let dx=x-w.midX,weight=clamp((Math.abs(dx)/w.half-.28)/.72,0,1);let ang=beat*weight*Math.sign(dx),pivot=w.midX+Math.sign(dx)*w.half*.28,xx=x-pivot,yy=y-w.midY;p.setXYZ(i,pivot+xx*Math.cos(ang)-yy*Math.sin(ang),w.midY+xx*Math.sin(ang)+yy*Math.cos(ang),z)}p.needsUpdate=true;w.mesh.geometry.computeVertexNormals()}
 }
-async function load(url,local=false){
- const serial=++loadSerial;ready=false;$('status').hidden=false;$('status').textContent='Preparing specimen…';let image=new Image();if(!local)image.crossOrigin='anonymous';image.src=url;
- try{await image.decode();if(serial!==loadSerial)return;extract(image)}
- catch(e){if(serial!==loadSerial)return;try{image=new Image();image.src=url;await image.decode();if(serial!==loadSerial)return;photo=image;bw=image.naturalWidth;bh=image.naturalHeight;field=null;sourceAlpha=false;$('status').textContent='Photograph loaded without depth mask.'}catch(err){$('status').textContent='Specimen could not load. Use Replace specimen to open an image.';return}}
- if(serial!==loadSerial)return;init();ready=true;$('status').hidden=true;
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+async function loadModel(url,label,allowStatic=false){
+ const token=++generation;ready=false;status.hidden=false;status.textContent='Loading '+label+'…';grains.count=0;
+ try{let g=await loader.loadAsync(url);if(token!==generation)return false;let clip=g.animations.find(a=>/hover/i.test(a.name))||g.animations.find(a=>/fly|flap|flight/i.test(a.name));if(!clip&&!allowStatic)throw Error('No flight animation in model');
+ if(bird)rootBird.remove(bird);bird=new THREE.Group();bird.add(g.scene);rootBird.add(bird);rootBird.position.set(0,0,0);rootBird.rotation.set(0,0,0);rootBird.updateMatrixWorld(true);
+ bounds.setFromObject(g.scene);bounds.getCenter(center);bounds.getSize(dim);let longest=Math.max(dim.x,dim.y,dim.z);if(!Number.isFinite(longest)||longest<1e-6)throw Error('Invalid model dimensions');
+ g.scene.position.sub(center);bird.scale.setScalar(2.4/longest);rootBird.updateMatrixWorld(true);
+ meshes.length=0;samples.length=0;staticWings.length=0;g.scene.traverse(m=>{if(!m.isMesh||!m.geometry.attributes.position)return;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;meshes.push(m);
+ if(!clip&&!m.isSkinnedMesh){m.geometry=m.geometry.clone();m.geometry.computeBoundingBox();let box=m.geometry.boundingBox;staticWings.push({mesh:m,base:new Float32Array(m.geometry.attributes.position.array),midX:(box.min.x+box.max.x)/2,midY:(box.min.y+box.max.y)/2,half:Math.max((box.max.x-box.min.x)/2,.001)})}
+ for(const material of Array.isArray(m.material)?m.material:[m.material]){if(material){material.envMapIntensity=.66;material.needsUpdate=true}}
+ });
+ let sum=meshes.reduce((n,m)=>n+m.geometry.attributes.position.count,0);if(!sum)throw Error('No usable mesh');
+ for(const m of meshes){const n=m.geometry.attributes.position.count,step=Math.max(1,Math.floor(sum/(mobile?1800:3600)));for(let i=0;i<n;i+=step)samples.push({mesh:m,index:i,x:0,y:0,z:0})}
+ mixer=clip?new THREE.AnimationMixer(g.scene):null;if(mixer)mixer.clipAction(clip).play();clipName=clip?clip.name:'procedural wing flex';rootBird.updateMatrixWorld(true);refreshSurface();setupParticles();ready=true;status.hidden=true;return true;
+ }catch(err){if(token===generation){status.textContent='Model unavailable: '+label+'.\nUse Load local rigged GLB to supply an animated bird.';console.warn(err)}return false}
 }
-function move(e){let r=canvas.getBoundingClientRect(),now=performance.now(),x=e.clientX-r.left,y=e.clientY-r.top,dt=Math.max(16,now-pointer.last);pointer.vx=clamp((x-pointer.x)*16/dt,-35,35);pointer.vy=clamp((y-pointer.y)*16/dt,-35,35);pointer.x=x;pointer.y=y;pointer.active=true;pointer.last=now}
-canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerdown',e=>{move(e);pointer.down=true;canvas.setPointerCapture?.(e.pointerId)});canvas.addEventListener('pointerup',e=>{pointer.down=false;if(e.pointerType!=='mouse')pointer.active=false});canvas.addEventListener('pointercancel',()=>{pointer.down=false;pointer.active=false});canvas.addEventListener('pointerleave',()=>{if(!pointer.down)pointer.active=false});
-$('file').onchange=e=>{let f=e.target.files[0];if(f){let u=URL.createObjectURL(f);load(u,true).finally(()=>URL.revokeObjectURL(u))}};
-$('reset').onclick=()=>{if(photo)init()};$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Play':'Pause'};$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else if(stage.requestFullscreen)stage.requestFullscreen().catch(()=>{});else if(canvas.webkitRequestFullscreen)canvas.webkitRequestFullscreen()};new IntersectionObserver(es=>visible=es[0].isIntersecting).observe(stage);
-function frame(now){
- requestAnimationFrame(frame);let dt=Math.min(.033,Math.max(.001,(now-last)/1000));last=now;if(!ready||!visible||document.hidden)return;if(!paused)t+=dt;
- const b=Math.min(bw,bh),flow=+$('flow').value/100,hover=+$('hover').value/100,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const hoverStrength=reduced?0:hover;shiftX=(Math.sin(t*.81)*.009+Math.sin(t*.29)*.012)*bw*hoverStrength;shiftY=(Math.sin(t*1.74)*.012+Math.sin(t*.63)*.009)*bh*hoverStrength;rot=Math.sin(t*.67)*.026*hoverStrength;
- const px=(pointer.x-cx)/scale-shiftX,py=(pointer.y-cy)/scale-shiftY;
- let mx=px*Math.cos(rot)+py*Math.sin(rot),my=-px*Math.sin(rot)+py*Math.cos(rot);
- pointer.vx*=.92;pointer.vy*=.92;
- count=Math.min(capacity,Math.round(capacity*(+$('amount').value/100)));
- if(!paused){
- for(let i=0;i<groups.length;i++){let c=groups[i],a=t*c.speed+c.phase;let swing=.12+.04*Math.sin(t*.29+i);c.tx=c.x+Math.sin(a)*bw*swing;c.ty=c.y+Math.sin(a*1.29+1)*bh*.105;c.tz=Math.cos(a)*b*.28}
- const h=dt*60;
- for(let i=0;i<count;i++){let p=particles[i],g=groups[p.g],a=t*.7+p.phase,turn=t*.32+g.phase;let tx=g.tx+p.ox*Math.cos(turn)-p.oz*Math.sin(turn),ty=g.ty+p.oy+Math.sin(a)*g.radius*.25,tz=g.tz+p.oz*Math.cos(turn)+p.ox*Math.sin(turn);
- let nx=p.x/b,ny=p.y/b,nz=p.z/b;
- let fx=Math.sin(ny*11+nz*5+t*.74)-Math.cos(nz*9-nx*6-t*.39),fy=Math.cos(nx*9+nz*8-t*.62)-Math.sin(nz*7+ny*4+t*.51),fz=Math.sin(nx*8-ny*9+t*.33);
- const spring=p.loose?.006:.012;let ax=(tx-p.x)*spring+fx*b*.0007*flow,ay=(ty-p.y)*spring+fy*b*.0007*flow,az=(tz-p.z)*spring+fz*b*.0009*flow;
- if(pointer.active){let dx=p.x-mx,dy=p.y-my,rr=b*(pointer.down?.28:.18),q=Math.sqrt(dx*dx+dy*dy)+.001,f=Math.exp(-q*q/(rr*rr))*(pointer.down?2.7:1.0);ax+=f*(dx/q*b*.006+pointer.vx/scale*.10-dy/q*b*.002);ay+=f*(dy/q*b*.006+pointer.vy/scale*.10+dx/q*b*.002);az+=f*Math.sin(p.phase)*b*.009}
- p.vx=(p.vx+ax*h)*Math.pow(.91,h);p.vy=(p.vy+ay*h)*Math.pow(.91,h);p.vz=(p.vz+az*h)*Math.pow(.91,h);p.x+=p.vx*h;p.y+=p.vy*h;p.z+=p.vz*h;
- // Collision with the silhouette-derived thickness. Project intruding particles onto the surface and damp normal velocity.
- let thick=depth(p.x,p.y);if(!field){let q=1-(p.x/(bw*.19))**2-(p.y/(bh*.34))**2;thick=q>0?Math.sqrt(q)*b*.16:0}
- if(thick>0&&Math.abs(p.z)<thick){let sign=p.z<0?-1:1;p.z=sign*(thick+.4);if(p.vz*sign<0)p.vz*= -.32;let dx=depth(p.x+3,p.y)-depth(p.x-3,p.y),dy=depth(p.x,p.y+3)-depth(p.x,p.y-3);p.vx-=dx*.035*h;p.vy-=dy*.035*h}
- if(!Number.isFinite(p.x)||Math.abs(p.x)>bw*1.8||Math.abs(p.y)>bh*1.8){p.x=tx;p.y=ty;p.z=tz;p.vx=p.vy=p.vz=0}
- }}
- ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#edf2e6';ctx.fillRect(0,0,W,H);
- ctx.save();ctx.translate(cx+shiftX*scale,cy+shiftY*scale);ctx.rotate(rot);
- function draw(front){for(let i=0;i<count;i++){let p=particles[i];if((p.z>=0)!==front)continue;let perspective=clamp(1+p.z/b*.18,.8,1.22),x=p.x*scale*perspective,y=p.y*scale*perspective;let r=Math.max(.65,p.r*scale*1.8)*perspective;ctx.globalAlpha=(p.loose?.72:.91)*(front?1:.82);ctx.drawImage(sprites[p.g][p.s],x-r,y-r,r*2,r*2)}ctx.globalAlpha=1}
- draw(false);if(!sourceAlpha)ctx.globalCompositeOperation='multiply';ctx.drawImage(photo,-bw*scale/2,-bh*scale/2,bw*scale,bh*scale);ctx.globalCompositeOperation='source-over';draw(true);ctx.restore();
+const primary='https://afk.ai/auto-rig-models/bird.glb',secondary='https://cdn.mint.gg/owned-artifacts/72c773cd4b71661007b3ed96f8f2d7ed4d3b94109f29d37b4477f5b051a60251';
+async function initial(){if(!await loadModel(primary,'rigged flight specimen')&&generation===1)await loadModel(secondary,'hummingbird fallback',true)}
+$('file').onchange=async e=>{let file=e.target.files[0];if(!file)return;let url=URL.createObjectURL(file);await loadModel(url,file.name,true);URL.revokeObjectURL(url)};
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Play':'Pause'};$('reset').onclick=()=>{if(ready)setupParticles()};$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else stage.requestFullscreen?.().catch(()=>{})};
+function tick(now){
+ requestAnimationFrame(tick);let dt=clamp((now-stamp)*.001,0,.033);stamp=now;if(!visible||document.hidden)return;if(!ready){renderer.render(scene,camera);return}
+ if(!paused){t+=dt;let speed=+$('flight').value*.01;if(mixer)mixer.update(dt*speed);else staticDeform(t*speed);
+ const motion=reduced?0:1;rootBird.position.set((Math.sin(t*.64)*.12+Math.sin(t*.29)*.075)*motion,(Math.sin(t*1.7)*.045+Math.sin(t*.52)*.095)*motion,Math.sin(t*.44)*.075*motion);rootBird.rotation.set(Math.sin(t*.78)*.055*motion,Math.sin(t*.48)*.24*motion,Math.sin(t*.67)*.07*motion);rootBird.updateMatrixWorld(true);
+ if(frameId++%2===0)refreshSurface();
+ const flow=+$('flow').value/100;ray.setFromCamera(ptr,camera);ray.ray.intersectPlane(plane,hit);target.lerp(hit,.22);
+ for(const c of clumps){let a=t*c.rate+c.phase;c.tx=rootBird.position.x+Math.cos(a)*c.rad*(.86+.17*Math.sin(t*.37+c.seed));c.ty=rootBird.position.y+c.height+Math.sin(a*1.34+c.seed)*.24;c.tz=rootBird.position.z+Math.sin(a)*c.rad*.83}
+ const step=dt*60,drag=Math.pow(.89,step);let n=Math.floor(max*(+$('amount').value*.01));grains.count=n;
+ for(let i=0;i<n;i++){
+ let p=particles[i],c=p.c,a=t*.39+c.phase,tw=Math.sin(t*.6+p.phase);
+ let tx=c.tx+p.ox*Math.cos(a)-p.oz*Math.sin(a),ty=c.ty+p.oy+tw*.035,tz=c.tz+p.oz*Math.cos(a)+p.ox*Math.sin(a);
+ let k=p.loose?.008:.015,noise=(p.loose?.004:.0017)*flow;
+ let ax=(tx-p.x)*k+noise*(Math.sin(p.y*8+p.z*6+t)-Math.cos(p.z*7-p.x*5-t*.6)),ay=(ty-p.y)*k+noise*(Math.cos(p.x*9+p.z*7-t*.8)-Math.sin(p.z*9+p.y*5+t*.7)),az=(tz-p.z)*k+noise*(Math.sin(p.x*7-p.y*8+t*.8));
+ if(active){let x=p.x-target.x,y=p.y-target.y,z=p.z-target.z,d=Math.sqrt(x*x+y*y+z*z)+.001,f=Math.exp(-d*d/(pressed?.42:.24))*(pressed?.042:.018);ax+=f*(x-.35*y)/d;ay+=f*(y+.35*x)/d;az+=f*z/d}
+ p.vx=(p.vx+ax*step)*drag;p.vy=(p.vy+ay*step)*drag;p.vz=(p.vz+az*step)*drag;p.x+=p.vx*step;p.y+=p.vy*step;p.z+=p.vz*step;
+ // Animated vertex surface collisions in world space. The nearest surface sample acts as a small exclusion sphere.
+ let s=closest(p.x,p.y,p.z);if(s){let x=p.x-s.x,y=p.y-s.y,z=p.z-s.z,d=Math.sqrt(x*x+y*y+z*z)+1e-6,rr=.055+p.r;if(d<rr){let q=(rr-d)/d;p.x+=x*q;p.y+=y*q;p.z+=z*q;let dot=(p.vx*x+p.vy*y+p.vz*z)/(d*d);if(dot<0){p.vx-=1.25*dot*x;p.vy-=1.25*dot*y;p.vz-=1.25*dot*z}p.vx+=x/d*.002;p.vy+=y/d*.002;p.vz+=z/d*.002}}
+ // Sweep pigment away from the high-speed wings; this is a wake approximation, not CFD.
+ let dx=p.x-rootBird.position.x,dy=p.y-rootBird.position.y,dz=p.z-rootBird.position.z,body=(dx/.27)**2+(dy/.43)**2+(dz/.32)**2;
+ if(body<1&&body>1e-7){let v=1/Math.sqrt(body);p.x=rootBird.position.x+dx*v;p.y=rootBird.position.y+dy*v;p.z=rootBird.position.z+dz*v}
+ if(Math.abs(dx)>.34&&Math.abs(dx)<1.2&&Math.abs(dy)<.4&&Math.abs(dz)<.47)p.vy+=Math.sin(t*26*speed)*.0022*flow*step;
+ if(!Number.isFinite(p.x)||Math.abs(p.x)>4||Math.abs(p.y)>4||Math.abs(p.z)>4){p.x=tx;p.y=ty;p.z=tz;p.vx=p.vy=p.vz=0}
+ dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.phase+t*.24,p.phase*1.7+t*.16,p.phase*.7);dummy.scale.set(p.r*1.18,p.r*.74,p.r);dummy.updateMatrix();grains.setMatrixAt(i,dummy.matrix)
+ }
+ grains.instanceMatrix.needsUpdate=true;
+ }
+ key.intensity=3.35*(+$('light').value/100);renderer.render(scene,camera)
 }
-requestAnimationFrame(frame);load(source);
+requestAnimationFrame(tick);initial();
 </script></body></html>
