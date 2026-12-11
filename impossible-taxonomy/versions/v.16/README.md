@@ -1,0 +1,1 @@
+Seeded volumetric growth with perforated shells, branching filaments, local shadow rays and cavity shading. Auto quality adjusts resolution to frame time.
