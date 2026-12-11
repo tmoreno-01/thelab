@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Chromatic Flight — LifeAfterLogic Lab</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#f5f5ee;color:#242722;font:13px/1.45 Arial,Helvetica,sans-serif}body{min-height:100svh}header,footer{display:flex;align-items:center;justify-content:space-between;padding:14px clamp(15px,3vw,38px);gap:12px}header a,footer a{color:inherit;text-decoration:none}header span{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#676c62}.stage{position:relative;height:clamp(380px,78svh,1000px);overflow:hidden;background:#edf2e6;isolation:isolate;margin:0 clamp(8px,1.5vw,22px);touch-action:none}canvas{display:block;width:100%;height:100%;touch-action:none}.hint{position:absolute;bottom:14px;left:15px;font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#586052;pointer-events:none}.status{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;pointer-events:none}.status[hidden]{display:none}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;padding:18px clamp(15px,3vw,38px);border-bottom:1px solid #d9ddd3}.controls label{display:flex;align-items:center;gap:8px;font-size:11px}.controls input[type=range]{width:110px;accent-color:#242722}.controls button,.filelabel,.versions a{border:1px solid #b9beb2;background:transparent;border-radius:0;color:inherit;font:inherit;padding:9px 13px;cursor:pointer}.filelabel input{position:absolute;opacity:0;width:1px;height:1px}.filelabel:focus-within,button:focus-visible,a:focus-visible{outline:2px solid #242722;outline-offset:3px}.filelabel{display:inline-flex!important}.note{padding:10px clamp(15px,3vw,38px);max-width:900px;color:#6c7267;font-size:11px}.note a{color:inherit}.versions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.versions a{background:#242722;color:#fff}.stage:fullscreen{margin:0;height:100%;width:100%}.stage:fullscreen .hint{bottom:24px}@media(max-width:600px){header{padding-top:12px}.stage{height:68svh;min-height:340px;margin:0 8px}.controls{gap:12px;justify-content:space-between}.controls label{flex:1 1 125px}.controls input[type=range]{width:90px}footer{flex-wrap:wrap}}
+</style></head><body><header><a id="home" href="../">LifeAfterLogic / lab</a><span>Chromatic Flight / v.01</span></header><main><div class="stage" id="stage"><canvas id="canvas" aria-label="Interactive coloured pigment orbiting a hovering hummingbird"></canvas><div class="status" id="status">Preparing specimen…</div><div class="hint">Move to disturb · press to disperse · release to reform</div></div><div class="controls"><label>Airflow <input id="flow" type="range" min="0" max="100" value="45"></label><label>Pigment <input id="amount" type="range" min="15" max="100" value="72"></label><label>Hover <input id="hover" type="range" min="0" max="100" value="35"></label><button id="reset">Reset</button><button id="pause">Pause</button><button id="full">Fullscreen</button><label class="filelabel">Replace specimen<input type="file" id="file" accept="image/*"></label></div><div class="note">v.01 — photographic specimen, inferred silhouette and thickness, three-dimensional particle positions. The bird has subtle hovering motion, not independently animated wings. Photograph: <a href="https://unsplash.com/photos/a-hummingbird-hovers-against-a-bright-white-background-LCpyhqukIsg">Alfonso Betancourt / Unsplash</a>. A local replacement image stays on your device.</div></main><footer><span>Interactive material study</span><nav class="versions" aria-label="Versions"><a id="v01" aria-current="page">v.01</a></nav></footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('canvas'),stage=$('stage'),ctx=canvas.getContext('2d',{alpha:false});
+const base=location.pathname.includes('/versions/v.01/')?'../../':'./';$('home').href=base+'../';$('v01').href=base+'versions/v.01/';
+const source='https://images.unsplash.com/photo-1773594931562-49931b004af2?auto=format&fit=max&w=2000&q=88';
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=(a,b,x)=>{let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)},rand=(a,b)=>a+Math.random()*(b-a),gauss=()=>Math.sqrt(-2*Math.log(Math.max(1e-7,Math.random())))*Math.cos(6.2831853*Math.random());
+let W=0,H=0,dpr=1,scale=1,cx=0,cy=0,photo=null,field=null,fw=0,fh=0,bw=1,bh=1,sourceAlpha=true,ready=false,paused=false,visible=true,t=0,last=0,shiftX=0,shiftY=0,rot=0;
+const pointer={x:0,y:0,vx:0,vy:0,active:false,down:false,last:0},pal=[[32,24,188],[223,32,17],[158,204,5],[235,112,0],[28,29,26],[111,39,188]];
+let particles=[],sprites=[],groups=[],count=0,loadSerial=0;
+const capacity=matchMedia('(pointer:coarse)').matches?7000:14500;
+function size(){const r=stage.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);dpr=Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.5:2);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);scale=Math.min(W*.73/bw,H*.76/bh);cx=W*.5;cy=H*.48}
+new ResizeObserver(size).observe(stage);size();
+function extract(img){
+ const a=document.createElement('canvas');const k=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));a.width=Math.round(img.naturalWidth*k);a.height=Math.round(img.naturalHeight*k);const c=a.getContext('2d',{willReadFrequently:true});c.drawImage(img,0,0,a.width,a.height);const im=c.getImageData(0,0,a.width,a.height),d=im.data,w=a.width,h=a.height;
+ // Estimate pale backdrop from the four corners. Retain coloured and dark feather detail.
+ const bg=[0,0,0];let ns=0;for(const [xx,yy] of [[0,0],[w-14,0],[0,h-14],[w-14,h-14]])for(let y=Math.max(0,yy);y<Math.min(h,yy+14);y+=3)for(let x=Math.max(0,xx);x<Math.min(w,xx+14);x+=3){let j=(y*w+x)*4;for(let q=0;q<3;q++)bg[q]+=d[j+q];ns++}bg.forEach((v,i)=>bg[i]=v/ns);
+ let x0=w,y0=h,x1=0,y1=0,solid=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let j=4*(y*w+x),r=d[j],g=d[j+1],b=d[j+2],diff=Math.hypot(r-bg[0],g-bg[1],b-bg[2]),al=smooth(17,75,diff)*d[j+3]/255;
+ if(d[j+3]<250)al=d[j+3]/255;
+ if(al>.68){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);solid++}
+ // Remove white matte from semi-transparent feathers.
+ if(al>.045&&al<.98){for(let q=0;q<3;q++)d[j+q]=clamp((d[j+q]-(1-al)*bg[q])/al,0,255)}
+ d[j+3]=Math.round(al*255)}
+ if(solid<100||x1<=x0||y1<=y0)throw Error('No clear subject');
+ c.putImageData(im,0,0);const pad=Math.round(Math.max(w,h)*.025);x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(w-1,x1+pad);y1=Math.min(h-1,y1+pad);
+ photo=document.createElement('canvas');photo.width=x1-x0+1;photo.height=y1-y0+1;photo.getContext('2d').drawImage(a,x0,y0,photo.width,photo.height,0,0,photo.width,photo.height);sourceAlpha=true;
+ buildField();
+}
+function buildField(){
+ bw=photo.width;bh=photo.height;const r=256/Math.max(bw,bh);fw=Math.max(2,Math.round(bw*r));fh=Math.max(2,Math.round(bh*r));let a=document.createElement('canvas');a.width=fw;a.height=fh;let c=a.getContext('2d',{willReadFrequently:true});c.drawImage(photo,0,0,fw,fh);let d=c.getImageData(0,0,fw,fh).data;field=new Float32Array(fw*fh);
+ for(let i=0;i<field.length;i++)field[i]=d[i*4+3]>105?10000:0;
+ // Chamfer distance to silhouette edge: converts the flat image into a rounded depth envelope.
+ for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){let i=y*fw+x;if(!field[i])continue;field[i]=Math.min(field[i],x?field[i-1]+1:1,y?field[i-fw]+1:1,x&&y?field[i-fw-1]+1.414:1)}
+ for(let y=fh-1;y>=0;y--)for(let x=fw-1;x>=0;x--){let i=y*fw+x;if(!field[i])continue;field[i]=Math.min(field[i],x<fw-1?field[i+1]+1:1,y<fh-1?field[i+fw]+1:1,x<fw-1&&y<fh-1?field[i+fw+1]+1.414:1)}
+}
+function depth(x,y){if(!field)return 0;let u=Math.floor((x/bw+.5)*fw),v=Math.floor((y/bh+.5)*fh);if(u<0||u>=fw||v<0||v>=fh)return 0;return Math.min(Math.min(bw,bh)*.22,Math.sqrt(field[v*fw+u])*Math.max(bw,bh)/256*4.5)}
+function makeSprites(){sprites=pal.map(rgb=>Array.from({length:5},(_,i)=>{let c=document.createElement('canvas');c.width=c.height=32;let p=c.getContext('2d'),g=p.createRadialGradient(12,10,1,16,16,14),l=.65+i*.14;let col=rgb.map(v=>Math.round(clamp(v*l,0,255)));g.addColorStop(0,'rgba('+col.map(v=>Math.round(v+(255-v)*.25)).join(',')+',1)');g.addColorStop(.45,'rgba('+col.join(',')+',.97)');g.addColorStop(.78,'rgba('+col.map(v=>Math.round(v*.68)).join(',')+',.75)');g.addColorStop(1,'rgba('+col.join(',')+',0)');p.fillStyle=g;p.fillRect(0,0,32,32);return c}))}
+makeSprites();
+function init(){
+ const b=Math.min(bw,bh),anchors=[[-.33,-.22], [.32,-.08],[-.24,.23],[.12,.40],[-.38,.03],[.28,.18]];
+ groups=anchors.map((a,i)=>({x:a[0]*bw,y:a[1]*bh,z:rand(-.18,.18)*b,tx:a[0]*bw,ty:a[1]*bh,tz:0,phase:rand(0,6.28),speed:rand(.26,.59),radius:b*[.071,.08,.055,.075,.06,.051][i]}));
+ particles=Array.from({length:capacity},(_,i)=>{let g=i%groups.length,c=groups[g],spread=Math.random()<.14?2.8:1,ox=gauss()*c.radius*spread,oy=gauss()*c.radius*.66*spread,oz=gauss()*c.radius*.85*spread;return {g,ox,oy,oz,x:c.x+ox,y:c.y+oy,z:c.z+oz,vx:0,vy:0,vz:0,r:Math.pow(Math.random(),2.7)*3.2+.38,s:Math.floor(rand(0,5)),phase:rand(0,6.28),loose:Math.random()<.11}});
+ size();
+}
+async function load(url,local=false){
+ const serial=++loadSerial;ready=false;$('status').hidden=false;$('status').textContent='Preparing specimen…';let image=new Image();if(!local)image.crossOrigin='anonymous';image.src=url;
+ try{await image.decode();if(serial!==loadSerial)return;extract(image)}
+ catch(e){if(serial!==loadSerial)return;try{image=new Image();image.src=url;await image.decode();if(serial!==loadSerial)return;photo=image;bw=image.naturalWidth;bh=image.naturalHeight;field=null;sourceAlpha=false;$('status').textContent='Photograph loaded without depth mask.'}catch(err){$('status').textContent='Specimen could not load. Use Replace specimen to open an image.';return}}
+ if(serial!==loadSerial)return;init();ready=true;$('status').hidden=true;
+}
+function move(e){let r=canvas.getBoundingClientRect(),now=performance.now(),x=e.clientX-r.left,y=e.clientY-r.top,dt=Math.max(16,now-pointer.last);pointer.vx=clamp((x-pointer.x)*16/dt,-35,35);pointer.vy=clamp((y-pointer.y)*16/dt,-35,35);pointer.x=x;pointer.y=y;pointer.active=true;pointer.last=now}
+canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerdown',e=>{move(e);pointer.down=true;canvas.setPointerCapture?.(e.pointerId)});canvas.addEventListener('pointerup',e=>{pointer.down=false;if(e.pointerType!=='mouse')pointer.active=false});canvas.addEventListener('pointercancel',()=>{pointer.down=false;pointer.active=false});canvas.addEventListener('pointerleave',()=>{if(!pointer.down)pointer.active=false});
+$('file').onchange=e=>{let f=e.target.files[0];if(f){let u=URL.createObjectURL(f);load(u,true).finally(()=>URL.revokeObjectURL(u))}};
+$('reset').onclick=()=>{if(photo)init()};$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Play':'Pause'};$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else if(stage.requestFullscreen)stage.requestFullscreen().catch(()=>{});else if(canvas.webkitRequestFullscreen)canvas.webkitRequestFullscreen()};new IntersectionObserver(es=>visible=es[0].isIntersecting).observe(stage);
+function frame(now){
+ requestAnimationFrame(frame);let dt=Math.min(.033,Math.max(.001,(now-last)/1000));last=now;if(!ready||!visible||document.hidden)return;if(!paused)t+=dt;
+ const b=Math.min(bw,bh),flow=+$('flow').value/100,hover=+$('hover').value/100,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const hoverStrength=reduced?0:hover;shiftX=(Math.sin(t*.81)*.009+Math.sin(t*.29)*.012)*bw*hoverStrength;shiftY=(Math.sin(t*1.74)*.012+Math.sin(t*.63)*.009)*bh*hoverStrength;rot=Math.sin(t*.67)*.026*hoverStrength;
+ const px=(pointer.x-cx)/scale-shiftX,py=(pointer.y-cy)/scale-shiftY;
+ let mx=px*Math.cos(rot)+py*Math.sin(rot),my=-px*Math.sin(rot)+py*Math.cos(rot);
+ pointer.vx*=.92;pointer.vy*=.92;
+ count=Math.min(capacity,Math.round(capacity*(+$('amount').value/100)));
+ if(!paused){
+ for(let i=0;i<groups.length;i++){let c=groups[i],a=t*c.speed+c.phase;let swing=.12+.04*Math.sin(t*.29+i);c.tx=c.x+Math.sin(a)*bw*swing;c.ty=c.y+Math.sin(a*1.29+1)*bh*.105;c.tz=Math.cos(a)*b*.28}
+ const h=dt*60;
+ for(let i=0;i<count;i++){let p=particles[i],g=groups[p.g],a=t*.7+p.phase,turn=t*.32+g.phase;let tx=g.tx+p.ox*Math.cos(turn)-p.oz*Math.sin(turn),ty=g.ty+p.oy+Math.sin(a)*g.radius*.25,tz=g.tz+p.oz*Math.cos(turn)+p.ox*Math.sin(turn);
+ let nx=p.x/b,ny=p.y/b,nz=p.z/b;
+ let fx=Math.sin(ny*11+nz*5+t*.74)-Math.cos(nz*9-nx*6-t*.39),fy=Math.cos(nx*9+nz*8-t*.62)-Math.sin(nz*7+ny*4+t*.51),fz=Math.sin(nx*8-ny*9+t*.33);
+ const spring=p.loose?.006:.012;let ax=(tx-p.x)*spring+fx*b*.0007*flow,ay=(ty-p.y)*spring+fy*b*.0007*flow,az=(tz-p.z)*spring+fz*b*.0009*flow;
+ if(pointer.active){let dx=p.x-mx,dy=p.y-my,rr=b*(pointer.down?.28:.18),q=Math.sqrt(dx*dx+dy*dy)+.001,f=Math.exp(-q*q/(rr*rr))*(pointer.down?2.7:1.0);ax+=f*(dx/q*b*.006+pointer.vx/scale*.10-dy/q*b*.002);ay+=f*(dy/q*b*.006+pointer.vy/scale*.10+dx/q*b*.002);az+=f*Math.sin(p.phase)*b*.009}
+ p.vx=(p.vx+ax*h)*Math.pow(.91,h);p.vy=(p.vy+ay*h)*Math.pow(.91,h);p.vz=(p.vz+az*h)*Math.pow(.91,h);p.x+=p.vx*h;p.y+=p.vy*h;p.z+=p.vz*h;
+ // Collision with the silhouette-derived thickness. Project intruding particles onto the surface and damp normal velocity.
+ let thick=depth(p.x,p.y);if(!field){let q=1-(p.x/(bw*.19))**2-(p.y/(bh*.34))**2;thick=q>0?Math.sqrt(q)*b*.16:0}
+ if(thick>0&&Math.abs(p.z)<thick){let sign=p.z<0?-1:1;p.z=sign*(thick+.4);if(p.vz*sign<0)p.vz*= -.32;let dx=depth(p.x+3,p.y)-depth(p.x-3,p.y),dy=depth(p.x,p.y+3)-depth(p.x,p.y-3);p.vx-=dx*.035*h;p.vy-=dy*.035*h}
+ if(!Number.isFinite(p.x)||Math.abs(p.x)>bw*1.8||Math.abs(p.y)>bh*1.8){p.x=tx;p.y=ty;p.z=tz;p.vx=p.vy=p.vz=0}
+ }}
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#edf2e6';ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.translate(cx+shiftX*scale,cy+shiftY*scale);ctx.rotate(rot);
+ function draw(front){for(let i=0;i<count;i++){let p=particles[i];if((p.z>=0)!==front)continue;let perspective=clamp(1+p.z/b*.18,.8,1.22),x=p.x*scale*perspective,y=p.y*scale*perspective;let r=Math.max(.65,p.r*scale*1.8)*perspective;ctx.globalAlpha=(p.loose?.72:.91)*(front?1:.82);ctx.drawImage(sprites[p.g][p.s],x-r,y-r,r*2,r*2)}ctx.globalAlpha=1}
+ draw(false);if(!sourceAlpha)ctx.globalCompositeOperation='multiply';ctx.drawImage(photo,-bw*scale/2,-bh*scale/2,bw*scale,bh*scale);ctx.globalCompositeOperation='source-over';draw(true);ctx.restore();
+}
+requestAnimationFrame(frame);load(source);
+</script></body></html>
