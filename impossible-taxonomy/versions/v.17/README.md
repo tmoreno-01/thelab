@@ -1,0 +1,1 @@
+Live stochastic branching, tissue deposition, joins and colony turnover. Random decisions continue throughout playback. Requires WebGL2.
