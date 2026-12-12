@@ -86,7 +86,7 @@ precision mediump float;void main(){}`;
 const S=7,STRIDE=8,W=512;
 let seed=Math.random()*1000,cols=0,rows=0,N=0,worldH=6.5,worldW=10,spacing=.135;
 let pos,prev,rest,rad,colours,roots,len,phase,texData,texRows=1,heads,next;
-let gridW=0,gridH=0,cell=.115,clock=0,last=0,acc=0,frame=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true;
+let gridW=0,gridH=0,gridZ=0,cell=.14,clock=0,last=0,acc=0,frame=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true;
 let pointer=[999,999],vao,texture,shadowTexture,fbo,program,depthProgram,indices,shadowSize=1536,resizePending=false;
 const inputs={};for(const id of ['speed','motion','density','colour']){const e=document.getElementById(id);inputs[id]=e;const upd=()=>{document.getElementById(id+'O').value=id==='speed'?(+e.value/100).toFixed(2)+'×':e.value+'%';dirty=true;if(id==='density')scheduleResize();};e.addEventListener('input',upd);upd();}
 function hash(x,y){let a=Math.sin(x*127.1+y*311.7+seed*17.31)*43758.5453;return a-Math.floor(a);}
@@ -105,9 +105,9 @@ function terrain(x,y){return .27*Math.sin(x*1.9+Math.sin(y*1.3)*1.8)+.19*Math.co
 function createPopulation(){
 const mobile=stage.clientWidth<700;spacing=(mobile?.145:.133)/Math.sqrt(+inputs.density.value/100);
 cols=Math.ceil((worldW+1.7)/spacing);rows=Math.ceil((worldH+1.7)/spacing);N=cols*rows;
-if(N>6800){spacing*=Math.sqrt(N/6800);cols=Math.ceil((worldW+1.7)/spacing);rows=Math.ceil((worldH+1.7)/spacing);N=cols*rows;}
+const cap=mobile?2100:4300;if(N>cap){spacing*=Math.sqrt(N/cap);cols=Math.ceil((worldW+1.7)/spacing);rows=Math.ceil((worldH+1.7)/spacing);N=cols*rows;}
 pos=new Float32Array(N*S*3);prev=new Float32Array(pos.length);roots=new Float32Array(N*3);rest=new Float32Array(N);rad=new Float32Array(N);len=new Float32Array(N);phase=new Float32Array(N);colours=new Float32Array(N*3);next=new Int32Array(N*S);
-gridW=Math.ceil((worldW+5)/cell);gridH=Math.ceil((worldH+5)/cell);heads=new Int32Array(gridW*gridH);
+gridW=Math.ceil((worldW+5)/cell);gridH=Math.ceil((worldH+5)/cell);gridZ=24;heads=new Int32Array(gridW*gridH*gridZ);
 for(let i=0;i<N;i++){
 let ix=i%cols,iy=Math.floor(i/cols),x=(ix-(cols-1)*.5)*spacing+(iy%2)*spacing*.45+(hash(ix,iy)-.5)*spacing*.32,y=(iy-(rows-1)*.5)*spacing+(hash(ix+8,iy+23)-.5)*spacing*.4;
 let n=fb(x*.9,y*.9),j=hash(ix+77,iy+12);let z=terrain(x,y);roots.set([x,y,z],i*3);phase[i]=hash(ix-9,iy+2)*6.283;
@@ -117,17 +117,17 @@ for(let v=0;v<3;v++)colours[i*3+v]=(a[v]*(1-m)+b[v]*m)*varc;
 const f=field(x,y,0,phase[i]);for(let k=0;k<S;k++){let s=k/6,o=(i*S+k)*3;pos[o]=x+f[0]*len[i]*s*s*.7;pos[o+1]=y+f[1]*len[i]*s*s*.7;pos[o+2]=z+len[i]*s*.84;}
 }
 prev.set(pos);texRows=Math.ceil(N*STRIDE/W);texData=new Float32Array(W*texRows*4);
-gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,W,texRows,0,gl.RGBA,gl.FLOAT,texData);for(let i=0;i<10;i++)step(1/60,0);upload();status.textContent=N.toLocaleString('en-GB')+' simulated strands · contact constraints';dirty=true;
+gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,W,texRows,0,gl.RGBA,gl.FLOAT,texData);for(let i=0;i<3;i++)step(1/60,0);upload();status.textContent=N.toLocaleString('en-GB')+' simulated strands · contact constraints';dirty=true;
 }
 function distanceConstraints(){
 for(let i=0;i<N;i++){let b=i*S*3;pos[b]=roots[i*3];pos[b+1]=roots[i*3+1];pos[b+2]=roots[i*3+2];let l=rest[i];for(let k=1;k<S;k++){let a=b+(k-1)*3,c=a+3,dx=pos[c]-pos[a],dy=pos[c+1]-pos[a+1],dz=pos[c+2]-pos[a+2],d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6;let f=(d-l)/d,w=k===1?0:.5;pos[a]+=dx*f*w;pos[a+1]+=dy*f*w;pos[a+2]+=dz*f*w;pos[c]-=dx*f*(1-w);pos[c+1]-=dy*f*(1-w);pos[c+2]-=dz*f*(1-w);}}
 }
 function contacts(){
-heads.fill(-1);let ox=gridW*cell*.5,oy=gridH*cell*.5;
-for(let i=0;i<N*S;i++){let o=i*3,x=Math.floor((pos[o]+ox)/cell),y=Math.floor((pos[o+1]+oy)/cell);next[i]=-1;if(x<0||y<0||x>=gridW||y>=gridH)continue;let g=x+y*gridW;next[i]=heads[g];heads[g]=i;}
-for(let i=0;i<N*S;i++){let si=Math.floor(i/S),ki=i%S;if(ki===0)continue;let o=i*3,x=Math.floor((pos[o]+ox)/cell),y=Math.floor((pos[o+1]+oy)/cell);
-for(let gy=Math.max(0,y-1);gy<=Math.min(gridH-1,y+1);gy++)for(let gx=Math.max(0,x-1);gx<=Math.min(gridW-1,x+1);gx++)for(let j=heads[gx+gy*gridW];j!==-1;j=next[j]){
-let sj=Math.floor(j/S),kj=j%S;if(si===sj||(kj!==0&&j<=i))continue;let p=j*3,dx=pos[o]-pos[p],dy=pos[o+1]-pos[p+1],dz=pos[o+2]-pos[p+2],r=(rad[si]+rad[sj])*1.04;let d2=dx*dx+dy*dy+dz*dz;if(d2>=r*r||d2<1e-10)continue;
+heads.fill(-1);let ox=gridW*cell*.5,oy=gridH*cell*.5,oz=1.2,plane=gridW*gridH,total=N*S;
+for(let i=0;i<total;i++){let o=i*3,x=Math.floor((pos[o]+ox)/cell),y=Math.floor((pos[o+1]+oy)/cell),z=Math.floor((pos[o+2]+oz)/cell);next[i]=-1;if(x<0||y<0||z<0||x>=gridW||y>=gridH||z>=gridZ)continue;let g=x+y*gridW+z*plane;next[i]=heads[g];heads[g]=i;}
+for(let i=0;i<total;i++){let si=(i/S)|0,ki=i%S;if(ki===0)continue;let o=i*3,x=Math.floor((pos[o]+ox)/cell),y=Math.floor((pos[o+1]+oy)/cell),z=Math.floor((pos[o+2]+oz)/cell);
+for(let gz=Math.max(0,z-1);gz<=Math.min(gridZ-1,z+1);gz++)for(let gy=Math.max(0,y-1);gy<=Math.min(gridH-1,y+1);gy++)for(let gx=Math.max(0,x-1);gx<=Math.min(gridW-1,x+1);gx++)for(let j=heads[gx+gy*gridW+gz*plane];j!==-1;j=next[j]){
+let sj=(j/S)|0,kj=j%S;if(si===sj||(kj!==0&&j<=i))continue;let p=j*3,dx=pos[o]-pos[p],dy=pos[o+1]-pos[p+1],dz=pos[o+2]-pos[p+2],r=(rad[si]+rad[sj])*1.04;let d2=dx*dx+dy*dy+dz*dz;if(d2>=r*r||d2<1e-10)continue;
 let d=Math.sqrt(d2),f=(r-d)/d*(kj===0?1:.5)*.86;pos[o]+=dx*f;pos[o+1]+=dy*f;pos[o+2]+=dz*f;if(kj){pos[p]-=dx*f;pos[p+1]-=dy*f;pos[p+2]-=dz*f;}
 }}
 }
@@ -138,7 +138,7 @@ for(let k=1;k<S;k++){let s=k/6,o=b+k*3;let lag=s*.44;let wig=.12*Math.sin(t*3.1+
 let stiff=(.011+.022*(1-s));let vx=(pos[o]-prev[o])*.91,vy=(pos[o+1]-prev[o+1])*.91,vz=(pos[o+2]-prev[o+2])*.89;prev[o]=pos[o];prev[o+1]=pos[o+1];prev[o+2]=pos[o+2];
 pos[o]+=vx+(gx-pos[o])*stiff;pos[o+1]+=vy+(gy-pos[o+1])*stiff;pos[o+2]+=vz+(gz-pos[o+2])*stiff-.00035*s;
 }}
-distanceConstraints();contacts();distanceConstraints();contacts();distanceConstraints();
+distanceConstraints();contacts();distanceConstraints();
 for(let i=0;i<N;i++)for(let k=1;k<S;k++){let o=(i*S+k)*3;pos[o+2]=Math.max(pos[o+2],roots[i*3+2]+rad[i]*.7);}
 }
 function upload(){
@@ -165,7 +165,7 @@ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.heig
 }
 function resize(){resizePending=false;if(!program)return;let w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;let dpr=Math.min(devicePixelRatio||1,w<700?1.5:2,Math.sqrt(2200000/(w*h)));canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);worldH=6.5;worldW=worldH*w/h;createPopulation();}
 function scheduleResize(){if(!resizePending){resizePending=true;requestAnimationFrame(resize);}}
-function animate(now){let dt=last?Math.min(.065,(now-last)/1000):0;last=now;if(!paused&&!document.hidden){acc+=dt;let iterations=0;while(acc>=1/30&&iterations<2){clock+=(1/30)*(+inputs.speed.value/100);if(+inputs.speed.value>0)step(1/30,clock);acc-=1/30;iterations++;}if(iterations){upload();dirty=true;}}if(dirty&&N)render();frame=requestAnimationFrame(animate);}
+function animate(now){let dt=last?Math.min(.065,(now-last)/1000):0;last=now;if(!paused&&!document.hidden){acc+=dt;let iterations=0;while(acc>=1/30&&iterations<1){clock+=(1/30)*(+inputs.speed.value/100);if(+inputs.speed.value>0)step(1/30,clock);acc=Math.min(acc-1/30,1/30);iterations++;}if(iterations){upload();dirty=true;}}if(dirty&&N)render();frame=requestAnimationFrame(animate);}
 const pause=document.querySelector('#pause');function setPause(){pause.textContent=paused?'Play':'Pause';pause.setAttribute('aria-pressed',String(paused));}setPause();pause.onclick=()=>{paused=!paused;setPause();dirty=true;};
 document.querySelector('#new').onclick=()=>{seed=Math.random()*1000;clock=0;createPopulation();};
 const full=document.querySelector('#full');full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(stage.requestFullscreen)await stage.requestFullscreen();else{stage.classList.toggle('expanded');stage.style.height=stage.classList.contains('expanded')?'100svh':'';stage.scrollIntoView({block:'start'});}}catch(e){status.textContent='Fullscreen unavailable';}scheduleResize();};
