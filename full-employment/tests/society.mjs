@@ -1,12 +1,23 @@
 // Run from any directory with node full-employment/tests/society.mjs.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const load = file => readFileSync(new URL('../'+file,import.meta.url),'utf8');
 const folder = 'versions/v.01/';
-assert.equal(load('index.html'),load(folder+'source.html'));
-assert.match(load(folder+'index.html'), /<base href="\.\.\/\.\.\/">/);
+assert.equal(createHash('sha256').update(load(folder+'source.html')).digest('hex'),
+  'ab7e69aff3b82488efa65d264d91b513dc613318d0865e1d66c42b6070119a7f');
+assert.equal(load('index.html'),load('versions/v.02/source.html'));
+const archive = load(folder+'index.html');
+assert.match(archive, /<base href="\.\.\/\.\.\/">/);
+const links = archive.match(/<nav aria-label="Versions">([\s\S]*?)<\/nav>/)[1];
+assert.deepEqual([...links.matchAll(/<a href="([^"]+)"( aria-current="page")?/g)]
+  .map(([,href,active])=>[href,!!active]), [
+    ['../full-employment/versions/v.01/',true],
+    ['../full-employment-white/versions/v.01/',false],
+    ['../full-employment/versions/v.02/',false]
+  ]);
 
 const Society = runInNewContext(load(folder+'society.js')+'\nSociety');
 const events = [];

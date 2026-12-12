@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fcfcfb">
+<meta name="description" content="A single footprint employs an entire society. The London shift is a generative installation driven by TfL station activity.">
+<title>Full Employment — London · LifeAfterLogic Lab</title>
+<link rel="icon" href="../../../media/lifeafterlogic-mark.svg">
+<link rel="stylesheet" href="./installation.css">
+<script defer src="./london.js"></script>
+<script defer src="./society.js"></script>
+<script defer src="./soles.js"></script>
+<script defer src="./floor.js"></script>
+<script defer src="./installation.js"></script>
+</head>
+<body>
+<main>
+  <canvas id="ink" aria-hidden="true"></canvas>
+  <canvas id="cast" aria-label="A fixed wide view of a white floor. Cleaners wipe away footprints, leaving more with every step."></canvas>
+  <noscript>This installation needs JavaScript to run.</noscript>
+  <header>
+    <div class="title">
+      <a class="back icon" href="../../../" aria-label="Back to the Lab" title="Back to the Lab">
+        <svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+      </a>
+      <h1>Full Employment<sup>09</sup></h1>
+    </div>
+    <div class="right">
+      <button id="reading" aria-haspopup="dialog" title="London station data and past days">
+        <span id="place">London</span><span id="time">Station activity</span>
+      </button>
+      <button class="icon" id="about" title="About the work" aria-label="About the work" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.7" stroke-width="1.9"/></svg>
+      </button>
+      <button class="icon" id="fullscreen" title="Full screen" aria-label="Full screen" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></svg>
+      </button>
+    </div>
+  </header>
+  <footer>
+    <dl>
+      <div><dt>Cleaners</dt><dd id="workers">0</dd></div>
+      <div><dt>Footprints</dt><dd id="prints">1</dd></div>
+    </dl>
+    <div class="controls">
+      <button class="icon" id="restart" title="Start again" aria-label="Start again">
+        <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+      </button>
+      <button id="stop" disabled><span></span>Stop work</button>
+      <button id="speed" title="Change speed" aria-label="Change speed, currently 1 times">1×</button>
+    </div>
+    <nav aria-label="Versions">
+      <a href="../../../full-employment/versions/v.01/" title="v.01 · Black suits and sound">v.01 Black</a>
+      <a href="../../../full-employment-white/versions/v.01/" title="v.01 · White uniforms with moving camera">v.01 White</a>
+      <a href="../../../full-employment/versions/v.02/" aria-current="page" title="v.02 · London">v.02</a>
+    </nav>
+  </footer>
+  <div id="status" role="status"></div>
+</main>
+<dialog aria-labelledby="heading">
+  <form method="dialog">
+    <button class="icon" aria-label="Close" autofocus><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+  </form>
+  <p class="edition">LifeAfterLogic Lab &nbsp; / &nbsp; 09</p>
+  <h2 id="heading">Full Employment</h2>
+  <p class="statement">An autonomous society whose sole purpose is to solve a problem it continuously creates.</p>
+  <p>One cleaner wipes away a footprint and leaves two more. A fixed camera watches one stretch of the floor. The counters include the crews beyond its edges.</p>
+  <div class="day"><label for="date">London footfall</label><select id="date" aria-label="Choose London footfall date"></select></div>
+  <p id="source"></p>
+  <table aria-label="London station activity"><thead><tr><th>Station</th><th>Gate taps</th><th id="busyness">Crowding</th></tr></thead><tbody id="rows"></tbody></table>
+  <p class="note">Busier stations send more cleaners down their routes. Demand changes hiring and walking speed. The floor is imaginary. Gate taps count entries and exits, so a person can be counted more than once.</p>
+  <p class="note">Use the space bar to stop work, R to restart and H to hide the controls. Tap the floor to bring them back.</p>
+  <p class="note">v.01 Black introduced the suited crew and sound. v.01 White added a moving camera and white uniforms. On older devices, the largest crowds may slow down.</p>
+  <p class="credit">Powered by <a href="https://tfl.gov.uk/info-for/open-data-users/our-open-data" target="_blank" rel="noopener">TfL Open Data</a> · <a href="https://tfl.gov.uk/corporate/publications-and-reports/network-demand-data" target="_blank" rel="noopener">Network demand</a><br>Contains OS data © Crown copyright and database rights 2016<br>Geomni UK Map data © and database rights [2019]</p>
+</dialog>
+</body>
+</html>
