@@ -73,3 +73,8 @@ Independent topology-growing spring graphs with 38 colonies, local stochastic fo
 ### v.13 shader hotfix — 11 December 2026
 
 Corrected mismatched integer precision for the shared shadow uniform in the vertex and fragment stages. Reproduced the original link error for all three exact GLSL ES 300 programs using Mesa OpenGL ES 3.2; all three corrected programs compiled and linked successfully. Shader sources verified against the tested versions. No simulation, material or composition changes. Original source.html preserved. Full browser WebGL2 rendering remains unverified because the local Chromium environment cannot create a WebGL2 context.
+
+
+## v.21 — Macro mutations
+
+Six distinct mesh grammars, morph targets, independently evolving movement, pigment/bump/roughness maps, HDR lighting, shadow mapping and depth-based optical blur. Browser-native WebGL, pinned Three.js with a fallback CDN. No path tracing or collision solver. Visual quality and performance unverified.
