@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07080d">
-<meta name="description" content="An endless garden of imaginary flowers. Move through the stems or send a wave of bloom across the field. A generative installation by LifeAfterLogic.">
-<title>Living Flowers v.01 — LifeAfterLogic Lab</title>
+<meta name="theme-color" content="#12221d">
+<meta name="description" content="A living canopy of invented flowers, patterned leaves and hanging bells. Move to stir the foliage or touch a flower to open it. A generative installation by LifeAfterLogic.">
+<title>Living Flowers v.02 — LifeAfterLogic Lab</title>
 <link rel="icon" href="../media/lifeafterlogic-mark.svg">
 <style>
   :root { color-scheme:dark; --pad:clamp(22px,3vw,60px); --size:44px; --paper:#fffaf4 }
   * { box-sizing:border-box }
-  body { margin:0; background:#07080d; color:var(--paper); font:14px/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif }
+  body { margin:0; background:#12221d; color:var(--paper); font:14px/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif }
   main,canvas,.frame { position:fixed; inset:0; width:100%; height:100% }
   main { background:center / cover no-repeat url('preview.webp'); user-select:none; -webkit-user-select:none }
   canvas { touch-action:none; cursor:crosshair }
@@ -61,6 +61,15 @@
   @media(max-width:355px) { #regenerate span { display:none } #regenerate { width:var(--size); padding:0 } }
   @media(max-height:500px) { .frame { padding-block:12px } footer { flex-direction:row; align-items:center } h1 { font-size:34px } .hint { display:none } }
   @media(prefers-reduced-motion:reduce) { * { transition:none!important } }
+  .version { background:#101b16a1; border-color:#fff9; text-shadow:0 1px 4px #0008 }
+  .version[aria-current] { background:#fff9ed; border-color:#fff9ed; color:#1f221b; text-shadow:none }
+  @media(max-width:500px) {
+    h1 { font-size:clamp(28px,9.15vw,43px) }
+    .title { gap:12px }
+    .version { font-size:11px; padding:0 10px; height:34px }
+    .title nav { gap:5px }
+  }
+  @media(max-width:355px) { .title { gap:9px } h1 { font-size:8.8vw } .version { padding-inline:7px } }
 </style>
 </head>
 <body>
@@ -79,7 +88,8 @@
       <div class="title">
         <h1>Living <i>Flowers</i></h1>
         <nav aria-label="Versions">
-          <a class="version" href="versions/v.01/" aria-current="page" title="Play v.01 — the first garden of curling petals and travelling blooms">v.01</a>
+          <a class="version" href="versions/v.01/" title="The original night garden with spiralling petals">v.01</a>
+          <a class="version" href="versions/v.02/" aria-current="page" title="Layered foliage, soft shadows and a shared breeze">v.02</a>
         </nav>
       </div>
       <div class="hint mouse" aria-hidden="true"><span>Move to stir</span><span>Click to bloom</span></div>
@@ -89,6 +99,7 @@
   <div class="notice" hidden role="status"></div>
   <noscript><div class="notice">Enable JavaScript to animate this garden.</div></noscript>
 </main>
+<script src="botany.js"></script>
 <script src="shaders.js"></script>
 <script src="garden.js"></script>
 </body>

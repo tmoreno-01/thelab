@@ -1,20 +1,20 @@
 # Living Flowers
 
-[Play v.01](versions/v.01/) · Generative installation for LifeAfterLogic Lab
-
-Six imaginary flower families grow on a dark field. Their petals fold into spirals, their filaments let go of pollen, and waves of colour drift through the garden. The first arrangement is composed for the shape of the screen. Each new garden varies the species, pigment, scale and position of the blooms.
+An autonomous garden for a wall, a projection or a browser window. [Play the latest garden](./) or choose [v.01](versions/v.01/) or [v.02](versions/v.02/).
 
 ## Installation
 
-Open the page in a WebGL 2 browser. Press **F** for fullscreen. After two seconds of stillness the controls and cursor disappear. Move or touch the screen to bring them back. Where supported the page requests a screen wake lock during fullscreen playback. On devices without native fullscreen the same button hides the controls within the browser window.
+Open the page in a WebGL 2 browser. Press **F** for fullscreen. After two seconds of stillness the controls and cursor disappear. Move or touch the screen to bring them back. Where supported, the page requests a screen wake lock during fullscreen playback. On devices without native fullscreen the same button hides the controls within the browser window.
 
-- Move or drag to bend nearby stems.
-- Click or tap to set off a travelling bloom. **B** starts one in the centre.
+- Move or drag to stir nearby stems.
+- Click or tap to open the flowers in a slow wave. **B** starts one in the centre.
 - **N** grows a new garden. **Space** pauses or resumes when the field has focus.
 - If the device requests reduced motion the garden opens paused. Press Play to start.
 
-## Version note
+## Versions
 
-**v.01** is the first playable garden, with procedural petal meshes, pollen, four slowly changing colour palettes and autonomous bloom waves. It requires WebGL 2 for animation. Other browsers show a still. Very large displays render at up to 8.8 million pixels before scaling to fill the screen.
+**[v.02](versions/v.02/)** grows a layered canopy of flowers, pendant bells, branching sprays, spotted and split leaves, and ferns. The plants share a slow breeze. Petals open at different rates around fixed stems. A directional shadow pass and soft contact shadows follow the moving geometry. Veins, pigment, fine fibres and small beads of water use local surface coordinates. In a densely planted garden overlapping foliage can hide parts of a flower.
 
-The original entry page is preserved in [source.html](versions/v.01/source.html). The adjacent scripts and preview are exact copies of the v.01 assets. The playable archive adjusts only relative navigation and icon paths.
+**[v.01](versions/v.01/)** is the original night garden of spiralling petals, orbiting pollen and four slowly changing colour palettes. It has much more pronounced motion and open space.
+
+Both builds require WebGL 2 for animation. Other browsers show a still. Very large displays render at up to 8.8 million pixels before scaling to fill the screen. Each version folder contains the original entry page in `source.html`, its original scripts and preview, and a playable `index.html` with relative links and version navigation.
