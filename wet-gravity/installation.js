@@ -15,7 +15,7 @@ let time=0, lastFrame=0, request=0, wakeTimer;
 let view=[12,4.5,1,1];
 let draw, scale=1;
 const params=new URLSearchParams(location.search);
-compose(params.has('seed') ? Number(params.get('seed')) : entropy(),false);
+compose(params.has('seed') ? Number(params.get('seed')) : entropy());
 
 function renderer(gl) {
   const tex=gl.TEXTURE_2D;
@@ -103,8 +103,8 @@ function renderer(gl) {
       gl.drawElementsInstanced(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0,count);
     }
     return ()=>{
-      batch(scale<.8?lightMesh:fine,anchors.length,strokes.length-anchors.length);
-      batch(scale<.8?fine:broad,0,anchors.length);
+      batch(scale<.8?lightMesh:fine,broadCount,strokes.length-broadCount);
+      batch(scale<.8?fine:broad,0,broadCount);
     };
   }
   const paintScene=painter(relief),castShadows=painter(shadows);
@@ -192,7 +192,7 @@ function setPaused(value) {
   schedule();
 }
 function recompose() {
-  compose(entropy(),true);
+  compose(entropy());
   lastTouch=-1;
   lastFrame=time=0;
   schedule();
@@ -219,16 +219,18 @@ async function toggleView(){
     catch { /* Keep the borderless view on browsers without native fullscreen. */ }
   }
 }
-let lastTouch=-1;
+let lastTouch=-1, previousX=0, previousY=0;
 function touch(e) {
-  if(paused || (e.type==='pointermove' && (!e.buttons || time-lastTouch<.24))) return;
+  if(paused || (e.type==='pointermove' && (!e.buttons || time-lastTouch<.14))) return;
   const b=canvas.getBoundingClientRect();
   const u=(e.clientX-b.left)*2/b.width-1;
   const v=1-(e.clientY-b.top)*2/b.height;
   const x=view[0]+(portrait ? -v : u)/view[2];
   const y=view[1]+(portrait ? u : v)/view[3];
+  const drag=e.type==='pointermove' && lastTouch>=0;
+  stir(x,y,drag ? x-previousX : 0,drag ? y-previousY : 0);
+  previousX=x; previousY=y;
   lastTouch=time;
-  wave(time,x,y,true);
 }
 canvas.addEventListener('pointerdown',touch);
 canvas.addEventListener('pointermove',touch);

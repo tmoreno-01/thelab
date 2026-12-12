@@ -29,7 +29,9 @@ h1 { margin:0; font-size:17px; font-weight:500; letter-spacing:-.04em }
 .separator { width:1px; height:17px; background:#ffffff50; margin:0 14px 0 11px }
 nav { padding:0 5px }
 nav button { width:44px; height:44px; border-radius:50% }
-#version { min-height:26px; border-radius:18px; padding:0 10px; color:#1c1b18; background:#faf9f6; font-size:11px; font-weight:600; letter-spacing:.02em; margin-left:14px }
+.version { min-height:26px; border-radius:18px; padding:0 10px; color:#1c1b18; background:#faf9f6; font-size:11px; font-weight:600; letter-spacing:.02em; margin-left:5px }
+h1 + .version { margin-left:13px }
+.version:not([aria-current]) { color:#fff; background:transparent; border:1px solid #ffffff65 }
 #pause .start, #pause.paused .stop, [hidden] { display:none }
 #pause.paused .start { display:block }
 #leave { position:absolute; top:max(16px,env(safe-area-inset-top)); right:18px; width:50px }
@@ -37,7 +39,7 @@ nav button { width:44px; height:44px; border-radius:50% }
 #fallback { position:absolute; bottom:88px; left:16px; margin:0; padding:8px; background:#141310d4 }
 @media (hover:hover) {
   nav button:hover, #leave:hover { background:#ffffff26 }
-  #version:hover, .lab:hover { opacity:.75 }
+  .version:hover, .lab:hover { opacity:.75 }
 }
 @media (max-width:530px) {
   footer { padding:0 12px max(14px,env(safe-area-inset-bottom)) }
@@ -46,10 +48,18 @@ nav button { width:44px; height:44px; border-radius:50% }
   .identity { padding-inline:10px }
   nav { padding-inline:1px }
   nav button { width:40px }
-  #version { margin-left:9px; padding-inline:8px }
+  .version { margin-left:4px; padding-inline:6px }
+  h1 + .version { margin-left:8px }
+}
+@media (max-width:389px) {
+  footer { padding-inline:7px }
+  .identity { padding-inline:7px }
+  .separator { margin-inline:6px }
+  nav button { width:36px }
+  h1 { font-size:15px }
 }
 @media (max-width:350px) {
-  h1 { font-size:14px }
+  h1, .separator { display:none }
   .identity { padding-inline:7px }
   .separator { margin-inline:5px }
   footer { padding-inline:5px }
@@ -71,7 +81,8 @@ nav button { width:44px; height:44px; border-radius:50% }
     </a>
     <div class="separator"></div>
     <h1>Wet Gravity</h1>
-    <a id="version" href="./" aria-current="page" aria-label="Play version 01, current version" title="v.01 — Moving pigment and travelling waves">v.01</a>
+    <a class="version" href="../v.01/" aria-current="page" aria-label="Play version 01" title="v.01 — Travelling waves">v.01</a>
+    <a class="version" href="../v.02/" aria-label="Play version 02" title="v.02 — Interwoven currents">v.02</a>
   </div>
   <nav aria-label="Installation controls">
     <button id="pause" title="Pause (Space)" aria-label="Pause">

@@ -167,14 +167,14 @@ void main() {
   brush=vec2(traits.x,seed);
   position=surface(uv,seed,traits.y);
   #ifdef SHADOW_PASS
-  gl_Position=vec4(fromLight(position),-position.z*.124,1.);
+  gl_Position=vec4(fromLight(position),-position.z*.095,1.);
   #else
   vec2 delta=vec2(.68)/divisions;
   vec3 tangent=surface(uv+vec2(delta.x,0.),seed,traits.y)-surface(uv-vec2(delta.x,0.),seed,traits.y);
   across=normalize(surface(uv+vec2(0.,delta.y),seed,traits.y)-surface(uv-vec2(0.,delta.y),seed,traits.y));
   normal=normalize(cross(tangent,across));
   vec2 clip=(position.xy-view.xy)*view.zw;
-  gl_Position=vec4(portrait?vec2(clip.y,-clip.x):clip,-position.z*.124,1.);
+  gl_Position=vec4(portrait?vec2(clip.y,-clip.x):clip,-position.z*.095,1.);
   #endif
 }`;
 
@@ -264,7 +264,7 @@ in vec2 coord;
 out vec4 result;
 
 vec2 screen(vec2 uv){ return portrait ? vec2(uv.y,1.-uv.x) : uv; }
-float depth(vec2 uv){ return (1.-2.*texture(depthMap,screen(uv)).r)/.124; }
+float depth(vec2 uv){ return (1.-2.*texture(depthMap,screen(uv)).r)/.095; }
 
 float grain(vec2 p){ return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))))-.5; }
 
@@ -272,14 +272,14 @@ float grain(vec2 p){ return fract(52.982*fract(dot(p,vec2(.06711056,.00583715)))
 vec3 sculpture(vec2 uv,float jitter) {
   float d=depth(uv);
   vec3 c=texture(paint,screen(uv)).rgb;
-  if(d < -7.8) return c;
+  if(d < -10.2) return c;
   vec3 world=vec3((uv-.5)*2./view.zw+view.xy,d);
   vec2 shadowUV=fromLight(world)*.5+.5;
   // A contact shadow stays sharp and widens as the paint lifts away.
   // Interleaved spiral samples also estimate how much sky reaches a fold.
   float occ=0.,shadow=0.,contact=0.;
   vec2 dir=vec2(cos(jitter*6.28),sin(jitter*6.28));
-  float blocker=(1.-2.*texture(shadowMap,shadowUV).r)/.124-d;
+  float blocker=(1.-2.*texture(shadowMap,shadowUV).r)/.095-d;
   float penumbra=.042+.15*clamp(blocker,0.,2.);
   for(int i=0;i<20;i++) {
     dir=mat2(-.7374,.6755,-.6755,-.7374)*dir;
@@ -294,7 +294,7 @@ vec3 sculpture(vec2 uv,float jitter) {
       contact+=smoothstep(.025+stepLength,.106+stepLength*2.,rise);
     }
     vec2 q=shadowUV+dir*(u*penumbra)/vec2(32.,22.);
-    float gap=(1.-2.*texture(shadowMap,q).r)/.124-d;
+    float gap=(1.-2.*texture(shadowMap,q).r)/.095-d;
     shadow+=smoothstep(.045+u*penumbra,.13+u*penumbra*2.2,gap);
   }
   float sky=exp(-occ*.063-contact*.106);
