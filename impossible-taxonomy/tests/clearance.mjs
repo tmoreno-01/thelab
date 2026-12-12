@@ -2,11 +2,11 @@
 // CLEARANCE_FRAMES=120 samples a full lifecycle, including recycling.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { families, grow } from '../versions/v.02-1/abyss/anatomy.js';
-import { capacity, Colony } from '../versions/v.02-1/abyss/ecosystem.js';
-import { cellStride, clearances, clearanceWGSL } from '../versions/v.02-1/abyss/clearance.js';
-import { surfaceWGSL, pileWGSL } from '../versions/v.02-1/abyss/radiance.js';
-import { ornamentWGSL } from '../versions/v.02-1/abyss/ornaments.js';
+import { families, grow } from '../versions/v2-02/abyss/anatomy.js';
+import { capacity, Colony } from '../versions/v2-02/abyss/ecosystem.js';
+import { cellStride, clearances, clearanceWGSL } from '../versions/v2-02/abyss/clearance.js';
+import { surfaceWGSL, pileWGSL } from '../versions/v2-02/abyss/radiance.js';
+import { ornamentWGSL } from '../versions/v2-02/abyss/ornaments.js';
 
 const frames = Number(process.env.CLEARANCE_FRAMES || 6);
 const f = Math.fround;
@@ -76,10 +76,10 @@ function verify(bodies, data, meshes, cells, stats) {
   const live = bodies.filter(b => b?.scale > 0);
   const support = new Float64Array(capacity*capacity);
   for (const a of live) {
-    const i = a.slot*24, base = a.slot*capacity;
+    const i = a.slot*32, base = a.slot*capacity;
     const x=data[i], y=data[i+1], z=data[i+2], scale=data[i+3];
     const planes = live.filter(b=>b!==a).map(b => {
-      const j = b.slot*24;
+      const j = b.slot*32;
       const dx=data[j]-x, dy=data[j+1]-y, dz=data[j+2]-z;
       const share = scale/(scale+data[j+3]);
       const distance2 = dx*dx+dy*dy+dz*dz;
@@ -142,4 +142,18 @@ test('all live pairs retain the inset gap under motion and extreme excursions', 
   assert(stats.pairs >= capacity*(capacity-1)/2);
   assert(stats.minGap >= .01396);
   t.diagnostic(`${seen.size} families, ${frames} snapshots, ${stats.pairs} pairs, ${stats.points} points, minimum gap ${(100*stats.minGap).toFixed(5)}% of centre distance`);
+});
+
+test('the diagonal guards the camera at full scale, including the final slot',()=>{
+  const cells=new Float32Array(cellStride*capacity);
+  const bodies=new Array(capacity).fill(null);
+  for(let i=0;i<capacity;i++){
+    bodies[i]={x:0,y:0,z:1.55,scale:4.6};
+    clearances(bodies,cells,6.5);
+    assert.equal(compress(cells,i,0,0,-64),1);
+    assert.equal(compress(cells,i,0,0,2),1);
+    const z=bodies[i].z+4096*compress(cells,i,0,0,4096);
+    assert(z<=6.071 && z>6.06);
+    bodies[i]=null;
+  }
 });

@@ -1,5 +1,11 @@
 # Impossible Taxonomy
 
+## v2 - 02 — Shapes in motion
+
+Twenty-six families of moving shapes unfold, swell, pinch and turn through a black field. Each follows its own route while pressure runs through the surface, pulling fine threads and coloured highlights along with it. Use Chrome with hardware acceleration. Press **F** for fullscreen, **R** for another starting composition and **Space** to pause.
+
+[Play v2 - 02](https://tmoreno-01.github.io/thelab/impossible-taxonomy/versions/v2-02/) · [Build notes and measurements](versions/v2-02/README.md) · [Versioned source](versions/v2-02/abyss/)
+
 ## v.02-1 — Shapes in motion
 
 A new WebGPU engine for a black field of changing, interwoven shapes. Twenty-two starting patterns combine with local forces, growth, travelling waves and moving light. Chrome with hardware acceleration is the primary target. On browsers without WebGPU the page offers a link to v.25.

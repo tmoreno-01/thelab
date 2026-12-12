@@ -1,8 +1,8 @@
 // node --test impossible-taxonomy/tests/anatomy.mjs
-// ANATOMY_CASES=50 expands this into a 3,300-mesh sweep.
+// ANATOMY_CASES=50 expands this into a 3,900-mesh sweep.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { grow, families } from '../versions/v.02-1/abyss/anatomy.js';
+import { grow, families } from '../versions/v2-02/abyss/anatomy.js';
 
 const samples = Number(process.env.ANATOMY_CASES || 5);
 assert(Number.isSafeInteger(samples) && samples >= 3);
