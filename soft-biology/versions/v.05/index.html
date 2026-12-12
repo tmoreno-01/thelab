@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Soft Biology — LifeAfterLogic Lab</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#f4f3ef;color:#202320;font-family:Helvetica Neue,Arial,sans-serif}header,main,footer{max-width:1800px;margin:auto;padding:18px clamp(16px,3vw,48px)}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d8d7d3}a{color:inherit;text-decoration:none}header a{font-weight:700;letter-spacing:-.07em;font-size:22px}small,.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:#666}main{padding-top:28px}h1{font-size:clamp(34px,5vw,74px);font-weight:400;letter-spacing:-.075em;line-height:1;margin:8px 0 17px}.stage{position:relative;width:100%;height:min(73vh,850px);min-height:340px;background:radial-gradient(ellipse at 48% 37%,#c7cdce 0%,#a0aaae 56%,#727e83 100%);overflow:hidden;isolation:isolate}.stage:fullscreen{height:100%;width:100%}canvas{display:block;width:100%;height:100%;touch-action:pan-y}.hud{position:absolute;left:17px;top:17px;pointer-events:none;font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#303c3c;text-shadow:0 1px 10px #fff}.hud span{display:block;margin-top:6px;font-size:9px}.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #d8d7d3}button{border:1px solid #c4c5bf;background:transparent;color:inherit;padding:10px 15px;font:inherit;font-size:12px;cursor:pointer;min-height:44px}button:hover{background:#e6e5df}button[aria-pressed=true]{background:#222;color:#fff;border-color:#222}label{font-size:11px;display:flex;gap:8px;align-items:center}input{width:110px;accent-color:#313c38}.info{display:grid;grid-template-columns:1fr 1fr;gap:32px;padding:24px 0;max-width:900px}.info p{font-size:14px;line-height:1.6;margin:0;color:#555}footer{border-top:1px solid #d8d7d3;padding-bottom:36px}.version{display:inline-block;background:#222;color:#fff;padding:12px 18px;margin-top:10px;font-size:12px}.version:not([aria-current]){background:transparent;color:#222;border:1px solid #bbb}.error{position:absolute;inset:0;display:grid;place-content:center;padding:24px;text-align:center;font-size:14px;background:#ecece8}.error[hidden]{display:none}@media(max-width:650px){.stage{height:64vh;min-height:320px}.info{grid-template-columns:1fr;gap:12px}.controls{gap:6px}button{padding:9px 11px}label{flex-basis:100%}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body><header><a id="home" href="../">lab</a><small>LifeAfterLogic / material research</small></header><main><div class="eyebrow">Artificial morphology · v.05</div><h1>Soft Biology</h1><div class="stage" id="stage"><div class="hud">Living specimen <span id="species">01 / cobalt crown</span></div><div class="error" id="error">Initialising live geometry…</div></div><div class="controls"><button id="pause" aria-pressed="false">Pause</button><button id="new">New organism</button><button id="auto" aria-pressed="true">Auto breed</button><button id="macro" aria-pressed="false">Macro</button><button id="light" aria-pressed="false">Dark studio</button><button id="full">Fullscreen</button><label>Metabolism <input id="speed" type="range" min="0.15" max="2.5" step=".05" value="1"></label><label>Detail <input id="detail" type="range" min=".25" max="1" step=".05" value=".85"></label></div><div class="info"><p>A speculative organism whose skin behaves like a landscape. Granules, hollow cups, folded gills and filaments occupy distinct territories on a breathing biological surface.</p><p>Real-time procedural geometry, no video. Drag to examine the specimen. Switch to macro to study the surface. New organism instantly breeds a different body plan, surface population and pigmentation. Auto breed periodically introduces another specimen.</p></div></main><footer><div class="eyebrow">Versions</div><a class="version" data-ver="01" href="versions/v.01/">v.01</a> <a class="version" data-ver="02" href="versions/v.02/">v.02</a> <a class="version" data-ver="03" href="versions/v.03/">v.03</a> <a class="version" data-ver="04" href="versions/v.04/">v.04</a> <a class="version" data-ver="05" href="versions/v.05/">v.05</a><p><small>v.01 — original morphology; known startup issue. v.02 — local rendering engine, lighter startup and error recovery. v.03 — corrected membrane geometry and animation resume. v.04 — macro materials, self-shadowing and six distinct specimen anatomies. v.05 — clearance-aware tissue placement and revised macro lighting.</small></p></footer>
+<script>
+const archived=location.pathname.includes('/versions/');
+document.querySelector('#home').href=archived?'../../../':'../';
+document.querySelectorAll('[data-ver]').forEach(a=>{a.href=(archived?'../':'versions/')+'v.'+a.dataset.ver+'/';if(a.dataset.ver==='05')a.setAttribute('aria-current','page');});
+</script>
+<script type="module">
+const stage=document.querySelector('#stage'), err=document.querySelector('#error');
+const base=location.pathname.includes('/versions/')?'../../vendor/':'./vendor/';
+let started=false;
+function failure(e){err.hidden=false;err.textContent='Live rendering could not start: '+(e?.message||String(e))+' ';const btn=document.createElement('button');btn.textContent='Retry';btn.onclick=()=>location.reload();err.append(btn);console.error(e);}
+window.addEventListener('error',e=>{if(!started)failure(e.error||e.message);});
+window.addEventListener('unhandledrejection',e=>{if(!started)failure(e.reason);});
+const timeout=setTimeout(()=>{if(!started)failure(new Error('Graphics startup timed out'));},15000);
+try {
+const T=await import(base+'three.module.js');
+const {RoomEnvironment}=await import(base+'RoomEnvironment.js');
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene=new T.Scene(), camera=new T.PerspectiveCamera(34,1,.05,100), root=new T.Group();scene.add(root);
+// Environment illumination is optional and deliberately deferred until after first paint.
+function addEnvironment(){try{const pmrem=new T.PMREMGenerator(renderer),room=new RoomEnvironment(renderer);scene.environment=pmrem.fromScene(room,.12).texture;room.dispose?.();pmrem.dispose();}catch(e){console.warn('Studio environment unavailable',e);}}
+scene.add(new T.HemisphereLight(0xeaf3f5,0x635b58,.68));
+function lamp(c,i,x,y,z){const l=new T.DirectionalLight(c,i);l.position.set(x,y,z);scene.add(l);return l;}
+const key=lamp(0xfff3e9,2.5,-3.2,5,4.0);
+key.castShadow=true;key.shadow.mapSize.set(innerWidth<720?1024:2048,innerWidth<720?1024:2048);
+Object.assign(key.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.2,far:18});key.shadow.camera.updateProjectionMatrix();key.shadow.bias=-.00018;key.shadow.normalBias=.004;key.shadow.radius=4;
+lamp(0xddeaff,2.5,3.5,2.3,-4.5);lamp(0xffe8dc,.38,4,-1.4,3);
+
+const TAU=Math.PI*2, sin=Math.sin,cos=Math.cos, mix=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+let seed=(Math.random()*4294967296)>>>0;function rng(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+const palettes=[
+[0xe6ddd0,0xf8efe0,0x654990,0x302353,0xadc7ae,0xd8c7bc],
+[0xc44937,0xff9c68,0xffc883,0x652938,0xe7ae96,0xa9414d],
+[0xd9d0bf,0xf4e8d9,0x2039c8,0x141a61,0xb8c7aa,0xdccbb9],
+[0x8a9b68,0xefe0a0,0xb8c978,0x465040,0xf5e9bd,0xa2bea7],
+[0xad7b6b,0xf2c4b0,0x9a5c9d,0x4a324f,0xd5c3dc,0xf4d9c8],
+[0x213e45,0xc7e0db,0xf4b267,0x173a3a,0xa0c7b5,0xe9d0a6]
+].map(p=>p.map(c=>new T.Color(c)));
+const names=['ribbon colony','five-armed polyp','cobalt crown','pollen cluster','pleated medusa','crescent reef'];
+let gene=0,nextGene=1,epoch=0,transition=0, clock=0, speed=1,paused=false,macro=false,dark=false,detail=.85,manual=false;
+let from=2,to=2,phase=.43,variation=.52,autoBreed=true,serial=1;const colors=Array.from({length:6},()=>new T.Color());
+const tiltV=new T.Vector3();
+const v=new T.Vector3(), du=new T.Vector3(), dv=new T.Vector3(), normal=new T.Vector3(), pp=new T.Vector3(), oo=new T.Object3D(), up=new T.Vector3(0,1,0), col=new T.Color();
+function shape(s,a,t,out){
+ t=0; // shared undeformed surface; breathing is an analytic positive global scale
+ const taper=Math.sqrt(Math.max(.000001,1-s*s)), breathe=1+.055*sin(t*.9+s*5+phase)+.023*cos(t*1.4+a*3);
+ const twist=.16*sin(s*5+t*.23+phase), ang=a+twist, ca=cos(ang),sa=sin(ang);
+ let x=0,y=0,z=0,rad=0;
+ switch(from){
+ case 0: { // long, knotted ribbon colony
+  x=2.42*s;rad=taper*(.54+.25*cos(s*12+phase)+.16*sin(s*6))*(1+.12*cos(3*a+s*6));y=.58*sin(s*4+t*.25)+rad*ca*1.22;z=.45*cos(s*4.8-t*.2)+rad*sa*.78;break;}
+ case 1: { // five or six sculptural arms with a central mantle
+  x=.91*s;const arms=5+(variation>.63?1:0);rad=taper*(.93+1.22*Math.pow(.5+.5*cos(arms*a+s*.66+phase),3.0));y=rad*ca;z=rad*sa;break;}
+ case 2: { // asymmetrical swollen crown, rich in cups and velvet cilia
+  x=1.78*s;rad=taper*(.94+.47*cos(s*6.9-.8+phase)+.13*cos(s*13))*(1+.14*cos(3*a+s*4));y=.31*sin(s*4+t*.23)+rad*ca*1.12;z=.35*sin(s*3.6-t*.19)+rad*sa;break;}
+ case 3: { // two distinct large swollen lobes with a narrow connecting waist
+  x=2.12*s;rad=taper*(.47+.99*Math.exp(-Math.pow((s-.46)/.32,2))+.87*Math.exp(-Math.pow((s+.48)/.34,2)))*(1+.08*cos(5*a));y=.18*sin(s*4)+rad*ca;z=.22*cos(s*4)+rad*sa;break;}
+ case 4: { // pleated circular medusa
+  x=.67*s;rad=taper*(1.56+.35*cos(8*a+phase+s*2)+.14*sin(a*13+s*3));y=rad*ca;z=rad*sa*.94;break;}
+ default: { // C-shaped reef with a tapered end and distinct bulbous head
+  x=2.10*s;rad=taper*(.62+.44*Math.exp(-Math.pow((s-.5)/.38,2))+.15*cos(s*10+phase))*(1+.13*cos(4*a+s*5));y=1.04*cos(s*2.8+phase*.25)+rad*ca;z=.4*sin(s*2.6)+rad*sa;break;}
+ }
+ const scale= .93+variation*.14;return out.set(x*scale,y*scale*breathe,z*scale*breathe);
+}
+function surface(s,a,t){
+ shape(s,a,t,v);shape(clamp(s+.001,-.9999,.9999),a,t,du);shape(s,a+.002,t,dv);du.sub(v);dv.sub(v);normal.crossVectors(dv,du).normalize(); // outward surface normal
+ if(normal.lengthSq()<.01)normal.set(0,cos(a),sin(a));
+}
+function band(s,a,t){const f=[2,5,2,3,8,4][from];return sin(a*f+s*(from===0?13:7)+phase+1.1*sin(s*7-t*.15))+.52*cos(a*3-s*11+phase*.8);}
+const U=120,A=96,verts=new Float32Array((U+1)*(A+1)*3),vc=new Float32Array(verts.length),indices=[];
+for(let i=0;i<U;i++)for(let j=0;j<A;j++){let k=i*(A+1)+j;indices.push(k,k+1,k+A+1,k+1,k+A+2,k+A+1);}
+const uvBody=[];for(let i=0;i<=U;i++)for(let j=0;j<=A;j++)uvBody.push(j/A,i/U);
+const bodyGeo=new T.BufferGeometry();bodyGeo.setAttribute('uv',new T.Float32BufferAttribute(uvBody,2));bodyGeo.setAttribute('position',new T.BufferAttribute(verts,3).setUsage(T.DynamicDrawUsage));bodyGeo.setAttribute('color',new T.BufferAttribute(vc,3).setUsage(T.DynamicDrawUsage));bodyGeo.setIndex(indices);
+// Repeatable microscopic surface maps: no external image assets or baked animation.
+function microMap(kind){
+ const N=256,data=new Uint8Array(N*N*4);
+ function hash(x,y){let n=Math.imul(x+kind*71,374761393)^Math.imul(y,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+ const u=x/N,vv=y/N,grain=hash(x,y),n=hash(x>>2,y>>2);
+ const wrinkle=sin(TAU*(u*(kind===2||kind===4?34:13)+.40*sin(vv*TAU*3)+.22*sin(vv*TAU*7)));
+ const cross=sin(TAU*(vv*19+.23*sin(u*TAU*5)));
+ const h=clamp(.55+.17*grain+.15*n+.11*wrinkle+.07*cross,0,1);
+ const i=(y*N+x)*4,g=Math.round(h*255);data[i]=data[i+1]=data[i+2]=g;data[i+3]=255;
+ }
+ const tex=new T.DataTexture(data,N,N,T.RGBAFormat);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;return tex;
+}
+const maps=Array.from({length:7},(_,i)=>microMap(i));
+function tissue(kind,roughness,coat,vertexColors=false){
+ const skin=new T.MeshPhysicalMaterial({color:0xffffff,vertexColors,roughness,metalness:0,clearcoat:coat,clearcoatRoughness:.43,side:T.DoubleSide,envMapIntensity:.45,bumpMap:maps[kind],bumpScale:kind===6?.024:kind===0?.006:.012,roughnessMap:maps[kind],sheen:kind===2||kind===5?.50:.23,sheenColor:0xf2ddd1,sheenRoughness:.79,ior:1.38,specularIntensity:.55});
+ // Darken creases and tube roots while leaving thin tips softly luminous.
+ skin.onBeforeCompile=shader=>{
+ shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTissue;').replace('#include <begin_vertex>','#include <begin_vertex>\nvTissue = position;');
+ shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTissue;\nfloat tissueHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat tissueNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(tissueHash(i),tissueHash(i+vec3(1,0,0)),f.x),mix(tissueHash(i+vec3(0,1,0)),tissueHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(tissueHash(i+vec3(0,0,1)),tissueHash(i+vec3(1,0,1)),f.x),mix(tissueHash(i+vec3(0,1,1)),tissueHash(i+vec3(1,1,1)),f.x),f.y),f.z);}').replace('#include <color_fragment>','#include <color_fragment>\n'+(
+ kind===2||kind===4||kind===5?'float tissueRoot = smoothstep(0.02,0.88,vTissue.y); diffuseColor.rgb *= mix(vec3(0.51,0.42,0.39),vec3(1.04,1.0,0.95),tissueRoot);':
+ kind===6?'diffuseColor.rgb *= 0.81 + 0.13*sin(vTissue.x*18.0+sin(vTissue.y*31.0))*sin(vTissue.z*21.0);':
+ 'diffuseColor.rgb *= 0.83 + 0.13*smoothstep(-0.65,0.75,vTissue.y);')+'\nfloat pigment=tissueNoise(vTissue*19.0)*.63+tissueNoise(vTissue*53.0)*.37;diffuseColor.rgb*=mix(vec3(.80,.77,.75),vec3(1.09,1.06,1.03),pigment);');
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','float tissueRim=pow(1.0-clamp(abs(dot(normal,normalize(vViewPosition))),0.0,1.0),2.4); outgoingLight += diffuseColor.rgb*tissueRim*'+(kind===2||kind===5?'.12':'.038')+';\n#include <opaque_fragment>');
+ };
+ skin.customProgramCacheKey=()=> 'tissue-v05-'+kind;return skin;
+}
+const body=new T.Mesh(bodyGeo,tissue(6,.68,.09,true));body.frustumCulled=false;body.castShadow=true;body.receiveShadow=true;root.add(body);
+const grainGeo=new T.SphereGeometry(1,10,8), roundGeo=new T.SphereGeometry(1,16,12);
+const stemGeo=new T.LatheGeometry([[0,0],[.055,0],[.10,.08],[.13,.25],[.145,.48],[.155,.68],[.15,.80],[.125,.90],[.09,.96],[.045,.99],[0,1]].map(p=>new T.Vector2(...p)),16);
+const cupGeo=new T.LatheGeometry([[.10,0],[.15,.12],[.22,.36],[.36,.66],[.49,.87],[.52,.96],[.49,1],[.43,1],[.40,.96],[.39,.86],[.30,.65],[.16,.34],[.055,.12],[0,.10]].map(p=>new T.Vector2(...p)),28);
+function frillGeo(){let p=[],uv=[],idx=[];const M=20,N=10;for(let i=0;i<=M;i++){const x=i/M;for(let j=0;j<=N;j++){let y=j/N*2-1, width=(.10+.60*sin(x*Math.PI*.68))*x; p.push(y*width,x*(1-.10*y*y)+.09*x*sin(y*10),.31*x*x+.095*sin(y*13)*x*x);uv.push(i/M,j/N);}}for(let i=0;i<M;i++)for(let j=0;j<N;j++){let a=i*(N+1)+j;idx.push(a,a+N+1,a+1,a+1,a+N+1,a+N+2)}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;}
+const specs=[
+{g:grainGeo,n:12500,m:tissue(0,.81,.06),kind:0},
+{g:roundGeo,n:1800,m:tissue(1,.59,.19),kind:1},
+{g:stemGeo,n:1800,m:tissue(2,.66,.14),kind:2},
+{g:roundGeo,n:1350,m:tissue(3,.48,.30),kind:3},
+{g:cupGeo,n:1000,m:tissue(4,.64,.15),kind:4},
+{g:frillGeo(),n:500,m:tissue(5,.77,.08),kind:5}];
+for(const o of specs){if(!o.g?.isBufferGeometry||typeof o.g.addEventListener!=='function')throw new Error('Invalid specimen geometry '+o.kind);o.mesh=new T.InstancedMesh(o.g,o.m,o.n);o.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);o.mesh.frustumCulled=false;o.mesh.castShadow=o.kind!==0;o.mesh.receiveShadow=true;root.add(o.mesh);o.points=[];}
+// Conservative capsule clearance in the actual 3D surface, not just UV space.
+const population=[[1,.34,.90,0,.20,.52],[.88,.22,1,0,.08,.22],[1,.65,.77,0,.83,.12],[1,.34,1,0,.08,.05],[.72,.22,.33,0,.18,1],[1,.40,.35,0,1,.24]];
+const cell=.16, grid=new Map(), accepted=[];let layoutStats={};
+function capsuleDistance(a,b){
+ const u=a.b.clone().sub(a.a),v=b.b.clone().sub(b.a),w=a.a.clone().sub(b.a);
+ const A=u.dot(u),B=u.dot(v),C=v.dot(v),D=u.dot(w),E=v.dot(w),den=A*C-B*B;
+ let s=den>1e-10?clamp((B*E-C*D)/den,0,1):0;
+ let t=C>1e-10?(B*s+E)/C:0;
+ if(t<0){t=0;s=A>1e-10?clamp(-D/A,0,1):0;}else if(t>1){t=1;s=A>1e-10?clamp((B-D)/A,0,1):0;}
+ return w.addScaledVector(u,s).addScaledVector(v,-t).lengthSq();
+}
+function cells(c,visit){
+ const r=c.r,min=c.a.clone().min(c.b).addScalar(-r),max=c.a.clone().max(c.b).addScalar(r);
+ for(let x=Math.floor(min.x/cell);x<=Math.floor(max.x/cell);x++)for(let y=Math.floor(min.y/cell);y<=Math.floor(max.y/cell);y++)for(let z=Math.floor(min.z/cell);z<=Math.floor(max.z/cell);z++){
+ if(visit(x+','+y+','+z)===false)return false;
+ }return true;
+}
+function insert(c){const id=accepted.length;accepted.push(c);cells(c,k=>{if(!grid.has(k))grid.set(k,[]);grid.get(k).push(id);});}
+function clear(c){const seen=new Set();return cells(c,k=>{for(const id of grid.get(k)||[]){if(seen.has(id))continue;seen.add(id);const other=accepted[id];if(capsuleDistance(c,other)<(c.r+other.r)**2)return false;}return true;});}
+const crossV=new T.Vector3();
+function insideBody(p){
+ const half=[2.42,.91,1.78,2.12,.67,2.10][from]*(.93+variation*.14),s=p.x/half;
+ if(Math.abs(s)>=.998)return false;
+ // Cross section of the parametric mantle at this axial coordinate.
+ let hit=false;shape(s,0,0,crossV);let ay=crossV.y,az=crossV.z;
+ for(let j=1;j<=32;j++){shape(s,j*TAU/32,0,crossV);const by=crossV.y,bz=crossV.z;
+ if((az>p.z)!==(bz>p.z)&&p.y<(by-ay)*(p.z-az)/(bz-az)+ay)hit=!hit;ay=by;az=bz;}
+ return hit;
+}
+function dimensions(kind,p){
+ const q=p.r;
+ if(kind===0){const r=.015+.017*q*q;return {h:r*1.25,w:r,r:r*1.04};}
+ if(kind===1){const r=.028+.050*q*q;return {h:r*1.22,w:r,r:r*1.06};}
+ if(kind===2){const h=(.19+.36*q*q)*(from===1||from===3?1.13:1),w=.025+.032*p.r2;return {h,w,r:w*1.08};}
+ if(kind===4){const h=.12+.25*q*q,w=h*(.66+.21*p.r2);return {h,w,r:w*.55};}
+ const h=.15+.30*q*q,w=h*(.72+.18*p.r2);return {h,w,r:Math.hypot(w*.72,h*.39)};
+}
+function layout(){
+ grid.clear();accepted.length=0;layoutStats={};for(const o of specs)o.points=[];
+ // Largest structures claim space first, fine grains fill the remaining gaps.
+ for(const kind of [5,4,2,1,0]){
+ const o=specs[kind],goal=Math.floor(o.n*population[from][kind]),maxAttempts=kind===0?goal*13:goal*19;
+ let attempt=0;
+ while(o.points.length<goal&&attempt++<maxAttempts){
+ const p={s:rng()*1.92-.96,a:rng()*TAU,r:rng(),r2:rng(),r3:rng()};
+ const f=band(p.s,p.a,0);if(kind===2&&f<.05||kind===4&&f>-.15||kind===5&&Math.abs(f)>.48)continue;
+ surface(p.s,p.a,0);const d=dimensions(kind,p),base=v.clone(),n=normal.clone();
+ if(n.lengthSq()<.9)continue;
+ // Capsule envelopes include maximum breathing length, rotation, and a clearance margin.
+ const start=kind<=1?.38*d.h:0,end=kind<=1?.38*d.h:d.h*1.03;
+ const cap={a:base.clone().addScaledVector(n,start),b:base.clone().addScaledVector(n,end),r:d.r*1.08+.002};
+ if(!clear(cap))continue;
+ if(kind>=2&&[.42,.75,1].some(k=>insideBody(base.clone().addScaledVector(n,d.h*k))))continue;
+ p.base=base;p.normal=n;p.d=d;p.cap=cap;o.points.push(p);insert(cap);
+ }
+ layoutStats[kind]={placed:o.points.length,goal,attempts:attempt};
+ }
+ // No separate floating terminal bulbs: each finger is a single rounded, closed mesh.
+ specs[3].points=[];layoutStats[3]={placed:0,goal:0,attempts:0};
+}
+layout();
+let bodyDirty=true;
+function update(t){
+ for(let k=0;k<6;k++)colors[k].copy(palettes[from][k]);
+ if(bodyDirty){
+ let k=0;for(let i=0;i<=U;i++){let s=-.9999+1.9998*i/U;for(let j=0;j<=A;j++){let a=TAU*j/A;shape(s,a,0,v);verts[k]=v.x;verts[k+1]=v.y;verts[k+2]=v.z;let f=band(s,a,0);col.copy(colors[0]).lerp(colors[4],clamp(.38+.3*sin(s*6+a*3),0,1));col.lerp(colors[3],clamp(-f-.35,0,.55));vc[k]=col.r;vc[k+1]=col.g;vc[k+2]=col.b;k+=3;}}
+ bodyGeo.attributes.position.needsUpdate=true;bodyGeo.attributes.color.needsUpdate=true;bodyGeo.computeVertexNormals();bodyDirty=false;
+ }
+ for(const o of specs){
+ const count=Math.floor(o.points.length*detail);o.mesh.count=count;
+ for(let i=0;i<count;i++){
+ const p=o.points[i],d=p.d,kind=o.kind,f=band(p.s,p.a,0),q=p.r;
+ oo.position.copy(p.base);oo.quaternion.setFromUnitVectors(up,p.normal);
+ const pulse=.87+.13*sin(t*.85+p.s*9+p.a*2+phase);
+ if(kind===0||kind===1){
+ oo.position.addScaledVector(p.normal,d.h*.38);oo.scale.set(d.w,d.h,d.w);
+ col.copy(colors[0]).lerp(colors[1],p.r2*.7).lerp(f<-.3?colors[2]:colors[5],kind===0?.13*p.r3:.65*p.r3);
+ }else if(kind===2){
+ oo.scale.set(d.w/.155,d.h*pulse,d.w/.155);
+ col.copy(colors[1]).lerp(colors[4],.10+.55*p.r3).lerp(colors[2],from===3?.09: .08*p.r);
+ }else if(kind===4){
+ oo.scale.set(d.w,d.h*pulse,d.w);col.copy(colors[2]).lerp(colors[3],p.r2*.45).lerp(colors[5],q>.83?.55:0);
+ }else{
+ oo.rotateY(p.a*2+p.s*4+.12*sin(t*.6+p.s*8));oo.scale.set(d.w,d.h*pulse,d.h);
+ col.copy(colors[5]).lerp(colors[1],p.r2*.48).lerp(colors[2],q*.35);
+ }
+ oo.updateMatrix();o.mesh.setMatrixAt(i,oo.matrix);o.mesh.setColorAt(i,col);
+ }
+ o.mesh.instanceMatrix.needsUpdate=true;if(o.mesh.instanceColor)o.mesh.instanceColor.needsUpdate=true;
+ }
+}
+let dragX=0,dragY=0,targetX=0,targetY=0,pointer=null,zoom=1,viewW=0,viewH=0;
+function resize(){viewW=stage.clientWidth;viewH=stage.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,viewW<720?1:1.4));renderer.setSize(viewW,viewH,false);camera.aspect=viewW/viewH;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(stage);resize();
+renderer.domElement.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!pointer)return;targetY+=(e.clientX-pointer.x)*.008;targetX=clamp(targetX+(e.clientY-pointer.y)*.008,-1.2,1.2);pointer={x:e.clientX,y:e.clientY}});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])renderer.domElement.addEventListener(event,()=>pointer=null);
+const $=s=>document.querySelector(s);
+function toggle(id,value){$(id).setAttribute('aria-pressed',String(value))}
+$('#pause').onclick=()=>{paused=!paused;toggle('#pause',paused);$('#pause').textContent=paused?'Resume':'Pause'};
+function breed(){
+ from=(from+1+Math.floor(rng()*5))%6;to=from;transition=0;epoch=0;manual=false;
+ phase=rng()*TAU;variation=rng();serial++;layout();bodyDirty=true;update(clock);
+ $('#species').textContent=String(serial).padStart(2,'0')+' / '+names[from];
+ targetX=0;targetY=0;lastGeometry=-1;
+}
+$('#new').onclick=breed;
+$('#auto').onclick=()=>{autoBreed=!autoBreed;toggle('#auto',autoBreed);epoch=0};
+$('#macro').onclick=()=>{macro=!macro;toggle('#macro',macro)};
+$('#light').onclick=()=>{dark=!dark;toggle('#light',dark);stage.style.background=dark?'radial-gradient(ellipse at 50% 45%,#293638,#070a0e 100%)':'';stage.querySelector('.hud').style.color=dark?'#ebf3ef':'';stage.querySelector('.hud').style.textShadow=dark?'none':''};
+$('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(stage.requestFullscreen)await stage.requestFullscreen();else{stage.scrollIntoView({block:'start'});}}catch{}};
+$('#speed').oninput=e=>speed=+e.target.value;
+$('#detail').oninput=e=>{detail=+e.target.value;update(clock)};
+if(viewW<650){detail=.52;$('#detail').value=detail;key.shadow.mapSize.set(1024,1024)}else{$('#detail').value=detail}
+if(matchMedia('(prefers-reduced-motion:reduce)').matches){paused=true;toggle('#pause',true);$('#pause').textContent='Resume'}
+let last=performance.now(),lastGeometry=-1,frame=0,visible=true;document.addEventListener('visibilitychange',()=>{visible=!document.hidden;last=performance.now()});
+function animate(now){try{const dt=Math.min(.05,(now-last)/1000);last=now;if(!visible){requestAnimationFrame(animate);return;}
+ if(!paused){clock+=dt*speed;epoch+=dt*speed;if(autoBreed&&epoch>34)breed();if(lastGeometry<0||now-lastGeometry>32){update(clock);lastGeometry=now;}}
+ dragX=mix(dragX,targetX,.075);dragY=mix(dragY,targetY,.075);const face=(from===1||from===4)?1.07:.12;root.rotation.set(.16+dragX+.17*sin(clock*.13),face+dragY+.28*sin(clock*.18),-.30+.13*sin(clock*.23));root.position.y=.045*sin(clock*.5);root.scale.setScalar(1+.022*sin(clock*.72)+.012*sin(clock*.24));
+ zoom=mix(zoom,macro?.48:1,.035);const fit=Math.max(1,1.36/camera.aspect);camera.position.set(0,.15,(from===1||from===4?9.6:8.8)*fit*zoom);camera.lookAt(macro?.48:0,macro?.28:0,0);renderer.render(scene,camera);if(frame++===0){started=true;clearTimeout(timeout);err.hidden=true;setTimeout(addEnvironment,1200);}requestAnimationFrame(animate);
+}catch(e){clearTimeout(timeout);failure(e);}}
+update(0);requestAnimationFrame(animate);
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();err.hidden=false;err.textContent='Graphics context interrupted. Reload to restart.'});
+}catch(e){clearTimeout(timeout);failure(e);}
+</script></body></html>
