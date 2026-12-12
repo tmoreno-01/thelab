@@ -7,10 +7,14 @@
   const fullscreen = document.querySelector('#fullscreen');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const gl = canvas.getContext('webgl2', {alpha:true, premultipliedAlpha:false, antialias:true, powerPreference:'high-performance'});
-  const {sin,min,max,sqrt,exp} = Math;
+  const {min,max,sqrt} = Math;
   let width, height, scale, garden = 0, flowers, state, batches;
   let clock = 0, last = 0, frame, paused = reduced.matches;
-  let waves = [], touch = null, hiddenTimer;
+  let relay,hiddenTimer,previous=0,pointer=null;
+  const concept=document.querySelector('#concept');
+  const note=document.querySelector('dialog');
+  concept.onclick=()=>note.showModal();
+  note.addEventListener('close',()=>{wake();concept.focus();});
   let texture, scene, ready = false;
   const programs = new Map();
 
@@ -101,58 +105,28 @@
     const bed=makeGarden(width,height,garden);
     batches=[geometry(bed.vertices,[3,3,2,4,4,4],bed.indices),geometry(bed.points,[4,3,2])];
     flowers=bed.plants;
-    state=new Float32Array(flowers.length*12);
+    state=new Float32Array(flowers.length*80);
+    const thread=document.querySelector('#thread');
+    const factor=min(1,1920/Math.max(canvas.width,canvas.height));
+    thread.width=Math.round(canvas.width*factor);
+    thread.height=Math.round(canvas.height*factor);
+    relay=makeRumour(flowers,bed.heads,width,height,garden,relay?.snapshot());
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D,texture);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,3,flowers.length,0,gl.RGBA,gl.FLOAT,state);
-    flowers.forEach(({p,axis,phase},i)=>state.set([...p,phase,...axis],12*i));
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,20,flowers.length,0,gl.RGBA,gl.FLOAT,state);
+    flowers.forEach(({p,axis,opening,bend},i)=>state.set([...p,bend,...axis,opening],80*i));
   }
-  function bloom(x,y) {
-    waves.push({x,y,born:clock});
-    if(waves.length>4)waves.shift();
+  function bloom(x,y){
+    relay.begin(x,y);
+    relay.end(clock);
   }
-
-  let previous=0;
   function animate(){
     const dt=max(0,min(.08,clock-previous));
     previous=clock;
-    const ease=1-exp(-dt*4.5);
-    waves=waves.filter(w=>clock-w.born<10);
-    flowers.forEach((f,i)=>{
-      const [x,y,z]=f.p;
-      const {phase,tempo,bend}=f;
-      const k=i*12;
-      const gust=.71*sin(clock*.47-.0031*x-.002*y)+.39*sin(clock*.77+.004*y-.001*x);
-      const wind=gust+.27*sin(clock*.64*tempo+phase);
-      const t=clock*tempo;
-      let open=0,dx=0,dy=0;
-      for(const w of waves){
-        const d=Math.hypot(x-w.x,y-w.y),age=clock-w.born-d/430;
-        if(age>0 && age<5.4){
-          const push=sin(Math.PI*age/5.4)**2;
-          open+=push;
-          dx+=push*6*(x-w.x)/(d+1);
-          dy+=push*4*(y-w.y)/(d+1);
-        }
-      }
-      if(touch){
-        const d=Math.hypot(x-touch.x,y-touch.y);
-        const force=exp(-d*d/60000)*exp(-max(0,clock-touch.born-.13)*1.8);
-        dx+=force*(x-touch.x)*.134;
-        dy+=force*(y-touch.y)*.12;
-      }
-      f.dx+=(dx-f.dx)*ease;
-      f.dy+=(dy-f.dy)*ease;
-      const breathe=.5+.5*sin(.174*t+phase-.0016*x);
-      state[k+7]=f.opening*(.31*breathe**4-.035-.205*min(open,1));
-      state[k+8]=bend*(wind*7.9+.014*z*gust)+f.dx;
-      state[k+9]=bend*(2.3*sin(t*.49+phase)+2.2*gust)+f.dy;
-      state[k+10]=bend*(1.8*wind+1.4*sin(t*.4+phase));
-      state[k+11]=3.7*sin(t*.52+phase)+3.6*wind;
-    });
-    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,3,flowers.length,gl.RGBA,gl.FLOAT,state);
+    relay.animate(clock,dt,state);
+    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,20,flowers.length,gl.RGBA,gl.FLOAT,state);
   }
   function use(key,casting=false){
     const {p,uniforms:u}=programs.get(key);
@@ -177,7 +151,7 @@
     batches[0].draw();
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     gl.viewport(0,0,canvas.width,canvas.height);
-    gl.clearColor(.072,.155,.124,1);
+    gl.clearColor(.039,.078,.128,1);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     use('surface');
     batches[0].draw();
@@ -288,7 +262,8 @@
   document.onfullscreenchange=()=>fullState(!!document.fullscreenElement);
   for(const event of ['pointermove','pointerdown','keydown','focusin']) document.addEventListener(event,wake);
   document.addEventListener('keydown',e=>{
-    if(e.altKey||e.ctrlKey||e.metaKey||e.repeat) return;
+    if(note.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat) return;
+    if(e.code==='KeyI') concept.click();
     if(e.code==='KeyF') fullscreen.click();
     if(e.code==='Escape'&&!document.fullscreenElement) fullState(false);
     if(!ready) return;
@@ -299,7 +274,7 @@
   if(!gl) {
     message('This is a still from Living Flowers. Open this page with WebGL 2 enabled to play the installation.');
     pause.hidden=regenerate.hidden=true;
-    document.querySelectorAll('.hint').forEach(h=>h.hidden=true);
+    document.querySelectorAll('.record').forEach(h=>h.hidden=true);
     return;
   }
   function initialise() {
@@ -335,19 +310,32 @@
   regenerate.onclick=()=>{
     if(!ready) return;
     garden=crypto.getRandomValues(new Uint32Array(1))[0];
-    waves=[]; touch=null; clock=0; previous=0;
+    relay=null; pointer=null; clock=0; previous=0;
     grow();
     draw();
   };
-  function stir(e) {
-    if(paused) return;
-    touch={x:e.clientX/canvas.clientWidth*width,y:(1-e.clientY/canvas.clientHeight)*height,born:clock};
+  function here(e){
+    return [e.clientX/canvas.clientWidth*width,(1-e.clientY/canvas.clientHeight)*height];
   }
-  canvas.onpointermove=stir;
   canvas.onpointerdown=e=>{
-    if(paused) return;
-    stir(e);
-    bloom(touch.x,touch.y);
+    if(!ready||paused||pointer!==null||e.button!==0)return;
+    pointer=e.pointerId;
+    canvas.setPointerCapture(pointer);
+    relay.begin(...here(e));
+  };
+  canvas.onpointermove=e=>{
+    if(pointer===e.pointerId)relay.move(...here(e));
+  };
+  canvas.onpointerup=e=>{
+    if(pointer!==e.pointerId)return;
+    relay.move(...here(e));
+    relay.end(clock);
+    pointer=null;
+  };
+  canvas.onlostpointercapture=canvas.onpointercancel=e=>{
+    if(pointer!==e.pointerId)return;
+    relay.cancel();
+    pointer=null;
   };
   reduced.addEventListener('change',()=>{paused=reduced.matches;playback();});
   document.addEventListener('visibilitychange',playback);

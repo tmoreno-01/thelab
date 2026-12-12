@@ -70,6 +70,20 @@
     .title nav { gap:5px }
   }
   @media(max-width:355px) { .title { gap:9px } h1 { font-size:8.8vw } .version { padding-inline:7px } }
+
+  .title nav { gap:6px }
+  .version { padding:0 12px }
+  @media(max-width:670px) {
+    .title { flex-wrap:wrap; gap:10px 15px }
+    .title nav { gap:4px }
+    .version { padding:0 9px; height:33px; font-size:11px }
+    h1 { font-size:clamp(30px,8.1vw,42px) }
+  }
+  @media(max-width:380px) {
+    .title { gap:7px }
+    h1 { font-size:7.4vw }
+    .version { padding:0 7px }
+  }
 </style>
 </head>
 <body>
@@ -88,8 +102,9 @@
       <div class="title">
         <h1>Living <i>Flowers</i></h1>
         <nav aria-label="Versions">
-          <a class="version" href="../v.01/" title="The original night garden with spiralling petals">v.01</a>
-          <a class="version" href="./" aria-current="page" title="Layered foliage, soft shadows and a shared breeze">v.02</a>
+          <a class="version" href="../v.01/" title="The night garden">v.01</a>
+          <a class="version" href="./" aria-current="page" title="The layered canopy">v.02</a>
+          <a class="version" href="../v.03/" title="Rumour — a garden that misremembers movement">v.03</a>
         </nav>
       </div>
       <div class="hint mouse" aria-hidden="true"><span>Move to stir</span><span>Click to bloom</span></div>
