@@ -66,16 +66,17 @@ ivec2 a=ivec2(floor(q));vec2 f=fract(q);
 ivec2 lo=clamp(a,ivec2(0),guideSize-1),hi=clamp(a+1,ivec2(0),guideSize-1);
 return mix(mix(node(lo,k),node(ivec2(hi.x,lo.y),k),f.x),mix(node(ivec2(lo.x,hi.y),k),node(hi,k),f.x),f.y);
 }
-vec3 curve(vec2 q,float u){
+void curve(vec2 q,float u,out vec3 p,out vec3 tangent){
 float s=clamp(u,0.,1.)*4.;int j=min(3,int(floor(s)));float t=s-float(j);
 vec3 a=joint(q,max(0,j-1)),b=joint(q,j),c=joint(q,j+1),d=joint(q,min(4,j+2));
-return .5*((2.*b)+(-a+c)*t+(2.*a-5.*b+4.*c-d)*t*t+(-a+3.*b-3.*c+d)*t*t*t);
+vec3 v=-a+c,w=2.*a-5.*b+4.*c-d,z=-a+3.*b-3.*c+d;
+p=.5*(2.*b+v*t+w*t*t+z*t*t*t);
+tangent=2.*(v+2.*w*t+3.*z*t*t);
 }
 void main(){
-float u=mesh.x;vec2 q=root.zw;
-vec3 p=curve(q,u),a=curve(q,max(0.,u-.015)),b=curve(q,min(1.,u+.015));
+float u=mesh.x;vec2 q=root.zw;vec3 p,deriv;curve(q,u,p,deriv);
 vec3 lean=vec3(shape.z,0.,shape.w);float scale=shape.x/1.64;
-vec3 tangent=normalize((b-a)*scale+lean*(.03+u*.05)+vec3(0.,.0001,0.));
+vec3 tangent=normalize(deriv*scale+lean*2.*u+vec3(0.,.0001,0.));
 vec3 east=abs(tangent.x)>.90?vec3(0.,0.,1.):vec3(1.,0.,0.);
 east=normalize(east-tangent*dot(east,tangent));vec3 north=normalize(cross(east,tangent));
 vec3 radial=east*mesh.y+north*mesh.z;
@@ -149,7 +150,7 @@ for(let k=1;k<4;k++){let a=off+(k-1)*4,b=off+k*4,c=off+(k+1)*4;const q=.10+.08*e
 }
 dirty=true;
 }
-function frame(stamp){requestAnimationFrame(frame);const delta=Math.min(.05,(stamp-last)/1000);last=stamp;if(document.hidden||(!visible&&!document.fullscreenElement&&!stage.classList.contains('expanded'))){acc=0;return}acc+=delta;const points=(tracking&&stamp-lastHands<600?handsPoints:[]).slice();if(mouse&&stamp-mouse.time<500){const decay=Math.exp(-(stamp-mouse.time)/160);points.push({...mouse,vx:mouse.vx*decay,vz:mouse.vz*decay,r:1.25})}
+function frame(stamp){requestAnimationFrame(frame);const delta=Math.min(.05,(stamp-last)/1000);last=stamp;if(document.hidden||(!visible&&!document.fullscreenElement&&!stage.classList.contains('expanded'))){acc=0;return}acc+=delta;const points=tracking&&stamp-lastHands<600?handsPoints.map(p=>{const d=Math.exp(-Math.max(0,stamp-p.time-45)/115);return {...p,vx:p.vx*d,vz:p.vz*d}}):[];if(mouse&&stamp-mouse.time<500){const decay=Math.exp(-(stamp-mouse.time)/160);points.push({...mouse,vx:mouse.vx*decay,vz:mouse.vz*decay,r:1.25})}
 const dt=1/60;let sub=0;while(acc>=dt&&sub<3){step(dt,points);acc-=dt;sub++}if(sub===3)acc=Math.min(acc,dt);
 if(dirty){gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gc*5,gr,gl.RGBA,gl.FLOAT,positions);dirty=false}
 gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElementsInstanced(gl.TRIANGLES,indexCount,gl.UNSIGNED_SHORT,0,count);
