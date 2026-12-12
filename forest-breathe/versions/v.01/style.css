@@ -1,0 +1,62 @@
+:root{color-scheme:dark;background:#040908;color:#fcfaf3;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;--gap:clamp(22px,3vw,58px)}
+*{box-sizing:border-box}
+body{margin:0}
+main,canvas{width:100%;height:100%;position:fixed;inset:0}
+main{background:#040908 url(preview.webp) center /cover no-repeat}
+main::before{content:"";position:absolute;inset:0;background:rgba(2,7,6,.7)}
+canvas{display:block;touch-action:none;cursor:crosshair}
+button,a{color:inherit;-webkit-tap-highlight-color:transparent}
+button,.home,.version{display:inline-grid;place-content:center;min-height:44px;min-width:44px;border:none;background:none;padding:0;cursor:pointer;text-decoration:none;transition:opacity .25s,background-color .25s}
+button{opacity:.85;border-radius:50%}
+button svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.on,.active .off{display:none}
+.active .on{display:block}
+#play svg{stroke-width:1.85}
+button:focus-visible,a:focus-visible{outline:1px solid currentColor;outline-offset:2px}
+header,footer{position:absolute;width:100%;display:flex;align-items:center;pointer-events:none;gap:13px;padding-inline:max(var(--gap),env(safe-area-inset-left)) max(var(--gap),env(safe-area-inset-right));transition:opacity .85s}
+header{top:0;padding-top:max(calc(var(--gap) * .72),env(safe-area-inset-top));padding-bottom:65px;background:linear-gradient(#03070899,transparent)}
+footer{bottom:0;padding-bottom:max(calc(var(--gap) * .58),env(safe-area-inset-bottom));padding-top:75px;background:linear-gradient(transparent,#02050596)}
+.home{margin-left:-10px}
+.home svg{width:22px;fill:currentColor}
+h1,h2{font-family:"Iowan Old Style","Baskerville","Times New Roman",serif;font-size:clamp(26px,2.28vw,45px);font-weight:400;letter-spacing:-.042em;line-height:1.2;margin:0}
+header,footer{text-shadow:0 1px 12px #0009}
+h1{border-left:1px solid #fff5;padding:0 0 0 20px;line-height:.95}
+h1 i,h2 i{font-weight:400}
+.controls,nav,#chapter{display:flex;align-items:center}
+.controls{margin-left:auto;gap:clamp(2px,.55vw,13px)}
+header .controls{margin-right:-10px}
+header button,footer button,header a,footer a{pointer-events:auto}
+footer>nav{margin-left:-13px}
+footer>nav svg{width:17px}
+#chapter{display:flex;justify-content:center;font-size:13px;gap:13px;min-width:130px}
+#number{font-variant-numeric:tabular-nums;color:#fff9;font-size:11px;letter-spacing:.1em}
+#location{letter-spacing:.015em}
+.version{border-radius:50px;border:1px solid #fff7;min-width:68px;min-height:34px;font-size:12px;letter-spacing:.08em;font-variant-numeric:tabular-nums;background:#09131326}
+.version::before{content:"";display:inline-block;background:#e8f5de;border-radius:50%;width:5px;height:5px;align-self:center}
+.version{grid-auto-flow:column;gap:8px}
+#status{margin:0;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:13px;text-align:center;pointer-events:none;line-height:1.6}
+#status:empty{display:none}
+dialog{background:rgba(7,16,16,.93);border:1px solid #f1f7ee33;border-radius:12px;backdrop-filter:blur(19px);color:#f4f5ee;width:min(430px,92vw);padding:38px 34px 25px;max-height:87dvh}
+dialog::backdrop{background:rgba(2,8,8,.48)}
+dialog button{position:absolute;top:10px;right:10px}
+dialog h2{font-size:34px}
+dialog p{font-size:14px;line-height:1.55}
+dialog .keys,dialog .credit{font-size:12px;color:#bfcbc5}
+dialog hr{border:0;border-top:1px solid #fff3;margin:22px 0}
+dialog a{text-underline-offset:3px}
+main.immersive.quiet header:not(:focus-within),main.immersive.quiet footer:not(:focus-within){opacity:0}
+main.immersive.quiet canvas{cursor:none}
+@media(hover:hover){button:hover,.version:hover{opacity:1;background-color:#fcfff91f}.home:hover{opacity:.68}}
+@media(max-width:610px){
+  :root{--gap:17px}
+  .home{margin-left:-12px}.home svg{width:18px}
+  h1{font-size:24px;padding-left:11px}
+  header{gap:0;padding-top:calc(env(safe-area-inset-top) + 13px)}
+  .controls{gap:0}button{min-width:40px}button svg{width:20px}
+  #chapter{gap:9px;min-width:107px;font-size:12px}
+  footer{padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
+  .version{min-width:57px;min-height:32px}
+  .keys{display:none}
+}
+@media(max-width:365px){h1{font-size:20px}.controls button{min-width:36px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

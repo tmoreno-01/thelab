@@ -1,0 +1,29 @@
+# Forest Breathe · v.01
+
+The first version moves between a beech clearing, a nurse log and the laser-scanned crown of a coppiced beech in Wytham Woods. Each new exchange chooses its own position, direction, colour and lifespan. A tap plants a light at the selected depth. The optional score is synthesised in the browser.
+
+## Playback
+
+Serve the Lab root over HTTP and open `/forest-breathe/` or `/forest-breathe/versions/v.01/`. Use Space for pause, M for sound, F for fullscreen and the arrow keys to switch views. Reduced-motion users start on a still frame. WebGL 2 is required. A still and notice appear if the renderer cannot start.
+
+This folder holds the executable modules and assets shared by the original homepage and its playable archive. `source.html` is the original page verbatim, including its paths relative to the experiment root. The archive's `index.html` sets a base URL and links back to the current version.
+
+## Sources and rendering
+
+- Dan Hoopert’s *A Conversation Between Trees* inspired the timing and exchange of light. The reference film and soundtrack are not distributed.
+- The clearing and nurse log use original generated colour textures and estimated depth. They support a small camera excursion. Hidden surfaces behind trunks are unavailable from these two single viewpoints. The moving point samples, light, airborne leaves, filaments and lens effects render live.
+- [Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small) was run offline. The grayscale PNGs encode near as white. To estimate depth for a new colour texture, place the ONNX model in `build/model.onnx` and run `python3 depth.py image.png name` from the build folder with NumPy, OpenCV and ONNX Runtime.
+- [Wytham Woods beech](https://doi.org/10.5281/zenodo.5076519) © Mathias Disney and Phil Wilkes, University College London, 2021, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We cropped the ground, sampled the scan, quantised coordinates and converted colour to luminance. The GPU animates and relights the tree. The surrounding ground points are procedural. Reproduce the binary with `python3 build/pack_beech.py wytham_beech.zip beech.bin` and NumPy 2.3.5.
+- [Three.js r180](https://github.com/mrdoob/three.js/releases/tag/r180) is bundled locally. See [the MIT licence](three/LICENSE).
+
+## Colour texture prompts
+
+The built-in image generator produced both textures. The runtime files are `glade.webp` and `cedar.webp`.
+
+### The clearing
+
+A real natural history photograph for a woodland installation. Ultra wide cinematic landscape, aspect 2:1 or slightly wider, high resolution. A lush, old growth English beech woodland in very early autumn at the blue hour, just before dark. Looking straight across a very small leaf-strewn forest glade from a low tripod. A magnificent, tactile gnarled grey beech trunk rooted in vivid moss at 35% across the picture, a second slimmer leaning twin forked trunk just right of centre at 65%, their graceful, sinuous branches reaching towards each other overhead. Fine roots spreading out like fingers. Behind them are many straight slender silver beech trees fading in layers into deep distant blue-green atmospheric mist. A side branch of delicate luminous golden chartreuse and warm copper beech leaves hanging out over the darker clearing, finely resolved leaves, bracken and verdant lace-like ferns, islands of moss, a crooked fallen bough to the right. Details in the very dark outer edges. Just the bottom 20% is rich rust-coloured fallen leaf litter, broken twigs and velvety green moss. Secretive, still, hauntingly beautiful. Cool diffuse misty light filtering obliquely from deep inside the glade. Extremely believable, subtle filmic colour, rich petrol greens and smoky cool shadows balanced by warm amber leaves. Deep focus, hyper-detailed bark and individual leaves with the acuity of a large format negative, atmospheric separation, subtle natural asymmetry and imperfections. The viewer is inside an unspoiled dense wild forest. No sky, no visible sun, no bright shafts, no path, no river, no people, no mushrooms, no animals, no fireflies or glowing dots, no artificial lighting, no digital effects, no text or graphics or borders. A photograph, not an illustration, not a fantasy concept painting.
+
+### The nurse log
+
+A single extremely detailed naturalistic large-format landscape PHOTOGRAPH, wide 2:1 horizontal cinematic aspect ratio, looking into the twilight depths of an ancient, pristine temperate rainforest in the Pacific Northwest. This is an intensely intimate forest interior viewed across a clearing, low camera level. A long serpentine mossy fallen red cedar stretches diagonally between two huge, majestic, fluted cedar trees with arching roots, rising out of frame. The trunks are spaced unevenly, the larger one at the right third, thinner tall fir silhouettes receding in the distance. The fallen tree, draped in tiny delicate plants, slopes up from bottom left to just below mid-height at the right and is a focal point. A small exquisite wild sapling with a spray of delicate translucent yellow-green vine maple leaves is growing out of the nurse log just left of centre. Stunning lichen detail, dew and lush rich layers of emerald green ferns, velvety emerald moss, deep charcoal shadows, just a trace of amber fallen leaves, faint wisps of mist in the petrol blue distance between trees. Moody and mysterious, quiet damp light filtering indirectly from the upper left in the background, the edge of the fern leaves take on a little light, soft misty air, exquisite lifelike detail full depth of field. Silent, immersive, wild. Very natural subtle filmic colour. Absolutely photographic. No sky visible. No people, paths, animals, mushrooms, lights, glow, effects, waterfalls, streams, oversaturated colours, lettering, graphics, frames, text, CGI or surrealism.
