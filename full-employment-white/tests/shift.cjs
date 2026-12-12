@@ -1,13 +1,21 @@
 // Run with node full-employment-white/tests/shift.cjs
 const assert = require('node:assert/strict');
+const {createHash} = require('node:crypto');
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {runInNewContext} = require('node:vm');
 const current = join(__dirname, '..'), archive = join(current, 'versions', 'v.01');
 const read = (root,file) => readFileSync(join(root,file),'utf8');
-const html = read(current, 'index.html');
-assert.equal(read(archive, 'source.html'), html);
-assert.equal(read(archive, 'index.html'), html.replaceAll('href="../','href="../../../').replaceAll('./versions/v.01/', './'));
+assert.equal(createHash('sha256').update(read(archive,'source.html')).digest('hex'),
+  'b8c8e2e5b16e19825a576921f6d63dcb7d12793de1aa3e9e144a301da5c9e0cb');
+const html = read(archive,'index.html');
+const links = html.match(/<nav aria-label="Versions">([\s\S]*?)<\/nav>/)[1];
+assert.deepEqual([...links.matchAll(/<a href="([^"]+)"( aria-current="page")?/g)]
+  .map(([,href,active])=>[href,!!active]), [
+    ['../../../full-employment/versions/v.01/',false],
+    ['../../../full-employment-white/versions/v.01/',true],
+    ['../../../full-employment/versions/v.02/',false]
+  ]);
 
 const window = {};
 runInNewContext(read(archive,'society.js'), {window});
