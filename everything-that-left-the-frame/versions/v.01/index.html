@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090909">
+<meta name="description" content="A silent film with a world beyond its edges. The reel loops. Everyone who walks out stays behind.">
+<title>Everything That Left the Frame · v.01 — LifeAfterLogic Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23090909'/%3E%3Cpath d='M7 10H25V22H7Z' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;background:#090909;color:#eceae5;font:14px/1.55 'Helvetica Neue',Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden}
+main{position:fixed;inset:0;isolation:isolate;background:#090909}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+video{position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none}
+a,button{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+button{display:inline-grid;background:none;border:none;padding:0;place-items:center}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:1px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+footer{position:absolute;bottom:0;left:0;right:0;padding:18px max(2.4vw,20px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(2.4vw,20px,env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(transparent,#08080877);transition:opacity .4s}
+.work,.tools,.back{display:flex;align-items:center}
+.back,.count,.kicker,.version{font:11px/1.3 'SFMono-Regular',Consolas,'Liberation Mono',monospace;letter-spacing:.1em}
+.back,.count,.kicker{text-transform:uppercase}
+.back{color:#bdbdbd;gap:9px;text-decoration:none;min-height:44px}
+.back:after{content:'';height:16px;width:1px;background:#ffffff38;margin:0 21px 0 13px}
+h1,h2,p{margin:0}
+h1{font:400 clamp(18px,1.54vw,26px)/1.12 Georgia,'Times New Roman',serif;letter-spacing:-.023em}
+.version{padding:7px 12px;display:block;color:#eee;background:#ffffff0a;border:1px solid #ffffff50;border-radius:3px;text-decoration:none;margin-left:18px;letter-spacing:.025em;font-size:12px}
+.tools{gap:2px}
+.tools button,dialog button{width:44px;height:44px;color:#d0d0cf}
+svg{fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px}
+.back svg{width:16px}
+.count{color:#afafac;font-size:10px;letter-spacing:.11em;margin-right:18px;white-space:nowrap}
+#number{color:#eee}
+.back:hover,.tools button:hover,.version:hover{color:#fff}
+.tools button:hover,.version:hover{background:#ffffff17}
+#start{position:absolute;inset:0;margin:auto;width:64px;height:64px;background:#080808cb;border:1px solid #aaa;border-radius:50%}
+#notice{position:absolute;top:8%;background:#121212df;padding:10px 18px;left:50%;transform:translateX(-50%);text-align:center}
+.immersive.idle footer:not(:focus-within){opacity:0;pointer-events:none}
+.immersive.idle canvas{cursor:none}
+dialog{background:#101010;color:#e8e7e3;padding:clamp(24px,4vw,48px);width:min(540px,94vw);border:1px solid #ffffff26;max-height:88dvh}
+dialog::backdrop{background:#050505c9}
+dialog button{position:absolute;top:12px;right:12px}
+.kicker{color:#a5a5a1;font-size:10px;letter-spacing:.16em}
+h2{font:400 34px/1.05 Georgia,'Times New Roman',serif;letter-spacing:-.04em;max-width:340px;margin:22px 0}
+p{margin-top:14px;color:#cececa}
+details{margin-top:22px;padding-top:16px;border-top:1px solid #ffffff2e;font-size:13px}
+summary{cursor:pointer}
+details a{text-underline-offset:3px}
+@media(max-width:850px){.back:after{margin:0 11px 0 3px}.version{margin-left:10px}.count{margin-right:6px}footer{padding-inline:14px}}
+@media(max-width:695px) and (orientation:portrait){
+ footer{flex-direction:column;align-items:stretch;gap:8px;padding:14px 20px max(12px,env(safe-area-inset-bottom))}
+ .work{justify-content:space-between}.back{position:fixed;top:max(12px,env(safe-area-inset-top));left:20px}.back:after{display:none}
+ h1{font-size:clamp(17px,5.1vw,24px)}.version{padding:7px 10px}.tools{justify-content:flex-end;margin-right:-9px}.count{margin-right:auto}
+}
+@media(orientation:landscape) and (max-height:520px){
+ footer{padding:0 9px 3px 14px}.count{display:none}h1{font-size:16px}.tools button{width:36px}.back{font-size:10px}
+}
+@media(max-width:575px) and (orientation:landscape){.back{display:none}.tools{gap:0}.tools button{width:30px}.version{padding:5px}}
+</style>
+</head>
+<body>
+<main id="installation">
+ <video id="film" playsinline muted loop preload="auto" aria-hidden="true" src="media/reel.mp4"></video>
+ <canvas aria-label="A small silent film. Passengers, animals and a steaming locomotive continue moving through the darkness beyond its edges. Drag sideways to look around."></canvas>
+ <button id="start" aria-label="Play film" hidden><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 3v18l15-9z"/></svg></button>
+ <div id="notice" role="status" hidden></div>
+ <footer>
+  <div class="work">
+   <a class="back" href="../../../" aria-label="Back to the Lab"><svg viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg>Lab</a>
+   <h1>Everything That Left the Frame</h1>
+   <nav aria-label="Playable versions" style="display:flex;align-items:center"><a href="../../" class="version" role="button">Live</a><a class="version" role="button" href="./" aria-current="page" title="Play the v.01 archive">v.01</a></nav>
+  </div>
+  <div class="tools">
+   <span class="count"><span id="number">00</span> outside</span>
+   <button id="home" aria-label="Return to the film" title="Return to the film (Home)" hidden><svg viewBox="0 0 24 24"><path d="M9 6h6v12H9zM2 10l3 2-3 2m20-4-3 2 3 2"/></svg></button>
+   <button id="info" aria-label="About this work" title="About this work"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v5m0-9v.6"/></svg></button>
+   <button id="pause" aria-label="Pause" title="Pause (Space)"><svg viewBox="0 0 24 24"><path stroke-width="2.6" d="M8 5v14M16 5v14"/></svg></button>
+   <button id="full" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5"/></svg></button>
+  </div>
+ </footer>
+</main>
+<dialog aria-labelledby="question">
+ <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+ <span class="kicker">07 &nbsp; / &nbsp; Everything That Left the Frame</span>
+ <h2 id="question">Where does everything go when it leaves a film?</h2>
+ <p>A woman carries her trunk off the ferry. By the time she turns back, the landing has become a frozen lake.</p>
+ <p>The film repeats. The world around it remembers. People wait for one another, travel in pairs and sometimes find their way into a later scene.</p>
+ <p>Drag sideways to explore. Double-tap to return to the film. Full screen hides the controls after a moment.</p>
+ <details>
+  <summary>v.01 &nbsp;·&nbsp; Projection notes and sources</summary>
+  <p>This silent edition opens on an already inhabited landscape. Selected exits are traced by hand. Others are staged using photographic motion studies. A few short walks repeat, and you may see a seam as a figure crosses the edge.</p>
+  <p>The reel lasts 1 minute 53 seconds. The world is saved on this device when browser storage is available. It rests while the tab is hidden.</p>
+  <p>Film excerpts courtesy of the Library of Congress, Motion Picture, Broadcasting and Recorded Sound Division.</p>
+  <p><a href="https://www.loc.gov/item/00694367/">Landing at Ellis Island</a> · <a href="https://www.loc.gov/item/00694380/">Skating on Lake, Central Park</a> · <a href="https://www.loc.gov/item/00694378/">At the Foot of the Flatiron</a> · <a href="https://www.loc.gov/item/00694259/">New Black Diamond Express</a> · <a href="https://www.loc.gov/item/00694368/">Arrival at Ellis Island</a> · <a href="https://www.loc.gov/item/00694393/">Elevated Railroad, New York</a></p>
+  <p>Eadweard Muybridge, <i>Animal Locomotion</i> (1887). Plates
+   <a href="https://commons.wikimedia.org/wiki/File:Animal_locomotion._Plate_38_(Boston_Public_Library).jpg">38</a>,
+   <a href="https://commons.wikimedia.org/wiki/File:Animal_locomotion._Plate_44_(Boston_Public_Library).jpg">44</a>,
+   <a href="https://commons.wikimedia.org/wiki/File:Muybridge_horse_gallop_animated_2.gif">624</a>,
+   <a href="https://commons.wikimedia.org/wiki/File:Dog_Dread_galloping_(rbm-QP301M8-1887-707a~animation_2to8%29.gif">707</a> and
+   <a href="https://commons.wikimedia.org/wiki/File:Cockatoo-Muybrige.gif">758</a>.</p>
+  <p><a href="https://commons.wikimedia.org/wiki/File:(Pennsylvania_Railroad)_PRR_K4s_5400.jpg">Pennsylvania Railroad K4s 5400</a> (1927), unknown photographer, DigitaltMuseum.</p>
+ </details>
+</dialog>
+<script src="world.js"></script>
+<script src="projection.js"></script>
+</body>
+</html>
