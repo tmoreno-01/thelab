@@ -1,0 +1,2 @@
+# v.03
+Living genealogy of recurring operations, using 42 historical examples in six broad periods and seven explicitly speculative future examples. Connections are interpretive functional analogies, not sourced causal claims. Shared tags constrain the graph; active edges are rewired, former edges are retained and inherited operations alter the visual motifs. Five seeded 600-tick invariant tests and JS syntax check passed. Browser visual QA not performed.
