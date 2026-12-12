@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>02 — Held · LifeAfterLogic Lab</title>
+<meta name="description" content="An invisible population. A body leaves a white impression only when somebody touches it. Held, a moving photographic installation by LifeAfterLogic.">
+<link rel="icon" href="data:,">
+<link rel="preload" href="./plates/embrace.webp" as="image">
+<link rel="stylesheet" href="./held.css">
+<script defer src="./sound.js"></script>
+<script defer src="./score.js"></script>
+<script defer src="./silver.js"></script>
+<script defer src="./player.js"></script>
+</head>
+<body>
+<main>
+  <canvas aria-label="Held. Two people embrace, leaving white impressions that fade into darkness."></canvas>
+  <header class="frame">
+    <a href="../../../" class="back" aria-label="Back to the Lab">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12H2m8-8-8 8 8 8"/></svg>Lab
+    </a>
+    <div class="tools">
+      <button id="audio" aria-label="Enable sound" title="Enable sound" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9v6h4l5 4V5L7 9z"/>
+          <path class="off" d="m16 10 5 5m0-5-5 5"/>
+          <path class="on" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+        </svg>
+      </button>
+      <button id="about" aria-label="About Held" title="About Held">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".45" fill="currentColor"/></svg>
+      </button>
+      <button id="expand" aria-label="Enter fullscreen" title="Enter fullscreen" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="off" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
+          <path class="on" d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+  <footer class="frame">
+    <h1>Held<sup>02</sup></h1>
+    <div class="player" role="group" aria-label="Playback">
+      <button id="play" aria-label="Pause" title="Pause (Space)" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="on" d="M7 5h3v14H7zm7 0h3v14h-3z"/>
+          <path class="off" d="M7 4v16l13-8z"/>
+        </svg>
+      </button>
+      <div class="track">
+        <div class="caption"><span id="movement"></span><span id="count"></span></div>
+        <nav aria-label="Movements" id="chapters"></nav>
+      </div>
+      <button id="next" aria-label="Next movement" title="Next movement (→)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 10 7-10 7zm12 0h2v14h-2z"/></svg>
+      </button>
+    </div>
+    <nav class="versions" aria-label="Playable versions">
+      <a href="./" aria-current="page" title="Play archived version v.01" aria-label="v.01, current version. Play archive">v.01</a>
+    </nav>
+  </footer>
+  <p id="status" role="status"></p>
+  <dialog aria-labelledby="about-title">
+    <button id="close" aria-label="Close" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+    <h2 id="about-title">Held<sup>02</sup></h2>
+    <p class="idea">A person can only be seen through their relationship with somebody else.</p>
+    <p>When two bodies touch, they leave a white impression. In a crowd, thousands of those traces can form a single face.</p>
+    <p>Press or drag across the dark to leave a trace. Use the segments to move between encounters. In fullscreen, the controls fade away.</p>
+    <div class="credit">LifeAfterLogic &nbsp; / &nbsp; Lab &nbsp; / &nbsp; v.01</div>
+  </dialog>
+  <noscript>Held needs JavaScript to develop its photographic impressions.</noscript>
+</main>
+</body>
+</html>

@@ -1,0 +1,120 @@
+:root {
+  color-scheme: dark;
+  --side: clamp(22px, 3.65vw, 72px);
+  --edge: clamp(22px, 4.45vh, 56px);
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  color: #f4f4f4;
+  background: #000;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box }
+body, h1, h2, p { margin: 0 }
+main, canvas { position: fixed; inset: 0; width: 100%; height: 100% }
+main { isolation: isolate; user-select: none; -webkit-user-select: none }
+canvas { touch-action: none; cursor: crosshair }
+.frame {
+  position: absolute;
+  left: max(var(--side), env(safe-area-inset-left));
+  right: max(var(--side), env(safe-area-inset-right));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  transition: opacity .65s ease;
+  text-shadow: 0 1px 10px #000;
+}
+.frame > * { pointer-events: auto }
+header { top: max(calc(var(--edge) - 9px), env(safe-area-inset-top)) }
+footer { bottom: max(var(--edge), env(safe-area-inset-bottom)) }
+.quiet .frame { opacity: 0 }
+.quiet .frame > * { pointer-events: none }
+.quiet canvas { cursor: none }
+a, button {
+  color: inherit; background: none; border: 0; padding: 0; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+button { width: 44px; height: 44px; flex: none }
+svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round }
+[aria-pressed="false"] .on, [aria-pressed="true"] .off { display: none }
+a:focus-visible, button:focus-visible { outline: 1px solid #fff; outline-offset: 4px }
+.back { height: 44px; gap: 12px; font-size: 15px; letter-spacing: -.02em }
+.back svg { transition: transform .2s }
+.back:hover svg { transform: translateX(-4px) }
+.tools { display: flex; gap: 5px; margin-right: -11px }
+button { transition: color .2s, border-color .2s, background .2s; border-radius: 50% }
+@media (hover:hover) { button:not(.segment):hover { background: #252525 } }
+h1, h2 { font: 400 clamp(48px, 4.8vw, 88px)/.94 "Times New Roman", Times, serif; letter-spacing: -.055em }
+sup { margin-left: .65em; vertical-align: top; position: relative; top: .64em; font: 400 12px/1 "SFMono-Regular", Consolas, monospace; letter-spacing: .03em }
+h1 { margin-left: -.025em; pointer-events: none !important }
+.player {
+  display: flex; align-items: center; gap: 20px;
+  position: absolute; left: 50%; transform: translateX(-50%);
+  width: clamp(325px, 32vw, 520px);
+}
+.player svg { fill: currentColor; stroke: none; width: 21px; height: 21px }
+#play { border: 1px solid #777; width: 46px; height: 46px }
+#play:hover { border-color: #fff }
+#next { margin: 0 -10px 0 -10px }
+.track { flex: 1; position: relative; height: 32px }
+.caption { display: flex; align-items: baseline; justify-content: space-between; line-height: 1 }
+#movement { font-size: 15px; letter-spacing: -.012em }
+#count { color: #aaa; font: 11px/1 "SFMono-Regular", Consolas, monospace; letter-spacing: .04em; white-space: pre }
+#count b { font-weight: normal; color: white }
+#chapters { display: flex; position: absolute; inset: 11px -2px auto; height: 38px }
+.segment { flex: 1; height: 100%; width: auto; position: relative; border-radius: 0 }
+.segment::before, .segment::after {
+  position: absolute; content: ""; left: 2px; right: 2px; height: 2px;
+  background: #4a4a4a; transition: height .2s, background .2s;
+}
+.segment::after { transform-origin: left; transform: scaleX(var(--progress, 0)); background: #fff }
+.segment[aria-current]::before { background: #888 }
+@media (hover:hover) {
+  .segment:hover::before, .segment:hover::after { height: 4px }
+  .segment:hover::before { background: #aaa }
+}
+.versions a {
+  min-width: 74px; min-height: 38px; gap: 9px;
+  border: 1px solid #555; border-radius: 24px; background: #050505;
+  font: 12px/1 "SFMono-Regular", Consolas, monospace;
+}
+.versions a::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor }
+.versions a:hover { border-color: #eee }
+#status, noscript { position: absolute; top: 16%; width: 100%; font-size: 14px; text-align: center; pointer-events: none }
+dialog {
+  color: inherit; background: #090909; border: 1px solid #333;
+  width: min(calc(100vw - 40px), 470px); padding: clamp(24px, 4vw, 44px); user-select: text;
+}
+dialog::backdrop { background: #000c }
+#close { position: absolute; right: 14px; top: 14px }
+dialog h2 { font-size: 52px }
+dialog p { color: #aaa; font-size: 15px; line-height: 1.55; margin-top: 16px }
+.idea { margin: 28px 0; color: #eee; font: 26px/1.22 "Times New Roman", Times, serif; letter-spacing: -.018em }
+.credit { color: #999; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-top: 32px }
+@media (max-width: 720px) and (orientation: portrait) {
+  :root { --edge: 26px }
+  footer { flex-wrap: wrap; row-gap: 25px; bottom: max(var(--edge), calc(15px + env(safe-area-inset-bottom))) }
+  .player { position: static; order: 3; transform: none; width: 100%; gap: 17px }
+  .tools { gap: 1px }
+  .versions a { min-height: 36px }
+  h1 { font-size: 46px }
+  sup { font-size: 10px }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  :root { --edge: 15px }
+  h1 { font-size: 38px }
+  sup { font-size: 10px }
+  .player { width: min(50vw, 355px); gap: 10px }
+  .tools { gap: 0 }
+  #play { width: 38px; height: 38px }
+  .versions a { min-width: 62px; min-height: 34px }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+/* Keep the controls legible when the mass of dancers extends to the edges. */
+main::after {
+  content: ""; pointer-events: none; position: absolute; inset: 0; z-index: 0;
+  background: linear-gradient(#000a, transparent 15%, transparent 79%, #000d);
+  transition: opacity .65s ease;
+}
+.frame, #status { z-index: 1 }
+.quiet main::after { opacity: 0 }
