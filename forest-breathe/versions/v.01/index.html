@@ -9,6 +9,11 @@
 <meta name="description" content="A generative woodland in Three.js. Send light between trees and hear the forest answer.">
 <link rel="icon" href="../media/lifeafterlogic-mark.svg">
 <link rel="stylesheet" href="versions/v.01/style.css">
+<style>
+.version:not([aria-current])::before{display:none}
+.version[aria-current]{border-color:white;background:#ffffff26}
+@media(max-width:390px){#chapter{min-width:0;gap:4px}#number{display:none}footer button{min-width:30px}.version{min-width:47px}}
+</style>
 </head>
 <body>
 <main id="stage">
@@ -45,7 +50,8 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.75"/><path d="M12 11v5m0-8v.25"/></svg>
       </button>
       <nav aria-label="Versions">
-        <a class="version" href="./" aria-current="page" aria-label="v.01, current version. Return to current page" title="Return to current page">v.01</a>
+        <a class="version" href="versions/v.01/" aria-current="page" aria-label="v.01, playing" title="Play v.01">v.01</a>
+        <a class="version" href="versions/v.02/" style="margin-left:6px" aria-label="Play v.02" title="Play v.02">v.02</a>
       </nav>
     </div>
   </footer>

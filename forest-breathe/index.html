@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Forest Breathe — LifeAfterLogic Lab</title>
 <meta name="theme-color" content="#040908">
-<meta name="description" content="A generative woodland in Three.js. Send light between trees and hear the forest answer.">
+<meta name="description" content="Move through a forest captured in 3D. Touch a branch to send light through its Gaussian splats.">
 <link rel="icon" href="../media/lifeafterlogic-mark.svg">
-<link rel="stylesheet" href="versions/v.01/style.css">
+<link rel="stylesheet" href="versions/v.02/style.css">
 </head>
 <body>
 <main id="stage">
@@ -32,34 +32,37 @@
       </button>
     </div>
   </header>
-  <p id="status" role="status">Loading the clearing…</p>
+  <p id="status" role="status">Entering the forest…</p>
   <footer>
-    <nav aria-label="Woodland views">
-      <button id="prev" title="Previous view" aria-label="Previous view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button>
-      <span id="chapter" aria-live="polite"><span id="number">01</span><span id="location">The clearing</span></span>
-      <button id="next" title="Next view" aria-label="Next view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></button>
+    <nav aria-label="Playback and view" class="modes">
+      <button id="speed" aria-label="Change travel speed" title="Change travel speed">1×</button>
+      <button id="points" aria-pressed="false" aria-label="Show point cloud" title="Show point cloud (P)">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h.1M10 4h.1M16 4h.1M4 10h.1M10 10h.1M16 10h.1M4 16h.1M10 16h.1M16 16h.1"/></svg>
+        <span>Points</span>
+      </button>
     </nav>
     <div class="controls">
       <button id="about" aria-label="About Forest Breathe" aria-haspopup="dialog" title="About the piece">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.75"/><path d="M12 11v5m0-8v.25"/></svg>
       </button>
       <nav aria-label="Versions">
-        <a class="version" href="versions/v.01/" aria-current="page" aria-label="v.01, current version. Open playable archive" title="Open v.01 archive">v.01</a>
+        <a class="version" href="versions/v.01/" title="Play v.01" aria-label="Play v.01">v.01</a>
+        <a class="version" href="versions/v.02/" aria-current="page" title="Play the v.02 archive" aria-label="v.02, current version. Open the archive">v.02</a>
       </nav>
     </div>
   </footer>
   <dialog aria-labelledby="name">
     <form method="dialog"><button title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
     <h2 id="name">Forest <i>Breathe</i></h2>
-    <p>A flicker on a leaf travels to a neighbouring tree. A filament between them catches the light, then disappears.</p>
-    <p>Touch the forest to send a pulse. Let the three views unfold, or move between them with the arrows. Turn on sound to hear the trees answer.</p>
-    <p class="keys">Space pauses · M toggles sound · F fills the screen</p>
+    <p>Light passes from a tree to its neighbours as you climb the trail. Each luminous grain starts at the centre of a Gaussian in the forest scan. Its colour and the density of nearby branches shape the sound.</p>
+    <p>Touch a tree to light it. Drag to look around and scroll to move along the path. Switch on Points to see the same forest resolve into its individual particles.</p>
+    <p class="keys">Space pauses · M toggles sound · F fills the screen<br>P toggles points · ↑ and ↓ move along the trail</p>
     <hr>
-    <p class="credit">v.01 &nbsp;·&nbsp; LifeAfterLogic Lab<br>Inspired by Dan Hoopert’s <i>A Conversation Between Trees</i>.</p>
-    <p class="credit">The clearing and The nurse log use generated woodland textures with estimated depth. Wytham uses 845,000 laser returns from a real beech. Three.js renders the light, particles and moving canopy live. WebGL 2 is required.</p>
-    <p class="credit"><a href="https://doi.org/10.5281/zenodo.5076519" target="_blank" rel="noopener">Wytham Woods scan</a> © Mathias Disney &amp; Phil Wilkes, UCL, 2021. Cropped, sampled, recoloured and animated under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+    <p class="credit">Forest Breathe v.02 &nbsp;·&nbsp; LifeAfterLogic Lab<br>Inspired by Dan Hoopert’s <a href="https://cifra.com/project/a-conversation-between-trees" target="_blank" rel="noopener"><i>A Conversation Between Trees</i></a>.</p>
+    <p class="credit"><a href="https://superspl.at/scene/259c0051" target="_blank" rel="noopener">Forest Scan</a> by draftmode, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Cropped, compressed, relit and animated in Three.js. WebGL 2 required.</p>
+    <p class="credit">v.01 preserves the earlier depth studies and Wytham beech scan.</p>
   </dialog>
 </main>
-<script type="module" src="versions/v.01/main.js"></script>
+<script type="module" src="versions/v.02/main.js"></script>
 </body>
 </html>
