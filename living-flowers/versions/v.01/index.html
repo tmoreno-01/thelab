@@ -61,6 +61,15 @@
   @media(max-width:355px) { #regenerate span { display:none } #regenerate { width:var(--size); padding:0 } }
   @media(max-height:500px) { .frame { padding-block:12px } footer { flex-direction:row; align-items:center } h1 { font-size:34px } .hint { display:none } }
   @media(prefers-reduced-motion:reduce) { * { transition:none!important } }
+  .version { background:#101b16a1; border-color:#fff9; text-shadow:0 1px 4px #0008 }
+  .version[aria-current] { background:#fff9ed; border-color:#fff9ed; color:#1f221b; text-shadow:none }
+  @media(max-width:500px) {
+    h1 { font-size:clamp(28px,9.15vw,43px) }
+    .title { gap:12px }
+    .version { font-size:11px; padding:0 10px; height:34px }
+    .title nav { gap:5px }
+  }
+  @media(max-width:355px) { .title { gap:9px } h1 { font-size:8.8vw } .version { padding-inline:7px } }
 </style>
 </head>
 <body>
@@ -79,7 +88,8 @@
       <div class="title">
         <h1>Living <i>Flowers</i></h1>
         <nav aria-label="Versions">
-          <a class="version" href="./" aria-current="page" title="Play v.01 — the first garden of curling petals and travelling blooms">v.01</a>
+          <a class="version" href="./" aria-current="page" title="The original night garden with spiralling petals">v.01</a>
+          <a class="version" href="../v.02/" title="Layered foliage, soft shadows and a shared breeze">v.02</a>
         </nav>
       </div>
       <div class="hint mouse" aria-hidden="true"><span>Move to stir</span><span>Click to bloom</span></div>
