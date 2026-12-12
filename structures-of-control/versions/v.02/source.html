@@ -1,0 +1,103 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Structures of Control — Lab v.02</title><style>
+*{box-sizing:border-box}body{margin:0;background:#11120f;color:#e4e0d0;font:13px Arial,sans-serif}a{color:inherit}header{display:flex;justify-content:space-between;align-items:center;padding:16px clamp(12px,3vw,36px);border-bottom:1px solid #35362f}header a{text-decoration:none;font-weight:bold}header span,#stats{font:10px monospace;letter-spacing:.08em;color:#a8a99c}main{padding:clamp(9px,1.5vw,24px)}.stage{height:min(76vh,960px);min-height:280px;position:relative;overflow:hidden;background:#11120f;border:1px solid #383a32;touch-action:none;cursor:grab}.stage:active{cursor:grabbing}.stage:fullscreen,.stage.expanded{width:100%;height:100dvh;border:0}.stage canvas{width:100%;height:100%;display:block}.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:10px}button,.version{min-height:42px;padding:8px 14px;border:1px solid #55564b;background:transparent;color:inherit;font:12px Arial,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}button:hover,.version:hover{background:#33372e}#stats{flex:1;text-align:right}.about{max-width:760px;padding:26px 0 18px;line-height:1.6;color:#aaa99d}.about h1{font-size:25px;font-weight:400;color:#e4e0d0;margin:0 0 8px;letter-spacing:-.04em}footer{border-top:1px solid #35362f;padding:14px 0 8px}footer p{font-size:11px;color:#a6a69a}.version[aria-current]{background:#e4e0d0;color:#11120f}@media(max-width:600px){.stage{height:65svh;min-height:260px}#stats{flex-basis:100%;text-align:left}header{padding:12px}button{padding:8px 10px}}
+</style></head><body><header><a href="../">← Lab</a><span>LIVE GENERATIVE SYSTEM / V.02</span></header><main><div class="stage" id="stage"><canvas id="art" aria-label="Living territorial atlas of competing visual systems"></canvas></div><div class="toolbar"><button id="pause">Pause</button><button id="new">New system</button><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="full">Fullscreen</button><span id="stats"></span></div><section class="about"><h1>Structures of Control</h1><p>A territory is a rule that has acquired space. Twelve visual languages compete for the same finite surface. Each can reproduce across its borders, overwrite another system and leave a scar of the previous occupation. The resulting atlas is not a map of the world but a map of its own changing conditions.</p><p>Inspired by <a href="https://lumenprize.org/2026-winners/kate-crawford-and-vladan-joler">Calculating Empires</a> by Kate Crawford and Vladan Joler. Every field is generated in real time. Drag to explore; pinch or scroll to zoom.</p></section><footer><p>Playable versions</p><a class="version" href="versions/v.01/">v.01</a> <a class="version" href="versions/v.02/" aria-current="page">v.02</a><p>v.01 — diagram atlas. v.02 — territorial inheritance, competing visual grammars and persistent scars. A fictional simulation, not historical data.</p></footer></main><script>
+"use strict";
+const engine=function engine(seed){
+ const W=1600,H=900,C=80,R=44,S=18,OX=80,OY=54,N=C*R;
+ let z=seed>>>0;const rand=()=>((z=Math.imul(z,1664525)+1013904223>>>0)/4294967296);
+ const names=["REGISTER","ENCLOSURE","EXTRACTION","STANDARD","RELAY","INDEX","CENSUS","CREDIT","EXCEPTION","SPECTRUM","MEMORY","PROTOCOL"];
+ const ink=["#e1ddcd","#c6c4b6","#e5e1d4","#b9bcb2","#e8e5db","#c5c6b8","#d9d8ca","#d4d0bd","#d9d6cc","#e3dfd0","#bfbfb2","#d5d6c9"];
+ const hash=(a,b=0)=>{let v=Math.imul(a+17,374761393)^Math.imul(b+seed,668265263);v=Math.imul(v^(v>>>13),1274126177);return ((v^(v>>>16))>>>0)/4294967296};
+ const centers=names.map((_,i)=>({x:8+(i%4)*20+rand()*8,y:5+Math.floor(i/4)*14+rand()*6,p:.6+rand()*.8}));
+ const owner=new Uint8Array(N),prior=new Uint8Array(N),age=new Uint16Array(N),scar=new Uint8Array(N),res=new Float32Array(N);
+ const count=new Int32Array(12);let tick=0,changes=0,events=[];
+ for(let y=0;y<R;y++)for(let x=0;x<C;x++){let i=y*C+x,best=Infinity,k=0;centers.forEach((c,j)=>{let d=(Math.hypot((x-c.x)*1.0,(y-c.y)*1.18)/c.p)+2.8*Math.sin(x*.21+y*.18+j*3)+hash(i,j)*2.5;if(d<best){best=d;k=j}});owner[i]=prior[i]=k;count[k]++;age[i]=40+Math.floor(rand()*120);res[i]=rand();}
+ function step(){
+  tick++;events=events.filter(e=>tick-e.t<15);
+  for(let q=0;q<420;q++){
+   const i=Math.floor(rand()*N),x=i%C,y=Math.floor(i/C),d=Math.floor(rand()*4),j=d===0?(x>0?i-1:i):d===1?(x<C-1?i+1:i):d===2?(y>0?i-C:i):(y<R-1?i+C:i);
+   const a=owner[i],b=owner[j];if(a===b){if(age[i]<65000)age[i]++;continue}
+   const advantage=.34*Math.sin(tick*.032+b*2.4)-.31*Math.sin(tick*.032+a*2.4)+(count[a]-count[b])/N*.8;
+   if(rand()<.08+Math.max(0,advantage)*.40+(1-res[i])*.11){prior[i]=a;owner[i]=b;count[a]--;count[b]++;age[i]=0;scar[i]=Math.min(8,scar[i]+1);res[i]=rand();changes++;if(events.length<45)events.push({i,j,t:tick,k:b})}
+  }
+  if(tick%38===0){let i=Math.floor(rand()*N),k=Math.floor(rand()*12);if(owner[i]!==k){let a=owner[i];prior[i]=a;owner[i]=k;count[a]--;count[k]++;age[i]=0;scar[i]++;changes++;events.push({i,j:i,t:tick,k});}}
+ }
+ function paint(g){
+  g.rect(0,0,W,H,"#11120f");g.rect(26,26,W-52,H-52,"none","#47483f",.7);
+  const P=(points,col,w=.6)=>g.path(points,col,w);
+  const L=(x,y,X,Y,col,w=.6)=>P([[x,y],[X,Y]],col,w);
+  const T=(x,y,t,size=8,col="#87877b")=>g.text(x,y,t,size,col);
+  const Rct=(x,y,w,h,fill="none",stroke="none",sw=.65)=>g.rect(x,y,w,h,fill,stroke,sw);
+  T(79,39,"STRUCTURES OF CONTROL     /     A SYSTEM FOR THE REPRODUCTION OF SYSTEMS",10,"#d8d6c8");T(1240,39,"FIELD "+seed.toString(16).toUpperCase()+"  /  "+String(tick).padStart(5,"0"),10);
+  for(let x=0;x<=C;x+=5){let X=OX+x*S;L(X,46,X,50,"#88897b");L(X,850,X,855,"#88897b");T(X,869,String(x).padStart(2,"0"),7)}
+  for(let y=0;y<=R;y+=4){let Y=OY+y*S;L(71,Y,76,Y,"#88897b");T(40,Y+3,String(y).padStart(2,"0"),7)}
+  // Each occupied cell is rendered in its inherited architectural grammar, not a randomly chosen icon.
+  for(let y=0;y<R;y++)for(let x=0;x<C;x++){
+   const i=y*C+x,k=owner[i],u=OX+x*S,v=OY+y*S,h=hash(i,1),h2=hash(i,2),col=ink[k];
+   const wave=.5+.25*Math.sin(x*.16+y*.24+seed%31)+.19*Math.sin(x*.47-y*.31+k);
+   const voids=wave<.23&&h<.83;const dense=wave>.53||h>.87;
+   if(h2<.06)Rct(u+1,v+1,S-2,S-2,"#22241d");
+   if(!voids){
+    if(k===0||k===6){ // numbered registers, dense parallel ledgers
+     for(let j=0;j<(dense?5:3);j++){let yy=v+2+j*3;L(u+2,yy,u+3+(6+hash(i,j+7)*10),yy,col,.55)}
+     if(h>.67)Rct(u+13,v+2,2,12,col);
+    }else if(k===1||k===8){ // enclosure, nested setbacks and blocked entrances
+     Rct(u+2,v+2,14,14,"none",col,.75);if(dense)Rct(u+5,v+5,8,8,"none",col,.6);
+     if(h>.58)Rct(u+1,v+8,5,3,col);else L(u+8,v+2,u+8,v+7,col);
+    }else if(k===2||k===7){ // extraction strata / exchange bars
+     for(let j=0;j<4;j++){let a=2+j*4;L(u+a,v+15,u+a,v+15-(3+hash(i,j+10)*12),col,dense?1.15:.65)}
+     if(h>.83)L(u+1,v+16,u+17,v+16,col);
+    }else if(k===3||k===11){ // orthogonal protocol and branching bus
+     let a=4+Math.floor(h*3)*4,b=4+Math.floor(h2*3)*4;
+     P([[u,v+a],[u+b,v+a],[u+b,v+18]],col,.8);P([[u+b,v],[u+b,v+a],[u+18,v+a]],col,.45);
+     Rct(u+b-1.4,v+a-1.4,2.8,2.8,col);
+     if(dense)P([[u,v+2],[u+15,v+2],[u+15,v+18]],"#77796e",.5);
+    }else if(k===4||k===9){ // phase / transmission comb
+     for(let j=0;j<(dense?4:2);j++){let pts=[];for(let m=0;m<=8;m++)pts.push([u+m*2,v+3+j*3+Math.sin(m*.85+h*5+k)*2]);P(pts,col,.58)}
+    }else{ // memory and indexing: punch matrices, residual holes
+     for(let a=0;a<4;a++)for(let b=0;b<4;b++)if(hash(i,a*4+b+19)>(dense?.38:.65))Rct(u+2+a*4,v+2+b*4,h>.7?2.5:1.25,h>.7?2.5:1.25,col);
+    }
+   } else if(h>.45)Rct(u+8,v+8,1.2,1.2,"#68695d");
+   if(scar[i]&&hash(i,4)<.55){L(u+2,v+16,u+16,v+2,"#8a5243",.55);if(age[i]<6)Rct(u+6,v+6,6,6,"none","#ee7255",.9)}
+   if(x===0||owner[i-1]!==k)L(u,v,u,v+S,"#eeeadb",1.45);
+   if(y===0||owner[i-C]!==k)L(u,v,u+S,v,"#eeeadb",1.45);
+   if(x===C-1)L(u+S,v,u+S,v+S,"#aaa99b",.8);
+   if(y===R-1)L(u,v+S,u+S,v+S,"#aaa99b",.8);
+  }
+  // Distinct long infrastructural routes pass through jurisdictions, with junctions at crossings.
+  for(let n=0;n<19;n++){
+   let x=2+Math.floor(hash(n,70)*75),y=2+Math.floor(hash(n,71)*39),pts=[[OX+x*S+9,OY+y*S+9]];
+   for(let j=0;j<7;j++){let dir=(j+n)%2,delta=(hash(n,j+80)>.5?1:-1)*(3+Math.floor(hash(n,j+90)*16));if(dir)x=Math.max(1,Math.min(C-2,x+delta));else y=Math.max(1,Math.min(R-2,y+delta));pts.push([OX+x*S+9,OY+y*S+9]);}
+   P(pts,"#11120f",4.8);P(pts,n%5===0?"#c16952":"#898b7f",1);
+   pts.forEach(([a,b],j)=>{if(j%2===0){Rct(a-2.4,b-2.4,4.8,4.8,"#11120f",n%5===0?"#e48a6a":"#d0cec0",.8)}});
+  }
+  // Regional labels anchor visual hierarchy; label positions follow nearest surviving territory.
+  for(let k=0;k<12;k++){let c=centers[k],best=-1,d=Infinity;for(let i=0;i<N;i++){if(owner[i]!==k)continue;let f=(i%C-c.x)**2+(Math.floor(i/C)-c.y)**2;if(f<d){best=i;d=f}}if(best<0)continue;
+   let x=OX+(best%C)*S,y=OY+Math.floor(best/C)*S;let label=names[k]+" / "+String(count[k]).padStart(4,"0"),w=label.length*6.2+16;
+   Rct(x-4,y-10,w,19,"#11120f","#88897b",.65);T(x+3,y+3,label,10,"#e4e0d0");
+  }
+  T(80,885,"TERRITORY IS NOT A PLACE. IT IS A RULE THAT HAS ACQUIRED SPACE.",8,"#a4a395");
+  T(1220,885,"INHERITANCES "+String(changes).padStart(6,"0")+"    /    12 GRAMMARS",8);
+ }
+ return {W,H,owner,count,step,paint,get tick(){return tick},get changes(){return changes},get events(){return events},seed,S,OX,OY,C};
+};
+const $=id=>document.getElementById(id),stage=$("stage"),canvas=$("art"),ctx=canvas.getContext("2d",{alpha:false}),plate=document.createElement("canvas"),pc=plate.getContext("2d",{alpha:false});
+let model,zoom=1,cx=800,cy=450,paused=matchMedia("(prefers-reduced-motion: reduce)").matches,last=0,drag=new Map(),dirty=true,visible=true,fit=1,dpr=1,w=1,h=1;
+function painter(c){return {rect(x,y,w,h,fill,stroke,sw){if(fill!=="none"){c.fillStyle=fill;c.fillRect(x,y,w,h)}if(stroke!=="none"&&stroke){c.strokeStyle=stroke;c.lineWidth=sw;c.strokeRect(x,y,w,h)}},path(pts,col,sw){c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=col;c.lineWidth=sw;c.stroke()},text(x,y,t,s,col){c.fillStyle=col;c.font=s+"px monospace";c.fillText(t,x,y)}}}
+function rebuild(){let r=Math.min(2.5,Math.max(1,zoom*.65));plate.width=Math.round(1600*r);plate.height=Math.round(900*r);pc.setTransform(r,0,0,r,0,0);model.paint(painter(pc));dirty=false;}
+function fresh(){model=engine(crypto.getRandomValues(new Uint32Array(1))[0]);zoom=1;cx=800;cy=450;dirty=true;last=performance.now();}
+function resize(){dpr=Math.min(2,devicePixelRatio||1);w=Math.max(1,stage.clientWidth);h=Math.max(1,stage.clientHeight);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);fit=Math.min(w/1600,h/900);}
+function clamp(){cx=Math.max(0,Math.min(1600,cx));cy=Math.max(0,Math.min(900,cy))}
+function scale(f,x=w/2,y=h/2){let old=zoom;zoom=Math.max(1,Math.min(8,zoom*f));cx+=(x-w/2)/fit*(1/old-1/zoom);cy+=(y-h/2)/fit*(1/old-1/zoom);clamp();dirty=true;}
+function draw(now){requestAnimationFrame(draw);if(!visible||document.hidden)return;if(!paused&&now-last>280){model.step();last=now;dirty=true;}if(dirty)rebuild();
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#11120f";ctx.fillRect(0,0,w,h);ctx.translate(w/2,h/2);ctx.scale(fit*zoom,fit*zoom);ctx.translate(-cx,-cy);ctx.drawImage(plate,0,0,1600,900);
+ if(!paused){for(const e of model.events){let f=(model.tick-e.t+Math.min(1,(now-last)/280))/15;if(f>=1)continue;let x=model.OX+(e.i%model.C)*model.S+9,y=model.OY+Math.floor(e.i/model.C)*model.S+9;ctx.globalAlpha=(1-f)*.85;ctx.strokeStyle="#f28a69";ctx.lineWidth=.8;ctx.strokeRect(x-3-f*13,y-3-f*13,6+f*26,6+f*26);}ctx.globalAlpha=1;}
+ $("stats").textContent="FIELD "+model.seed.toString(16).toUpperCase()+"  /  "+model.changes.toLocaleString()+" TRANSFERS";
+}
+stage.addEventListener("wheel",e=>{e.preventDefault();const r=stage.getBoundingClientRect();scale(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+stage.addEventListener("pointerdown",e=>{stage.setPointerCapture(e.pointerId);drag.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+stage.addEventListener("pointermove",e=>{let p=drag.get(e.pointerId);if(!p)return;let q=[...drag].find(([id])=>id!==e.pointerId)?.[1];if(q){let a=Math.hypot(p.x-q.x,p.y-q.y),b=Math.hypot(e.clientX-q.x,e.clientY-q.y),r=stage.getBoundingClientRect();if(a>2)scale(b/a,(e.clientX+q.x)/2-r.left,(e.clientY+q.y)/2-r.top)}else{cx-=(e.clientX-p.x)/(fit*zoom);cy-=(e.clientY-p.y)/(fit*zoom);clamp()}drag.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+for(let e of ["pointerup","pointercancel","lostpointercapture"])stage.addEventListener(e,ev=>drag.delete(ev.pointerId));
+$("pause").textContent=paused?"Play":"Pause";$("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"Play":"Pause";last=performance.now()};$("new").onclick=fresh;$("plus").onclick=()=>scale(1.5);$("minus").onclick=()=>scale(1/1.5);$("fit").onclick=()=>{zoom=1;cx=800;cy=450;dirty=true};$("full").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(stage.requestFullscreen)await stage.requestFullscreen();else stage.classList.toggle("expanded")}catch(e){stage.classList.toggle("expanded")}resize()};
+new ResizeObserver(resize).observe(stage);new IntersectionObserver(e=>{visible=e[0].isIntersecting;last=performance.now()}).observe(stage);fresh();resize();requestAnimationFrame(draw);
+</script></body></html>
