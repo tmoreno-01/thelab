@@ -1,0 +1,3 @@
+# Unbound v.04
+
+96 shuffled original social-question titles; every front/back cover and spine has lettering, with varied styles and no cross ornaments. Titles repeat across the 780/540 physical books to retain three atlas batches. Flow controls only autonomous local motion; Agitation controls only pointer and hand response. Wide/full-camera mapping; palm centroid, stable nearest-palm identity, fingertip velocity, adaptive filtering, swept local brush, decaying force and stronger directional response. Existing MediaPipe Hands model upgraded to complexity 1 on desktop; mobile retains lightweight model. Static JavaScript syntax checked. No browser, camera or frame-rate validation yet. Earlier exact source files preserved. Existing thumbnail reused.
