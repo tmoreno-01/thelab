@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Soft Biology — LifeAfterLogic Lab</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#f4f3ef;color:#202320;font-family:Helvetica Neue,Arial,sans-serif}header,main,footer{max-width:1800px;margin:auto;padding:18px clamp(16px,3vw,48px)}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d8d7d3}a{color:inherit;text-decoration:none}header a{font-weight:700;letter-spacing:-.07em;font-size:22px}small,.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:#666}main{padding-top:28px}h1{font-size:clamp(34px,5vw,74px);font-weight:400;letter-spacing:-.075em;line-height:1;margin:8px 0 17px}.stage{position:relative;width:100%;height:min(73vh,850px);min-height:340px;background:radial-gradient(ellipse at 48% 37%,#c7cdce 0%,#a0aaae 56%,#727e83 100%);overflow:hidden;isolation:isolate}.stage:fullscreen{height:100%;width:100%}canvas{display:block;width:100%;height:100%;touch-action:pan-y}.hud{position:absolute;left:17px;top:17px;pointer-events:none;font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#303c3c;text-shadow:0 1px 10px #fff}.hud span{display:block;margin-top:6px;font-size:9px}.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #d8d7d3}button{border:1px solid #c4c5bf;background:transparent;color:inherit;padding:10px 15px;font:inherit;font-size:12px;cursor:pointer;min-height:44px}button:hover{background:#e6e5df}button[aria-pressed=true]{background:#222;color:#fff;border-color:#222}label{font-size:11px;display:flex;gap:8px;align-items:center}input{width:110px;accent-color:#313c38}.info{display:grid;grid-template-columns:1fr 1fr;gap:32px;padding:24px 0;max-width:900px}.info p{font-size:14px;line-height:1.6;margin:0;color:#555}footer{border-top:1px solid #d8d7d3;padding-bottom:36px}.version{display:inline-block;background:#222;color:#fff;padding:12px 18px;margin-top:10px;font-size:12px}.version:not([aria-current]){background:transparent;color:#222;border:1px solid #bbb}.error{position:absolute;inset:0;display:grid;place-content:center;padding:24px;text-align:center;font-size:14px;background:#ecece8}.error[hidden]{display:none}@media(max-width:650px){.stage{height:64vh;min-height:320px}.info{grid-template-columns:1fr;gap:12px}.controls{gap:6px}button{padding:9px 11px}label{flex-basis:100%}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body><header><a id="home" href="../">lab</a><small>LifeAfterLogic / material research</small></header><main><div class="eyebrow">Artificial morphology · v.06</div><h1>Soft Biology</h1><div class="stage" id="stage"><div class="hud">Living specimen <span id="species">01 / branching anemone</span></div><div class="error" id="error">Initialising live geometry…</div></div><div class="controls"><button id="pause" aria-pressed="false">Pause</button><button id="new">New organism</button><button id="auto" aria-pressed="true">Auto breed</button><button id="macro" aria-pressed="false">Macro</button><button id="light" aria-pressed="false">Dark studio</button><button id="full">Fullscreen</button><label>Metabolism <input id="speed" type="range" min="0.15" max="2.5" step=".05" value="1"></label><label>Detail <input id="detail" type="range" min=".25" max="1" step=".05" value="1"></label></div><div class="info"><p>A speculative organism whose skin behaves like a landscape. Granules, hollow cups, folded gills and filaments occupy distinct territories on a breathing biological surface.</p><p>Real-time procedural geometry, no video. Drag to examine the specimen. Switch to macro to study the surface. New organism instantly breeds a different body plan, surface population and pigmentation. Auto breed periodically introduces another specimen.</p></div></main><footer><div class="eyebrow">Versions</div><a class="version" data-ver="01" href="versions/v.01/">v.01</a> <a class="version" data-ver="02" href="versions/v.02/">v.02</a> <a class="version" data-ver="03" href="versions/v.03/">v.03</a> <a class="version" data-ver="04" href="versions/v.04/">v.04</a> <a class="version" data-ver="05" href="versions/v.05/">v.05</a> <a class="version" data-ver="06" href="versions/v.06/">v.06</a><p><small>v.01 — original morphology; known startup issue. v.02 — local rendering engine, lighter startup and error recovery. v.03 — corrected membrane geometry and animation resume. v.04 — macro materials, self-shadowing and six distinct specimen anatomies. v.05 — clearance-aware tissue placement and revised macro lighting. v.06 — fused 3D colonies, open anatomy, tissue pigmentation and softbox illumination.</small></p></footer>
+<script>
+const archived=location.pathname.includes('/versions/');
+document.querySelector('#home').href=archived?'../../../':'../';
+document.querySelectorAll('[data-ver]').forEach(a=>{a.href=(archived?'../':'versions/')+'v.'+a.dataset.ver+'/';if(a.dataset.ver==='06')a.setAttribute('aria-current','page');});
+</script>
+<script type="module">
+const stage=document.querySelector('#stage'), err=document.querySelector('#error');
+const base=location.pathname.includes('/versions/')?'../../vendor/':'./vendor/';
+let started=false;
+function failure(e){err.hidden=false;err.textContent='Live rendering could not start: '+(e?.message||String(e))+' ';const btn=document.createElement('button');btn.textContent='Retry';btn.onclick=()=>location.reload();err.append(btn);console.error(e);}
+window.addEventListener('error',e=>{if(!started)failure(e.error||e.message);});
+window.addEventListener('unhandledrejection',e=>{if(!started)failure(e.reason);});
+const timeout=setTimeout(()=>{if(!started)failure(new Error('Graphics startup timed out'));},25000);
+try {
+const T=await import(base+'three.module.js');
+const {RoomEnvironment}=await import(base+'RoomEnvironment.js');
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene=new T.Scene(), camera=new T.PerspectiveCamera(34,1,.05,100), root=new T.Group();scene.add(root);
+// Environment illumination is optional and deliberately deferred until after first paint.
+function addEnvironment(){try{const pmrem=new T.PMREMGenerator(renderer),room=new RoomEnvironment(renderer);scene.environment=pmrem.fromScene(room,.07).texture;room.dispose?.();pmrem.dispose();}catch(e){console.warn('Studio environment unavailable',e);}}
+scene.add(new T.HemisphereLight(0xeaf3f5,0x635b58,.68));
+function lamp(c,i,x,y,z){const l=new T.DirectionalLight(c,i);l.position.set(x,y,z);scene.add(l);return l;}
+const key=lamp(0xfff5ed,2.9,-3.2,5,4.0);
+key.castShadow=true;key.shadow.mapSize.set(innerWidth<720?1024:2048,innerWidth<720?1024:2048);
+Object.assign(key.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.2,far:18});key.shadow.camera.updateProjectionMatrix();key.shadow.bias=-.00018;key.shadow.normalBias=.004;key.shadow.radius=4;
+lamp(0xddeaff,2.1,3.5,2.3,-4.5);lamp(0xffeadb,.55,4,-1.4,3);lamp(0xfff5ef,.40,-5,1,-2);
+
+const TAU=Math.PI*2, sin=Math.sin,cos=Math.cos, mix=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+let seed=(Math.random()*4294967296)>>>0;function rng(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+const palettes=[
+[0xe6ddd0,0xf8efe0,0x654990,0x302353,0xadc7ae,0xd8c7bc],
+[0xc44937,0xff9c68,0xffc883,0x652938,0xe7ae96,0xa9414d],
+[0xd9d0bf,0xf4e8d9,0x2039c8,0x141a61,0xb8c7aa,0xdccbb9],
+[0x8a9b68,0xefe0a0,0xb8c978,0x465040,0xf5e9bd,0xa2bea7],
+[0xad7b6b,0xf2c4b0,0x9a5c9d,0x4a324f,0xd5c3dc,0xf4d9c8],
+[0x213e45,0xc7e0db,0xf4b267,0x173a3a,0xa0c7b5,0xe9d0a6]
+].map(p=>p.map(c=>new T.Color(c)));
+const names=['branching anemone','open wreath','cobalt crown','pollen cluster','star coral','crescent reef','double loop','fan colony','spore chain','antler sponge','urchin','split mantle'];
+let gene=0,nextGene=1,epoch=0,transition=0, clock=0, speed=1,paused=false,macro=false,dark=false,detail=1,manual=false;
+let from=0,to=0,phase=.43,variation=.52,autoBreed=true,serial=1;const colors=Array.from({length:6},()=>new T.Color());
+const tiltV=new T.Vector3();
+const v=new T.Vector3(), du=new T.Vector3(), dv=new T.Vector3(), normal=new T.Vector3(), pp=new T.Vector3(), oo=new T.Object3D(), up=new T.Vector3(0,1,0), col=new T.Color();
+// Smooth-union implicit anatomy. Unlike radial bodies, this can form forks and actual holes.
+const bodyGeo=new T.BufferGeometry();
+let primitives=[],triangles=[],cdf=[],totalArea=0;
+const bodyPalette=[0,2,2,3,1,5,4,3,5,1,3,4];
+function ell(x,y,z,rx,ry,rz){primitives.push({x,y,z,rx,ry,rz,k:0});}
+function seg(ax,ay,az,bx,by,bz,r0,r1=r0){const dx=bx-ax,dy=by-ay,dz=bz-az;primitives.push({x:ax,y:ay,z:az,dx,dy,dz,inv:1/(dx*dx+dy*dy+dz*dz||1),r0,r1,k:1});}
+function chain(points,r0,r1=r0){for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1],u=i/(points.length-1),w=(i+1)/(points.length-1);seg(...a,...b,mix(r0,r1,u),mix(r0,r1,w));}}
+function ring(cx,cy,cz,rx,ry,tube,wave=0){const pts=[];for(let i=0;i<=12;i++){const a=i*TAU/12;pts.push([cx+rx*cos(a),cy+ry*sin(a),cz+wave*sin(a*2+phase)]);}chain(pts,tube);}
+function anatomy(){
+ primitives=[];const q=variation,turn=phase*.25;
+ switch(from){
+ case 0: ell(0,-.55,0,.68,.84,.62);for(let i=0;i<4;i++){const a=i*TAU/4+turn,ex=1.28*cos(a),ez=.82*sin(a),ey=.85+.43*sin(i*2+phase);chain([[0,-.65,0],[ex*.48,.05,ez*.45],[ex*.84,ey*.6,ez*.9],[ex,ey,ez]],.32,.22);ell(ex,ey,ez,.43,.36,.42);}break;
+ case 1:ring(0,0,0,1.52,1.18,.33,.27);for(let i=0;i<5;i++){const a=i*TAU/5+turn;ell(1.52*cos(a),1.18*sin(a),.27*sin(a*2+phase),.43,.42,.43);}break;
+ case 2:ell(-.85,-.20,.1,.87,.92,.86);ell(.82,.32,-.12,.91,1.02,.8);seg(-.7,-.23,.1,.7,.28,-.1,.39,.48);ell(.1,-.73,.37,.43,.46,.47);break;
+ case 3:ell(0,-.3,0,.72,.65,.62);for(let i=0;i<5;i++){const a=i*TAU/5+turn,ex=1.1*cos(a),ey=1.03*sin(a);seg(0,-.1,0,ex,ey,.2*sin(2*a),.26,.34);ell(ex,ey,.2*sin(2*a),.53,.53,.5);}break;
+ case 4:ell(0,0,0,.65,.65,.55);for(let i=0;i<6;i++){const a=i*TAU/6+turn;chain([[0,0,0],[.77*cos(a),.77*sin(a),.14],[1.65*cos(a),1.65*sin(a),.25*sin(a*3+phase)]],.38,.15);}break;
+ case 5:{const p=[];for(let i=0;i<10;i++){const a=-2.3+i*.48;p.push([1.43*cos(a),1.34*sin(a),.38*sin(a*1.5+phase)]);}chain(p,.25,.53);ell(...p[9],.55,.64,.53);break;}
+ case 6:ring(-.67,.10,-.16,.96,1.20,.25,.12);ring(.75,-.10,.17,.93,1.07,.28,.15);seg(-.15,.75,0,.22,-.78,0,.32,.29);break;
+ case 7:ell(0,-.8,0,.6,.58,.5);for(let i=0;i<7;i++){const a=-1.15+i*2.3/6;chain([[0,-.8,0],[sin(a)*.82,.10,cos(a)*.2],[sin(a)*1.65,.65+cos(a)*.65,.32*sin(i+phase)]],.23,.14);ell(sin(a)*1.65,.65+cos(a)*.65,.32*sin(i+phase),.29,.37,.30);}break;
+ case 8:for(let i=0;i<5;i++){const x=-1.6+i*.8,y=.55*sin(i*1.45+phase),z=.32*cos(i*1.3);const radius=.44+.15*sin(i*1.9+phase);ell(x,y,z,radius,radius*1.15,radius);if(i)seg(x-.8,.55*sin((i-1)*1.45+phase),.32*cos((i-1)*1.3),x,y,z,.22);}break;
+ case 9:ell(0,-.7,0,.48,.85,.46);for(let side of [-1,1]){chain([[0,-.4,0],[side*.77,.12,0],[side*1.05,.98,.14],[side*.94,1.65,.25]],.30,.13);chain([[side*.77,.12,0],[side*1.38,.62,-.20],[side*1.55,1.14,-.34]],.22,.12);}break;
+ case 10:ell(0,0,0,1.1,1.05,.96);break;
+ default:ell(-.75,-.28,0,.83,.54,.74);ell(.75,-.28,0,.83,.54,.74);for(let side of [-1,1]){chain([[side*.45,-.35,0],[side*1.12,.24,.12],[side*1.35,.99,-.13]],.38,.21);ell(side*1.35,.99,-.13,.36,.37,.44);}seg(-.6,-.3,0,.6,-.3,0,.38);break;
+ }
+ // Individual genetics also changes proportions, spatial offsets and branching thickness.
+ for(const p of primitives){const sx=.88+q*.25,sy=.92+.16*cos(phase),sz=.82+.30*q;p.x*=sx;p.y*=sy;p.z*=sz;if(p.k){p.dx*=sx;p.dy*=sy;p.dz*=sz;p.inv=1/(p.dx*p.dx+p.dy*p.dy+p.dz*p.dz||1);p.r0*=.94+q*.13;p.r1*=.94+q*.13;}else{p.rx*=sx;p.ry*=sy;p.rz*=sz;}}
+}
+function field(x,y,z){
+ let d=10;for(const p of primitives){let X=x-p.x,Y=y-p.y,Z=z-p.z,di;
+ if(p.k===0){const qx=X/p.rx,qy=Y/p.ry,qz=Z/p.rz;di=(Math.sqrt(qx*qx+qy*qy+qz*qz)-1)*Math.min(p.rx,p.ry,p.rz);}
+ else{const h=clamp((X*p.dx+Y*p.dy+Z*p.dz)*p.inv,0,1);X-=p.dx*h;Y-=p.dy*h;Z-=p.dz*h;di=Math.sqrt(X*X+Y*Y+Z*Z)-mix(p.r0,p.r1,h);}
+ const k=.16+.075*variation,h=Math.max(k-Math.abs(d-di),0)/k;d=Math.min(d,di)-h*h*k*.25;
+ }return d+.012*sin(x*18+sin(y*11))*sin(y*16+sin(z*13))*sin(z*17+sin(x*12));
+}
+function grad(x,y,z,out){const e=.006;return out.set(field(x+e,y,z)-field(x-e,y,z),field(x,y+e,z)-field(x,y-e,z),field(x,y,z+e)-field(x,y,z-e)).normalize();}
+function band(s,a,t){return sin(s*8+a*2+phase)+.48*sin(a*5-s*13);}
+function zone(p){return sin(p.x*3.6+p.y*5.1+phase)+.55*cos(p.z*6.8-p.y*2.7)+.34*sin(p.x*11+p.z*4);}
+function meshAnatomy(){
+ anatomy();triangles=[];cdf=[];totalArea=0;
+ const N=59,H=2.65,step=2*H/(N-1),grid=new Float32Array(N*N*N),idx=(x,y,z)=>x+N*(y+N*z);
+ for(let z=0;z<N;z++)for(let y=0;y<N;y++)for(let x=0;x<N;x++)grid[idx(x,y,z)]=field(x*step-H,y*step-H,z*step-H);
+ const corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]],tets=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]];
+ const positions=[],normals=[],uvs=[],pigment=[],n=new T.Vector3(),aa=new T.Vector3(),bb=new T.Vector3(),cross=new T.Vector3();
+ const pal=palettes[bodyPalette[from]];
+ function emit(a,b,c){
+ aa.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);bb.set(c[0]-a[0],c[1]-a[1],c[2]-a[2]);cross.crossVectors(aa,bb);const area=cross.length()*.5;if(area<1e-8)return;
+ grad((a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3,n);if(cross.dot(n)<0){const tmp=b;b=c;c=tmp;}
+ triangles.push([a,b,c]);totalArea+=area;cdf.push(totalArea);
+ for(const p of [a,b,c]){positions.push(...p);grad(...p,n);normals.push(n.x,n.y,n.z);uvs.push(p[0]*.72+p[2]*.31,p[1]*.72+p[2]*.22);const z=zone({x:p[0],y:p[1],z:p[2]});col.copy(pal[0]).lerp(pal[4],clamp(.28+.30*z,0,.65)).lerp(pal[3],clamp(-z-.5,0,.48));pigment.push(col.r,col.g,col.b);}
+ }
+ for(let z=0;z<N-1;z++)for(let y=0;y<N-1;y++)for(let x=0;x<N-1;x++){const ds=corners.map(p=>grid[idx(x+p[0],y+p[1],z+p[2])]);if(ds.every(v=>v>=0)||ds.every(v=>v<0))continue;const ps=corners.map(p=>[(x+p[0])*step-H,(y+p[1])*step-H,(z+p[2])*step-H]);const edge=(a,b)=>{const f=ds[a]/(ds[a]-ds[b]);return ps[a].map((v,k)=>mix(v,ps[b][k],f));};
+ for(const tet of tets){const ins=tet.filter(i=>ds[i]<0),out=tet.filter(i=>ds[i]>=0);if(!ins.length||!out.length)continue;if(ins.length===1){emit(...out.map(i=>edge(ins[0],i)));}else if(out.length===1){emit(...ins.map(i=>edge(i,out[0])));}else{const a=edge(ins[0],out[0]),b=edge(ins[0],out[1]),c=edge(ins[1],out[0]),d=edge(ins[1],out[1]);emit(a,b,c);emit(b,d,c);}}
+ }
+ if(!triangles.length)throw Error('Empty anatomy');bodyGeo.setAttribute('position',new T.Float32BufferAttribute(positions,3));bodyGeo.setAttribute('normal',new T.Float32BufferAttribute(normals,3));bodyGeo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));bodyGeo.setAttribute('color',new T.Float32BufferAttribute(pigment,3));bodyGeo.computeBoundingSphere();
+}
+function sampleSurface(){
+ const r=rng()*totalArea;let l=0,h=cdf.length-1;while(l<h){const m=(l+h)>>1;if(cdf[m]<r)l=m+1;else h=m;}
+ const [a,b,c]=triangles[l];let u=rng(),w=rng();if(u+w>1){u=1-u;w=1-w;}v.set(a[0]+(b[0]-a[0])*u+(c[0]-a[0])*w,a[1]+(b[1]-a[1])*u+(c[1]-a[1])*w,a[2]+(b[2]-a[2])*u+(c[2]-a[2])*w);grad(v.x,v.y,v.z,normal);return zone(v);
+}
+// Repeatable microscopic surface maps: no external image assets or baked animation.
+function microMap(kind){
+ const N=512,data=new Uint8Array(N*N*4);
+ function hash(x,y){let n=Math.imul(x+kind*71,374761393)^Math.imul(y,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+ const u=x/N,vv=y/N,grain=hash(x,y),n=hash(x>>2,y>>2);
+ const wrinkle=sin(TAU*(u*(kind===2||kind===4?34:13)+.40*sin(vv*TAU*3)+.22*sin(vv*TAU*7)));
+ const cross=sin(TAU*(vv*19+.23*sin(u*TAU*5)));
+ const ridge= Math.pow(.5+.5*wrinkle,4);const h=clamp(.47+.045*grain+.075*n+.20*ridge+.07*cross,0,1);
+ const i=(y*N+x)*4,g=Math.round(h*255);data[i]=data[i+1]=data[i+2]=g;data[i+3]=255;
+ }
+ const tex=new T.DataTexture(data,N,N,T.RGBAFormat);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;return tex;
+}
+const maps=Array.from({length:7},(_,i)=>microMap(i));
+function tissue(kind,roughness,coat,vertexColors=false){
+ const skin=new T.MeshPhysicalMaterial({color:0xffffff,vertexColors,roughness,metalness:0,clearcoat:coat,clearcoatRoughness:.63,side:T.DoubleSide,envMapIntensity:.45,bumpMap:maps[kind],bumpScale:kind===6?.018:kind===0?.0035:.009,roughnessMap:maps[kind],sheen:kind===2||kind===5?.58:.18,sheenColor:0xf2ddd1,sheenRoughness:.79,ior:1.39,specularIntensity:.78});
+ // Darken creases and tube roots while leaving thin tips softly luminous.
+ skin.onBeforeCompile=shader=>{
+ shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTissue;').replace('#include <begin_vertex>','#include <begin_vertex>\nvTissue = position;');
+ shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTissue;\nfloat tissueHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat tissueNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(tissueHash(i),tissueHash(i+vec3(1,0,0)),f.x),mix(tissueHash(i+vec3(0,1,0)),tissueHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(tissueHash(i+vec3(0,0,1)),tissueHash(i+vec3(1,0,1)),f.x),mix(tissueHash(i+vec3(0,1,1)),tissueHash(i+vec3(1,1,1)),f.x),f.y),f.z);}').replace('#include <color_fragment>','#include <color_fragment>\n'+(
+ kind===2||kind===4||kind===5?'float tissueRoot = smoothstep(0.02,0.88,vTissue.y); diffuseColor.rgb *= mix(vec3(0.27,0.19,0.16),vec3(1.08,1.04,0.96),tissueRoot);':
+ kind===6?'diffuseColor.rgb *= 0.81 + 0.13*sin(vTissue.x*18.0+sin(vTissue.y*31.0))*sin(vTissue.z*21.0);':
+ 'diffuseColor.rgb *= 0.83 + 0.13*smoothstep(-0.65,0.75,vTissue.y);')+'\nfloat pigment=tissueNoise(vTissue*19.0)*.63+tissueNoise(vTissue*53.0)*.37;diffuseColor.rgb*=mix(vec3(.80,.77,.75),vec3(1.09,1.06,1.03),pigment);');
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','float tissueRim=pow(1.0-clamp(abs(dot(normal,normalize(vViewPosition))),0.0,1.0),2.4); outgoingLight += diffuseColor.rgb*vec3(1.0,.73,.51)*tissueRim*'+(kind===2||kind===5?'.27':'.055')+';\n#include <opaque_fragment>');
+ };
+ skin.customProgramCacheKey=()=> 'tissue-v06-'+kind;return skin;
+}
+const body=new T.Mesh(bodyGeo,tissue(6,.68,.09,true));body.frustumCulled=false;body.castShadow=true;body.receiveShadow=true;root.add(body);
+const grainGeo=new T.SphereGeometry(1,10,8), roundGeo=new T.SphereGeometry(1,16,12);
+const stemGeo=new T.LatheGeometry([[0,0],[.055,0],[.10,.08],[.13,.25],[.145,.48],[.155,.68],[.15,.80],[.125,.90],[.09,.96],[.045,.99],[0,1]].map(p=>new T.Vector2(...p)),16);
+const cupGeo=new T.LatheGeometry([[.10,0],[.15,.12],[.22,.36],[.36,.66],[.49,.87],[.52,.96],[.49,1],[.43,1],[.40,.96],[.39,.86],[.30,.65],[.16,.34],[.055,.12],[0,.10]].map(p=>new T.Vector2(...p)),28);
+function frillGeo(){let p=[],uv=[],idx=[];const M=20,N=10;for(let i=0;i<=M;i++){const x=i/M;for(let j=0;j<=N;j++){let y=j/N*2-1, width=(.10+.60*sin(x*Math.PI*.68))*x; p.push(y*width,x*(1-.10*y*y)+.09*x*sin(y*10),.31*x*x+.095*sin(y*13)*x*x);uv.push(i/M,j/N);}}for(let i=0;i<M;i++)for(let j=0;j<N;j++){let a=i*(N+1)+j;idx.push(a,a+N+1,a+1,a+1,a+N+1,a+N+2)}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;}
+const specs=[
+{g:grainGeo,n:8500,m:tissue(0,.81,.06),kind:0},
+{g:roundGeo,n:1800,m:tissue(1,.59,.19),kind:1},
+{g:stemGeo,n:1800,m:tissue(2,.66,.14),kind:2},
+{g:roundGeo,n:1350,m:tissue(3,.48,.30),kind:3},
+{g:cupGeo,n:1000,m:tissue(4,.64,.15),kind:4},
+{g:frillGeo(),n:500,m:tissue(5,.77,.08),kind:5}];
+for(const o of specs){if(!o.g?.isBufferGeometry||typeof o.g.addEventListener!=='function')throw new Error('Invalid specimen geometry '+o.kind);o.mesh=new T.InstancedMesh(o.g,o.m,o.n);o.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);o.mesh.frustumCulled=false;o.mesh.castShadow=o.kind!==0;o.mesh.receiveShadow=true;root.add(o.mesh);o.points=[];}
+// Conservative capsule clearance in the actual 3D surface, not just UV space.
+const population=[[1,.55,.98,0,.14,.18],[.9,.36,.35,0,.95,.25],[1,.65,.82,0,.92,.08],[.85,.55,1,0,.04,.03],[.74,.34,.87,0,.13,.38],[1,.4,.23,0,1,.18],[.85,.40,.62,0,.37,.28],[.68,.22,.62,0,.06,1],[1,.92,.23,0,.25,.07],[.84,.38,.76,0,.09,.35],[.75,.15,1,0,.04,.025],[.72,.22,.35,0,.31,1]];
+const cell=.16, grid=new Map(), accepted=[];let layoutStats={};
+function capsuleDistance(a,b){
+ const u=a.b.clone().sub(a.a),v=b.b.clone().sub(b.a),w=a.a.clone().sub(b.a);
+ const A=u.dot(u),B=u.dot(v),C=v.dot(v),D=u.dot(w),E=v.dot(w),den=A*C-B*B;
+ function d(s,t){return w.clone().addScaledVector(u,s).addScaledVector(v,-t).lengthSq();}
+ let m=Math.min(d(0,C>1e-12?clamp(E/C,0,1):0),d(1,C>1e-12?clamp((B+E)/C,0,1):0),d(A>1e-12?clamp(-D/A,0,1):0,0),d(A>1e-12?clamp((B-D)/A,0,1):0,1));
+ if(den>1e-12){const s=(B*E-C*D)/den,t=(A*E-B*D)/den;if(s>=0&&s<=1&&t>=0&&t<=1)m=Math.min(m,d(s,t));}return m;
+}
+function cells(c,visit){
+ const r=c.r,min=c.a.clone().min(c.b).addScalar(-r),max=c.a.clone().max(c.b).addScalar(r);
+ for(let x=Math.floor(min.x/cell);x<=Math.floor(max.x/cell);x++)for(let y=Math.floor(min.y/cell);y<=Math.floor(max.y/cell);y++)for(let z=Math.floor(min.z/cell);z<=Math.floor(max.z/cell);z++){
+ if(visit(x+','+y+','+z)===false)return false;
+ }return true;
+}
+function insert(c){const id=accepted.length;accepted.push(c);cells(c,k=>{if(!grid.has(k))grid.set(k,[]);grid.get(k).push(id);});}
+function clear(c){const seen=new Set();return cells(c,k=>{for(const id of grid.get(k)||[]){if(seen.has(id))continue;seen.add(id);const other=accepted[id];if(capsuleDistance(c,other)<(c.r+other.r)**2)return false;}return true;});}
+const crossV=new T.Vector3();
+function insideBody(p){return field(p.x,p.y,p.z)<-.015;}
+function dimensions(kind,p){
+ const q=p.r;
+ if(kind===0){const r=.015+.017*q*q;return {h:r*1.25,w:r,r:r*1.04};}
+ if(kind===1){const r=.028+.050*q*q;return {h:r*1.22,w:r,r:r*1.06};}
+ if(kind===2){const h=(.18+.39*q*q)*(from===10?1.48:from===7?.75:1),w=(.026+.033*p.r2)*(from===10?.72:1);return {h,w,r:w*1.08};}
+ if(kind===4){const h=.13+.34*q*q,w=h*(.64+.24*p.r2);return {h,w,r:w*.55};}
+ const h=.16+.43*q*q,w=h*(.72+.18*p.r2);return {h,w,r:Math.hypot(w*.72,h*.39)};
+}
+function layout(){
+ meshAnatomy();grid.clear();accepted.length=0;layoutStats={};for(const o of specs)o.points=[];
+ // Largest structures claim space first, fine grains fill the remaining gaps.
+ for(const kind of [5,4,2,1,0]){
+ const o=specs[kind],goal=Math.floor(o.n*population[from][kind]),maxAttempts=kind===0?goal*7:goal*11;
+ let attempt=0;
+ while(o.points.length<goal&&attempt++<maxAttempts){
+ const p={s:rng()*1.92-.96,a:rng()*TAU,r:rng(),r2:rng(),r3:rng()};
+ const f=sampleSurface();p.f=f;if(kind===2&&f<-.12&&from!==10||kind===4&&f>-.12||kind===5&&Math.abs(f)>.64)continue;
+ const d=dimensions(kind,p),base=v.clone(),n=normal.clone();
+ if(n.lengthSq()<.9)continue;
+ // Capsule envelopes include maximum breathing length, rotation, and a clearance margin.
+ const start=kind<=1?.38*d.h-(d.h-d.w):0,end=kind<=1?.38*d.h+(d.h-d.w):d.h*1.03;
+ const cap={a:base.clone().addScaledVector(n,start),b:base.clone().addScaledVector(n,end),r:d.r*1.08+.002};
+ if(!clear(cap))continue;
+ if(kind>=2&&[.42,.75,1].some(k=>insideBody(base.clone().addScaledVector(n,d.h*k))))continue;
+ p.base=base;p.normal=n;p.d=d;p.cap=cap;o.points.push(p);insert(cap);
+ }
+ layoutStats[kind]={placed:o.points.length,goal,attempts:attempt};
+ }
+ // No separate floating terminal bulbs: each finger is a single rounded, closed mesh.
+ specs[3].points=[];layoutStats[3]={placed:0,goal:0,attempts:0};
+}
+layout();
+let bodyDirty=true;
+function update(t){
+ for(let k=0;k<6;k++)colors[k].copy(palettes[bodyPalette[from]][k]);
+ if(bodyDirty){bodyDirty=false;}
+ for(const o of specs){
+ const count=Math.min(o.points.length,Math.floor(o.points.length*(.72+.28*detail)));o.mesh.count=count;
+ for(let i=0;i<count;i++){
+ const p=o.points[i],d=p.d,kind=o.kind,f=p.f,q=p.r;
+ oo.position.copy(p.base);oo.quaternion.setFromUnitVectors(up,p.normal);
+ const pulse=.87+.13*sin(t*.85+p.s*9+p.a*2+phase);
+ if(kind===0||kind===1){
+ oo.position.addScaledVector(p.normal,d.h*.38);oo.scale.set(d.w,d.h,d.w);
+ col.copy(colors[0]).lerp(colors[1],p.r2*.7).lerp(f<-.3?colors[2]:colors[5],kind===0?.13*p.r3:.65*p.r3);
+ }else if(kind===2){
+ oo.scale.set(d.w/.155,d.h*pulse,d.w/.155);
+ col.copy(colors[1]).lerp(colors[4],.10+.55*p.r3).lerp(colors[2],from===3?.09: .08*p.r);
+ }else if(kind===4){
+ oo.scale.set(d.w,d.h*pulse,d.w);col.copy(colors[2]).lerp(colors[3],p.r2*.45).lerp(colors[5],q>.83?.55:0);
+ }else{
+ oo.rotateY(p.a*2+p.s*4+.12*sin(t*.6+p.s*8));oo.scale.set(d.w,d.h*pulse,d.h);
+ col.copy(colors[5]).lerp(colors[1],p.r2*.48).lerp(colors[2],q*.35);
+ }
+ oo.updateMatrix();o.mesh.setMatrixAt(i,oo.matrix);o.mesh.setColorAt(i,col);
+ }
+ o.mesh.instanceMatrix.needsUpdate=true;if(o.mesh.instanceColor)o.mesh.instanceColor.needsUpdate=true;
+ }
+}
+let dragX=0,dragY=0,targetX=0,targetY=0,pointer=null,zoom=1,viewW=0,viewH=0;
+function resize(){viewW=stage.clientWidth;viewH=stage.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,viewW<720?1:1.4));renderer.setSize(viewW,viewH,false);camera.aspect=viewW/viewH;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(stage);resize();
+renderer.domElement.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!pointer)return;targetY+=(e.clientX-pointer.x)*.008;targetX=clamp(targetX+(e.clientY-pointer.y)*.008,-1.2,1.2);pointer={x:e.clientX,y:e.clientY}});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])renderer.domElement.addEventListener(event,()=>pointer=null);
+const $=s=>document.querySelector(s);
+function toggle(id,value){$(id).setAttribute('aria-pressed',String(value))}
+$('#pause').onclick=()=>{paused=!paused;toggle('#pause',paused);$('#pause').textContent=paused?'Resume':'Pause'};
+function breed(){
+ from=(from+1+Math.floor(rng()*(names.length-1)))%names.length;to=from;transition=0;epoch=0;manual=false;
+ phase=rng()*TAU;variation=rng();serial++;layout();bodyDirty=true;update(clock);
+ $('#species').textContent=String(serial).padStart(2,'0')+' / '+names[from];
+ targetX=0;targetY=0;lastGeometry=-1;
+}
+$('#new').onclick=breed;
+$('#auto').onclick=()=>{autoBreed=!autoBreed;toggle('#auto',autoBreed);epoch=0};
+$('#macro').onclick=()=>{macro=!macro;toggle('#macro',macro)};
+$('#light').onclick=()=>{dark=!dark;toggle('#light',dark);stage.style.background=dark?'radial-gradient(ellipse at 50% 45%,#293638,#070a0e 100%)':'';stage.querySelector('.hud').style.color=dark?'#ebf3ef':'';stage.querySelector('.hud').style.textShadow=dark?'none':''};
+$('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(stage.requestFullscreen)await stage.requestFullscreen();else{stage.scrollIntoView({block:'start'});}}catch{}};
+$('#speed').oninput=e=>speed=+e.target.value;
+$('#detail').oninput=e=>{detail=+e.target.value;update(clock)};
+if(viewW<650){detail=.52;$('#detail').value=detail;key.shadow.mapSize.set(1024,1024)}else{$('#detail').value=detail}
+if(matchMedia('(prefers-reduced-motion:reduce)').matches){paused=true;toggle('#pause',true);$('#pause').textContent='Resume'}
+let last=performance.now(),lastGeometry=-1,frame=0,visible=true;document.addEventListener('visibilitychange',()=>{visible=!document.hidden;last=performance.now()});
+function animate(now){try{const dt=Math.min(.05,(now-last)/1000);last=now;if(!visible){requestAnimationFrame(animate);return;}
+ if(!paused){clock+=dt*speed;epoch+=dt*speed;if(autoBreed&&epoch>34)breed();if(lastGeometry<0||now-lastGeometry>32){update(clock);lastGeometry=now;}}
+ dragX=mix(dragX,targetX,.075);dragY=mix(dragY,targetY,.075);const face=.12;root.rotation.set(.16+dragX+.17*sin(clock*.13),face+dragY+.28*sin(clock*.18),-.30+.13*sin(clock*.23));root.position.y=.045*sin(clock*.5);root.scale.setScalar(1+.022*sin(clock*.72)+.012*sin(clock*.24));
+ zoom=mix(zoom,macro?.48:1,.035);const fit=Math.max(1,1.36/camera.aspect);camera.position.set(0,.15,8.35*fit*zoom);camera.lookAt(macro?.48:0,macro?.28:0,0);renderer.render(scene,camera);if(frame++===0){started=true;clearTimeout(timeout);err.hidden=true;setTimeout(addEnvironment,1200);}requestAnimationFrame(animate);
+}catch(e){clearTimeout(timeout);failure(e);}}
+update(0);requestAnimationFrame(animate);
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();err.hidden=false;err.textContent='Graphics context interrupted. Reload to restart.'});
+}catch(e){clearTimeout(timeout);failure(e);}
+</script></body></html>
