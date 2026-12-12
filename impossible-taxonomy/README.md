@@ -78,3 +78,8 @@ Corrected mismatched integer precision for the shared shadow uniform in the vert
 ## v.21 — Macro mutations
 
 Six distinct mesh grammars, morph targets, independently evolving movement, pigment/bump/roughness maps, HDR lighting, shadow mapping and depth-based optical blur. Browser-native WebGL, pinned Three.js with a fallback CDN. No path tracing or collision solver. Visual quality and performance unverified.
+
+
+## v.22 — Deformable membranes
+
+v.22 — Deformable membranes. Replaces individually transformed rigid parts with 4 continuous 41 × 27 node sheets, damped Verlet integration, stretch/shear/bend distance constraints, approximate self-contact, and disjoint z ranges preventing cross-organism mesh intersections. Live native WebGL2; no CDN, video or models. Distinct procedural pigments, fiber/pore microrelief, GGX shading, backlighting and depth-map shadows. Native OpenGL ES shader compilation/linking and three 1280 × 720 rendered frames passed; CPU state finite through 385 steps. Browser runtime and device performance unverified; not a full triangle collision solver, not a volumetric soft body or path-traced renderer.
