@@ -88,3 +88,8 @@ v.22 — Deformable membranes. Replaces individually transformed rigid parts wit
 ## v.23 — Living ecology
 
 v.23 — Living ecology: 16 independent organisms in 9 separated depth layers; eight surface grammars; 8,536 deforming body vertices; growing, articulated appendages; adaptive rest lengths, damped Verlet dynamics, stretch/shear/bend and approximate foreground particle self-contact; asynchronous shape changes and offscreen life cycles. Material-specific procedural microrelief, pigment, roughness, shadows, depth fog, spores and depth-aware focus. Native OpenGL ES shaders compiled and three geometry/lighting frames rendered; finite and bounded main-body state through 214 steps. Browser WebGL2 unavailable in the test environment; full browser performance, appendage intersections and continuous triangle collision freedom not verified. No prerecorded video or external runtime.
+
+
+## v.24 — Volumetric morphogenesis
+
+v.24 — Volumetric morphogenesis. Living branching node graph with new tips, adaptive branch extension, resorption, damped dynamics and approximate node contact. Compact capsule density fields with six parameterised morphologies; surface nets reconstruct the changing isosurface with vertex smoothing. Ten independent depth-separated colonies, new local 3D procedural pigment and microrelief, revised key and rim lighting. Native OpenGL ES shaders linked and three main-pass frames rendered. Node simulation remained finite for 120 steps, including births and resorption. Chromium WebGL2 was unavailable in the test environment; actual browser motion, frame rate and collision freedom not verified. Volumetric tissue appearance remains stylised, not photorealistic.
