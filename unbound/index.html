@@ -7,16 +7,16 @@ const archived=location.pathname.includes('/versions/v.05');document.querySelect
 (async()=>{
 const status=document.querySelector('#status'),stage=document.querySelector('#stage');
 try{
-const [T,C]=await Promise.all([import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),import('https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js')]);
+const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
 const r=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)];
 const W=36,H=12,mobile=matchMedia("(max-width:650px)").matches,N=mobile?540:780;
 const scene=new T.Scene();scene.background=new T.Color(0x050403);
-const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-let renderDPR=Math.min(devicePixelRatio,mobile?1.15:1.5);renderer.setPixelRatio(renderDPR);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
+const renderer=new T.WebGLRenderer({antialias:!mobile,powerPreference:'high-performance'});
+let renderDPR=Math.min(devicePixelRatio,mobile?1:1.35);renderer.setPixelRatio(renderDPR);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
 stage.prepend(renderer.domElement);
 const camera=new T.OrthographicCamera(-W/2,W/2,H/2,-H/2,.1,90);camera.position.set(0,38,0);camera.up.set(0,0,-1);camera.lookAt(0,0,0);
 scene.add(new T.HemisphereLight(0xe8e6e2,0x1e1510,.43));
-const key=new T.DirectionalLight(0xffefde,2.7);key.position.set(-10,14,-7);key.castShadow=true;key.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);Object.assign(key.shadow.camera,{left:-22,right:22,top:15,bottom:-15,near:.5,far:50});key.shadow.bias=-.00013;key.shadow.normalBias=.008;key.shadow.radius=2;scene.add(key,key.target);
+const key=new T.DirectionalLight(0xffefde,2.7);key.position.set(-10,14,-7);key.castShadow=true;key.shadow.mapSize.set(mobile?1024:1536,mobile?1024:1536);Object.assign(key.shadow.camera,{left:-22,right:22,top:15,bottom:-15,near:.5,far:50});key.shadow.bias=-.00013;key.shadow.normalBias=.008;key.shadow.radius=2;scene.add(key,key.target);
 const fill=new T.DirectionalLight(0xe1e8f4,.62);fill.position.set(11,9,7);scene.add(fill);const rim=new T.DirectionalLight(0xffd0a4,.65);rim.position.set(4,5,12);scene.add(rim);
 
 const studio=document.createElement('canvas');studio.width=512;studio.height=256;const sg=studio.getContext('2d');sg.fillStyle='#292624';sg.fillRect(0,0,512,256);
@@ -25,9 +25,6 @@ softbox(100,53,175,82,'#fff5e7');softbox(355,65,125,57,'#e8efff');softbox(260,11
 const envMap=new T.CanvasTexture(studio);envMap.colorSpace=T.SRGBColorSpace;envMap.mapping=T.EquirectangularReflectionMapping;const pmrem=new T.PMREMGenerator(renderer);const studioTarget=pmrem.fromEquirectangular(envMap);scene.environment=studioTarget.texture;scene.environmentIntensity=.88;pmrem.dispose();envMap.dispose();
 
 const floor=new T.Mesh(new T.PlaneGeometry(100,100),new T.MeshStandardMaterial({color:0x090706,roughness:1}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
-const world=new C.World({gravity:new C.Vec3(0,-9.8,0),allowSleep:true});world.broadphase=new C.SAPBroadphase(world);world.solver.iterations=6;world.solver.tolerance=.065;world.defaultContactMaterial.friction=.29;world.defaultContactMaterial.restitution=.035;
-function wall(x,y,z,a,b,c){const o=new C.Body({mass:0,shape:new C.Box(new C.Vec3(a,b,c)),position:new C.Vec3(x,y,z)});world.addBody(o);}
-wall(0,-.25,0,19,.25,7);wall(-18.05,3.5,0,.22,4,6.3);wall(18.05,3.5,0,.22,4,6.3);wall(0,3.5,-6.05,18.3,4,.22);wall(0,3.5,6.05,18.3,4,.22);
 const colours=['#672c27','#923b3a','#2e4941','#40756a','#263746','#3d3035','#966335','#ba8546','#5e4431','#775037','#a02929','#264c49','#526145','#293647','#b28b53','#6a4531','#68241f','#372f2a','#657342','#9b694d','#355563','#773a4a','#ae9065','#282725'];
 const titles=["WHO OWNS YOUR ATTENTION?","WHAT DID WORK BUY US?","THE PRICE OF BEING SEEN","WHO BENEFITS FROM SILENCE?","THE ARCHIVE OF USELESS DREAMS","WHEN DID WE AGREE TO THIS?","A HISTORY OF POLITE VIOLENCE","THE MYTH OF ENOUGH","WHO TAUGHT US TO OBEY?","NOTHING CHANGES BY ITSELF","THE LONELINESS MACHINE","WHY DOES EVERYONE PRETEND?","LUXURY FOR THE FEW","THE PUBLIC PRIVATE SELF","ANATOMY OF A DISTRACTION","WHO GETS TO DISAPPEAR?","LIFE AFTER PRODUCTIVITY","THE ECONOMY OF EXHAUSTION","WHAT FREEDOM COSTS","THE INVENTION OF NORMAL","WHO PROFITS FROM YOUR FEAR?","HOW MUCH IS A LIFE WORTH?","THE CHILDREN OF DEBT","WHEN DID REST BECOME A SIN?","WHO DECIDES WHAT IS BEAUTIFUL?","THE MARKET FOR BELONGING","WHAT ARE WE WAITING FOR?","THE RIGHT TO BE FORGOTTEN","A GUIDE TO INVISIBLE LABOUR","WHY MUST WE BE USEFUL?","THE BUSINESS OF HOPE","WHO CAN AFFORD A FUTURE?","THE ART OF LOOKING AWAY","HOW TO SELL A MEMORY","A WORLD WITHOUT WITNESSES","THE FACTORY OF DESIRE","WHAT HAPPENED TO OUR TIME?","THE WEIGHT OF OTHER PEOPLE","THE PRIVATE COST OF PROGRESS","HOW TO MEASURE A HUMAN","WHO IS MISSING FROM HISTORY?","THE PRICE OF A QUIET LIFE","DO WE CHOOSE WHAT WE WANT?","THE INDUSTRY OF INSECURITY","WHEN DID HOME BECOME AN ASSET?","THE PEOPLE WE NEVER SEE","THE POLITICS OF BOREDOM","WHO OWNS THE SKY?","THE RIGHT TO DO NOTHING","THE INVENTION OF FAILURE","WHAT DO WE OWE EACH OTHER?","THE COST OF CONVENIENCE","EVERYTHING IS FOR SALE","THE FICTION OF MERIT","WHO PROFITS FROM THE FUTURE?","THE DISTANCE BETWEEN US","THE CULT OF BEING BUSY","WHAT COUNTS AS A GOOD LIFE?","THE AGE OF PERMANENT WAITING","THE LAST FREE THOUGHT","WHO BUILDS THE CITY?","THE COMFORT OF IGNORANCE","WHAT IF WE STOPPED GROWING?","THE THINGS WE CALL PROGRESS","THE RENT ON EXISTENCE","WHO IS ALLOWED TO BE ANGRY?","THE PRICE OF GOOD INTENTIONS","A SHORT HISTORY OF WANTING","WHY ARE WE STILL AFRAID?","THE OWNERS OF TOMORROW","HOW TO INHERIT A WORLD","THE WORK OF BEING HUMAN","WHERE DOES THE WASTE GO?","A MANUAL FOR OBEDIENCE","THE LIMITS OF EMPATHY","DOES EVERYONE DESERVE A VOICE?","THE CURRENCY OF APPROVAL","WHEN DID PRIVACY BECOME LUXURY?","THE COMMODITY OF CARE","WHAT DOES A BORDER PROTECT?","THE RIGHT TO CHANGE YOUR MIND","THE ILLUSION OF CHOICE","WHO PAYS FOR OUR COMFORT?","THE FUTURE WE WERE SOLD","WHAT MAKES A PERSON REAL?","THE INDUSTRY OF SELF IMPROVEMENT","THE POLITICS OF A FULL STOMACH","WHO CAN AFFORD TO SAY NO?","THE SILENCE AFTER THE NEWS","A SOCIETY WITHOUT AN AUDIENCE","THE COST OF BEING DIFFERENT","WHY ARE WE ALWAYS LATE?","WHAT IS LEFT OF COMMUNITY?","THE THINGS MONEY CANNOT BUY","WHO GETS A SECOND CHANCE?","THE WORLD WE PRETEND TO LIVE IN"];
 const titleDeck=Array.from({length:titles.length},(_,i)=>i);for(let i=titleDeck.length-1;i>0;i--){const j=Math.floor(r(0,i+1));[titleDeck[i],titleDeck[j]]=[titleDeck[j],titleDeck[i]]}
@@ -92,28 +89,48 @@ const tint=new T.Color();
 return {mesh:inst,put(index,tile,shade){attr.setXY(index,(tile%at.cols)/at.cols,(at.rows-1-Math.floor(tile/at.cols))/at.rows);tint.setRGB(shade,shade,shade);inst.setColorAt(index,tint)}};
 }
 const covers=batch(ca,N*2,.71,.022,'cover'),spines=batch(sa,N,.67,.021,'spine'),pages=batch(pa,N,.94,.014,'pages'),books=[];
-function makeBook(i){
-const w=r(.74,1.48),d=w*r(1.22,1.58),h=r(.16,.43)+(Math.random()<.18?.16:0),v=titleDeck[i%titleDeck.length],p=Math.floor(r(0,4));
-const col=i%28,row=Math.floor(i/28)%10,layer=Math.floor(i/280);
-const body=new C.Body({mass:w*d*h*1.6,shape:new C.Box(new C.Vec3(w/2,h/2,d/2)),position:new C.Vec3(-17.15+col*1.27+r(-.36,.36),.55+layer*.83+r(0,.42),-5.35+row*1.17+r(-.28,.28)),linearDamping:.28,angularDamping:.39,allowSleep:true,sleepSpeedLimit:.19,sleepTimeLimit:.80});
-body.quaternion.setFromEuler(r(-.72,.72),r(-Math.PI,Math.PI),r(-.68,.68));world.addBody(body);
-const shade=r(.67,1.03);covers.put(i*2,v,shade);covers.put(i*2+1,v,shade*.91);spines.put(i,v,shade);pages.put(i,p,r(.78,1));
-books.push({body,w,d,h,i,phase:r(0,6.28),dirty:true});
+
+function createContactEngine(books,W,H){
+const n=books.length,CELL=2.1,GX=Math.ceil(W/CELL)+2,GZ=Math.ceil(H/CELL)+2,heads=new Int32Array(GX*GZ),next=new Int32Array(n);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),cellX=x=>clamp(Math.floor((x+W*.5)/CELL)+1,0,GX-1),cellZ=z=>clamp(Math.floor((z+H*.5)/CELL)+1,0,GZ-1);
+let nx=0,nz=0,penetration=0;
+function orient(b){b.c=Math.cos(b.yaw);b.s=-Math.sin(b.yaw);b.ex=Math.abs(b.c)*b.hw+Math.abs(b.s)*b.hd;b.ez=Math.abs(b.s)*b.hw+Math.abs(b.c)*b.hd}
+function bounds(b){const mx=W*.5-b.ex-.04,mz=H*.5-b.ez-.04;if(b.x>mx){b.x=mx;if(b.vx>0)b.vx*=-.16}else if(b.x< -mx){b.x=-mx;if(b.vx<0)b.vx*=-.16}if(b.z>mz){b.z=mz;if(b.vz>0)b.vz*=-.16}else if(b.z< -mz){b.z=-mz;if(b.vz<0)b.vz*=-.16}}
+function grid(){heads.fill(-1);for(let i=0;i<n;i++){const b=books[i],k=cellZ(b.z)*GX+cellX(b.x);next[i]=heads[k];heads[k]=i}}
+function overlap(a,b){const dx=b.x-a.x,dz=b.z-a.z;if(Math.abs(dx)>a.ex+b.ex||Math.abs(dz)>a.ez+b.ez||dx*dx+dz*dz>(a.radius+b.radius)**2)return false;
+let best=Infinity,bx=0,bz=0;
+for(let k=0;k<4;k++){const x=k===0?a.c:k===1?-a.s:k===2?b.c:-b.s,z=k===0?a.s:k===1?a.c:k===2?b.s:b.c,d=dx*x+dz*z,ra=a.hw*Math.abs(a.c*x+a.s*z)+a.hd*Math.abs(-a.s*x+a.c*z),rb=b.hw*Math.abs(b.c*x+b.s*z)+b.hd*Math.abs(-b.s*x+b.c*z),p=ra+rb-Math.abs(d);if(p<=0)return false;if(p<best){best=p;const sign=d<0?-1:1;bx=x*sign;bz=z*sign}}
+nx=bx;nz=bz;penetration=best;return true}
+function contacts(iterations,velocity){for(let pass=0;pass<iterations;pass++){grid();for(let i=0;i<n;i++){const a=books[i],cx=cellX(a.x),cz=cellZ(a.z);for(let z=Math.max(0,cz-1);z<=Math.min(GZ-1,cz+1);z++)for(let x=Math.max(0,cx-1);x<=Math.min(GX-1,cx+1);x++)for(let j=heads[z*GX+x];j!==-1;j=next[j]){if(j<=i)continue;const b=books[j];if(a.layer!==b.layer||!overlap(a,b))continue;const push=Math.min(.16,Math.max(0,penetration-.028)*.48);a.x-=nx*push;a.z-=nz*push;b.x+=nx*push;b.z+=nz*push;if(velocity){const closing=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;if(closing>0){const impulse=closing*.51;a.vx-=nx*impulse;a.vz-=nz*impulse;b.vx+=nx*impulse;b.vz+=nz*impulse;const torque=(a.c*nz-a.s*nx)*impulse*.11;a.av-=torque;b.av+=torque}}}}for(const b of books)bounds(b)}}
+function support(dt,initial=false){grid();const mix=1-Math.exp(-dt*11);for(const a of books){const cx=cellX(a.x),cz=cellZ(a.z),ext=a.h*.5+Math.abs(Math.sin(a.roll))*a.hw+Math.abs(Math.sin(a.pitch))*a.hd;let top=0;if(a.layer>0)for(let z=Math.max(0,cz-1);z<=Math.min(GZ-1,cz+1);z++)for(let x=Math.max(0,cx-1);x<=Math.min(GX-1,cx+1);x++)for(let j=heads[z*GX+x];j!==-1;j=next[j]){const b=books[j];if(b.layer>=a.layer||!overlap(a,b)||penetration<.055)continue;top=Math.max(top,b.y+b.ext)}
+a.ext=ext;const target=top+ext+.012+Math.max(0,a.lift);if(initial)a.y=target;else a.y+=(target-a.y)*(target>a.y?Math.min(1,mix*2.5):mix)}}
+function init(){for(const b of books){orient(b);bounds(b)}contacts(16,false);support(0,true);for(const b of books){b.px=b.x;b.pz=b.z;b.py=b.y;b.pa=b.yaw;b.pr=b.roll;b.pp=b.pitch}}
+function step(dt,zones,brushes,flow,agitation){const drag=Math.exp(-dt*4.2),turnDrag=Math.exp(-dt*5.2),tiltMix=1-Math.exp(-dt*8),response=1-Math.exp(-dt*5.8);
+for(const b of books){b.px=b.x;b.pz=b.z;b.py=b.y;b.pa=b.yaw;b.pr=b.roll;b.pp=b.pitch;
+let fx=0,fz=0,spin=0,lift=0,energy=0;
+if(flow>0)for(const p of zones){const dx=b.x-p.x,dz=b.z-p.z,d2=dx*dx+dz*dz;if(d2>=p.radius*p.radius)continue;const f=1-Math.sqrt(d2)/p.radius,k=f*f*(3-2*f)*p.envelope*flow*p.power;fx+=k*(p.vx*3.8-dz*p.spin*.55);fz+=k*(p.vz*3.8+dx*p.spin*.55);spin+=k*p.spin*.75;lift+=k*.045;energy+=k}
+if(agitation>0&&brushes.length){let best0=0,best1=0,best2=0,p0=null,p1=null,p2=null;
+for(const p of brushes){const sx=p.x-p.px,sz=p.z-p.pz,ss=sx*sx+sz*sz,t=ss>1e-6?clamp(((b.x-p.px)*sx+(b.z-p.pz)*sz)/ss,0,1):1,dx=b.x-(p.px+sx*t),dz=b.z-(p.pz+sz*t),d2=dx*dx+dz*dz;if(d2>=p.radius*p.radius)continue;const f=1-Math.sqrt(d2)/p.radius,power=f*f*(3-2*f)*p.power*agitation;
+if(p.id===0){if(power>best0){best0=power;p0=p}}else if(p.id===1){if(power>best1){best1=power;p1=p}}else if(power>best2){best2=power;p2=p}}
+for(let i=0;i<3;i++){const p=i===0?p0:i===1?p1:p2,power=i===0?best0:i===1?best1:best2;if(!p)continue;const dx=b.x-p.x,dz=b.z-p.z,d=Math.hypot(dx,dz)+.2;fx+=power*(p.ux*5.2+dx/d*1.05);fz+=power*(p.uz*5.2+dz/d*1.05);spin+=power*(p.ux*dz-p.uz*dx)*.48;lift+=power*.19;energy+=power}}
+const limit=6.5; b.vx=b.vx*drag+clamp(fx,-limit,limit)*response;b.vz=b.vz*drag+clamp(fz,-limit,limit)*response;b.av=b.av*turnDrag+clamp(spin,-2.3,2.3)*response;
+b.x+=b.vx*dt;b.z+=b.vz*dt;b.yaw+=b.av*dt;b.lift+=(Math.min(.43,lift)-b.lift)*tiltMix;b.roll+=(clamp(b.baseRoll-b.vx*.048+Math.sin(b.phase)*Math.min(.14,energy*.07),-.60,.60)-b.roll)*tiltMix;b.pitch+=(clamp(b.basePitch+b.vz*.048+Math.cos(b.phase)*Math.min(.14,energy*.07),-.60,.60)-b.pitch)*tiltMix;orient(b);bounds(b)}
+contacts(2,true);support(dt)}
+return{init,step};
 }
+
+const layerCount=mobile?3:4,perLayer=Math.ceil(N/layerCount),cols=mobile?20:25,rows=Math.ceil(perLayer/cols);
+function makeBook(i){const w=r(.69,1.35),d=w*r(1.22,1.56),h=r(.15,.39)+(Math.random()<.18?.12:0),v=titleDeck[i%titleDeck.length],p=Math.floor(r(0,4)),layer=Math.floor(i/perLayer),slot=i%perLayer,col=slot%cols,row=Math.floor(slot/cols),x=-W/2+(col+.5)*W/cols+r(-.34,.34),z=-H/2+(row+.5)*H/rows+r(-.25,.25),yaw=r(-Math.PI,Math.PI),lean=Math.random()<.12?.40:.14,roll=r(-lean,lean),pitch=r(-lean,lean),shade=r(.72,1.03);
+covers.put(i*2,v,shade);covers.put(i*2+1,v,shade*.93);spines.put(i,v,shade);pages.put(i,p,r(.82,1));
+books.push({i,w,d,h,hw:w*.5,hd:d*.5,radius:Math.hypot(w,d)*.5,layer,x,z,y:.3+layer*.4,yaw,roll,pitch,baseRoll:roll,basePitch:pitch,vx:0,vz:0,av:0,lift:0,ext:h*.5,phase:r(0,6.28),px:x,pz:z,py:0,pa:yaw,pr:roll,pp:pitch,rx:Infinity,rz:Infinity,ry:Infinity,ra:Infinity,rr:Infinity,rp:Infinity})}
 for(let i=0;i<N;i++)makeBook(i);
-const o=new T.Object3D(),q=new T.Quaternion(),q0=new T.Quaternion(),vec=new T.Vector3(),pos=new T.Vector3();
-function place(mesh,index,x,y,z,sx,sy,sz){vec.set(x,y,z).applyQuaternion(q).add(pos);o.position.copy(vec);o.quaternion.copy(q);o.scale.set(sx,sy,sz);o.updateMatrix();mesh.setMatrixAt(index,o.matrix)}
-function sync(alpha=1,force=false){
-let changed=false;
-for(const a of books){const {body,w,d,h,i}=a;const awake=body.sleepState!==C.Body.SLEEPING;if(!force&&!awake&&!a.dirty)continue;a.dirty=awake;changed=true;
-const p=body.position,old=body.previousPosition;pos.set(p.x,p.y,p.z);q.set(body.quaternion.x,body.quaternion.y,body.quaternion.z,body.quaternion.w);
-if(awake&&alpha<1){pos.set(old.x+(p.x-old.x)*alpha,old.y+(p.y-old.y)*alpha,old.z+(p.z-old.z)*alpha);const prev=body.previousQuaternion;q0.set(prev.x,prev.y,prev.z,prev.w);q0.slerp(q,alpha);q.copy(q0)}
-const t=Math.min(.047,h*.18);place(covers.mesh,i*2,0,(h-t)/2,0,w,t,d);place(covers.mesh,i*2+1,0,-(h-t)/2,0,w,t,d);place(pages.mesh,i,.012,0,0,w-.083,h-2*t,d-.055);place(spines.mesh,i,-w/2+.033,0,0,.083,h,d);
-}
-if(changed){covers.mesh.instanceMatrix.needsUpdate=true;spines.mesh.instanceMatrix.needsUpdate=true;pages.mesh.instanceMatrix.needsUpdate=true}
-return changed;
-}
-let paused=false,visible=true,flow=.70,agitation=1.15,last=0,acc=0,clock=0;
+const engine=createContactEngine(books,W,H);engine.init();
+const euler=new T.Euler(0,0,0,'YXZ'),quat=new T.Quaternion(),rotation=new T.Matrix4(),cm=covers.mesh.instanceMatrix.array,sm=spines.mesh.instanceMatrix.array,pm=pages.mesh.instanceMatrix.array;
+function place(arr,index,m,x,y,z,lx,ly,lz,sx,sy,sz){const k=index*16;arr[k]=m[0]*sx;arr[k+1]=m[1]*sx;arr[k+2]=m[2]*sx;arr[k+3]=0;arr[k+4]=m[4]*sy;arr[k+5]=m[5]*sy;arr[k+6]=m[6]*sy;arr[k+7]=0;arr[k+8]=m[8]*sz;arr[k+9]=m[9]*sz;arr[k+10]=m[10]*sz;arr[k+11]=0;arr[k+12]=x+m[0]*lx+m[4]*ly+m[8]*lz;arr[k+13]=y+m[1]*lx+m[5]*ly+m[9]*lz;arr[k+14]=z+m[2]*lx+m[6]*ly+m[10]*lz;arr[k+15]=1}
+function sync(alpha=1,force=false){let moved=0;for(const b of books){const x=b.px+(b.x-b.px)*alpha,y=b.py+(b.y-b.py)*alpha,z=b.pz+(b.z-b.pz)*alpha,a=b.pa+(b.yaw-b.pa)*alpha,roll=b.pr+(b.roll-b.pr)*alpha,pitch=b.pp+(b.pitch-b.pp)*alpha;if(!force&&Math.abs(x-b.rx)+Math.abs(y-b.ry)+Math.abs(z-b.rz)<.001&&Math.abs(a-b.ra)+Math.abs(roll-b.rr)+Math.abs(pitch-b.rp)<.001)continue;b.rx=x;b.ry=y;b.rz=z;b.ra=a;b.rr=roll;b.rp=pitch;moved++;
+euler.set(pitch,a,roll,'YXZ');quat.setFromEuler(euler);rotation.makeRotationFromQuaternion(quat);const m=rotation.elements,{i,w,d,h}=b,t=Math.min(.047,h*.18);place(cm,i*2,m,x,y,z,0,(h-t)*.5,0,w,t,d);place(cm,i*2+1,m,x,y,z,0,-(h-t)*.5,0,w,t,d);place(pm,i,m,x,y,z,.012,0,0,w-.083,h-2*t,d-.055);place(sm,i,m,x,y,z,-w*.5+.033,0,0,.083,h,d)}
+if(moved){covers.mesh.instanceMatrix.needsUpdate=true;spines.mesh.instanceMatrix.needsUpdate=true;pages.mesh.instanceMatrix.needsUpdate=true}return moved}
+let paused=false,visible=true,flow=.85,agitation=1.35,last=0,acc=0,clock=0;
 const drive=document.querySelector('#drive'),flowInput=document.querySelector('#flow');drive.addEventListener('input',()=>{agitation=+drive.value;document.querySelector('#value').textContent=Math.round(agitation*100)+'%'});flowInput.addEventListener('input',()=>{flow=+flowInput.value;document.querySelector('#flowValue').textContent=Math.round(flow*100)+'%'});
 const pause=document.querySelector('#pause');pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Play':'Pause';if(paused){sync(1,true);renderer.render(scene,camera)}};
 document.querySelector('#reset').onclick=()=>location.reload();
@@ -138,9 +155,9 @@ function point(x,y,old,stamp,r=1,isHand=false){
 const wide=isHand&&mapping.value==='wide',nx=wide?clamp((x-.10)/.80,0,1):clamp(x,0,1),ny=wide?clamp((y-.08)/.84,0,1):clamp(y,0,1);
 const gx=(nx-.5)*W,gz=(ny-.5)*H,elapsed=old?clamp((stamp-old.time)/1000,.012,.22):.033;
 if(!old||stamp-old.time>400)return{x:gx,z:gz,px:gx,pz:gz,vx:0,vz:0,time:stamp,r};
-const dist=Math.hypot(gx-old.x,gz-old.z),alpha=isHand?1-Math.exp(-elapsed*(dist>.35?24:12)):1;
+const dist=Math.hypot(gx-old.x,gz-old.z),alpha=isHand?1-Math.exp(-elapsed*(dist>.28?34:15)):1;
 const sx=old.x+(gx-old.x)*alpha,sz=old.z+(gz-old.z)*alpha;
-const vx=clamp((sx-old.x)/elapsed*.15,-7,7),vz=clamp((sz-old.z)/elapsed*.15,-7,7),va=1-Math.exp(-elapsed*22);
+const vx=clamp((sx-old.x)/elapsed*.22,-9,9),vz=clamp((sz-old.z)/elapsed*.22,-9,9),va=1-Math.exp(-elapsed*30);
 return{x:sx,z:sz,px:old.x,pz:old.z,vx:old.vx+(vx-old.vx)*va,vz:old.vz+(vz-old.vz)*va,time:stamp,r};
 }
 function pointer(e){const b=renderer.domElement.getBoundingClientRect();mouse=point(clamp((e.clientX-b.left)/b.width,0,1),clamp((e.clientY-b.top)/b.height,0,1),mouse,now())}
@@ -154,7 +171,7 @@ $('cam').onclick=async()=>{if(tracking||loading){stopCamera();say('Camera off. M
 if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost');
 const incoming=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30},facingMode:'user'},audio:false});if(id!==session){incoming.getTracks().forEach(t=>t.stop());return}stream=incoming;video.srcObject=stream;await deadline(video.play(),12000,'Camera did not start');if(id!==session)return;
 diagnostic('Loading hand model',false,'Camera connected · loading local model');say('Camera active. Loading hand landmark model…');await deadline(loadHands(),25000,'Hand model script timed out');if(id!==session)return;
-const model=new window.Hands({locateFile:file=>CDN+file});tracker=model;model.setOptions({maxNumHands:2,modelComplexity:mobile?0:1,minDetectionConfidence:.48,minTrackingConfidence:.50,selfieMode:false});
+const model=new window.Hands({locateFile:file=>CDN+file});tracker=model;model.setOptions({maxNumHands:2,modelComplexity:mobile?0:1,minDetectionConfidence:.41,minTrackingConfidence:.43,selfieMode:false});
 
 model.onResults(results=>{
 if(id!==session||!tracking)return;
@@ -182,7 +199,7 @@ handsPoints=next;lastHands=stamp;lastResult=stamp;frameCount++;const n=rawHands.
 await deadline(model.initialize(),35000,'Hand model initialisation timed out');if(id!==session)return;
 tracking=true;loading=false;started=now();lastResult=started;frameCount=0;$('cam').textContent='Disable hand tracking';diagnostic('Looking for hands',false,'Camera connected · waiting for landmarks');say('Camera active. Hold an open hand within the preview, then wave.');
 let lastVideo=-1;
-async function track(){if(!tracking||id!==session)return;if(!document.hidden&&video.readyState>=2&&video.currentTime!==lastVideo){lastVideo=video.currentTime;try{await deadline(model.send({image:video}),8000,'Hand model stopped responding')}catch(e){if(id===session)cameraError(e);return}}if(tracking&&id===session)setTimeout(track,mobile?35:18)}track();
+async function track(){if(!tracking||id!==session)return;if(!document.hidden&&video.readyState>=2&&video.currentTime!==lastVideo){lastVideo=video.currentTime;try{await deadline(model.send({image:video}),8000,'Hand model stopped responding')}catch(e){if(id===session)cameraError(e);return}}if(tracking&&id===session)setTimeout(track,mobile?24:8)}track();
 watchdog=setInterval(()=>{if(id!==session||!tracking||document.hidden)return;if(now()-lastResult>2200){handsPoints=[];drawHands([]);diagnostic('Waiting for tracking results',false,'Camera is connected but the model is not returning landmarks.')}},1000);
 incoming.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{if(id===session)cameraError(Error('Camera disconnected'))}));
 }catch(e){if(id===session)cameraError(e)}};
@@ -190,59 +207,35 @@ window.addEventListener('pagehide',()=>stopCamera());
 
 
 
-const reach=$('reach');let zones=[],nextZone=.3;
-function agitate(dt){
-clock+=dt;const stamp=now(),points=[];
-if(tracking&&stamp-lastHands<450)for(const p of handsPoints){const age=stamp-p.time;if(age<360){const fade=Math.exp(-age/170);points.push({...p,vx:p.vx*fade,vz:p.vz*fade,fade,weight:p.kind==='palm'?1:.20})}}
-if(mouse&&stamp-mouse.time<420){const age=stamp-mouse.time,fade=Math.exp(-age/155);points.push({...mouse,vx:mouse.vx*fade,vz:mouse.vz*fade,fade,weight:1.18})}
-nextZone-=dt;if(nextZone<=0){nextZone=r(.65,1.65)/Math.max(.45,Math.sqrt(flow));if(zones.length<3&&flow>0){const angle=r(0,6.28);zones.push({x:r(-15.8,15.8),z:r(-4.5,4.5),radius:r(1.3,2.2),age:0,life:r(2.5,4.8),vx:Math.cos(angle),vz:Math.sin(angle),drift:r(.17,.42),power:r(.75,1.05),spin:r(-.7,.7)})}}
-for(const p of zones){p.age+=dt;p.x+=p.vx*p.drift*dt;p.z+=p.vz*p.drift*dt}zones=zones.filter(p=>p.age<p.life);
-const rad=+reach.value;
-for(const a of books){
-const b=a.body,x=b.position.x,z=b.position.z,y=b.position.y;
-let tx=0,tz=0,lift=0,turn=0,activity=0;
-if(flow>0)for(const p of zones){
-const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);if(d>=p.radius)continue;
-const envelope=Math.sin(Math.PI*p.age/p.life)**2,k=(1-d/p.radius)**1.15*envelope*p.power*flow;activity+=k;
-tx+=k*(p.vx*2.6-dz*p.spin*.70);tz+=k*(p.vz*2.6+dx*p.spin*.70);lift+=k*(.60+.26*Math.sin(clock*2+a.phase));turn+=k*p.spin*.45;
+
+const reach=$('reach');let zones=[],nextZone=0,quality='auto',lastFlow=0;
+const qualityBtn=$('quality'),performanceLabel=$('performance'),maxDPR=Math.min(devicePixelRatio,mobile?1.1:1.65);
+function applyQuality(){renderDPR=quality==='detail'?maxDPR:quality==='fast'?.8:Math.min(maxDPR,mobile?1:1.35);renderer.setPixelRatio(renderDPR);key.shadow.mapSize.set(quality==='detail'&&!mobile?2048:quality==='fast'?768:mobile?1024:1536,quality==='detail'&&!mobile?2048:quality==='fast'?768:mobile?1024:1536);if(key.shadow.map){key.shadow.map.dispose();key.shadow.map=null}resize()}
+qualityBtn.onclick=()=>{quality=quality==='auto'?'fast':quality==='fast'?'detail':'auto';qualityBtn.textContent='Quality: '+quality;applyQuality()};
+function newZone(seed=false){const angle=r(0,6.28),life=r(3.5,6.3);return{x:r(-15.5,15.5),z:r(-4.2,4.2),radius:r(1.65,2.65),age:seed?r(.25,1.5):0,life,vx:Math.cos(angle),vz:Math.sin(angle),drift:r(.28,.58),power:r(.88,1.3),spin:r(-.75,.75),envelope:1}}
+function motion(dt){
+clock+=dt;const stamp=now(),brushes=[],rad=+reach.value;
+function brush(p,id,weight,age){const fade=Math.exp(-age/180),vx=p.vx*fade,vz=p.vz*fade,mag=Math.hypot(vx,vz),ux=vx/(mag+.0001),uz=vz/(mag+.0001);const predict=Math.min(1.2,mag*.16);brushes.push({id,x:p.x+ux*predict,z:p.z+uz*predict,px:p.px,pz:p.pz,radius:rad*(p.r||1)*(1+.085*Math.min(mag,5)),power:weight*fade*(.18+Math.min(4.2,mag)*.46),ux,uz})}
+if(tracking&&stamp-lastHands<500)for(const p of handsPoints){const age=stamp-p.time;if(age<340)brush(p,p.handId,p.kind==='palm'?1:.48,age)}
+if(mouse&&stamp-mouse.time<340)brush(mouse,2,1.12,stamp-mouse.time);
+if(flow<=0){zones=[];nextZone=0}else{
+const count=Math.min(5,Math.max(2,Math.round(2+flow*1.3)));
+if(lastFlow===0){while(zones.length<count)zones.push(newZone(true))}
+nextZone-=dt;if(nextZone<=0&&zones.length<count){zones.push(newZone());nextZone=.24}
+for(const p of zones){p.age+=dt;p.x=clamp(p.x+p.vx*p.drift*dt,-16,16);p.z=clamp(p.z+p.vz*p.drift*dt,-4.7,4.7);p.envelope=Math.max(0,Math.sin(Math.PI*p.age/p.life))**.68}
+zones=zones.filter(p=>p.age<p.life);
 }
-// Swept, velocity-dependent brush: fills the space between camera frames.
-// Max per hand prevents five fingertips from stacking excessive force.
-if(agitation>0&&points.length){
-const influences=[null,null,null];
-for(const p of points){
-const mag=Math.hypot(p.vx,p.vz);if(mag<.10)continue;
-const sx=p.x-p.px,sz=p.z-p.pz,ss=sx*sx+sz*sz;
-const t=ss>.00001?clamp(((x-p.px)*sx+(z-p.pz)*sz)/ss,0,1):1;
-const cx=p.px+sx*t,cz=p.pz+sz*t,dx=x-cx,dz=z-cz,d=Math.hypot(dx,dz);
-const R=rad*(p.r||1)*(1+.075*Math.min(mag,5));if(d>=R)continue;
-const f=1-d/R,k=f*f*(3-2*f)*p.weight*p.fade;
-const power=k*agitation*Math.min(3.6,mag)*.82,idx=p.handId===undefined?2:p.handId;
-if(!influences[idx]||power>influences[idx].power)influences[idx]={power,k,mag,dx,dz,d,p};
+lastFlow=flow;engine.step(dt,zones,brushes,flow,agitation);
 }
-for(const a of influences){if(!a)continue;const {power,k,mag,dx,dz,d,p}=a;activity+=power;
-const ux=p.vx/(mag+.0001),uz=p.vz/(mag+.0001);
-tx+=power*(ux*3.4+dx/(d+.25)*.55);tz+=power*(uz*3.4+dz/(d+.25)*.55);
-lift+=power*(.85+.12*Math.min(4,mag));turn+=power*(ux-uz)*.60;
-}}
-if(activity>.014){if(b.sleepState===C.Body.SLEEPING)b.wakeUp();
-const m=b.mass,ax=clamp((tx-b.velocity.x*.35)*6.1,-23,23),az=clamp((tz-b.velocity.z*.35)*6.1,-23,23);
-b.force.x+=m*ax;b.force.z+=m*az;b.force.y+=m*Math.min(15,lift*8.0);
-b.torque.x+=m*(Math.sin(a.phase+clock*2)*Math.min(activity,2)*.28+turn*.21);b.torque.z+=m*(Math.cos(a.phase+clock*2)*Math.min(activity,2)*.28-turn*.21);b.torque.y+=m*turn*.48;
-}
-if(b.sleepState!==C.Body.SLEEPING){const m=b.mass;if(y>2.7)b.force.y-=m*(y-2.7)*11;if(b.velocity.lengthSquared()>49)b.velocity.scale(7/Math.sqrt(b.velocity.lengthSquared()),b.velocity);if(b.angularVelocity.lengthSquared()>64)b.angularVelocity.scale(8/Math.sqrt(b.angularVelocity.lengthSquared()),b.angularVelocity)}
-if(y<-.8||Math.abs(x)>19||Math.abs(z)>7){b.position.set(r(-16,16),2.1,r(-5,5));b.previousPosition.copy(b.position);b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.wakeUp()}
-}}
-const STEP=1/40;let shadowClock=0,perfFrames=0,perfTime=0,settling=36;
-renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
-function frame(t){
-requestAnimationFrame(frame);const dt=last?Math.min(.08,Math.max(0,(t-last)/1000)):0;last=t;
+const STEP=1/50;let shadowClock=0,perfFrames=0,perfTime=0;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
+function frame(t){requestAnimationFrame(frame);const dt=last?Math.min(.10,Math.max(0,(t-last)/1000)):0;last=t;
 if((!visible&&!document.fullscreenElement&&!stage.classList.contains("expanded"))||document.hidden){acc=0;return}
 if(paused){acc=0;return}
-acc=Math.min(acc+dt,STEP*2);let steps=0;while(acc>=STEP&&steps<2){if(settling>0)settling--;else agitate(STEP);world.step(STEP);acc-=STEP;steps++}
-const moved=sync(acc/STEP);shadowClock+=dt;if(shadowClock>.095&&moved){renderer.shadowMap.needsUpdate=true;shadowClock=0}
-if(moved||steps||renderer.shadowMap.needsUpdate)renderer.render(scene,camera);
-if(dt>0&&settling===0){perfFrames++;perfTime+=dt;if(perfFrames>=120){const fps=perfFrames/perfTime;if(fps<43&&renderDPR>.85){renderDPR=Math.max(.85,renderDPR*.87);renderer.setPixelRatio(renderDPR);resize()}perfFrames=0;perfTime=0}}
+acc=Math.min(acc+dt,STEP*4);let steps=0;while(acc>=STEP&&steps<4){motion(STEP);acc-=STEP;steps++}
+const moved=sync(acc/STEP);shadowClock+=dt;
+if(shadowClock>(quality==='detail'?.055:quality==='fast'?.15:.085)&&moved){renderer.shadowMap.needsUpdate=true;shadowClock=0}
+if(moved||renderer.shadowMap.needsUpdate)renderer.render(scene,camera);
+if(dt>0){perfFrames++;perfTime+=dt;if(perfTime>=2){const fps=perfFrames/perfTime;performanceLabel.textContent=Math.round(fps)+' fps';if(quality==='auto'&&fps<45&&renderDPR>.77){renderDPR=Math.max(.77,renderDPR*.86);renderer.setPixelRatio(renderDPR);resize()}perfFrames=0;perfTime=0}}
 }
 sync(1,true);renderer.render(scene,camera);status.hidden=true;requestAnimationFrame(frame);
 
