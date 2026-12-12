@@ -34,7 +34,7 @@ let ip=0;for(let k=0;k<BATCH;k++)for(let i=0;i<rings;i++)for(let j=0;j<sides;j++
 const vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
 const attrs=[['p',0],['n',12],['c',24]].map(([a,off])=>[gl.getAttribLocation(prog,a),off]);for(const [loc,off] of attrs){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,off)}
 const extent=gl.getUniformLocation(prog,'extent');gl.uniform2f(extent,20,20*1052/4096);
-let bodies=[],nodes=[],time=0,paused=false,last=performance.now(),acc=0,frames=0,stat=last,dirty=true;
+let bodies=[],nodes=[],time=0,paused=false,last=performance.now(),acc=0,frames=0,stat=last,dirty=true,lastMesh=-Infinity;
 const W=19.36,H=4.65,D=1.44,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let viewX=20,viewY=20*1052/4096;const now=()=>performance.now(),video=$('camera');function say(s){$('interactionStatus').textContent=s}
 let mirror=true,mouse=null,handsPoints=[],lastHands=0,stream=null,tracker=null,tracking=false,loading=false,session=0,libPromise,frameCount=0,started=0,lastResult=0,rawHands=[],watchdog=0;
@@ -183,20 +183,20 @@ function mesh(){
  const [co,si,phi]=angles[j],cx=co,sy=si;
  let nx=U[0]*cx+B[0]*sy,ny=U[1]*cx+B[1]*sy,nz=U[2]*cx+B[2]*sy;
  let dx=nx,dy=ny,dz=nz;if(single){dx=nx*rr+T[0]*localX;dy=ny*rr+T[1]*localX;dz=nz*rr+T[2]*localX;let d=Math.hypot(dx,dy,dz)||1;dx/=d;dy/=d;dz/=d}
- const direction=[dx,dy,dz];
+ const directionX=dx,directionY=dy,directionZ=dz;
  const compression=q[0]*dx*dx+q[1]*dy*dy+q[2]*dz*dz+2*(q[3]*dx*dy+q[4]*dx*dz+q[5]*dy*dz);
  let dent=0,lip=0;for(const [d,w] of localDents){if(Math.abs(d.a)<.003)continue;const dot=dx*d.x+dy*d.y+dz*d.z;const core=clamp((dot-.47)/.53,0,1),edge=clamp(1-Math.abs(dot-.53)*4.3,0,1);dent+=d.a*core*core*w;lip+=d.a*edge*edge*w*.30}
  // Deflating membranes buckle into broad irregular folds; circumferential
  // and longitudinal waves are periodic and fade smoothly at each pole.
  const wave=6*phi+u*12+b.twist*Math.sin(u*TAU)+b.phase;
  const secondary=9*phi-u*16+b.phase2;
- const fold=-.155*wrinkleAmp*(.55+.45*Math.cos(u*TAU+b.phase2))*Math.pow(.5+.5*Math.cos(wave),2)+.065*wrinkleAmp*Math.sin(secondary)+.047*wrinkleAmp*Math.sin(3*phi+u*27+b.phase);
+ const fold=-.25*wrinkleAmp*(.55+.45*Math.cos(u*TAU+b.phase2))*Math.pow(.5+.5*Math.cos(wave),2)+.09*wrinkleAmp*Math.sin(secondary)+.073*wrinkleAmp*Math.sin(3*phi+u*27+b.phase)+.044*clamp(Math.abs(dent)*3,0,1)*capMask*Math.sin(8*phi+u*18+b.phase);
  const wobble=.025*capMask*Math.sin(time*4.5+b.phase+u*6)+ring*capMask*Math.cos(u*7+phi*2+b.phase);
  const breathing=Math.min(.10,Math.abs(b.pv)*.9)*capMask*Math.sin(u*9+phi*2+b.phase2);
  const deform=clamp(1-compression*.92-dent+lip+fold+wobble+breathing,.48,1.55);
  let radius=rr*deform;
  if(single){data[off]=base.x+(center[0]-base.x+nx*rr)*deform;data[off+1]=base.y+(center[1]-base.y+ny*rr)*deform;data[off+2]=base.z+(center[2]-base.z+nz*rr)*deform}
- else{data[off]=center[0]+nx*radius;data[off+1]=center[1]+ny*radius;data[off+2]=center[2]+nz*radius}data[off+3]=direction[0];data[off+4]=direction[1];data[off+5]=direction[2];data[off+6]=b.col[0];data[off+7]=b.col[1];data[off+8]=b.col[2];off+=9;
+ else{data[off]=center[0]+nx*radius;data[off+1]=center[1]+ny*radius;data[off+2]=center[2]+nz*radius}data[off+3]=directionX;data[off+4]=directionY;data[off+5]=directionZ;data[off+6]=b.col[0];data[off+7]=b.col[1];data[off+8]=b.col[2];off+=9;
  }}
  // Smooth surface normals derived from deformed geometry, including rounded edges.
  for(let i=1;i<rings;i++)for(let j=0;j<=sides;j++){let a=start+(i*(sides+1)+j)*9,l=start+(i*(sides+1)+(j===0||j===sides?sides-1:j-1))*9,h=start+(i*(sides+1)+(j===sides?1:j+1))*9,lo=a-(sides+1)*9,hi=a+(sides+1)*9;let dx=data[hi]-data[lo],dy=data[hi+1]-data[lo+1],dz=data[hi+2]-data[lo+2],ex=data[h]-data[l],ey=data[h+1]-data[l+1],ez=data[h+2]-data[l+2];let xx=ey*dz-ez*dy,yy=ez*dx-ex*dz,zz=ex*dy-ey*dx,mag=Math.hypot(xx,yy,zz)||1;let sign=xx*data[a+3]+yy*data[a+4]+zz*data[a+5]<0?-1:1;data[a+3]=xx/mag*sign;data[a+4]=yy/mag*sign;data[a+5]=zz/mag*sign}
@@ -210,7 +210,7 @@ window.resize=resizeLocal;new ResizeObserver(resizeLocal).observe(canvas);reset(
 $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
 $('reset').onclick=()=>{reset();for(let i=0;i<28;i++)simulate(1);mesh()};$('count').oninput=()=>{$('countOut').value=$('count').value};$('count').onchange=$('reset').onclick;
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();paused=true;fail('Graphics context lost. Reload to restart the simulation.')});
-function tick(now){requestAnimationFrame(tick);let elapsed=Math.min(50,now-last);last=now;if(document.hidden)return;resizeLocal();if(!paused){acc+=elapsed*(+$('speed').value);let steps=0;while(acc>=16.666&&steps<3){simulate(1);acc-=16.666;steps++}if(steps===3)acc=0;if(steps>0||dirty){mesh();dirty=false}}else if(dirty){mesh();dirty=false}frames++;if(now-stat>1000){$('status').textContent=bodies.length+' bodies · '+nodes.length+' particles · '+Math.round(frames*1000/(now-stat))+' fps';frames=0;stat=now}}
+function tick(now){requestAnimationFrame(tick);let elapsed=Math.min(50,now-last);last=now;if(document.hidden){acc=0;return}resizeLocal();if(!paused){acc+=elapsed*(+$('speed').value);let steps=0;while(acc>=16.666&&steps<3){simulate(1);acc-=16.666;steps++}if(steps===3)acc=0;if((steps>0&&now-lastMesh>=1000/45-1)||dirty){mesh();dirty=false;lastMesh=now;frames++}}else if(dirty){mesh();dirty=false;frames++}if(now-stat>1000){$('status').textContent=bodies.length+' bodies · '+nodes.length+' particles · '+Math.round(frames*1000/(now-stat))+' render fps';frames=0;stat=now}}
 requestAnimationFrame(tick);
 }
 function resize(){if(typeof window.resize==='function'&&window.resize!==resize)window.resize()}
