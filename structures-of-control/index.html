@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10100f"><title>Structures of Control — Lab v.01</title><style>
+*{box-sizing:border-box}body{margin:0;background:#10100f;color:#e7e5df;font:13px Arial,sans-serif}a{color:inherit}header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px clamp(12px,3vw,36px);border-bottom:1px solid #353532}header a{text-decoration:none;font-weight:bold}header span{font:10px monospace;letter-spacing:.12em;color:#aaa}main{padding:clamp(8px,1.5vw,24px)}.stage{height:min(74vh,950px);min-height:300px;background:#10100f;border:1px solid #373734;position:relative;overflow:hidden;touch-action:none;cursor:grab}.stage:active{cursor:grabbing}.stage:fullscreen{height:100%;width:100%;border:0}.atlas{position:absolute;inset:0;width:100%;height:100%;user-select:none}.panel{transition:opacity .6s}.panel.rewrite{opacity:.04}.edge{transition:opacity .5s}.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:10px}button,.version{min-height:42px;padding:8px 14px;border:1px solid #555;background:transparent;color:inherit;font:12px Arial,sans-serif;cursor:pointer;text-decoration:none}button:hover,button:focus-visible,.version:hover{background:#333}.stat{font:10px monospace;color:#aaa;min-width:0;overflow-wrap:anywhere;flex:1;text-align:right}.about{max-width:840px;padding:28px 0 18px;line-height:1.6;color:#a8a8a4}.about h1{font-size:25px;font-weight:400;color:#e7e5df;margin:0 0 8px;letter-spacing:-.04em}.about p{margin:8px 0}footer{border-top:1px solid #333;padding:14px 0 6px}footer p{font-size:11px;color:#aaa}.version[aria-current]{background:#e7e5df;color:#10100f;display:inline-flex;align-items:center}@media(max-width:600px){.stage{height:65svh;min-height:260px}.stat{flex-basis:100%;text-align:left}header{padding:12px}button{padding:8px 11px}.about{padding-top:20px}}@media(prefers-reduced-motion:reduce){.panel,.edge{transition:none}}
+</style></head><body><header><a id="home" href="../">← Lab</a><span>LIVE GENERATIVE SYSTEM / V.01</span></header><main><div id="stage" class="stage" aria-label="Interactive living atlas; drag to pan, pinch or scroll to zoom"><svg id="view" class="atlas" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 940" aria-label="Evolving monochrome diagrams" font-family="Arial,sans-serif" color="#e7e5df"><g id="frame"></g><g id="panels"></g><g id="edges"></g><g id="signal" pointer-events="none"></g></svg></div><div class="toolbar"><button id="pause">Pause</button><button id="reset">New system</button><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="full">Fullscreen</button><span class="stat" id="stat" aria-live="off"></span></div><section class="about"><h1>Structures of Control</h1><p>An evolving speculative atlas of how systems of measurement, extraction and classification reproduce themselves. Each diagram inherits characteristics from another, accumulating a shifting lineage of influence across eight domains. Connections can migrate and structures can be overwritten, so no two runs develop the same history.</p><p>Inspired by <a href="https://lumenprize.org/2026-winners/kate-crawford-and-vladan-joler">Calculating Empires</a> by Kate Crawford and Vladan Joler. This is a fictional computational system, not a factual historical database. Drag to explore, pinch or scroll to zoom.</p></section><footer><p>Playable versions</p><a class="version" id="version" href="versions/v.01/" aria-current="page">v.01</a><p>First version — procedural diagrams, cross-domain inheritance and rewiring. Relationships are speculative; no archival dataset is used.</p></footer></main><script>
+"use strict";const atlas=function(seed){
+ let s=seed>>>0;const rnd=()=>((s=Math.imul(1664525,s)+1013904223>>>0)/4294967296),pick=a=>a[Math.floor(rnd()*a.length)],ri=n=>Math.floor(rnd()*n);
+ const domains=[["BODY","anatomical register","biometric identity","body as evidence","labour unit","medical record","gene sequence"],["TERRITORY","land survey","boundary line","passport","property register","migration corridor","exclusion zone"],["EXTRACTION","mineral concession","resource ledger","energy grid","supply chain","carbon account","water allocation"],["LABOUR","factory clock","wage table","division of labour","productivity index","task allocation","platform rating"],["TRANSMISSION","signal code","telegraph relay","broadcast network","packet routing","undersea cable","attention market"],["CLASSIFICATION","taxonomic order","census table","risk category","identity record","credit score","training label"],["OBSERVATION","watchtower","optical instrument","photographic record","tracking system","sensor network","predictive model"],["COMPUTATION","punched card","logic gate","memory register","statistical model","neural network","automated decision"]];
+ const verbs=["registers","conditions","extracts","transmits","classifies","constrains","inherits","amplifies","replaces","measures"];
+ const W=1920,H=940, xs=[42,274,506,738,970,1202,1434,1666],cells=[], edges=[];
+ const fmt=n=>Math.round(n*10)/10;
+ const tag=(name,attrs,body="")=>"<"+name+" "+attrs+">"+body+"</"+name+">";
+ const line=(x,y,X,Y,o=.7,w=.75)=>'<path d="M'+fmt(x)+' '+fmt(y)+'L'+fmt(X)+' '+fmt(Y)+'" stroke="currentColor" opacity="'+o+'" stroke-width="'+w+'" fill="none"/>';
+ const rect=(x,y,w,h,o=.7,fill="none")=>'<rect x="'+fmt(x)+'" y="'+fmt(y)+'" width="'+fmt(w)+'" height="'+fmt(h)+'" stroke="currentColor" stroke-width=".75" opacity="'+o+'" fill="'+fill+'"/>';
+ const cir=(x,y,r,o=.8,fill="none")=>'<circle cx="'+fmt(x)+'" cy="'+fmt(y)+'" r="'+fmt(r)+'" stroke="currentColor" stroke-width=".75" opacity="'+o+'" fill="'+fill+'"/>';
+ const tx=(x,y,t,z=7,o=.8)=>'<text x="'+fmt(x)+'" y="'+fmt(y)+'" font-size="'+z+'" opacity="'+o+'" fill="currentColor">'+t+'</text>';
+ const path=(d,o=.8,w=.8)=>'<path d="'+d+'" stroke="currentColor" opacity="'+o+'" stroke-width="'+w+'" fill="none"/>';
+ function glyph(k,x,y,w,h,variant){
+  let a="",cx=x+w/2,cy=y+h/2,R=Math.min(w,h)*.38, n=5+variant%7;
+  switch(k%12){
+   case 0: // survey lattice
+    for(let i=0;i<=n;i++){a+=line(x+i*w/n,y,x+i*w/n,y+h,.32)+line(x,y+i*h/n,x+w,y+i*h/n,.32)}
+    for(let i=0;i<n;i++){let X=x+((i*7+variant)%n)*w/n,Y=y+((i*3+variant)%n)*h/n;a+=rect(X,Y,w/n,h/n,.85,i%3===0?"currentColor":"none")}
+    a+=path("M"+x+" "+(y+h*.73)+"L"+(x+w*.22)+" "+(y+h*.38)+"L"+(x+w*.55)+" "+(y+h*.52)+"L"+(x+w*.86)+" "+y,1,1.5);break;
+   case 1: // anatomical measurement
+    a+=cir(cx,y+h*.14,h*.09,1)+path("M"+cx+" "+(y+h*.23)+"L"+(cx-w*.17)+" "+(y+h*.29)+"L"+(cx-w*.23)+" "+(y+h*.62)+"L"+(cx-w*.12)+" "+(y+h*.43)+"L"+(cx-w*.10)+" "+(y+h*.7)+"L"+(cx-w*.08)+" "+(y+h)+"M"+cx+" "+(y+h*.23)+"L"+(cx+w*.17)+" "+(y+h*.29)+"L"+(cx+w*.23)+" "+(y+h*.62)+"L"+(cx+w*.12)+" "+(y+h*.43)+"L"+(cx+w*.10)+" "+(y+h*.7)+"L"+(cx+w*.08)+" "+(y+h),1,1.4)+line(cx,y+h*.23,cx,y+h,.6);
+    for(let i=0;i<8;i++)a+=line(x,y+h*i/7,x+w,y+h*i/7,.22)+line(x,y+h*i/7,x+5,y+h*i/7,.9);break;
+   case 2: // relay
+    for(let i=0;i<4;i++){let X=x+w*(i+.5)/4,Y=y+h*(.3+(i%2)*.4);a+=rect(X-7,Y-7,14,14,.9)+cir(X,Y,2,1,"currentColor");if(i<3)a+=path("M"+(X+7)+" "+Y+"H"+(X+w/8)+"V"+(y+h*(.3+((i+1)%2)*.4))+"H"+(X+w/4-7),.85);}
+    break;
+   case 3: // optical / fingerprint field
+    for(let i=1;i<=n;i++){let r=R*i/n;a+= '<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+r+'" ry="'+r*.76+'" fill="none" stroke="currentColor" stroke-width=".75" opacity="'+(.35+i/n*.5)+'" transform="rotate('+((variant%5)*13-26)+' '+cx+' '+cy+')"/>'}
+    a+=line(x,cy,x+w,cy,.4)+line(cx,y,cx,y+h,.4)+cir(cx,cy,2,1,"currentColor");break;
+   case 4: // hierarchy
+    for(let i=0;i<4;i++){let count=2**i;for(let j=0;j<count;j++){let X=x+w*(j+.5)/count,Y=y+h*(i+.5)/4;a+=rect(X-2.3,Y-2.3,4.6,4.6,.9,i===3&&j%2?"currentColor":"none");if(i){let P=x+w*(Math.floor(j/2)+.5)/(count/2);a+=path("M"+P+" "+(Y-h/4+3)+"V"+(Y-h/8)+"H"+X+"V"+(Y-3),.55)}}}break;
+   case 5: // ledger
+    for(let i=0;i<9;i++){let Y=y+i*h/9;a+=line(x,Y,x+w,Y,.3);for(let j=0;j<4;j++){let X=x+j*w/4;a+=line(X,Y,X,Y+h/9,.35)+line(X+3,Y+3,X+4+((i*13+j*7+variant)%Math.max(5,Math.floor(w/4-5))),Y+3,.75)}}
+    break;
+   case 6: // extraction section
+    for(let i=0;i<8;i++){let Y=y+h*i/8,d="M"+x+" "+Y;for(let j=1;j<=10;j++)d+="L"+fmt(x+w*j/10)+" "+fmt(Y+Math.sin(j*.7+i*.35+variant)*h*.09);a+=path(d,.7)}
+    for(let i=0;i<5;i++)a+=line(x+w*(i+.5)/5,y,x+w*(i+.5)/5,y+h,.35);break;
+   case 7: // distribution
+    for(let i=0;i<n;i++){let X=x+w*i/n,bh=h*(.15+((i*17+variant*11)%23)/28);a+=rect(X,y+h-bh,w/n*.65,bh,.8,i%3===0?"currentColor":"none");}a+=line(x,y+h,x+w,y+h,1);break;
+   case 8: // circuit
+    for(let i=0;i<6;i++){let X=x+w*(i+1)/7,Y=y+h*((i*7+variant)%9+1)/10;a+=path("M"+x+" "+(y+h*(i+1)/7)+"H"+X+"V"+Y+"H"+(x+w-4),.65);a+=cir(X,Y,2.5,.9,"#10100f");a+=rect(x+w-4,Y-2,4,4,.8)}break;
+   case 9: // network topology
+    let ps=[];for(let i=0;i<12;i++){let angle=i*2.399+variant*.18,r=R*Math.sqrt((i+1)/12);ps.push([cx+Math.cos(angle)*r*1.15,cy+Math.sin(angle)*r])}
+    for(let i=0;i<ps.length;i++){for(let j=0;j<i;j++)if(Math.hypot(ps[i][0]-ps[j][0],ps[i][1]-ps[j][1])<R*.8)a+=line(...ps[i],...ps[j],.42);a+=cir(...ps[i],i%4===0?2.6:1.3,1,i%4===0?"none":"currentColor")}break;
+   case 10: // punched information
+    for(let i=0;i<6;i++)for(let j=0;j<13;j++){let X=x+(j+.5)*w/13,Y=y+(i+.5)*h/6;if((i*17+j*11+variant)%7<4)a+=rect(X-1.5,Y-1.5,3,3,.9,"currentColor");else a+=cir(X,Y,.7,.4)}break;
+   case 11: // territorial contours
+    for(let i=1;i<9;i++){let d="";for(let j=0;j<=40;j++){let t=j/40*Math.PI*2,r=R*i/9*(1+.18*Math.sin(3*t+variant)+.12*Math.cos(5*t+i*.3));d+=(j?"L":"M")+fmt(cx+Math.cos(t)*r*1.25)+" "+fmt(cy+Math.sin(t)*r)}a+=path(d+"Z",.65)}a+=cir(cx,cy,1.8,1,"currentColor");break;
+  }return a;
+ }
+ function make(c,domain,parent){c.domain=domain;c.label=pick(domains[domain].slice(1));c.kind=(domain*3+ri(8))%12;c.variant=ri(1000);c.power=parent?Math.max(.14,Math.min(1,parent.power+(rnd()-.42)*.24)):.25+rnd()*.55;c.gen=parent?parent.gen+1:0;c.parent=parent?parent.id:null;c.verb=pick(verbs)}
+ for(let col=0;col<8;col++){let y=99;let i=0;while(y<850){let h=Math.min(75+ri(55),866-y);if(866-y-h<58)h=866-y;let c={id:cells.length,col,x:xs[col]+5,y,w:222,h:h-5,row:i++};make(c,col,null);cells.push(c);y+=h}}
+ function panel(c){let {x,y,w,h}=c;let a=rect(x,y,w,h,.22)+line(x,y+18,x+w,y+18,.24)+tx(x+6,y+12,String(c.id+1).padStart(3,"0")+" / "+c.label.toUpperCase(),8,.96)+tx(x+w-23,y+12,"G"+String(c.gen).padStart(2,"0"),6,.6);
+ let gh=Math.max(19,h-38),gw=w*.52;
+ a+=glyph(c.kind,x+10,y+24,gw-16,gh,c.variant);
+ a+=line(x+gw,y+23,x+gw,y+h-8,.18);
+ let X=x+gw+7,Y=y+28; a+=tx(X,Y,domains[c.domain][0],7,.85)+tx(X,Y+10,c.verb,6.5,.75)+tx(X,Y+20,"INFLUENCE "+Math.round(c.power*100),6.5,.6);
+ if(gh>38){let n=Math.min(12,Math.floor((h-50)/4));for(let i=0;i<n;i++){let l=12+(c.variant*(i+3)*17%65);a+=line(X,Y+27+i*4,X+l,Y+27+i*4,.17+(i%3)*.12)}}
+ a+=rect(x+4,y+h-3,Math.max(3,(w-8)*c.power),1.4,.48,"currentColor");
+ return a;}
+ function connection(e){let a=cells[e.a],b=cells[e.b],x=a.x+a.w/2,y=a.y+a.h,X=b.x+b.w/2,Y=b.y;let mid=(y+Y)/2;return path("M"+x+" "+y+"V"+mid+"H"+X+"V"+Y,.28+e.weight*.28,.65+e.weight*.45)+cir(x,y,1.6,.8,"currentColor")+cir(X,Y,2,.8,"#10100f");}
+ for(let i=0;i<cells.length;i++){let c=cells[i];for(let j=0;j<2;j++){let b=pick(cells.filter(v=>v.col!==c.col&&Math.abs(v.y-c.y)<210));if(b)edges.push({a:i,b:b.id,weight:rnd()})}}
+ function frame(){let a=rect(23,23,W-46,H-46,.45)+tx(42,48,"STRUCTURES OF CONTROL",17,1)+tx(42,65,"A SPECULATIVE GENEALOGY OF SYSTEMS",8,.66)+tx(W-292,48,"AUTONOMOUS ATLAS / V.01",10,.8)+tx(W-292,65,"RELATIONSHIPS ARE MODELLED, NOT HISTORICAL CLAIMS",6,.6);
+ for(let i=0;i<8;i++){a+=tx(xs[i]+5,88,String(i+1).padStart(2,"0")+"   "+domains[i][0],11,.9)+line(xs[i],94,xs[i],874,.36)+line(xs[i],93,xs[i]+227,93,.55)}
+ a+=line(42,884,W-42,884,.5)+tx(42,904,"SYSTEMS REPRODUCE BY INHERITING FORMS OF MEASUREMENT, CONTROL AND TRANSMISSION.",8,.7)+tx(W-420,904,"FORM / INHERITANCE / INFLUENCE / ERASURE",8,.7);
+ return a;}
+ function mutate(){let e=pick(edges),a=cells[e.a],b=cells[e.b];if(rnd()<.26){e.a=ri(cells.length);e.b=ri(cells.length);if(e.a===e.b)e.b=(e.b+1)%cells.length;a=cells[e.a];b=cells[e.b]}let dom=rnd()<.79?a.domain:ri(8);let oldKind=a.kind;make(b,dom,a);if(rnd()<.58)b.kind=oldKind;e.weight=Math.min(1,e.weight*.7+a.power*.3);return {b,e,a,idx:edges.indexOf(e)}}
+ return {W,H,cells,edges,panel,connection,frame,mutate};
+};
+const $=id=>document.getElementById(id),ns="http://www.w3.org/2000/svg",stage=$("stage"),view=$("view"),pg=$("panels"),eg=$("edges"),sig=$("signal");
+let model,seed,changes=0,paused=matchMedia("(prefers-reduced-motion: reduce)").matches,zoom=1,cx=960,cy=470,last=0,raf=0,animations=[],epoch=0;const ptr=new Map();
+const archived=location.pathname.includes("/versions/v.01/");if(archived){$("home").href="../../../";$("version").href="./";}
+function g(parent,markup,cls){let e=document.createElementNS(ns,"g");e.setAttribute("class",cls);e.innerHTML=markup;parent.appendChild(e);return e}
+function camera(){let aspect=stage.clientWidth/Math.max(1,stage.clientHeight),w=Math.max(1920,940*aspect)/zoom,h=w/aspect;cx=Math.max(0,Math.min(1920,cx));cy=Math.max(0,Math.min(940,cy));view.setAttribute("viewBox",[cx-w/2,cy-h/2,w,h].join(" "));}
+function stat(){ $("stat").textContent="SEED "+seed.toString(16).toUpperCase()+" / "+model.cells.length+" STRUCTURES / "+changes+" INHERITANCES";}
+function init(){epoch++;for(const t of animations)clearTimeout(t);animations=[];seed=crypto.getRandomValues(new Uint32Array(1))[0];model=atlas(seed);changes=0;last=performance.now();$("frame").innerHTML=model.frame();pg.replaceChildren();eg.replaceChildren();sig.replaceChildren();model.cells.forEach(c=>g(pg,model.panel(c),"panel"));model.edges.forEach(e=>g(eg,model.connection(e),"edge"));stat();}
+function update(now){if(!paused&&!document.hidden&&now-last>340){last=now;let m=model.mutate(),el=pg.children[m.b.id],edge=eg.children[m.idx],run=epoch;el.classList.add("rewrite");edge.innerHTML=model.connection(m.e);sig.innerHTML=model.connection(m.e);sig.setAttribute("opacity","1");sig.style.color="#fff";let markup=model.panel(m.b),t=setTimeout(()=>{if(run!==epoch)return;el.innerHTML=markup;el.classList.remove("rewrite");animations=animations.filter(v=>v!==t)},260);animations.push(t);changes++;stat()}if(!paused){let f=Math.max(0,1-(now-last)/340);sig.setAttribute("opacity",String(f))}raf=requestAnimationFrame(update)}
+function scale(z,px=stage.clientWidth/2,py=stage.clientHeight/2){let old=zoom;zoom=Math.max(1,Math.min(12,z));let v=view.viewBox.baseVal;let X=v.x+px/stage.clientWidth*v.width,Y=v.y+py/stage.clientHeight*v.height;cx=X+(cx-X)*old/zoom;cy=Y+(cy-Y)*old/zoom;camera()}
+stage.addEventListener("wheel",e=>{e.preventDefault();let r=stage.getBoundingClientRect();scale(zoom*Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+stage.addEventListener("pointerdown",e=>{stage.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+stage.addEventListener("pointermove",e=>{if(!ptr.has(e.pointerId))return;let old=ptr.get(e.pointerId),other=[...ptr.entries()].find(p=>p[0]!==e.pointerId);if(other){let p=other[1],d=Math.hypot(old.x-p.x,old.y-p.y),D=Math.hypot(e.clientX-p.x,e.clientY-p.y),r=stage.getBoundingClientRect();if(d>2)scale(zoom*D/d,(e.clientX+p.x)/2-r.left,(e.clientY+p.y)/2-r.top)}else{let v=view.viewBox.baseVal;cx-=(e.clientX-old.x)*v.width/stage.clientWidth;cy-=(e.clientY-old.y)*v.height/stage.clientHeight;camera()}ptr.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+for(let event of ["pointerup","pointercancel","lostpointercapture"])stage.addEventListener(event,e=>ptr.delete(e.pointerId));
+$("pause").textContent=paused?"Play":"Pause";$("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"Play":"Pause";last=performance.now()};$("reset").onclick=init;$("plus").onclick=()=>scale(zoom*1.4);$("minus").onclick=()=>scale(zoom/1.4);$("fit").onclick=()=>{zoom=1;cx=960;cy=470;camera()};$("full").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(stage.requestFullscreen)await stage.requestFullscreen();else{stage.style.height=stage.style.height==="90svh"?"":"90svh";camera()}}catch(e){stage.style.height="90svh";camera()}};document.addEventListener("fullscreenchange",camera);new ResizeObserver(camera).observe(stage);init();camera();if(innerWidth<600){zoom=2.4;cx=480;camera()}raf=requestAnimationFrame(update);
+</script></body></html>
