@@ -11,6 +11,18 @@
 <link rel="preload" as="image" href="versions/v.01/workers-detail.webp">
 <link rel="preload" as="image" href="versions/v.01/workers.webp">
 <link rel="stylesheet" href="versions/v.01/floor.css">
+<style>
+  nav {display:flex;gap:4px}
+  nav a {width:auto;height:36px;padding:0 12px;border:1px solid #0003;border-radius:20px;
+    font-size:12px;font-weight:500;letter-spacing:-.02em;white-space:nowrap}
+  nav a:hover {background:#eee}
+  nav a[aria-current] {background:#181818;color:white;padding-inline:16px}
+  @media (max-width:1200px) {
+    footer {padding-bottom:46px;row-gap:10px}
+    footer nav {position:absolute;bottom:0;left:50%;transform:translateX(-50%);grid-area:auto;margin:0}
+    .lens {margin-right:0}
+  }
+</style>
 <script defer src="versions/v.01/sole.js"></script>
 <script defer src="versions/v.01/workers.js"></script>
 <script defer src="versions/v.01/sound.js"></script>
@@ -67,7 +79,11 @@
       </button>
       <button id="in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7v14"/></svg></button>
     </div>
-    <nav aria-label="Versions"><a class="version" href="versions/v.01/" aria-current="page" title="Replay v.01" aria-label="v.01, current version. Replay this version">v.01</a></nav>
+    <nav aria-label="Versions">
+      <a href="../full-employment/versions/v.01/" aria-current="page" title="v.01 · Black suits and sound">v.01 Black</a>
+      <a href="../full-employment-white/versions/v.01/" title="v.01 · White uniforms with moving camera">v.01 White</a>
+      <a href="../full-employment/versions/v.02/" title="v.02 · London">v.02</a>
+    </nav>
   </footer>
   <p id="status" role="status"></p>
   <dialog aria-labelledby="title">
@@ -78,7 +94,8 @@
     <p>Tap a worker to follow them. Drag to explore, pinch or scroll to zoom, and use the centre of the zoom controls to see the whole workforce again.</p>
     <p>There is only one solution to the problem. <strong>Everyone must stop working.</strong></p>
     <p class="keys">Space &nbsp; Stop or start work<br>R &nbsp; Restart &emsp; M &nbsp; Sound &emsp; F &nbsp; Fullscreen</p>
-    <div class="credit">LifeAfterLogic &nbsp; / &nbsp; Lab &nbsp; / &nbsp; v.01</div>
+    <p><strong>v.01 Black</strong> follows the original crew in black suits, with optional sound. Large crowds may run slowly on older devices.</p>
+    <div class="credit">LifeAfterLogic &nbsp; / &nbsp; Lab &nbsp; / &nbsp; v.01 Black</div>
   </dialog>
   <noscript>Enable JavaScript to start Full Employment.</noscript>
 </main>

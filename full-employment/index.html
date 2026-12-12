@@ -2,84 +2,77 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
-<title>09 — Full Employment · LifeAfterLogic Lab</title>
-<meta name="description" content="One footprint. One cleaner. Two more footprints. An autonomous society whose sole purpose is to solve a problem it continuously creates.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fcfcfb">
+<meta name="description" content="A single footprint employs an entire society. The London shift is a generative installation driven by TfL station activity.">
+<title>Full Employment — London · LifeAfterLogic Lab</title>
 <link rel="icon" href="../media/lifeafterlogic-mark.svg">
-<link rel="preload" as="image" href="versions/v.01/workers-detail.webp">
-<link rel="preload" as="image" href="versions/v.01/workers.webp">
-<link rel="stylesheet" href="versions/v.01/floor.css">
-<script defer src="versions/v.01/sole.js"></script>
-<script defer src="versions/v.01/workers.js"></script>
-<script defer src="versions/v.01/sound.js"></script>
-<script defer src="versions/v.01/society.js"></script>
-<script defer src="versions/v.01/floor.js"></script>
-<script defer src="versions/v.01/player.js"></script>
+<link rel="stylesheet" href="./versions/v.02/installation.css">
+<script defer src="./versions/v.02/london.js"></script>
+<script defer src="./versions/v.02/society.js"></script>
+<script defer src="./versions/v.02/soles.js"></script>
+<script defer src="./versions/v.02/floor.js"></script>
+<script defer src="./versions/v.02/installation.js"></script>
 </head>
 <body>
 <main>
-  <canvas aria-label="A cleaner removes one black shoeprint and leaves two behind. New recruits follow the growing trails of ink. Tap to follow a worker or drag to move around."></canvas>
+  <canvas id="ink" aria-hidden="true"></canvas>
+  <canvas id="cast" aria-label="A fixed wide view of a white floor. Cleaners wipe away footprints, leaving more with every step."></canvas>
+  <noscript>This installation needs JavaScript to run.</noscript>
   <header>
-    <a class="lab" href="../" aria-label="Back to the Lab" title="Back to the Lab">
-      <svg viewBox="0 0 7 7" aria-hidden="true"><path fill="currentColor" stroke="none" d="M0 0H2V5H7V7H0ZM3 0H7V4H5V2H3Z"/></svg>
-    </a>
-    <h1>Full Employment<sup>09</sup></h1>
-    <div class="group">
-      <button id="sound" title="Turn sound on (M)" aria-label="Sound" aria-pressed="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 9h4l5-4v14l-5-4H3z"/>
-          <path class="off" d="m16 10 5 5m0-5-5 5"/>
-          <path class="on" d="M16 9a4.5 4.5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>
-        </svg>
+    <div class="title">
+      <a class="back icon" href="../" aria-label="Back to the Lab" title="Back to the Lab">
+        <svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+      </a>
+      <h1>Full Employment<sup>09</sup></h1>
+    </div>
+    <div class="right">
+      <button id="reading" aria-haspopup="dialog" title="London station data and past days">
+        <span id="place">London</span><span id="time">Station activity</span>
       </button>
-      <button id="about" aria-haspopup="dialog" aria-label="About Full Employment" title="About Full Employment">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5m0-9.2v.35" stroke-width="1.8"/></svg>
+      <button class="icon" id="about" title="About the work" aria-label="About the work" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.7" stroke-width="1.9"/></svg>
       </button>
-      <button id="expand" aria-label="Enter fullscreen" title="Fullscreen (F)" aria-pressed="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path class="off" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>
-          <path class="on" d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/>
-        </svg>
+      <button class="icon" id="fullscreen" title="Full screen" aria-label="Full screen" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></svg>
       </button>
     </div>
   </header>
   <footer>
     <dl>
-      <div><dt>Working</dt><dd id="working">0</dd></div>
+      <div><dt>Cleaners</dt><dd id="workers">0</dd></div>
       <div><dt>Footprints</dt><dd id="prints">1</dd></div>
     </dl>
-    <div class="group shift" role="group" aria-label="Work controls">
-      <button id="restart" aria-label="Restart from one footprint" title="Restart (R)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.2 10a8.1 8.1 0 1 1 1.6 7"/></svg>
+    <div class="controls">
+      <button class="icon" id="restart" title="Start again" aria-label="Start again">
+        <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
       </button>
-      <button id="strike" title="Stop work (Space)">
-        <svg viewBox="0 0 14 14" aria-hidden="true"><rect class="off" x="2" y="2" width="10" height="10" rx="1"/><path class="on" d="M2 1l10 6-10 6z"/></svg>
-        <span>Stop work</span>
-      </button>
-      <button id="speed" title="Triple speed" aria-label="Triple speed" aria-pressed="false">1×</button>
+      <button id="stop" disabled><span></span>Stop work</button>
+      <button id="speed" title="Change speed" aria-label="Change speed, currently 1 times">1×</button>
     </div>
-    <div class="group lens" role="group" aria-label="View">
-      <button id="out" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-      <button id="fit" aria-label="Automatic framing" title="Return to automatic framing (0)" aria-pressed="true">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M2 12h2m8-10v2m10 8h-2M12 22v-2"/></svg>
-      </button>
-      <button id="in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7v14"/></svg></button>
-    </div>
-    <nav aria-label="Versions"><a class="version" href="versions/v.01/" aria-current="page" title="Play archived v.01" aria-label="v.01, current version. Open playable archive">v.01</a></nav>
+    <nav aria-label="Versions">
+      <a href="../full-employment/versions/v.01/" title="v.01 · Black suits and sound">v.01 Black</a>
+      <a href="../full-employment-white/versions/v.01/" title="v.01 · White uniforms with moving camera">v.01 White</a>
+      <a href="../full-employment/versions/v.02/" aria-current="page" title="v.02 · London">v.02</a>
+    </nav>
   </footer>
-  <p id="status" role="status"></p>
-  <dialog aria-labelledby="title">
-    <form method="dialog"><button aria-label="Close" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></form>
-    <h2 id="title">Full Employment<sup>09</sup></h2>
-    <p class="idea">An autonomous society whose sole purpose is to solve a problem it continuously creates.</p>
-    <p>One cleaner removes a footprint and leaves two more. The recruits work in pairs, form sweeping lines and take turns scrubbing the tracks of the team ahead.</p>
-    <p>Tap a worker to follow them. Drag to explore, pinch or scroll to zoom, and use the centre of the zoom controls to see the whole workforce again.</p>
-    <p>There is only one solution to the problem. <strong>Everyone must stop working.</strong></p>
-    <p class="keys">Space &nbsp; Stop or start work<br>R &nbsp; Restart &emsp; M &nbsp; Sound &emsp; F &nbsp; Fullscreen</p>
-    <div class="credit">LifeAfterLogic &nbsp; / &nbsp; Lab &nbsp; / &nbsp; v.01</div>
-  </dialog>
-  <noscript>Enable JavaScript to start Full Employment.</noscript>
+  <div id="status" role="status"></div>
 </main>
+<dialog aria-labelledby="heading">
+  <form method="dialog">
+    <button class="icon" aria-label="Close" autofocus><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+  </form>
+  <p class="edition">LifeAfterLogic Lab &nbsp; / &nbsp; 09</p>
+  <h2 id="heading">Full Employment</h2>
+  <p class="statement">An autonomous society whose sole purpose is to solve a problem it continuously creates.</p>
+  <p>One cleaner wipes away a footprint and leaves two more. A fixed camera watches one stretch of the floor. The counters include the crews beyond its edges.</p>
+  <div class="day"><label for="date">London footfall</label><select id="date" aria-label="Choose London footfall date"></select></div>
+  <p id="source"></p>
+  <table aria-label="London station activity"><thead><tr><th>Station</th><th>Gate taps</th><th id="busyness">Crowding</th></tr></thead><tbody id="rows"></tbody></table>
+  <p class="note">Busier stations send more cleaners down their routes. Demand changes hiring and walking speed. The floor is imaginary. Gate taps count entries and exits, so a person can be counted more than once.</p>
+  <p class="note">Use the space bar to stop work, R to restart and H to hide the controls. Tap the floor to bring them back.</p>
+  <p class="note">v.01 Black introduced the suited crew and sound. v.01 White added a moving camera and white uniforms. On older devices, the largest crowds may slow down.</p>
+  <p class="credit">Powered by <a href="https://tfl.gov.uk/info-for/open-data-users/our-open-data" target="_blank" rel="noopener">TfL Open Data</a> · <a href="https://tfl.gov.uk/corporate/publications-and-reports/network-demand-data" target="_blank" rel="noopener">Network demand</a><br>Contains OS data © Crown copyright and database rights 2016<br>Geomni UK Map data © and database rights [2019]</p>
+</dialog>
 </body>
 </html>
