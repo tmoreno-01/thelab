@@ -59,6 +59,8 @@ details a{text-underline-offset:3px}
  footer{padding:0 9px 3px 14px}.count{display:none}h1{font-size:16px}.tools button{width:36px}.back{font-size:10px}
 }
 @media(max-width:575px) and (orientation:landscape){.back{display:none}.tools{gap:0}.tools button{width:30px}.version{padding:5px}}
+
+nav .version{margin-left:0;padding:7px 9px;white-space:nowrap}nav{margin-left:14px}nav .version[aria-current=page]{background:#ffffff29;border-color:#eee}@media(max-width:695px){nav{margin-left:8px}nav .version{padding:6px 7px}h1{min-width:0}}
 </style>
 </head>
 <body>
@@ -71,7 +73,7 @@ details a{text-underline-offset:3px}
   <div class="work">
    <a class="back" href="../../../" aria-label="Back to the Lab"><svg viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg>Lab</a>
    <h1>Everything That Left the Frame</h1>
-   <nav aria-label="Playable versions" style="display:flex;align-items:center"><a href="../../" class="version" role="button">Live</a><a class="version" role="button" href="./" aria-current="page" title="Play the v.01 archive">v.01</a></nav>
+   <nav aria-label="Playable versions" style="display:flex;align-items:center;gap:4px"><a class="version" role="button" href="../v.01/" aria-current="page">v.01</a><a class="version" role="button" href="../v.02/">v.02</a><a class="version" role="button" href="../v.03/">v.03</a></nav>
   </div>
   <div class="tools">
    <span class="count"><span id="number">00</span> outside</span>
