@@ -3,13 +3,13 @@
 // const {stress} = await import('./tests/stress.js')
 // await stress(1927)  or  await stress(31721)
 export async function stress(seed=1927){
-  const {Physics}=await import('../versions/v.02-1/abyss/physics.js')
-  const {grow,families}=await import('../versions/v.02-1/abyss/anatomy.js')
-  const {Silk}=await import('../versions/v.02-1/abyss/silk.js')
-  const {cellStride,clearances}=await import('../versions/v.02-1/abyss/clearance.js')
-  const {surfaceWGSL}=await import('../versions/v.02-1/abyss/radiance.js')
-  if(families.length!==22) throw new Error('missing families')
-  const {Colony,capacity}=await import('../versions/v.02-1/abyss/ecosystem.js')
+  const {Physics}=await import('../versions/v2-02/abyss/physics.js')
+  const {grow,families}=await import('../versions/v2-02/abyss/anatomy.js')
+  const {Silk}=await import('../versions/v2-02/abyss/silk.js')
+  const {cellStride,clearances}=await import('../versions/v2-02/abyss/clearance.js')
+  const {surfaceWGSL}=await import('../versions/v2-02/abyss/radiance.js')
+  if(families.length!==26) throw new Error('missing families')
+  const {Colony,capacity}=await import('../versions/v2-02/abyss/ecosystem.js')
   const a=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
   console.log('Adapter',a.info.vendor,a.info.architecture,a.info.isFallbackAdapter)
   const device=await a.requestDevice()
@@ -17,7 +17,7 @@ export async function stress(seed=1927){
   try {
     const errors=[]
     device.addEventListener('uncapturederror',e=>{errors.push(e.error.message);console.log(e.error.message)})
-    const bodies=device.createBuffer({size:capacity*24*4,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST})
+    const bodies=device.createBuffer({size:capacity*32*4,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST})
     device.pushErrorScope('validation')
     const physics=new Physics(device,bodies,capacity,256)
     const frame=device.createBuffer({size:96,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
@@ -86,7 +86,7 @@ export async function stress(seed=1927){
        uniforms.set([1920,1080,colony.time,colony.aspect],4)
        uniforms.set([colony.tide/90,1,1.03,colony.density,1,updates%1024,dt],16)
        planes.copyWithin(half,0,half)
-       clearances(colony.bodies,planes.subarray(0,half))
+       clearances(colony.bodies,planes.subarray(0,half),colony.camera[2])
        if(updates===1)planes.copyWithin(half,0,half)
        if(!planes.every(Number.isFinite))throw Error('nonfinite clearance planes')
        device.queue.writeBuffer(cells,0,planes)
@@ -119,7 +119,7 @@ export async function stress(seed=1927){
          return u[0]*(v[1]*w[2]-v[2]*w[1])+u[1]*(v[2]*w[0]-v[0]*w[2])+u[2]*(v[0]*w[1]-v[1]*w[0])
        }
        for(const [slot,c] of counts.entries()){
-         if(!colony.data[slot*24+3])continue
+         if(!colony.data[slot*32+3])continue
          sampled[c.family]++
          const pos=c.nodes.map(({rest},i)=>{
            const k=(slot*256+i)*4
