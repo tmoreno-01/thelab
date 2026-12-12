@@ -1,5 +1,93 @@
 <!doctype html>
-<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Elsewhere — LifeAfterLogic Lab</title><link rel="icon" href="../media/lifeafterlogic-mark.svg"><style>
-*{box-sizing:border-box}body{margin:0;background:#f9f9f7;color:#242522;font:12px Arial,Helvetica,sans-serif}a{color:inherit;text-decoration:none}a:focus-visible{outline:1px solid;outline-offset:4px}header{display:flex;align-items:center;justify-content:space-between;padding:18px clamp(18px,3vw,48px);height:69px}.brand{display:flex;align-items:center;gap:8px;font-size:21px;font-weight:bold;letter-spacing:-.06em}.brand img{width:27px}.meta{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#72736e}main{max-width:1600px;margin:auto;padding:0 clamp(12px,3vw,48px) 40px}.stage{position:relative;height:calc(100svh - 126px);min-height:330px;max-height:1100px;background:#8a8d86;overflow:hidden}canvas{display:block;width:100%;height:100%;pointer-events:none}#notice{position:absolute;inset:0;display:grid;place-items:center;color:#f0eee7;font-size:11px;letter-spacing:.04em;padding:25px;text-align:center}#notice[hidden]{display:none}.caption{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:13px 0 18px}h1{margin:0;font-size:21px;font-weight:400;letter-spacing:-.045em}.notes{border-top:1px solid #deded9;padding-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:20px;color:#777;line-height:1.6}.notes h2{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:400;color:#444}.notes p{max-width:520px;margin:5px 0 12px}.sources a{display:inline-block;margin:0 9px 5px 0;text-decoration:underline;text-underline-offset:3px}summary{cursor:pointer}.notes a:hover{color:#222}@media(max-width:600px){header{height:60px}.stage{height:calc(100svh - 113px);min-height:330px}.notes{grid-template-columns:1fr}.caption .meta{font-size:8px}}
-</style></head><body><header><a class="brand" href="../"><img src="../media/lifeafterlogic-mark.svg" alt="">lab</a><span class="meta">LifeAfterLogic / photographic system</span></header><main><div class="stage"><canvas id="art" role="img" aria-label="An autonomous, fragmented photographic city continually reassembling itself"></canvas><div id="notice"></div></div><div class="caption"><h1>Elsewhere</h1><span class="meta">017 / v.03 / 2026</span></div><div class="notes"><div><h2>Study 03 — impossible topographies</h2><p>A photographic city without a fixed geography. Recognisable passages are extended, cut, displaced and grafted onto incompatible perspectives. Six structural grammars govern an ongoing reconstruction: junction, fault, unfold, cross-section, archipelago and switchback.</p><h2>Version history</h2><p>v.03 — current. Multiscale photographic assembly, source-registered extensions, sky-aware cuts, composition scoring and autonomous structural succession.</p><p><a href="./versions/v.02/" style="text-decoration:underline;text-underline-offset:3px">v.02 — visual graph study (archived)</a></p><p><a href="./versions/v.01/" style="text-decoration:underline;text-underline-offset:3px">v.01 — original fixed-layout study (archived)</a></p></div><div><details><summary>Photographic sources / Pexels</summary><p>Photographs are cropped and rearranged from the following source images. <a href="https://www.pexels.com/license/">Licence</a>.</p><div class="sources" id="sources"></div></details><p>Image analysis estimates sky, contrast, gradients and edge correspondence. Candidate compositions are scored for spatial balance, density, scale diversity and photographic continuity. The system retains its photographic relationships and composition locally.</p></div></div></main>
-<script src="./engine-v03.js?v=3.1"></script></body></html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#faf9f5">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Elsewhere — LifeAfterLogic Lab</title>
+  <link rel="icon" href="../media/lifeafterlogic-mark.svg">
+  <link rel="stylesheet" href="./versions/archive.css">
+  <link rel="stylesheet" href="./elsewhere.css">
+  <script defer src="./coasts.js"></script>
+  <script defer src="./signals-v04.js"></script>
+  <script defer src="./collage-v04.js"></script>
+  <script defer src="./engine-v04.js"></script>
+</head>
+<body>
+  <main>
+    <section class="viewer" aria-label="Elsewhere">
+      <header>
+        <a class="brand" href="../" aria-label="LifeAfterLogic lab home"><img src="../media/lifeafterlogic-mark.svg" alt="">lab</a>
+        <h1>Elsewhere</h1><span class="edition">v.04</span>
+        <time id="clock"></time>
+        <button id="about" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5M12 7.6v.4" stroke-width="2"/></svg>About</button>
+      </header>
+      <div class="stage" id="stage">
+        <canvas id="art" role="img" aria-label="A living photomontage of mountains, ocean and a city skyline"></canvas>
+        <p id="notice" role="status" hidden></p>
+        <div class="progress"><div id="elapsed"></div></div>
+        <button id="leave" aria-label="Exit full screen" title="Exit full screen"><svg viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6"/></svg></button>
+      </div>
+      <div class="controls">
+        <div class="caption">
+          <svg viewBox="0 0 36 36" class="globe" aria-hidden="true">
+            <g transform="rotate(-20 18 18)" stroke-width="1.25">
+              <circle cx="18" cy="18" r="16"/><ellipse cx="18" cy="18" rx="9" ry="16"/>
+              <path d="M2 18h32M18 2v32M4.5 9.5q13.5 4 27 0M4.5 26.5q13.5-4 27 0"/>
+            </g>
+          </svg>
+          <div><h2 id="places" aria-live="polite"></h2><div id="coordinates"></div></div>
+        </div>
+        <div class="transport">
+          <button id="prev" title="Previous collage (←)" aria-label="Previous collage"><svg viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button>
+          <button id="play" aria-label="Pause" title="Pause (Space)">
+            <svg viewBox="0 0 20 20"><path class="pause" d="M7 4v12m6-12v12" stroke-linecap="butt" stroke-width="3"/><path class="resume" d="M5 2.5 17.5 10 5 17.5Z" fill="currentColor" stroke="none"/></svg>
+          </button>
+          <button id="next" title="Next collage (→)" aria-label="Next collage"><svg viewBox="0 0 24 24"><path d="M3 12h18M13 4l8 8-8 8"/></svg></button>
+        </div>
+        <div class="tools">
+          <button id="adjust" aria-label="Conditions" aria-expanded="false" aria-controls="panel" title="Conditions">
+            <svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></svg>
+            <span>Conditions</span>
+          </button>
+          <button id="save" aria-label="Save print" title="Save print (PNG)"><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg></button>
+          <button id="expand" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M3 9V3h6M3 15v6h6m6-18h6v6m0 6v6h-6"/></svg></button>
+        </div>
+        <section id="panel" aria-label="Adjust conditions" hidden>
+          <div class="panel-title"><h2>Conditions</h2><button class="close" id="dismiss" aria-label="Close conditions"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
+          <div class="byline"><span id="station"></span><button id="reset">Reset to now</button></div>
+          <label>Sun angle <output for="altitude"></output><input id="altitude" type="range" min="-90" max="90"></label>
+          <label>Cloud cover <output for="clouds"></output><input id="clouds" type="range" min="0" max="100"></label>
+          <label>Wind speed <output for="wind"></output><input id="wind" type="range" min="0" max="100"></label>
+          <label>Moon illumination <output for="illumination"></output><input id="illumination" type="range" min="0" max="100"></label>
+          <p id="origin"></p>
+          <p>Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
+        </section>
+      </div>
+    </section>
+    <footer class="history">
+      <h2>Elsewhere versions</h2>
+      <p>v.01 — Street fragments from Tokyo, London and Hong Kong trade places in a fixed layout.</p>
+      <p>v.02 — Fragments join where colours and edges match. The city grows and sheds branches.</p>
+      <p>v.03 — Six shifting layouts fold streets across one another and split the skyline.</p>
+      <p>The first three studies load photographs from Pexels and skip any that are unavailable.</p>
+      <p>v.04 — Weather, sunlight and the moon bring distant places to the same shore.</p>
+      <nav class="versions" aria-label="Elsewhere versions">
+        <a href="./versions/v.01/">v.01</a>
+        <a href="./versions/v.02/">v.02</a>
+        <a href="./versions/v.03/">v.03</a>
+        <a href="./" aria-current="page">v.04</a>
+      </nav>
+    </footer>
+  </main>
+  <dialog aria-labelledby="about-title">
+    <div class="panel-title"><h2 id="about-title">Elsewhere</h2><form method="dialog"><button class="close" aria-label="Close about" autofocus><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form></div>
+    <p>Every half minute, a city wakes up on an unfamiliar shore. On a clear day in Tokyo you might see all the way to Patagonia.</p>
+    <p>The sun’s angle in each city sets the height and colour of the disc. Wind carries the clouds and stirs the waves. More moonlight lifts the sea. The waterline is an invention, like the geography.</p>
+    <p>Open <strong>Conditions</strong> to change the sky. Your settings travel with you until you reset them. Use the arrows to return to a print or find the next one. Press space to pause.</p>
+    <div class="credits">LifeAfterLogic Lab · Study 017 · v.04<br>
+      Composed in your browser from AI-generated cutouts and <a href="https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/" target="_blank" rel="noopener">Natural Earth</a> coastlines. Sun and moon positions are approximate. Wind and cloud cover use rounded model data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>). When unavailable, the collage uses simulated weather.</div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,126 @@
+:root {
+  --paper:#faf9f5;
+  --ink:#171816;
+  --red:#db3e22;
+  --gutter:clamp(18px,2.75vw,56px);
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  color:var(--ink);
+  background:var(--paper);
+  font:13px "Helvetica Neue",Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+* {box-sizing:border-box}
+body,h1,h2,p {margin:0}
+main {margin:0 auto; padding:0 var(--gutter) 36px}
+[hidden] {display:none!important}
+a {color:inherit; text-underline-offset:3px}
+button {
+  border:0; color:inherit; font:inherit; padding:0;
+  background:none; cursor:pointer; min-height:44px; min-width:44px;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  touch-action:manipulation;
+}
+button:hover,a:hover {color:var(--red)}
+:focus-visible {outline:2px solid var(--red); outline-offset:3px}
+svg {display:block; width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
+.viewer {height:100vh; height:100svh; min-height:500px; display:grid; grid-template-rows:clamp(76px,9.5vh,102px) minmax(0,1fr) clamp(92px,11.5vh,126px)}
+header,.brand,.caption,.controls,.transport,.tools,.panel-title,.byline {display:flex; align-items:center}
+.brand {gap:7px; font-size:22px; font-weight:700; letter-spacing:-.07em; text-decoration:none; line-height:1}
+.brand img {display:block; width:29px; margin-left:-2px; mix-blend-mode:multiply}
+h1,h2 {font-family:"Times New Roman",Times,serif; font-weight:400; line-height:1}
+h1 {margin-left:24px; padding-left:24px; border-left:1px solid #cac9c2; font-size:35px; letter-spacing:-.055em; line-height:.85}
+.edition,#clock,#coordinates {font:11px/1.25 var(--mono); letter-spacing:.035em}
+.edition {margin:-12px 0 0 9px; color:#67675f; font-size:10px}
+#clock {margin-left:auto; display:flex; align-items:center; gap:9px}
+#clock::before {content:""; width:7px; height:7px; border-radius:50%; background:var(--red)}
+#about {margin-left:32px}
+#about svg {width:18px}
+.stage {position:relative; background:#e5dfd1 url("./preview-v04.webp") center / cover no-repeat; overflow:hidden; isolation:isolate; touch-action:pan-y pinch-zoom}
+canvas {width:100%;height:100%;display:block}
+#notice {position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); padding:14px; background:var(--paper)}
+.progress {position:absolute; bottom:0; width:100%; pointer-events:none}
+#elapsed {height:3px; background:#ed4827; transform-origin:0 0; transform:scaleX(0)}
+#leave {display:none}
+.stage:fullscreen, .stage.immersive {width:100%; height:100%; background:#101110}
+.stage.immersive {position:fixed; inset:0; z-index:4}
+:is(.immersive,:fullscreen) #leave {display:grid; position:absolute; top:18px; right:18px; color:white; background:#111a; border-radius:50%}
+:is(.immersive,:fullscreen) .progress {display:none}
+.controls {position:relative; justify-content:space-between; gap:10px}
+.caption {gap:14px}
+.globe {width:36px; height:36px}
+.caption h2 {font-size:clamp(21px,1.8vw,29px); letter-spacing:-.038em}
+#places span {color:#716f67; font-size:.8em; margin:0 .13em}
+#coordinates {color:#68685f; font-size:10px; margin-top:6px; letter-spacing:.045em}
+.transport {position:absolute; left:50%; transform:translateX(-50%); gap:12px}
+.transport svg {width:24px; height:24px}
+#play {width:48px; height:48px; background:var(--ink); color:var(--paper); border-radius:50%}
+#play:hover {background:#43443f}
+#play svg {width:19px}
+#play.playing .resume,#play:not(.playing) .pause {display:none}
+.tools {gap:6px; margin-right:-10px}
+#adjust {margin-right:12px; gap:10px}
+#adjust[aria-expanded=true],#adjust.changed {color:var(--red)}
+#panel,dialog {border:1px solid #18181526; background:var(--paper); color:inherit; padding:20px 24px 24px; box-shadow:0 10px 48px #191b1921}
+#panel {position:absolute; right:0; bottom:100%; width:min(338px,100%); max-height:calc(100svh - 130px); overflow:auto}
+.panel-title,.byline {justify-content:space-between}
+.panel-title h2 {font-size:29px; letter-spacing:-.05em}
+.close {margin-right:-12px}
+.byline {font:11px var(--mono); margin:2px 0 10px; border-bottom:1px solid #d1d0ca}
+#reset {font:12px Helvetica,Arial,sans-serif; text-decoration:underline; text-underline-offset:3px}
+#panel label {display:block; padding-top:9px}
+output {float:right; font:12px var(--mono)}
+input {width:100%; cursor:ew-resize; margin:4px 0 0; height:22px; accent-color:var(--ink)}
+#panel p,.credits {font-size:11px; line-height:1.6; color:#5c5c56}
+#origin {margin-top:14px}
+dialog {width:min(455px,91vw); padding:24px 32px 32px; max-height:90svh}
+dialog::backdrop {background:#1f1d1761}
+dialog p {margin:15px 0; line-height:1.55; font-size:14px}
+dialog p:first-of-type {font:23px/1.18 "Times New Roman",serif; letter-spacing:-.02em}
+.credits {border-top:1px solid #d1d0ca; padding-top:14px}
+.history {margin-top:0; padding:28px 0 8px; font-size:12px}
+.history h2 {font:11px var(--mono)}
+.versions a {text-decoration:none}
+@media (max-width:900px) {
+  #adjust {margin:0}
+  #adjust span {display:none}
+  .transport,.tools {gap:2px}
+  .caption {gap:10px}
+  .globe {width:29px}
+}
+@media (max-width:740px) {
+  .viewer {grid-template-rows:67px minmax(0,1fr) 127px}
+  .controls {display:grid; grid-template-columns:1fr auto; grid-template-rows:62px 58px; gap:0}
+  .caption {grid-column:1/-1; padding-top:5px}
+  .caption h2 {font-size:21px}
+  #coordinates {font-size:9px; margin-top:4px}
+  .transport {position:static; transform:none; margin-left:-10px}
+  .tools {justify-self:end}
+  .transport svg {width:21px}
+  #play {width:44px;height:44px}
+  #panel {bottom:56px; max-height:calc(100svh - 90px)}
+  #about {margin-left:14px; font-size:0; gap:0; min-width:36px; margin-right:-8px}
+  #about svg {width:21px}
+  .brand {gap:4px; font-size:18px}
+  .brand img {width:24px}
+  h1 {padding-left:13px; margin-left:13px; font-size:27px}
+  .edition {font-size:9px; margin:-9px 0 0 6px}
+  #clock {font-size:10px; gap:6px; letter-spacing:0}
+  #clock::before {width:6px;height:6px}
+}
+@media (max-width:380px) {
+  :root {--gutter:12px}
+  .brand {font-size:0}
+  #about {margin-left:6px}
+  h1 {font-size:25px; margin-left:6px; padding-left:10px}
+}
+@media (max-height:550px) and (orientation:landscape) {
+  .viewer {grid-template-rows:54px minmax(0,1fr) 63px; min-height:310px}
+  .controls {display:flex}
+  .transport {margin:0; position:absolute; left:50%; transform:translateX(-50%)}
+  .caption {padding:0}
+  .caption h2 {font-size:18px}
+  .globe,#adjust span {display:none}
+  #coordinates {font-size:8px}
+  #panel {max-height:calc(100svh - 74px)}
+  h1 {font-size:28px}
+}
