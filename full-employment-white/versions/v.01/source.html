@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fcfcfb">
+<meta name="description" content="A single footprint employs an entire society. A live generative installation by LifeAfterLogic.">
+<title>Full Employment — LifeAfterLogic Lab</title>
+<link rel="icon" type="image/svg+xml" href="../media/lifeafterlogic-mark.svg">
+<link rel="stylesheet" href="./versions/v.01/installation.css">
+<script defer src="./versions/v.01/society.js"></script>
+<script defer src="./versions/v.01/soles.js"></script>
+<script defer src="./versions/v.01/printroom.js"></script>
+<script defer src="./versions/v.01/installation.js"></script>
+</head>
+<body>
+<main>
+  <canvas id="floor" aria-label="An overhead view of cleaners leaving black footprints as they work. Tap a cleaner to follow them, drag to move, or pinch to zoom."></canvas>
+  <div id="opening" aria-hidden="true"></div>
+  <noscript>This installation needs JavaScript to run.</noscript>
+  <header>
+    <div class="title">
+      <a class="back icon" href="../" aria-label="Back to the Lab" title="Back to the Lab">
+        <svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+      </a>
+      <h1>Full Employment<sup>09</sup></h1>
+    </div>
+    <div class="right">
+      <dl>
+        <div><dt>Cleaners</dt><dd id="workers">0</dd></div>
+        <div><dt>Footprints</dt><dd id="prints">1</dd></div>
+      </dl>
+      <button class="icon" id="about" title="About the work" aria-label="About the work" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.7" stroke-width="1.9"/></svg>
+      </button>
+    </div>
+  </header>
+  <footer>
+    <div class="controls">
+      <div class="strip">
+        <button class="icon" id="less" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button class="icon" id="more" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></svg></button>
+        <button class="icon" id="frame" title="Automatic framing" aria-label="Automatic framing" aria-pressed="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg>
+        </button>
+      </div>
+      <button id="speed" title="Change speed" aria-label="Change speed, currently 1 times">
+        <svg viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8-12 6 6-6 6"/></svg><span>1×</span>
+      </button>
+    </div>
+    <button id="stop" disabled><span></span>Stop work</button>
+    <div class="right">
+      <button class="icon" id="restart" title="Start again" aria-label="Start again">
+        <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+      </button>
+      <button class="icon" id="fullscreen" title="Full screen" aria-label="Full screen" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></svg>
+      </button>
+      <nav aria-label="Versions"><a href="./versions/v.01/" aria-current="page" title="Play the v.01 archive">v.01</a></nav>
+    </div>
+  </footer>
+  <div id="status" role="status"></div>
+</main>
+<dialog aria-labelledby="heading">
+  <form method="dialog">
+    <button class="icon" aria-label="Close" autofocus><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+  </form>
+  <p class="edition">LifeAfterLogic Lab &nbsp; / &nbsp; 09</p>
+  <h2 id="heading">Full Employment</h2>
+  <p class="statement">An autonomous society whose sole purpose is to solve a problem it continuously creates.</p>
+  <p>One cleaner wipes away a footprint and leaves two more. The backlog pays for new recruits. Soon there are crews, machines and thousands of people cleaning up after one another.</p>
+  <p>Tap a cleaner to follow them. Drag to pan, scroll or pinch to zoom, and use the crosshair to return to the wider view. Press H to hide the controls.</p>
+  <p class="note"><strong>v.01</strong> &nbsp; First shift. Up to 2,400 cleaners share the floor. Large crowds may run slowly on older devices.</p>
+</dialog>
+</body>
+</html>
