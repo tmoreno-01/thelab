@@ -83,3 +83,8 @@ Six distinct mesh grammars, morph targets, independently evolving movement, pigm
 ## v.22 — Deformable membranes
 
 v.22 — Deformable membranes. Replaces individually transformed rigid parts with 4 continuous 41 × 27 node sheets, damped Verlet integration, stretch/shear/bend distance constraints, approximate self-contact, and disjoint z ranges preventing cross-organism mesh intersections. Live native WebGL2; no CDN, video or models. Distinct procedural pigments, fiber/pore microrelief, GGX shading, backlighting and depth-map shadows. Native OpenGL ES shader compilation/linking and three 1280 × 720 rendered frames passed; CPU state finite through 385 steps. Browser runtime and device performance unverified; not a full triangle collision solver, not a volumetric soft body or path-traced renderer.
+
+
+## v.23 — Living ecology
+
+v.23 — Living ecology: 16 independent organisms in 9 separated depth layers; eight surface grammars; 8,536 deforming body vertices; growing, articulated appendages; adaptive rest lengths, damped Verlet dynamics, stretch/shear/bend and approximate foreground particle self-contact; asynchronous shape changes and offscreen life cycles. Material-specific procedural microrelief, pigment, roughness, shadows, depth fog, spores and depth-aware focus. Native OpenGL ES shaders compiled and three geometry/lighting frames rendered; finite and bounded main-body state through 214 steps. Browser WebGL2 unavailable in the test environment; full browser performance, appendage intersections and continuous triangle collision freedom not verified. No prerecorded video or external runtime.
