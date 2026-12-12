@@ -12,11 +12,11 @@
 .full{z-index:2}.versions a{margin-right:8px}.versions a[aria-current="page"]{background:currentColor;position:relative}.versions a[aria-current="page"] span{color:var(--paper,#fff)}
 @media(prefers-color-scheme:dark){:root{--paper:#101010}}
 .stage canvas{touch-action:none;cursor:crosshair}.tracking-panel{margin-top:18px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}.tracking-panel[hidden]{display:none}.camera-box{width:min(230px,100%);aspect-ratio:4/3;background:#121212;position:relative;overflow:hidden}.camera-box video,.camera-box canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.camera-box video{transform:scaleX(-1)}.camera-box video.unmirrored{transform:none}.tracking-info{display:grid;gap:6px;font-size:11px;max-width:450px}.tracking-info strong{font-size:13px;font-weight:500}.tracking-info strong[data-active="true"]{color:#359b61}.versions a[aria-current="page"] span{color:var(--paper,#fff)}.interaction-help{font-size:11px;line-height:1.6;opacity:.8;margin:10px 0 0}
-</style></head><body><header><a id="home" href="../">lab</a><a href="https://lifeafterlogic.com/">LifeAfterLogic</a></header><main><div class="eyebrow">Material simulation / V.03</div><h1>Pressure Field</h1><div class="stage" id="stage"><canvas id="view" aria-label="Live field of inflated colourful elastic bodies"></canvas><div class="error" id="error" hidden></div><button class="full" id="full" aria-label="Fullscreen">Fullscreen</button></div><div class="controls"><label>Population <output id="countOut"></output><input id="count" type="range" min="60" max="200" step="1" value="194"></label><label>Pressure variation<input id="pressure" type="range" min="0.15" max="1.8" step=".05" value="1.15"></label><label>Agitation<input id="motion" type="range" min="0.1" max="2" step=".05" value="1.25"></label><label>Interaction reach<input id="reach" type="range" min=".6" max="3.4" step=".1" value="1.7"></label><label>Elasticity<input id="elastic" type="range" min=".4" max="1.5" step=".05" value="1"></label><label>Time scale<input id="speed" type="range" min=".15" max="1.5" step=".05" value="1"></label><div class="buttons"><button id="cam">Enable hand tracking</button><button id="mirror" aria-pressed="true">Mirror: on</button><button id="pause">Pause</button><button id="reset">New seed</button></div><span class="status" id="status">Initialising</span></div><p class="interaction-help" id="interactionStatus" aria-live="polite">Sweep the cursor across the forms, drag a finger, or enable hand tracking. The camera is optional.</p><section id="trackingPanel" class="tracking-panel" hidden aria-label="Hand tracking preview"><div class="camera-box" id="cameraBox"><video id="camera" autoplay playsinline muted></video><canvas id="landmarks"></canvas></div><div class="tracking-info"><span class="eyebrow">Camera / local landmarks</span><strong id="trackingState" data-active="false">Camera starting</strong><span id="trackingStats"></span><span>Wave an open hand across the camera. Green landmarks show tracking. All camera frames stay in the browser.</span></div></section><div class="meta"><p>Hundreds of elastic volumes compete for space inside an invisible chamber. Internal pressure continuously rises and falls, altering how neighbouring bodies compress, bend and displace one another.</p><p>Real-time WebGL. Rounded high-resolution meshes, spring-coupled deformation modes, local collision dents, compression wrinkles and pressure recovery. Cursor, touch or optional two-hand landmark tracking disrupt the field. No prerecorded footage.</p></div><section class="versions"><div class="eyebrow">Playable versions</div><a id="v1" href="./versions/v.01/">V.01</a><a id="v2" href="./versions/v.02/">V.02</a><a id="v3" aria-current="page" href="./versions/v.03/"><span>V.03 — Current</span></a><p>V.01 — initial particle-chain solver. V.02 — improved framing and elastic impulses. V.03 — round, high-resolution pressure membranes with buckling, local contact springs and hand/cursor interaction. Vellum-inspired browser approximation, not the Houdini solver.</p></section></main>
+</style></head><body><header><a id="home" href="../">lab</a><a href="https://lifeafterlogic.com/">LifeAfterLogic</a></header><main><div class="eyebrow">Material simulation / V.04</div><h1>Pressure Field</h1><div class="stage" id="stage"><canvas id="view" aria-label="Live field of inflated colourful elastic bodies"></canvas><div class="error" id="error" hidden></div><button class="full" id="full" aria-label="Fullscreen">Fullscreen</button></div><div class="controls"><label>Population <output id="countOut"></output><input id="count" type="range" min="60" max="200" step="1" value="172"></label><label>Pressure variation<input id="pressure" type="range" min="0.15" max="1.8" step=".05" value="1.15"></label><label>Agitation<input id="motion" type="range" min="0.1" max="2" step=".05" value="1.25"></label><label>Interaction reach<input id="reach" type="range" min=".6" max="3.4" step=".1" value="1.7"></label><label>Elasticity<input id="elastic" type="range" min=".4" max="1.5" step=".05" value="1"></label><label>Time scale<input id="speed" type="range" min=".15" max="1.5" step=".05" value="1"></label><div class="buttons"><button id="cam">Enable hand tracking</button><button id="mirror" aria-pressed="true">Mirror: on</button><button id="pause">Pause</button><button id="reset">New seed</button></div><span class="status" id="status">Initialising</span></div><p class="interaction-help" id="interactionStatus" aria-live="polite">Sweep the cursor across the forms, drag a finger, or enable hand tracking. The camera is optional.</p><section id="trackingPanel" class="tracking-panel" hidden aria-label="Hand tracking preview"><div class="camera-box" id="cameraBox"><video id="camera" autoplay playsinline muted></video><canvas id="landmarks"></canvas></div><div class="tracking-info"><span class="eyebrow">Camera / local landmarks</span><strong id="trackingState" data-active="false">Camera starting</strong><span id="trackingStats"></span><span>Wave an open hand across the camera. Green landmarks show tracking. All camera frames stay in the browser.</span></div></section><div class="meta"><p>Hundreds of elastic volumes compete for space inside an invisible chamber. Internal pressure continuously rises and falls, altering how neighbouring bodies compress, bend and displace one another.</p><p>Real-time WebGL. Rounded meshes with monotone swept cross-sections, curvature-limited flexible spines, conservative contact volumes, soft compression folds and pressure recovery. Cursor, touch or optional two-hand landmark tracking disrupt the field. No prerecorded footage.</p></div><section class="versions"><div class="eyebrow">Playable versions</div><a id="v1" href="./versions/v.01/">V.01</a><a id="v2" href="./versions/v.02/">V.02</a><a id="v3" href="./versions/v.03/">V.03</a><a id="v4" aria-current="page" href="./versions/v.04/"><span>V.04 — Current</span></a><p>V.01 — initial solver. V.02 — framing and elastic impacts. V.03 — higher topology, hand tracking and wrinkles. V.04 — ordered cross-sections, bounded curvature, conservative contacts and smoother compression. Still an approximate browser solver, not Vellum.</p></section></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), canvas=$('view'),stage=$('stage');
-const archived=location.pathname.includes('/versions/v.03');$('home').href=archived?'../../../':'../';$('v1').href=archived?'../v.01/':'./versions/v.01/';$('v2').href=archived?'../v.02/':'./versions/v.02/';$('v3').href=archived?'./':'./versions/v.03/';
+const archived=location.pathname.includes('/versions/v.04');$('home').href=archived?'../../../':'../';$('v1').href=archived?'../v.01/':'./versions/v.01/';$('v2').href=archived?'../v.02/':'./versions/v.02/';$('v3').href=archived?'../v.03/':'./versions/v.03/';$('v4').href=archived?'./':'./versions/v.04/';
 $('full').onclick=async()=>{if(document.fullscreenElement){await document.exitFullscreen();return}if(stage.classList.contains('expanded')){stage.classList.remove('expanded');$('full').textContent='Fullscreen';return}try{if(stage.requestFullscreen){await stage.requestFullscreen();return}}catch(e){}stage.classList.add('expanded');$('full').textContent='Exit fullscreen'};
 document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';resize()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&stage.classList.contains('expanded')){stage.classList.remove('expanded');$('full').textContent='Fullscreen';resize()}});
 const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true,powerPreference:'high-performance'});
@@ -28,14 +28,14 @@ const F='precision highp float;varying vec3 N;varying vec3 C;varying vec3 P;floa
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 let prog;try{prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,V));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,F));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));}catch(e){fail('Shader error: '+e.message);return}
 gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,1);
-const rings=30,sides=36,verts=(rings+1)*(sides+1),MAX=200,BATCH=Math.floor(65535/verts); // 1,147 vertices per body, batched 16-bit indices
+const rings=28,sides=32,verts=(rings+1)*(sides+1),MAX=200,BATCH=Math.floor(65535/verts); // 957 vertices per body, batched 16-bit indices
 const data=new Float32Array(MAX*verts*9),idx=new Uint16Array(BATCH*rings*sides*6);
 let ip=0;for(let k=0;k<BATCH;k++)for(let i=0;i<rings;i++)for(let j=0;j<sides;j++){let a=k*verts+i*(sides+1)+j,b=a+sides+1;idx[ip++]=a;idx[ip++]=b;idx[ip++]=a+1;idx[ip++]=a+1;idx[ip++]=b;idx[ip++]=b+1}
 const vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
 const attrs=[['p',0],['n',12],['c',24]].map(([a,off])=>[gl.getAttribLocation(prog,a),off]);for(const [loc,off] of attrs){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,off)}
 const extent=gl.getUniformLocation(prog,'extent');gl.uniform2f(extent,20,20*1052/4096);
 let bodies=[],nodes=[],time=0,paused=false,last=performance.now(),acc=0,frames=0,stat=last,dirty=true,lastMesh=-Infinity;
-const W=19.36,H=4.65,D=1.44,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const W=19.30,H=4.62,D=1.68,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let viewX=20,viewY=20*1052/4096;const now=()=>performance.now(),video=$('camera');function say(s){$('interactionStatus').textContent=s}
 let mirror=true,mouse=null,handsPoints=[],lastHands=0,stream=null,tracker=null,tracking=false,loading=false,session=0,libPromise,frameCount=0,started=0,lastResult=0,rawHands=[],watchdog=0;
 const overlay=$('landmarks'),ctx=overlay.getContext('2d'),panel=$('trackingPanel'),box=$('cameraBox');
@@ -81,9 +81,9 @@ function reset(){
  const [gx,gy]=cells[k];const cx=(gx+.5)/cols*2*W-W;
  const x=clamp(cx+rand(-.55,.55)+.38*Math.sin(cx*.67),-W+.7,W-.7),y=(gy+.5)/rows*2*H-H+rand(-.49,.49),z=rand(-.9,.9);
  const type=Math.random(),kind=type<.27?'ball':type<.47?'oval':type<.59?'pear':type<.76?'bean':type<.90?'tube':'worm';
- const r=rand(.42,.70)*(Math.random()<.14?.66:1),n=['ball','oval','pear'].includes(kind)?1:kind==='bean'?3:kind==='tube'?5:7;
- const angle=rand(0,TAU),tilt=rand(-.40,.40),spacing=r*rand(.69,1.02),bend=kind==='worm'?rand(.42,1.05):kind==='bean'?rand(.28,.75):rand(-.12,.28);
- const body={kind,r,n,spacing,bend,angle,tilt,spin:rand(-.027,.027),omega:rand(-.025,.025),roll:rand(-.85,.85),rollV:0,p:rand(.78,1.2),target:rand(.72,1.38),pv:0,change:rand(.05,3),phase:rand(0,TAU),phase2:rand(0,TAU),freq:rand(.45,1.6),k:rand(.026,.064),damp:rand(.93,.966),col:color(palette[Math.floor(Math.random()*palette.length)]),ns:[],aspect:kind==='oval'?rand(1.15,1.63):kind==='pear'?rand(1.03,1.3):rand(.86,1.12),wrinkle:0,wv:0,fold:rand(.7,1.3),twist:rand(-1.2,1.2),fx:rand(-.007,.007),fy:rand(-.006,.006),fz:rand(-.002,.002),wander:rand(.05,.8),turn:rand(-.06,.06)};
+ const r=rand(.38,.61)*(Math.random()<.15?.72:1),n=['ball','oval','pear'].includes(kind)?1:kind==='bean'?3:kind==='tube'?4:5;
+ const angle=rand(0,TAU),tilt=rand(-.40,.40),spacing=r*rand(.93,1.23),bend=kind==='worm'?rand(.32,.57):kind==='bean'?rand(.18,.38):rand(-.10,.18);
+ const body={kind,r,n,spacing,bend,angle,tilt,spin:rand(-.027,.027),omega:rand(-.025,.025),roll:rand(-.85,.85),rollV:0,p:rand(.78,1.2),target:rand(.72,1.38),pv:0,change:rand(.05,3),phase:rand(0,TAU),phase2:rand(0,TAU),freq:rand(.45,1.6),k:rand(.026,.064),damp:rand(.93,.966),col:color(palette[Math.floor(Math.random()*palette.length)]),ns:[],aspect:kind==='oval'?rand(1.12,1.42):kind==='pear'?rand(1.02,1.20):rand(.90,1.09),wrinkle:0,wv:0,fold:rand(.7,1.3),twist:rand(-1.2,1.2),fx:rand(-.007,.007),fy:rand(-.006,.006),fz:rand(-.002,.002),wander:rand(.05,.8),turn:rand(-.06,.06)};
  const vx=rand(-.055,.055),vy=rand(-.055,.055),vz=rand(-.028,.028);
  for(let j=0;j<n;j++){const t=j-(n-1)/2,offset=bend*r*t*t/Math.max(1,(n-1)*.5);const px=x+Math.cos(angle)*t*spacing-Math.sin(angle)*offset,py=y+Math.sin(angle)*t*spacing+Math.cos(angle)*offset,pz=z+t*spacing*tilt;
  const a={x:px,y:py,z:pz,ox:px-vx,oy:py-vy,oz:pz-vz,body,rad:r,j,q:new Float32Array(6),qv:new Float32Array(6),hit:0,ring:0,rv:0,dents:Array.from({length:4},()=>({x:0,y:1,z:0,a:0,v:0}))};body.ns.push(a);nodes.push(a)}
@@ -92,9 +92,9 @@ function reset(){
 }
 function constrain(a,b,target,stiff){let dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.hypot(dx,dy,dz)||.0001;let q=(d-target)/d*stiff*.5;dx*=q;dy*=q;dz*=q;a.x+=dx;a.y+=dy;a.z+=dz;b.x-=dx;b.y-=dy;b.z-=dz}
 function excite(a,x,y,z,amount){
- const q=a.qv, m=clamp(amount,0,.25); let d=a.dents.reduce((best,p)=>{const score=t=>t.a<.012?.45:t.x*x+t.y*y+t.z*z;return score(p)>score(best)?p:best});const alignment=d.x*x+d.y*y+d.z*z;if(alignment<.64){d=a.dents.reduce((u,v)=>Math.abs(u.a)+Math.abs(u.v)<Math.abs(v.a)+Math.abs(v.v)?u:v);d.x=x;d.y=y;d.z=z;d.a=0;d.v=0}d.v=clamp(d.v+m*.38,-.09,.10);
+ const q=a.qv, m=clamp(amount,0,.15); let d=a.dents.reduce((best,p)=>{const score=t=>t.a<.012?.45:t.x*x+t.y*y+t.z*z;return score(p)>score(best)?p:best});const alignment=d.x*x+d.y*y+d.z*z;if(alignment<.64){d=a.dents.reduce((u,v)=>Math.abs(u.a)+Math.abs(u.v)<Math.abs(v.a)+Math.abs(v.v)?u:v);d.x=x;d.y=y;d.z=z;d.a=0;d.v=0}d.v=clamp(d.v+m*.38,-.09,.10);
  q[0]+=m*(x*x-1/3);q[1]+=m*(y*y-1/3);q[2]+=m*(z*z-1/3);q[3]+=m*x*y;q[4]+=m*x*z;q[5]+=m*y*z;
- a.rv+=m*.25;a.hit=Math.min(1.8,a.hit+m*2);
+ a.rv+=m*.13;a.hit=Math.min(1.2,a.hit+m*1.5);
 }
 function boundary(a,first){
  const r=a.rad;
@@ -110,14 +110,14 @@ function collide(a,b,first){
  let d=Math.sqrt(dd);if(d<.00001){x=.001;y=0;z=0;d=.001}x/=d;y/=d;z/=d;
  const avx=a.x-a.ox,avy=a.y-a.oy,avz=a.z-a.oz,bvx=b.x-b.ox,bvy=b.y-b.oy,bvz=b.z-b.oz;
  const closing=(avx-bvx)*x+(avy-bvy)*y+(avz-bvz)*z,penetration=min-d;
- const wa=b.rad/(a.rad+b.rad),wb=1-wa,move=penetration*(first?.48:.64);
+ const wa=b.rad/(a.rad+b.rad),wb=1-wa,move=penetration*(first?.76:.91);
  const ax=x*move*wa,ay=y*move*wa,az=z*move*wa,bx=x*move*wb,by=y*move*wb,bz=z*move*wb;
  // Move the history with the projection: penetration correction is not extra kinetic energy.
  a.x-=ax;a.y-=ay;a.z-=az;a.ox-=ax;a.oy-=ay;a.oz-=az;b.x+=bx;b.y+=by;b.z+=bz;b.ox+=bx;b.oy+=by;b.oz+=bz;
  if(first){
  const impulse=clamp(closing,0,.25)*1.58;
  a.ox+=x*impulse*wa;a.oy+=y*impulse*wa;a.oz+=z*impulse*wa;b.ox-=x*impulse*wb;b.oy-=y*impulse*wb;b.oz-=z*impulse*wb;
- const kick=clamp(.52*penetration+.54*Math.max(0,closing),0,.21);
+ const kick=clamp(.32*penetration+.36*Math.max(0,closing),0,.13);
  excite(a,x,y,z,kick);excite(b,x,y,z,kick);
  const torque=(x*avy-y*avx)*.16;a.body.omega-=torque;b.body.omega+=torque;
  }
@@ -128,55 +128,81 @@ function simulate(dt){
  if(time>b.change){
  const q=Math.random();
  b.change=time+(q<.23?rand(.25,.72):rand(.65,3.4));
- b.target=q<.18?rand(.26,.54):q<.48?rand(1.25,1.69):rand(.72,1.18);
+ b.target=q<.18?rand(.39,.64):q<.48?rand(1.15,1.48):rand(.77,1.13);
  // A short internal pressure pulse sets off a damped ringing response.
  b.pv+=rand(-.025,.025);
  }
  if(time>b.wander){b.wander=time+rand(.14,1.4);b.fx=rand(-.0075,.0075);b.fy=rand(-.007,.007);b.fz=rand(-.0024,.0024);b.turn=rand(-.045,.045)}
- const target=clamp(1+(b.target-1)*pressure+.085*Math.sin(time*b.freq*2+b.phase),.26,1.72);
+ const target=clamp(1+(b.target-1)*pressure+.085*Math.sin(time*b.freq*2+b.phase),.38,1.53);
  b.pv=clamp((b.pv+(target-b.p)*b.k*elastic*dt)*Math.pow(b.damp,dt),-.16,.16);
- b.p+=b.pv*dt;if(b.p<.23||b.p>1.92){b.p=clamp(b.p,.23,1.92);b.pv*=-.43}
- const foldTarget=clamp((.87-b.p)*1.12+Math.max(0,-b.pv)*2.8,0,.80);b.wv=(b.wv+(foldTarget-b.wrinkle)*.10)*.88;b.wrinkle=clamp(b.wrinkle+b.wv,0,.85);
+ b.p+=b.pv*dt;if(b.p<.37||b.p>1.60){b.p=clamp(b.p,.37,1.60);b.pv*=-.43}
+ const foldTarget=clamp((.91-b.p)*1.16+Math.max(0,-b.pv)*1.7,0,.65);b.wv=(b.wv+(foldTarget-b.wrinkle)*.10)*.88;b.wrinkle=clamp(b.wrinkle+b.wv,0,.85);
  b.omega=clamp((b.omega+(b.turn-b.omega)*.025)*.993,-.075,.075);b.angle+=b.omega*dt;
  b.rollV=(b.rollV+(.68*Math.sin(time*b.freq+b.phase2)-b.roll)*.008)*.96;b.roll+=b.rollV*dt;
  for(const a of b.ns){
- for(let k=0;k<6;k++){a.qv[k]=clamp((a.qv[k]-.078*elastic*a.q[k])* .925,-.18,.18);a.q[k]=clamp(a.q[k]+a.qv[k],-.52,.52)}for(const d of a.dents){d.v=(d.v-d.a*.085*elastic)*.90;d.a=clamp(d.a+d.v,-.13,.32)}
- a.rv=(a.rv-.10*a.ring)*.91;a.ring=clamp(a.ring+a.rv,-.18,.18);a.hit*=.91;
- a.rad=Math.min(D-.06,b.r*b.p*(b.kind==='oval'?1.12:1)*clamp(1-.11*a.hit,.78,1));
+ for(let k=0;k<6;k++){a.qv[k]=clamp((a.qv[k]-.078*elastic*a.q[k])* .925,-.18,.18);a.q[k]=clamp(a.q[k]+a.qv[k],-.27,.27)}for(const d of a.dents){d.v=(d.v-d.a*.085*elastic)*.90;d.a=clamp(d.a+d.v,-.065,.19)}
+ a.rv=(a.rv-.10*a.ring)*.91;a.ring=clamp(a.ring+a.rv,-.075,.075);a.hit*=.91;
+ a.rad=b.r*b.p*(b.n===1?Math.max(b.aspect,1.10)*1.12:1.19)+.025;
  let vx=(a.x-a.ox)*.976,vy=(a.y-a.oy)*.976,vz=(a.z-a.oz)*.969;a.ox=a.x;a.oy=a.y;a.oz=a.z;
  const f1=Math.sin(a.x*.31-a.y*.65+time*.72+b.phase*.4),f2=Math.cos(a.x*.25+time*.61+b.phase2);
  const curl=.0031*Math.sin(time*2.1+b.phase+a.j*1.3);
- let ax=b.fx+.0038*f1+curl*Math.cos(b.angle),ay=b.fy+.0038*f2+curl*Math.sin(b.angle),az=b.fz+.0015*Math.sin(a.x*.4+time+b.phase);let strongest=0,contact=null;for(const p of points){let sx=p.x-p.px,sy=p.z-p.pz,t=clamp(((a.x-p.px)*sx+(a.y-p.pz)*sy)/(sx*sx+sy*sy+.0001),0,1),cx=p.px+t*sx,cy=p.pz+t*sy,dx=a.x-cx,dy=a.y-cy,d=Math.hypot(dx,dy),radius=reach*p.r+a.rad*.65;if(d<radius){let fall=(1-d/radius)**2;if(fall>strongest){strongest=fall;contact={dx,dy,d,p}}}}if(contact){let {dx,dy,d,p}=contact,nx=d>.02?dx/d:Math.cos(b.phase),ny=d>.02?dy/d:Math.sin(b.phase);ax+=strongest*(nx*.060+p.vx*.022);ay+=strongest*(ny*.060+p.vz*.022);az+=strongest*(a.z>0?.008:-.008);excite(a,-nx,-ny,0,strongest*(.035+.016*Math.min(3,Math.hypot(p.vx,p.vz))));b.omega=clamp(b.omega+strongest*(nx*p.vz-ny*p.vx)*.009,-.10,.10)}
+ let ax=b.fx+.0038*f1+curl*Math.cos(b.angle),ay=b.fy+.0038*f2+curl*Math.sin(b.angle),az=b.fz+.0015*Math.sin(a.x*.4+time+b.phase);let strongest=0,contact=null;for(const p of points){let sx=p.x-p.px,sy=p.z-p.pz,t=clamp(((a.x-p.px)*sx+(a.y-p.pz)*sy)/(sx*sx+sy*sy+.0001),0,1),cx=p.px+t*sx,cy=p.pz+t*sy,dx=a.x-cx,dy=a.y-cy,d=Math.hypot(dx,dy),radius=reach*p.r+a.rad*.65;if(d<radius){let fall=(1-d/radius)**2;if(fall>strongest){strongest=fall;contact={dx,dy,d,p}}}}if(contact){let {dx,dy,d,p}=contact,nx=d>.02?dx/d:Math.cos(b.phase),ny=d>.02?dy/d:Math.sin(b.phase);ax+=strongest*(nx*.034+p.vx*.014);ay+=strongest*(ny*.034+p.vz*.014);az+=strongest*(a.z>0?.008:-.008);excite(a,-nx,-ny,0,strongest*(.035+.016*Math.min(3,Math.hypot(p.vx,p.vz))));b.omega=clamp(b.omega+strongest*(nx*p.vz-ny*p.vx)*.009,-.10,.10)}
  a.x+=clamp(vx,-.17,.17)+ax*motion*dt*dt;a.y+=clamp(vy,-.17,.17)+ay*motion*dt*dt;a.z+=clamp(vz,-.10,.10)+az*motion*dt*dt;
  }
  }
- for(let it=0;it<5;it++){
- for(const b of bodies){let len=b.spacing*(.80+.20*b.p),bend=clamp(Math.abs(b.bend)+.18*Math.sin(time*1.3+b.phase),.05,1.15);
- for(let i=1;i<b.n;i++)constrain(b.ns[i-1],b.ns[i],len,.54);
- for(let i=2;i<b.n;i++)constrain(b.ns[i-2],b.ns[i],len*(1.96-.37*bend),.19);
- }
- const cell=2.9,grid=new Map(),key=(x,y,z)=>((x+32)*256+(y+16))*64+z+16;
+ for(let it=0;it<7;it++){
+ for(const b of bodies)if(b.n>1){let len=b.spacing*(.76+.24*b.p);for(let i=1;i<b.n;i++)constrain(b.ns[i-1],b.ns[i],len,.56);regularize(b,it===6?.86:.52)}
+ const cell=3.25,grid=new Map(),key=(x,y,z)=>((x+32)*256+(y+16))*64+z+16;
  for(const a of nodes){const ix=Math.floor(a.x/cell),iy=Math.floor(a.y/cell),iz=Math.floor(a.z/cell);
- for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){const list=grid.get(key(ix+dx,iy+dy,iz+dz));if(list)for(const b of list)if(a.body!==b.body)collide(a,b,it===0);else if(Math.abs(a.j-b.j)>3){let min=(a.rad+b.rad)*.67;let dx=a.x-b.x,dy=a.y-b.y,dz=a.z-b.z,dist=Math.hypot(dx,dy,dz);if(dist<min&&dist>.001){const q=(min-dist)/dist*.18;a.x+=dx*q;a.y+=dy*q;a.z+=dz*q;b.x-=dx*q;b.y-=dy*q;b.z-=dz*q}}}
+ for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){const list=grid.get(key(ix+dx,iy+dy,iz+dz));if(list)for(const b of list)if(a.body!==b.body)collide(a,b,it===0)} 
  const k=key(ix,iy,iz);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(a);
  }
  for(const a of nodes)boundary(a,it===0);
  }
 }
 const S=(x,e)=>Math.sign(x)*Math.pow(Math.abs(x),e),norm=(x,y,z)=>{let d=Math.hypot(x,y,z)||1;return [x/d,y/d,z/d]}, cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-function sample(ns,t){let q=clamp(t,0,ns.length-1),i=Math.min(ns.length-2,Math.floor(q)),f=q-i,a=ns[Math.max(0,i-1)],b=ns[i],c=ns[i+1],d=ns[Math.min(ns.length-1,i+2)];return ['x','y','z'].map(k=>.5*((2*b[k])+(-a[k]+c[k])*f+(2*a[k]-5*b[k]+4*c[k]-d[k])*f*f+(-a[k]+3*b[k]-3*c[k]+d[k])*f*f*f))}
+
+// A smooth, single-valued spine: every cross-section has a strictly increasing
+// coordinate on the same longitudinal axis. No swept Frenet frame can flip.
+function spine(b){
+ const ns=b.ns,n=ns.length,first=ns[0],last=ns[n-1],mid=ns[(n-1)>>1];
+ let tx=last.x-first.x,ty=last.y-first.y,tz=last.z-first.z,raw=Math.hypot(tx,ty,tz);
+ let min=b.spacing*(.76+.24*b.p)*(n-1)*.65,max=b.spacing*(.76+.24*b.p)*(n-1)*1.17;
+ if(raw<.0001){tx=Math.cos(b.angle);ty=Math.sin(b.angle);tz=0;raw=1}
+ let T=[tx/raw,ty/raw,tz/raw],len=clamp(raw,min,max);
+ let cx=(first.x+last.x)*.5,cy=(first.y+last.y)*.5,cz=(first.z+last.z)*.5;
+ let bx=0,by=0,bz=0,weight=0;
+ for(let i=1;i<n-1;i++){let t=i/(n-1),w=4*t*(1-t),a=ns[i],d=(t-.5)*raw;
+ bx+=(a.x-cx-T[0]*d)*w;by+=(a.y-cy-T[1]*d)*w;bz+=(a.z-cz-T[2]*d)*w;weight+=w*w}
+ bx/=weight||1;by/=weight||1;bz/=weight||1;let axial=bx*T[0]+by*T[1]+bz*T[2];bx-=T[0]*axial;by-=T[1]*axial;bz-=T[2]*axial;
+ // Preserve broad bends, forbid hairpins and concave cross-section reversal.
+ let bend=Math.hypot(bx,by,bz),limit=Math.min(len*.27,b.r*b.p*.83+.05);if(bend>limit){let f=limit/bend;bx*=f;by*=f;bz*=f}
+ let U=norm(-T[1],T[0],0);if(Math.abs(T[2])>.97)U=norm(0,-T[2],T[1]);let B=cross(T,U);
+ return {T,U,B,len,cx,cy,cz,bx,by,bz}
+}
+function regularize(b,strength){
+ const f=spine(b),n=b.n;for(let i=0;i<n;i++){const a=b.ns[i],t=i/(n-1),d=(t-.5)*f.len,w=4*t*(1-t),dx=(f.cx+f.T[0]*d+f.bx*w-a.x)*strength,dy=(f.cy+f.T[1]*d+f.by*w-a.y)*strength,dz=(f.cz+f.T[2]*d+f.bz*w-a.z)*strength;a.x+=dx;a.y+=dy;a.z+=dz;a.ox+=dx*.82;a.oy+=dy*.82;a.oz+=dz*.82}
+}
 const angles=Array.from({length:sides+1},(_,j)=>{let t=j===sides?0:j/sides*TAU;return [Math.cos(t),Math.sin(t),t]});
 function mesh(){
  let off=0;
  for(const b of bodies){
- const start=off,r=b.r*b.p,ns=b.ns,single=b.n===1,e=1;
+ const start=off,r=b.r*b.p,ns=b.ns,single=b.n===1,sp=single?null:spine(b);
  for(let i=0;i<=rings;i++){
  let u=i/rings,center,T,U,B,rr=1,base=ns[0],next=base,mix=0,localX=0,capMask=1;
- if(single){let th=Math.PI*(1-u);localX=Math.cos(th)*r*b.aspect;rr=Math.sin(th)*r*(b.kind==='pear'?1+.30*Math.cos(th):b.kind==='oval'?.86:1);capMask=Math.sin(th);T=norm(Math.cos(b.angle)*Math.cos(b.roll),Math.sin(b.angle)*Math.cos(b.roll),Math.sin(b.roll));U=norm(-Math.sin(b.angle),Math.cos(b.angle),0);B=cross(T,U);center=[base.x+T[0]*localX,base.y+T[1]*localX,base.z+T[2]*localX]}
- else{const cap=.20;let t=clamp((u-cap)/(1-2*cap),0,1)*(b.n-1);center=sample(ns,t);let aa=sample(ns,t-.06),bb=sample(ns,t+.06);T=norm(bb[0]-aa[0],bb[1]-aa[1],bb[2]-aa[2]);U=norm(-T[1],T[0],0);if(Math.abs(T[2])>.98)U=norm(0,-T[2],T[1]);B=cross(T,U);base=ns[Math.floor(t)];next=ns[Math.min(ns.length-1,Math.floor(t)+1)];mix=t-Math.floor(t);rr=r*(.94+.11*Math.sin(t*1.7+b.phase)+.04*Math.cos(t*3.2+b.phase2));
- if(u<cap){const a=(u/cap)*Math.PI/2;rr*=Math.sin(a);capMask=Math.sin(a);const h=-r*Math.cos(a);center=center.map((v,k)=>v+T[k]*h)}else if(u>1-cap){const a=(1-u)/cap*Math.PI/2;rr*=Math.sin(a);capMask=Math.sin(a);const h=r*Math.cos(a);center=center.map((v,k)=>v+T[k]*h)}}
+ if(single){let th=Math.PI*(1-u);T=norm(Math.cos(b.angle)*Math.cos(b.roll),Math.sin(b.angle)*Math.cos(b.roll),Math.sin(b.roll));U=norm(-Math.sin(b.angle),Math.cos(b.angle),0);B=cross(T,U);
+ const q=base.q,tx=T[0],ty=T[1],tz=T[2],ax=q[0]*tx*tx+q[1]*ty*ty+q[2]*tz*tz+2*(q[3]*tx*ty+q[4]*tx*tz+q[5]*ty*tz);
+ localX=Math.cos(th)*r*b.aspect*clamp(1-ax*.38,.88,1.10);rr=Math.sin(th)*r*(b.kind==='pear'?1+.16*Math.cos(th):b.kind==='oval'?.90:1);capMask=Math.sin(th);center=[base.x+T[0]*localX,base.y+T[1]*localX,base.z+T[2]*localX];
+ }else{
+ T=sp.T;U=sp.U;B=sp.B;const cap=.21,t=clamp((u-cap)/(1-2*cap),0,1),w=4*t*(1-t),z=(t-.5)*sp.len,node=t*(b.n-1);
+ base=ns[Math.floor(node)];next=ns[Math.min(ns.length-1,Math.floor(node)+1)];mix=node-Math.floor(node);
+ let axial=z,shape=1;
+ if(u<cap){const a=u/cap*Math.PI/2;shape=Math.sin(a);axial-=r*Math.cos(a)}else if(u>1-cap){const a=(1-u)/cap*Math.PI/2;shape=Math.sin(a);axial+=r*Math.cos(a)}
+ center=[sp.cx+T[0]*axial+sp.bx*w,sp.cy+T[1]*axial+sp.by*w,sp.cz+T[2]*axial+sp.bz*w];
+ capMask=shape;rr=r*shape*(.92+.04*Math.sin(t*TAU+b.phase));
+ }
  const q=new Float32Array(6);for(let k=0;k<6;k++)q[k]=base.q[k]*(1-mix)+next.q[k]*mix;
- const ring=base.ring*(1-mix)+next.ring*mix,wr=clamp(b.wrinkle+.16*(base.hit*(1-mix)+next.hit*mix),0,.95);
+ const ring=base.ring*(1-mix)+next.ring*mix,wr=clamp(b.wrinkle+.085*(base.hit*(1-mix)+next.hit*mix),0,.72);
  const localDents=base.dents.map(d=>[d,1-mix]);if(mix>.001)for(const d of next.dents)localDents.push([d,mix]);
  const wrinkleAmp=wr*b.fold*capMask;
  for(let j=0;j<=sides;j++){
@@ -188,15 +214,14 @@ function mesh(){
  let dent=0,lip=0;for(const [d,w] of localDents){if(Math.abs(d.a)<.003)continue;const dot=dx*d.x+dy*d.y+dz*d.z;const core=clamp((dot-.47)/.53,0,1),edge=clamp(1-Math.abs(dot-.53)*4.3,0,1);dent+=d.a*core*core*w;lip+=d.a*edge*edge*w*.30}
  // Deflating membranes buckle into broad irregular folds; circumferential
  // and longitudinal waves are periodic and fade smoothly at each pole.
- const wave=6*phi+u*12+b.twist*Math.sin(u*TAU)+b.phase;
- const secondary=9*phi-u*16+b.phase2;
- const fold=-.25*wrinkleAmp*(.55+.45*Math.cos(u*TAU+b.phase2))*Math.pow(.5+.5*Math.cos(wave),2)+.09*wrinkleAmp*Math.sin(secondary)+.073*wrinkleAmp*Math.sin(3*phi+u*27+b.phase)+.044*clamp(Math.abs(dent)*3,0,1)*capMask*Math.sin(8*phi+u*18+b.phase);
+ const wave=4*phi+u*10+b.twist*Math.sin(u*TAU)+b.phase;
+ const secondary=7*phi-u*12+b.phase2;
+ const fold=-.15*wrinkleAmp*(.55+.45*Math.cos(u*TAU+b.phase2))*Math.pow(.5+.5*Math.cos(wave),2)+.041*wrinkleAmp*Math.sin(secondary)+.035*wrinkleAmp*Math.sin(3*phi+u*16+b.phase);
  const wobble=.025*capMask*Math.sin(time*4.5+b.phase+u*6)+ring*capMask*Math.cos(u*7+phi*2+b.phase);
  const breathing=Math.min(.10,Math.abs(b.pv)*.9)*capMask*Math.sin(u*9+phi*2+b.phase2);
- const deform=clamp(1-compression*.92-dent+lip+fold+wobble+breathing,.48,1.55);
+ const deform=clamp(1-compression*.52-dent*.72+lip*.35+fold+wobble*.62+breathing*.55,.72,1.12);
  let radius=rr*deform;
- if(single){data[off]=base.x+(center[0]-base.x+nx*rr)*deform;data[off+1]=base.y+(center[1]-base.y+ny*rr)*deform;data[off+2]=base.z+(center[2]-base.z+nz*rr)*deform}
- else{data[off]=center[0]+nx*radius;data[off+1]=center[1]+ny*radius;data[off+2]=center[2]+nz*radius}data[off+3]=directionX;data[off+4]=directionY;data[off+5]=directionZ;data[off+6]=b.col[0];data[off+7]=b.col[1];data[off+8]=b.col[2];off+=9;
+ data[off]=center[0]+nx*radius;data[off+1]=center[1]+ny*radius;data[off+2]=center[2]+nz*radius;data[off+3]=directionX;data[off+4]=directionY;data[off+5]=directionZ;data[off+6]=b.col[0];data[off+7]=b.col[1];data[off+8]=b.col[2];off+=9;
  }}
  // Smooth surface normals derived from deformed geometry, including rounded edges.
  for(let i=1;i<rings;i++)for(let j=0;j<=sides;j++){let a=start+(i*(sides+1)+j)*9,l=start+(i*(sides+1)+(j===0||j===sides?sides-1:j-1))*9,h=start+(i*(sides+1)+(j===sides?1:j+1))*9,lo=a-(sides+1)*9,hi=a+(sides+1)*9;let dx=data[hi]-data[lo],dy=data[hi+1]-data[lo+1],dz=data[hi+2]-data[lo+2],ex=data[h]-data[l],ey=data[h+1]-data[l+1],ez=data[h+2]-data[l+2];let xx=ey*dz-ez*dy,yy=ez*dx-ex*dz,zz=ex*dy-ey*dx,mag=Math.hypot(xx,yy,zz)||1;let sign=xx*data[a+3]+yy*data[a+4]+zz*data[a+5]<0?-1:1;data[a+3]=xx/mag*sign;data[a+4]=yy/mag*sign;data[a+5]=zz/mag*sign}
