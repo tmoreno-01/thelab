@@ -41,7 +41,7 @@ gl.bindBuffer(gl.ARRAY_BUFFER,vb);
 const attrs=[['p',0],['n',12],['c',24]].map(([a,off])=>[gl.getAttribLocation(prog,a),off]);for(const [loc,off] of attrs){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,off)}
 const mixLoc=gl.getUniformLocation(prog,'mixed');const extent=gl.getUniformLocation(prog,'extent');gl.uniform2f(extent,20,20*1052/4096);
 let bodies=[],nodes=[],time=0,paused=false,last=performance.now(),acc=0,frames=0,stat=last,dirty=true,lastMesh=-Infinity;
-const W=19.35,H=4.65,D=1.23,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let D=1.48;const W=19.35,H=4.65,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let viewX=20,viewY=20*1052/4096;const now=()=>performance.now(),video=$('camera');function say(s){$('interactionStatus').textContent=s}
 let mirror=true,mouse=null,handsPoints=[],trail=[],lastHands=0,stream=null,tracker=null,tracking=false,loading=false,session=0,libPromise,frameCount=0,started=0,lastResult=0,rawHands=[],watchdog=0;
 const overlay=$('landmarks'),ctx=overlay.getContext('2d'),panel=$('trackingPanel'),box=$('cameraBox');
@@ -80,7 +80,7 @@ const color=h=>[0,2,4].map(i=>Math.pow(parseInt(h.slice(i,i+2),16)/255,2.2));
 const TAU=Math.PI*2;
 function reset(){
  bodies=[];nodes=[];time=0;acc=0;
- const count=clamp(+$('count').value,60,MAX);$('countOut').value=count;topology(count);
+ const count=clamp(+$('count').value,60,MAX);$('countOut').value=count;topology(count);D=1.48+Math.max(0,count-280)/120*.36;
  const cols=Math.ceil(Math.sqrt(count*3.8)),rows=Math.ceil(count/cols),cells=[];
  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)cells.push([x,y]);
  for(let i=cells.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}
@@ -88,7 +88,7 @@ function reset(){
  const [gx,gy]=cells[k];const cx=(gx+.5)/cols*2*W-W;
  const x=clamp(cx+rand(-.55,.55)+.38*Math.sin(cx*.67),-W+.7,W-.7),y=(gy+.5)/rows*2*H-H+rand(-.49,.49),z=rand(-.9,.9);
  const type=Math.random(),kind=type<.27?'ball':type<.47?'oval':type<.59?'pear':type<.76?'bean':type<.90?'tube':'worm';
- const r=rand(.43,.66)*(Math.random()<.13?.72:1)*Math.min(1.07,Math.pow(280/count,.25)),n=['ball','oval','pear'].includes(kind)?1:kind==='bean'?3:kind==='tube'?4:5;
+ const r=rand(.43,.66)*(Math.random()<.13?.72:1)*Math.min(1.07,Math.pow(280/count,.48)),n=['ball','oval','pear'].includes(kind)?1:kind==='bean'?3:kind==='tube'?4:5;
  const angle=rand(0,TAU),tilt=rand(-.40,.40),spacing=r*rand(.93,1.23),bend=kind==='worm'?rand(.32,.57):kind==='bean'?rand(.18,.38):rand(-.10,.18);
  const body={kind,r,n,spacing,bend,angle,tilt,matte:k%2===0,spin:rand(-.027,.027),omega:rand(-.025,.025),roll:rand(-.85,.85),rollV:0,p:rand(.88,1.20),target:rand(.88,1.38),pv:0,change:rand(.05,3),phase:rand(0,TAU),phase2:rand(0,TAU),freq:rand(.45,1.6),k:rand(.026,.064),damp:rand(.93,.966),col:color(palette[Math.floor(Math.random()*palette.length)]),ns:[],aspect:kind==='oval'?rand(1.12,1.42):kind==='pear'?rand(1.02,1.20):rand(.90,1.09),wrinkle:0,wv:0,fold:rand(.7,1.3),twist:rand(-1.2,1.2),fx:rand(-.007,.007),fy:rand(-.006,.006),fz:rand(-.002,.002),wander:rand(.05,.8),turn:rand(-.06,.06)};
  const vx=rand(-.055,.055),vy=rand(-.055,.055),vz=rand(-.028,.028);
@@ -125,7 +125,7 @@ function collide(a,b,first){
  min=radiusAlong(a,x,y,z)+radiusAlong(b,x,y,z);if(d>=min)return;
  const avx=a.x-a.ox,avy=a.y-a.oy,avz=a.z-a.oz,bvx=b.x-b.ox,bvy=b.y-b.oy,bvz=b.z-b.oz;
  const closing=(avx-bvx)*x+(avy-bvy)*y+(avz-bvz)*z,penetration=min-d;
- const wa=b.rad/(a.rad+b.rad),wb=1-wa,move=penetration*(first?.62:.89);
+ const wa=b.rad/(a.rad+b.rad),wb=1-wa,move=penetration*(first?.72:.94);
  const ax=x*move*wa,ay=y*move*wa,az=z*move*wa,bx=x*move*wb,by=y*move*wb,bz=z*move*wb;
  // Move the history with the projection: penetration correction is not extra kinetic energy.
  a.x-=ax;a.y-=ay;a.z-=az;a.ox-=ax;a.oy-=ay;a.oz-=az;b.x+=bx;b.y+=by;b.z+=bz;b.ox+=bx;b.oy+=by;b.oz+=bz;
@@ -165,9 +165,9 @@ function simulate(dt){
  a.x+=clamp(vx,-.25,.25)+ax*Math.max(.45,motion)*dt*dt;a.y+=clamp(vy,-.25,.25)+ay*Math.max(.45,motion)*dt*dt;a.z+=clamp(vz,-.10,.10)+az*motion*dt*dt;
  }
  }
- for(let it=0;it<7;it++){
- for(const b of bodies)if(b.n>1){let len=b.spacing*(.76+.24*b.p);for(let i=1;i<b.n;i++)constrain(b.ns[i-1],b.ns[i],len,.56);regularize(b,it===6?.86:.52)}
- const cell=3.1,grid=new Map(),key=(x,y)=>(x+32)*128+y+32;
+ for(let it=0;it<9;it++){
+ for(const b of bodies)if(b.n>1){let len=b.spacing*(.76+.24*b.p);for(let i=1;i<b.n;i++)constrain(b.ns[i-1],b.ns[i],len,.56);regularize(b,it===8?.86:.52)}
+ const cell=3.25,grid=new Map(),key=(x,y)=>(x+32)*128+y+32;
  for(const a of nodes){const ix=Math.floor(a.x/cell),iy=Math.floor(a.y/cell);
  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const list=grid.get(key(ix+dx,iy+dy));if(list)for(const b of list)if(a.body!==b.body)collide(a,b,it===0)} 
  const k=key(ix,iy);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(a);
