@@ -1,4 +1,14 @@
-# Impossible Taxonomy — v.01
+# Impossible Taxonomy
+
+## v.02-1 — Shapes in motion
+
+A new WebGPU engine for a black field of changing, interwoven shapes. Twenty-two starting patterns combine with local forces, growth, travelling waves and moving light. Chrome with hardware acceleration is the primary target. On browsers without WebGPU the page offers a link to v.25.
+
+[Play v.02-1](https://tmoreno-01.github.io/thelab/impossible-taxonomy/versions/v.02-1/) · [Build notes, controls, measurements and limits](versions/v.02-1/README.md) · [Versioned source](versions/v.02-1/abyss/)
+
+The name starts a second series. The original v.02 is still available alongside every other build in the first series. Each page has the complete version switcher at the bottom.
+
+## v.01
 
 First browser-native prototype. WebGL 2 parametric 3D geometry, independent travelling deformation pulses, proximity-responsive strain, emerging subsidiary forms, procedural surface colour and bump, three-light BRDF shading and shadow mapping. No models, images or video required.
 
@@ -74,6 +84,12 @@ Independent topology-growing spring graphs with 38 colonies, local stochastic fo
 
 Corrected mismatched integer precision for the shared shadow uniform in the vertex and fragment stages. Reproduced the original link error for all three exact GLSL ES 300 programs using Mesa OpenGL ES 3.2; all three corrected programs compiled and linked successfully. Shader sources verified against the tested versions. No simulation, material or composition changes. Original source.html preserved. Full browser WebGL2 rendering remains unverified because the local Chromium environment cannot create a WebGL2 context.
 
+
+## v.14 through v.20
+
+Each archive includes notes on its implementation and limitations.
+
+[v.14](versions/v.14/README.md) · [v.15](versions/v.15/README.md) · [v.16](versions/v.16/README.md) · [v.17](versions/v.17/README.md) · [v.18](versions/v.18/README.md) · [v.19](versions/v.19/README.md) · [v.20](versions/v.20/README.md)
 
 ## v.21 — Macro mutations
 

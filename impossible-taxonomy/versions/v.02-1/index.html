@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090e10">
+  <link rel="icon" href="data:,">
+  <title>Impossible Taxonomy — v.02-1</title>
+  <style>
+    :root{color-scheme:dark;--line:#2a3334;--paper:#ecede6;--faint:#9aa7a5;--ink:#090e10;--live:#a7daca}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--ink);color:var(--paper);font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    button,select,a{color:inherit;text-decoration:none;font:inherit;cursor:pointer}
+    header,.controls,footer{padding:0 clamp(16px,2.2vw,48px)}
+    header,.controls,.row,button,label,nav{display:flex;align-items:center}
+    header{height:68px;gap:20px;border-bottom:1px solid var(--line)}
+    h1{font:400 clamp(22px,2.2vw,35px)/1 Georgia,serif;letter-spacing:-.045em;margin:0}
+    .meta,output,.version,.lab,.plate,select{font:11px/1.2 ui-monospace,Menlo,monospace}
+    .lab{padding:8px 16px 8px 0;border-right:1px solid var(--line);color:var(--faint)}
+    .lab:hover{color:white}
+    .meta{text-transform:uppercase;letter-spacing:.13em;color:var(--faint)}
+    .plate{margin-left:auto;color:var(--live)}
+    #stage{position:relative;isolation:isolate;background:#000;height:calc(100svh - 147px);min-height:340px}
+    #art{width:100%;height:100%;display:block}
+    #stage:fullscreen,#stage.expanded{width:100vw;height:100dvh;min-height:0;cursor:none}
+    #stage.expanded{position:fixed;inset:0;z-index:2}
+    #notice{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;line-height:1.7;color:#e5d8c7}
+    #notice[hidden]{display:none}
+    #notice a{text-decoration:underline}
+    .controls{flex-wrap:wrap;min-height:78px;gap:12px 22px;padding-block:14px;border-block:1px solid var(--line)}
+    button,select,.version{background:transparent;border:1px solid #384345;border-radius:5px;padding:9px 13px;gap:8px;min-height:36px}
+    button:hover,select:hover,.version:hover{background:#1d292c;border-color:#768484}
+    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--live);outline-offset:3px}
+    button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5}
+    #pause{min-width:92px;justify-content:center}
+    label,.row{gap:10px}
+    label{color:#ccd2cd;font-size:12px}
+    input{width:clamp(72px,7vw,140px);height:3px;margin:0;accent-color:var(--live);cursor:pointer}
+    select{padding:7px;color:var(--paper);background:var(--ink)}
+    output{margin-left:auto;color:var(--faint);font-variant-numeric:tabular-nums}
+    footer{padding-block:28px 40px}
+    nav{flex-wrap:wrap;gap:6px;margin-top:14px}
+    .version{display:grid;place-items:center;color:#abb8b6;min-width:55px}
+    .version[aria-current]{color:#0c1111;background:var(--paper)}
+    @media(max-width:810px){
+      header{height:57px;gap:12px}
+      .controls{gap:12px 16px}
+      .lab{padding-right:12px}
+      #stage{height:68svh}
+      #full{margin-left:auto}
+      label{min-height:36px}
+      output{order:5;margin-left:0}
+    }
+    @media(max-width:540px){
+      .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+      .row{grid-column:1/-1;justify-content:space-between}
+      label{justify-content:space-between}
+      input{width:55%}
+      .plate{font-size:10px}
+      button,select{padding-inline:9px}
+      .version{min-width:48px;padding:9px}
+      output{grid-column:1/-1}
+      #stage{height:calc(100svh - 244px);min-height:295px}
+    }
+    @media(max-width:365px){h1{font-size:18px}button{font-size:12px}.row{gap:5px}#pause{min-width:0}button svg{display:none}}
+  </style>
+</head>
+<body>
+  <header>
+    <a class="lab" href="../../../">← Lab</a>
+    <h1>Impossible Taxonomy</h1>
+    <span class="plate">v.02-1</span>
+  </header>
+  <main>
+    <div id="stage">
+      <canvas id="art" aria-label="Changing abstract forms and floating fragments in a black field"></canvas>
+      <div id="notice" role="status">Forming…</div>
+    </div>
+    <div class="controls">
+      <div class="row">
+        <button id="pause"><svg viewBox="0 0 16 16"><path id="playIcon" d="M5 2v12M11 2v12"/></svg><span>Pause</span></button>
+        <button id="seed"><svg viewBox="0 0 16 16"><path d="M2 7a6 6 0 1 1 1 5M2 2v5h5"/></svg>Regrow</button>
+        <button id="full"><svg viewBox="0 0 16 16"><path d="M6 2H2v4m8-4h4v4M2 10v4h4m8-4v4h-4"/></svg>Fullscreen</button>
+      </div>
+      <label>Speed <input id="speed" type="range" min=".1" max="2" value="1" step=".05"></label>
+      <label>Density <input id="density" type="range" min=".4" max="1.4" value="1" step=".05"></label>
+      <label>Quality <select id="quality">
+        <option value="auto">Auto</option><option value="eco">Low</option>
+        <option value="full">1080p</option><option value="ultra">4K</option>
+      </select></label>
+      <output id="status"></output>
+    </div>
+  </main>
+  <footer>
+    <span class="meta">Versions</span>
+    <nav id="versions" aria-label="Playable versions">
+      <a class="version" href="../v.01/">v.01</a>
+      <a class="version" href="../v.02/">v.02</a>
+      <a class="version" href="../v.03/">v.03</a>
+      <a class="version" href="../v.04/">v.04</a>
+      <a class="version" href="../v.05/">v.05</a>
+      <a class="version" href="../v.06/">v.06</a>
+      <a class="version" href="../v.07/">v.07</a>
+      <a class="version" href="../v.08/">v.08</a>
+      <a class="version" href="../v.09/">v.09</a>
+      <a class="version" href="../v.10/">v.10</a>
+      <a class="version" href="../v.11/">v.11</a>
+      <a class="version" href="../v.12/">v.12</a>
+      <a class="version" href="../v.13/">v.13</a>
+      <a class="version" href="../v.14/">v.14</a>
+      <a class="version" href="../v.15/">v.15</a>
+      <a class="version" href="../v.16/">v.16</a>
+      <a class="version" href="../v.17/">v.17</a>
+      <a class="version" href="../v.18/">v.18</a>
+      <a class="version" href="../v.19/">v.19</a>
+      <a class="version" href="../v.20/">v.20</a>
+      <a class="version" href="../v.21/">v.21</a>
+      <a class="version" href="../v.22/">v.22</a>
+      <a class="version" href="../v.23/">v.23</a>
+      <a class="version" href="../v.24/">v.24</a>
+      <a class="version" href="../v.25/">v.25</a>
+      <a class="version" href="../v.02-1/" aria-current="page">v.02-1</a>
+    </nav>
+  </footer>
+  <script type="module" src="./abyss/start.js"></script>
+</body>
+</html>
