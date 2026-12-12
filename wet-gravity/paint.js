@@ -123,7 +123,7 @@ out vec2 uv;
 out vec3 normal;
 out vec3 position;
 out vec3 across;
-flat out vec2 brush;
+flat out vec4 brush;
 
 float noise(vec2 p) { return textureLod(textureNoise,p/256.,0.).r-.5; }
 
@@ -163,8 +163,8 @@ void main() {
   uv=vec2(gl_VertexID/width,gl_VertexID%width)/divisions;
   int row=gl_InstanceID+firstStroke;
   float seed=texelFetch(spines,ivec2(1,row),0).w;
-  vec2 traits=texelFetch(spines,ivec2(2,row),0).xy;
-  brush=vec2(traits.x,seed);
+  vec4 traits=texelFetch(spines,ivec2(2,row),0);
+  brush=vec4(traits.x,seed,traits.zw);
   position=surface(uv,seed,traits.y);
   #ifdef SHADOW_PASS
   gl_Position=vec4(fromLight(position),-position.z*.095,1.);
@@ -192,7 +192,7 @@ in vec2 uv;
 in vec3 normal;
 in vec3 position;
 in vec3 across;
-flat in vec2 brush;
+flat in vec4 brush;
 out vec4 result;
 
 vec4 grain(vec2 p) { return texture(textureNoise,p/256.)-.5; }
@@ -220,6 +220,14 @@ void main(){
   vec3 color=texture(oils,(tile+clamp(t,.006,.994))/3.,-.9).rgb;
   vec4 ridge=grain(vec2(seed*2.+uv.x*5.,t.y*(99.+fract(seed)*72.)));
   vec4 streak=grain(vec2(seed+uv.x*14.,t.y*335.));
+  // A vein of the older paint stays inside the new brushstroke. Its
+  // edges follow the same bristles and ridges as the surrounding oil.
+  vec2 oldTile=vec2(mod(brush.z,3.),floor(brush.z/3.));
+  vec3 oldOil=texture(oils,(oldTile+clamp(t,.006,.994))/3.,-.9).rgb;
+  float seam=.24+.52*fract(seed*8.1)+.065*sin(uv.x*5.+seed);
+  float band=abs(t.y-seam)+.108*ridge.y+.064*streak.g+.037*fleck.r;
+  float vein=1.-smoothstep(.036,.158,band-.13*(brush.w-.69));
+  color=mix(color,oldOil,brush.w*vein);
   // Knife lips catch the key light on one edge and cut into the paint
   // on the other. Drier patches are granular, less reflective and pale.
   float lip=grain(vec2(seed+uv.x*3.,t.y*54.)).b;

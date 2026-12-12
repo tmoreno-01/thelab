@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#211e19">
+<title>Wet Gravity v.03 — LifeAfterLogic Lab</title>
+<meta name="description" content="Wet Gravity · Inheritance. Each stroke grows, winds through its neighbours and retreats. Its colour and direction survive in new paint. Drag to stir the paint.">
+<link rel="icon" href="../../../media/lifeafterlogic-mark.svg">
+<style>
+* { box-sizing:border-box }
+:root { color:#1c1b18; background:#f7f6f2; font:500 13px/1 'Helvetica Neue',Helvetica,Arial,sans-serif; -webkit-font-smoothing:antialiased }
+body { margin:0; height:100vh; height:100dvh; color:#fff; background:#211e19; overflow:hidden }
+main { position:absolute; inset:0; background:center/cover no-repeat; cursor:none }
+canvas { width:100%; height:100%; display:block; touch-action:none }
+footer, .identity, nav, button, a { display:flex; align-items:center }
+footer { position:absolute; inset:auto 0 0; justify-content:space-between; gap:5px; padding:0 max(24px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left)); pointer-events:none }
+button, a { color:inherit; font:inherit; text-decoration:none; justify-content:center; background:none; padding:0; border:0; cursor:pointer; gap:9px; min-height:44px; user-select:none; -webkit-tap-highlight-color:transparent }
+button:focus-visible, a:focus-visible { outline:2px solid #fff; outline-offset:2px }
+svg { flex:none; width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linejoin:round; stroke-linecap:round }
+.identity,nav,#leave { height:50px; border-radius:25px; border:1px solid #ffffff38; background:#100e0ccd; -webkit-backdrop-filter:blur(15px); backdrop-filter:blur(15px); box-shadow:0 2px 16px #170b0621; opacity:0; transition:opacity .55s; pointer-events:none }
+.wake main { cursor:crosshair }
+.wake .identity, .wake nav, footer:focus-within .identity, footer:focus-within nav, .wake #leave, #leave:focus-visible { opacity:1; transition-duration:.16s; pointer-events:auto }
+.identity { padding:0 12px 0 15px }
+.lab { width:26px }
+.lab svg { width:19px; height:19px; fill:currentColor; stroke:none }
+.lab span, nav button span { display:none }
+h1 { margin:0; font-size:17px; font-weight:500; letter-spacing:-.04em }
+.separator { width:1px; height:17px; background:#ffffff50; margin:0 14px 0 11px }
+nav { padding:0 5px }
+nav button { width:44px; height:44px; border-radius:50% }
+.version { min-height:26px; border-radius:18px; padding:0 10px; color:#1c1b18; background:#faf9f6; font-size:11px; font-weight:600; letter-spacing:.02em; margin-left:5px }
+h1 + .version { margin-left:13px }
+.version:not([aria-current]) { color:#fff; background:transparent; border:1px solid #ffffff65 }
+#pause .start, #pause.paused .stop, [hidden] { display:none }
+#pause.paused .start { display:block }
+#leave { position:absolute; top:max(16px,env(safe-area-inset-top)); right:18px; width:50px }
+.project footer { display:none }
+#fallback { position:absolute; bottom:88px; left:16px; margin:0; padding:8px; background:#141310d4 }
+@media (hover:hover) {
+  nav button:hover, #leave:hover { background:#ffffff26 }
+  .version:hover, .lab:hover { opacity:.75 }
+}
+@media (max-width:530px) {
+  footer { padding:0 12px max(14px,env(safe-area-inset-bottom)) }
+  h1 { font-size:16px }
+  .separator { margin-inline:9px }
+  .identity { padding-inline:10px }
+  nav { padding-inline:1px }
+  nav button { width:40px }
+  .version { margin-left:4px; padding-inline:6px }
+  h1 + .version { margin-left:8px }
+}
+@media (max-width:389px) {
+  footer { padding-inline:7px }
+  .identity { padding-inline:7px }
+  .separator { margin-inline:6px }
+  nav button { width:36px }
+  h1 { font-size:15px }
+}
+@media (max-width:440px) {
+  h1, .separator { display:none }
+  .identity { padding-inline:7px }
+  .separator { margin-inline:5px }
+  footer { padding-inline:5px }
+  nav button { width:36px }
+}
+@media (max-width:350px) {
+  .version { padding-inline:5px; margin-left:3px }
+  h1 + .version { margin-left:4px }
+  .identity { padding-inline:5px }
+  nav button { width:33px }
+}
+@media (prefers-reduced-motion:reduce) { .identity,nav,#leave { transition:none } }
+</style>
+</head>
+<body>
+<main aria-label="Kinetic installation">
+  <canvas aria-label="Strokes grow, curl around each other and leave threads of colour in the next generation. Tap to form a whirlpool or drag to steer the currents."></canvas>
+  <button id="leave" hidden aria-label="Exit full screen" title="Exit full screen (Esc)"><svg viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg></button>
+  <p id="fallback" hidden>Still view · Enable WebGL 2 to see the work move.</p>
+</main>
+<footer>
+  <div class="identity">
+    <a class="lab" href="../../../" aria-label="Back to the Lab" title="Back to the Lab">
+      <svg viewBox="0 0 7 7" aria-hidden="true"><path d="M0 0H2V5H7V7H0ZM3 0H7V4H5V2H3Z"/></svg><span>lab</span>
+    </a>
+    <div class="separator"></div>
+    <h1>Wet Gravity</h1>
+    <a class="version" href="../v.01/" aria-label="Play version 01" title="v.01 — Travelling waves">v.01</a>
+    <a class="version" href="../v.02/" aria-label="Play version 02" title="v.02 — Interwoven currents">v.02</a>
+    <a class="version" href="../v.03/" aria-current="page" aria-label="Play version 03" title="v.03 — Inheritance">v.03</a>
+  </div>
+  <nav aria-label="Installation controls">
+    <button id="pause" title="Pause (Space)" aria-label="Pause">
+      <svg viewBox="0 0 24 24" class="stop" style="fill:currentColor;stroke:none"><path d="M5.5 4h4.4v16H5.5zm8.6 0h4.4v16h-4.4z"/></svg>
+      <svg viewBox="0 0 24 24" class="start" style="fill:currentColor"><path d="M6 4l13 8-13 8Z"/></svg><span>Pause</span>
+    </button>
+    <button id="shuffle" title="Recompose (R)" aria-label="Recompose">
+      <svg viewBox="0 0 24 24"><path d="M3 6h2c5 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4.5-3.4M14.5 9.4Q17 6 18 6h3m-3-3 3 3-3 3"/></svg><span>Recompose</span>
+    </button>
+    <button id="fullscreen" title="Full screen (F)" aria-label="Full screen">
+      <svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5m-6 0H4v-5"/></svg><span>Full screen</span>
+    </button>
+  </nav>
+</footer>
+<script src="./score.js?v=03"></script>
+<script src="./paint.js?v=03"></script>
+<script src="./installation.js?v=03"></script>
+</body>
+</html>

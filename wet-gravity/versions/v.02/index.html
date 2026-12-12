@@ -58,12 +58,18 @@ h1 + .version { margin-left:13px }
   nav button { width:36px }
   h1 { font-size:15px }
 }
-@media (max-width:350px) {
+@media (max-width:440px) {
   h1, .separator { display:none }
   .identity { padding-inline:7px }
   .separator { margin-inline:5px }
   footer { padding-inline:5px }
   nav button { width:36px }
+}
+@media (max-width:350px) {
+  .version { padding-inline:5px; margin-left:3px }
+  h1 + .version { margin-left:4px }
+  .identity { padding-inline:5px }
+  nav button { width:33px }
 }
 @media (prefers-reduced-motion:reduce) { .identity,nav,#leave { transition:none } }
 </style>
@@ -83,6 +89,7 @@ h1 + .version { margin-left:13px }
     <h1>Wet Gravity</h1>
     <a class="version" href="../v.01/" aria-label="Play version 01" title="v.01 — Travelling waves">v.01</a>
     <a class="version" href="../v.02/" aria-current="page" aria-label="Play version 02" title="v.02 — Interwoven currents">v.02</a>
+    <a class="version" href="../v.03/" aria-label="Play version 03" title="v.03 — Inheritance">v.03</a>
   </div>
   <nav aria-label="Installation controls">
     <button id="pause" title="Pause (Space)" aria-label="Pause">

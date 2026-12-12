@@ -4,12 +4,18 @@
 // z increases towards the viewer. One row per stroke feeds both cameras.
 const maxStrokes=164, slices=108, ribs=70, rowCount=slices+1;
 const score=new Float32Array(maxStrokes*rowCount*12);
-const strokes=[], currents=[], eddies=[];
+const strokes=[], currents=[], eddies=[], traces=[];
+const drift=new Float32Array(score.length);
+let fresh, remainder;
 const {sin,cos,abs,exp,sqrt,min,max,PI}=Math;
 const tau=2*PI;
 const mix=(a,b,f)=>a+(b-a)*f;
 const clamp=(x,low,high)=>min(high,max(low,x));
 const bell=x=>exp(-x*x);
+function ease(x) {
+  const u=clamp(x,0,1);
+  return min(1,u*u*u*(10+u*(-15+6*u)));
+}
 let random, broadCount, clock, nextWhorl, nextSurge, surge, lastTime;
 
 function randomSource(seed) {
@@ -117,7 +123,9 @@ function current(index,big) {
     py-=sin(angle-i*curve)*length/links;
   }
   const b=brush(pick(colours),width);
-  return {...b,joints,links,rest:length/links,angle,speed,pace:speed,
+  const lifetime=big ? range(15,24) : range(10,19);
+  return {...b,lifetime,age:random()*lifetime,growth:1,inheritance:b.colour,
+    shrinking:false,joints,links,rest:length/links,angle,speed,pace:speed,
     depth:z,turnRate:0,swirl:range(-.8,.8),nextTurn:range(-3,1),
     breath:range(.33,.69)*sign(),preferred:random()*tau};
 }
@@ -126,7 +134,9 @@ function compose(seed) {
   random=randomSource(seed);
   let count=96+Math.floor(random()*(maxStrokes-95));
   if(count===strokes.length) count=count===maxStrokes?96:count+1;
-  strokes.length=currents.length=eddies.length=0;
+  strokes.length=currents.length=eddies.length=traces.length=0;
+  fresh=true;
+  remainder=0;
   // Long, slow countercurrents cover the field beneath the free strokes.
   for(let i=0;i<6;i++)
     strokes.push({...brush([7,3,0,7,8,3][i],2.28),band:i,turn:i%2?1:-1});
@@ -147,11 +157,60 @@ function compose(seed) {
     strokes.push({...b,parent,span,offset:range(0,1-span),
       winding:range(1.7,5.65)*sign(),radius:parent.width*range(.76,1.47)+.18});
   }
-  nextWhorl=nextSurge=clock=-4;
+  // Start in the middle of a painting, with an earlier generation
+  // already present in the pigment.
+  clock=-4;
+  for(const b of currents) remember(b,clock);
+  for(const b of currents) inherit(b);
+  nextWhorl=nextSurge=clock;
   lastTime=0;
   for(let i=0;i<100;i++) step(.04);
 }
 
+
+// A receding stroke leaves a few wet prints of its path. The next
+// stroke born nearby picks up both a pigment and a direction. The
+// prints stay in paint space while the original stroke moves on.
+function remember(b,t) {
+  const ink=random()<.26 ? b.inheritance : b.colour;
+  for(let i=0;i<b.links;i+=4) {
+    const a=b.joints[i],c=b.joints[i+1];
+    traces.push({owner:b,x:a.x,y:a.y,angle:Math.atan2(a.y-c.y,a.x-c.x),ink,t});
+  }
+}
+function inherit(b) {
+  const p=b.joints[0];
+  let nearest=Infinity;
+  for(const mark of traces) {
+    if(mark.owner===b) continue;
+    const dx=p.x-mark.x,dy=p.y-mark.y;
+    const cost=dx*dx+dy*dy+max(0,clock-mark.t)*.28;
+    if(cost<nearest) {
+      nearest=cost;
+      b.inheritance=mark.ink;
+      b.bearing=mark.angle;
+    }
+  }
+}
+function grow(b,dt) {
+  b.age+=dt;
+  if(b.age>=b.lifetime) {
+    b.age-=b.lifetime;
+    b.lifetime*=range(.87,1.14);
+    b.lifetime=clamp(b.lifetime,11,25);
+    b.shrinking=false;
+    inherit(b);
+    b.colour=pick(companions[b.inheritance]);
+  }
+  const stage=b.age/b.lifetime;
+  if(!b.shrinking && stage>.73) {
+    b.shrinking=true;
+    remember(b,clock);
+  }
+  b.growth=ease(stage/.33)*ease((1-stage)/.27);
+  b.mass=ease(stage/.23)*ease((1-stage)/.23);
+  b.echo=1-ease(stage/.52);
+}
 
 // A spatial hash keeps interaction local. Each entry is a small section
 // of another brush, with its direction, depth and thickness.
@@ -162,9 +221,10 @@ function neighbours() {
   for(const bin of grid) bin.length=0;
   for(const b of currents){
     const p=b.joints;
-    for(let i=0;i<b.links;i+=2){
+    for(let i=0;i<b.links*b.growth;i+=2){
       const a=p[i],c=p[i+1];
       a.owner=b;
+      a.weight=b.mass*ease((b.growth-i/b.links)*5);
       a.sx=a.x; a.sy=a.y; a.sz=a.z;
       a.tx=(a.x-c.x)/b.rest; a.ty=(a.y-c.y)/b.rest;
       grid[row(a.y)*18+col(a.x)].push(a);
@@ -187,7 +247,7 @@ function forces(b,j,leading,dt) {
       if(distance>=radius*radius) continue;
       const z=j.z-other.sz;
       const overlap=1-distance/(radius*radius);
-      const weight=overlap*overlap/(1+z*z);
+      const weight=other.weight*overlap*overlap/(1+z*z);
       pressure+=weight;
       // At a crossing, separate in depth and deflect sideways. The
       // moving flanks of a wide stroke also draw nearby tips along.
@@ -221,14 +281,14 @@ function advance(b,dt) {
   const bank=(v,limit)=>max(0,1.65-v)-max(0,1.65+v-limit);
   const pullX=1.58*bank(head.x,24);
   const pullY=1.51*bank(head.y,9);
-  const vx=fx+pullX+.86*cos(b.preferred);
-  const vy=fy+pullY+.86*sin(b.preferred);
+  const vx=fx+pullX+.86*cos(b.preferred)+1.32*b.echo*cos(b.bearing);
+  const vy=fy+pullY+.86*sin(b.preferred)+1.32*b.echo*sin(b.bearing);
   const c=cos(b.angle),s=sin(b.angle);
   const error=Math.atan2(vy*c-vx*s,vx*c+vy*s);
   const spin=b.swirl+.42*sin(clock*b.tempo+b.phase);
   const limit=clamp(.75*b.pace/(b.width+.46),.67,1.78)+.24*min(2,abs(pullX)+abs(pullY));
   const rate=clamp(error*1.13+spin/(1+abs(pullX)+abs(pullY)),-limit,limit);
-  b.turnRate=mix(b.turnRate,rate,1-exp(-dt*3.2));
+  b.turnRate=mix(b.turnRate,rate,1-exp(-dt*2.13));
   b.angle+=dt*b.turnRate;
   const carried=clamp(.38*(fx*c+fy*s),-.47,1.18);
   // The passage of a current leaves a quieter region behind it.
@@ -237,7 +297,7 @@ function advance(b,dt) {
   const breath=sin(b.breath*clock+b.phase);
   const tempo=.86+.25*wave+.19*breath;
   const pace=(b.targetPace||b.speed)*tempo+carried-.065*abs(b.turnRate);
-  b.pace=mix(b.pace,clamp(pace,.41,3.9),1-exp(-dt*1.63));
+  b.pace=mix(b.pace,clamp(pace,.43,3.1),1-exp(-dt*1.17));
   head.x+=dt*b.pace*cos(b.angle);
   head.y+=dt*b.pace*sin(b.angle);
   head.lift=mix(head.lift,.65*(b.depth-head.z)+fz,1-exp(-dt*2.5));
@@ -264,7 +324,8 @@ function advance(b,dt) {
     const length=b.rest/max(.65,sqrt(rx*rx+ry*ry));
     const px=a.x+rx*length,py=a.y+ry*length;
     const mx=px-j.x,my=py-j.y;
-    const gain=min(1,dt*4.65/max(.0001,sqrt(mx*mx+my*my)));
+    const cap=dt*3.85;
+    const gain=cap/sqrt(cap*cap+mx*mx+my*my);
     j.x+=mx*gain; j.y+=my*gain;
     const travel=min(dt*b.pace/b.rest,1);
     j.lift=mix(j.lift,fz*.82-.24*j.z+.24*b.depth,1-exp(-dt*3));
@@ -275,13 +336,15 @@ function advance(b,dt) {
 function step(dt) {
   clock+=dt;
   weather(clock);
+  while(traces.length && clock-traces[0].t>9) traces.shift();
+  for(const b of currents) grow(b,dt);
   neighbours();
   for(const b of currents) advance(b,dt);
 }
 
 // Sample the same cubic spline for a stroke and its companions. Adjacent
 // sections share their tangent even when the rope folds sharply.
-function ribbon(b,start) {
+function ribbon(b,start,dt) {
   const current=b.parent||b;
   const p=current.joints;
   const time=clock*b.tempo, phase=time+b.phase;
@@ -289,6 +352,13 @@ function ribbon(b,start) {
   const from=b.parent ? b.offset*.55+.225*(1-b.span)+slip*.52 : 0;
   const span=b.span||1;
   const roll=sin(phase*.58);
+  // A younger filament unfurls from the flank of its parent. The
+  // thickening front travels along the body a little behind the tip.
+  const growth=b.parent ? ease(current.growth) : current.growth ?? 1;
+  const reach=.045+.955*growth;
+  const mass=b.parent ? current.mass*growth : current.mass ?? 1;
+  const lag=.073+.045*b.width;
+  const rootGain=1-exp(-dt/lag), tipGain=1-exp(-dt/(lag+.069));
   let offset=start;
   for(let j=0;j<=slices;j++,offset+=12){
     const u=j/slices;
@@ -303,7 +373,7 @@ function ribbon(b,start) {
       angle=.58*sin(drift*.46+phase*.32);
       width=b.width*(1+.18*cos(drift*.84));
     }else{
-      const t=(from+u*span)*current.links;
+      const t=(from+u*span)*current.links*reach;
       const i=min(current.links-1,Math.floor(t)),v=t-i;
       const a=p[max(0,i-1)],c=p[i],d=p[i+1],e=p[min(i+2,current.links)];
       const w0=(1-v)**3/6, w1=(4-6*v*v+3*v*v*v)/6;
@@ -314,7 +384,7 @@ function ribbon(b,start) {
       const squeeze=w0*a.pressure+w1*c.pressure+w2*d.pressure+w3*e.pressure;
       if(b.parent){
         const w=phase*.62+b.winding*u;
-        const r=b.radius*(.91+.32*sin(u*7.-phase*.69));
+        const r=b.radius*growth*(.91+.32*sin(u*7.-phase*.69));
         const k0=(1-v)*(1-v),k1=1+2*v*(1-v),k2=v*v;
         const dx=k0*(c.x-a.x)+k1*(d.x-c.x)+k2*(e.x-d.x);
         const dy=k0*(c.y-a.y)+k1*(d.y-c.y)+k2*(e.y-d.y);
@@ -322,34 +392,61 @@ function ribbon(b,start) {
         x-=dy*side; y+=dx*side;
         z+=r*sin(w)*1.04;
       }
-      z+=.47*sin(phase*.76-u*7.2)+.28*sin(4*u-phase*.51);
+      z+=reach*(.47*sin(phase*.76-u*7.2)+.28*sin(4*u-phase*.51));
       const belly=min(1,4*u,4*(1-u));
       const taper=mix(u<.5?b.head:b.tail,1,belly*(2-belly));
-      width=b.width*taper*(1+.27*sin(u*10.4-phase)+.19*cos(4*u+phase*.34))/
+      const bud=1+.24*bell((u-growth)*4.4);
+      const swell=1.16*mass*bud*(1-.38*u*(1-growth));
+      width=b.width*taper*swell*(1+.27*sin(u*10.4-phase)+.19*cos(4*u+phase*.34))/
         (1+.13*squeeze);
       angle=b.roll*(.86*cos(phase*.66-u*6.6)+.53*sin(u*10.4+phase*.54))+
         .32*roll+current.turnRate*.27*(1-u);
     }
-    score[offset]=x; score[offset+1]=y; score[offset+2]=z;
-    score[offset+3]=width; score[offset+4]=angle;
+    // Two stages of viscous drag remove abrupt changes in velocity at
+    // tight folds. The tip responds later than the root. At birth,
+    // initialise the new path while its cross section is still closed.
+    const gain=fresh || mass<.0005 ? 1 : mix(rootGain,tipGain,u);
+    filter(offset,x,gain);
+    filter(offset+1,y,gain);
+    filter(offset+2,z,gain);
+    filter(offset+3,width,gain);
+    filter(offset+4,angle,gain);
   }
   // The frame is taken from the final path, including the satellite
   // motion, so twisting light and pigment stay attached to the paint.
+  // Compress the cross section as the tangent vanishes at a hairpin.
+  // The bristles can turn over without flipping in a single frame.
+  const orient=fresh || mass<.0005 ? 1 : 1-exp(-dt/.064);
   for(let j=0;j<=slices;j++){
     const at=start+j*12;
-    const l=j===0 ? at : at-12;
-    const r=j===slices ? at : at+12;
+    const l=at-min(j,2)*12, r=at+min(slices-j,2)*12;
     const dx=score[r]-score[l],dy=score[r+1]-score[l+1];
-    const inv=1/max(.004,sqrt(dx*dx+dy*dy));
-    score[at+5]=-dy*inv; score[at+6]=dx*inv;
+    const inv=1/max(.042,sqrt(dx*dx+dy*dy));
+    score[at+5]=mix(score[at+5],-dy*inv,orient);
+    score[at+6]=mix(score[at+6],dx*inv,orient);
   }
   score[start+7]=b.seed; score[start+8]=b.colour; score[start+9]=roll;
+  score[start+10]=current.inheritance ?? b.colour;
+  score[start+11]=b.band!==undefined ? 0 : .69+.31*current.echo;
 }
 
+function filter(i,value,gain) {
+  drift[i]=mix(drift[i],value,gain);
+  score[i]=mix(score[i],drift[i],gain);
+}
+
+// The paint advances in fixed increments on high- and low-refresh
+// displays alike. The visible spline continues settling between steps.
 function animate(time) {
   const elapsed=time-lastTime;
-  const n=Math.ceil(elapsed*48);
-  for(let i=0;i<n;i++) step(elapsed/n);
+  if(!fresh && elapsed<=0) return;
   lastTime=time;
-  for(let i=0;i<strokes.length;i++) ribbon(strokes[i],i*rowCount*12);
+  const tick=1/90;
+  remainder+=elapsed*(2/3);
+  while(remainder>=tick) {
+    step(tick);
+    remainder-=tick;
+  }
+  for(let i=0;i<strokes.length;i++) ribbon(strokes[i],i*rowCount*12,elapsed);
+  fresh=false;
 }

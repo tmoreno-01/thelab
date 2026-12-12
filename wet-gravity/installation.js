@@ -166,8 +166,8 @@ function pace(delta) {
   frames++;
   if(elapsed<2400) return;
   const fps=1000*frames/elapsed;
-  if(fps<25) scale=Math.max(.55,scale-.15);
-  else if(fps>52) scale=Math.min(1,scale+.05);
+  if(fps<38) scale=Math.max(.55,scale-.12);
+  else if(fps>56) scale=Math.min(1,scale+.04);
   elapsed=frames=0;
 }
 function frame(now) {
@@ -175,7 +175,7 @@ function frame(now) {
   if(!draw) return;
   if (!paused && lastFrame) {
     pace(now-lastFrame);
-    time+=Math.min(.08,(now-lastFrame)/1000);
+    time+=Math.min(.066,(now-lastFrame)/1000);
   }
   lastFrame=now;
   draw();
