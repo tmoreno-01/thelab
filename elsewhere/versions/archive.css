@@ -1,0 +1,32 @@
+.history {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #deded9;
+  line-height: 1.55;
+}
+.history h2 {
+  margin: 0 0 12px;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.history p { margin: 4px 0; color: #565751 }
+.versions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.versions a {
+  display: grid;
+  place-items: center;
+  min-width: 56px;
+  min-height: 44px;
+  border: 1px solid #94958e;
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.versions a:hover { border-color: currentColor; background: #ebebe7 }
+.versions a[aria-current] { background: #242522; color: #fff; border-color: #242522 }
+.versions a:focus-visible { outline: 2px solid #242522; outline-offset: 3px }
