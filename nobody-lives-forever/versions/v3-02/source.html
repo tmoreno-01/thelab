@@ -97,7 +97,7 @@
  let sim=engine(Math.random()*4294967296),paused=false,visible=true,dirty=true,last=0,acc=0,speed=1,previousPointer=0,reportTime=0;
  function apply(){sim.setDensity(+$("density").value);sim.setPalette(+$("palette").value)}
  function draw(){sim.render(img.data);ctx.putImageData(img,0,0)}
- function report(){let s=sim.stats;$("status").textContent=s.mode+" / "+String(s.epoch).padStart(3,"0");$("detail").textContent=`${Math.round(s.active*100)}% material · ${s.topples.toLocaleString("en-GB")} phase intersections · ${s.pixel transitions.toLocaleString("en-GB")} reactions`;}
+ function report(){let s=sim.stats;$("status").textContent=s.mode+" / "+String(s.epoch).padStart(3,"0");$("detail").textContent=`${Math.round(s.active*100)}% material · ${s.topples.toLocaleString("en-GB")} phase intersections · ${s.reactions.toLocaleString("en-GB")} pixel transitions`;}
  function frame(now){requestAnimationFrame(frame);let dt=Math.min(75,now-(last||now));last=now;if(!paused&&visible&&!document.hidden){acc=Math.min(100,acc+dt*speed);let n=0;while(acc>=33.333&&n<1){sim.step();acc-=33.333;n++}if(n||dirty){draw();dirty=false}}else if(dirty){draw();dirty=false}if(now-reportTime>350){report();reportTime=now}}
  $("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"Play":"Pause";acc=0};
  $("restart").onclick=()=>{sim=engine(Math.random()*4294967296);apply();acc=0;dirty=true;report()};
