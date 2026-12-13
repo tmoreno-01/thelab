@@ -63,3 +63,50 @@ body.screens-ui>main{padding:24px clamp(16px,3vw,48px) 50px;min-width:0}
 .screens-ui .wind-layer .control,.screens-ui .wind-layer .palette-row{display:flex;flex-direction:column;align-items:stretch;gap:7px}
 .screens-ui .control-group>.control-actions{padding:0;border:0}
 .screens-ui .control-grid .control-heading span:first-child{color:var(--ui-muted)}
+
+/* v2 — compact adjustment workspace. Keep the live stage in view while settings scroll. */
+body.screens-ui>header{height:48px}
+body.screens-ui>main{padding:12px clamp(12px,2vw,32px) 24px}
+.screens-ui h1{font-size:clamp(23px,2.5vw,34px);margin:3px 0 10px}
+.screens-ui .eyebrow{font-size:9px}
+.screens-ui .control-group,.screens-ui .strand-controls{padding:8px 0 10px}
+.screens-ui .control-group>h2{margin:0 0 6px}
+.screens-ui .control-grid,.screens-ui .strand-controls,.screens-ui .wind-mixer,.screens-ui #stripeControls{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:6px 14px}
+.screens-ui .control-grid label,.screens-ui .strand-controls label{font-size:11px;gap:3px;line-height:1.3}
+.screens-ui .control-grid label .control-label,.screens-ui .strand-controls label>span:first-child{font-size:11px;min-height:14px;gap:4px}
+.screens-ui .controls output,.screens-ui .strand-controls output{font-size:10px}
+.screens-ui .controls input[type=range]:not(.sr-range),.screens-ui .strand-controls input[type=range]{height:22px}
+.screens-ui .controls select,.screens-ui .switch select{height:29px;min-height:29px;padding:3px 6px;font-size:11px}
+.screens-ui .controls button,.screens-ui .strand-controls button,.screens-ui .tracking-info button{min-height:29px;padding:4px 8px;font-size:11px}
+.screens-ui .control-grid label:has(input[type=checkbox]),.screens-ui .controls .check-control,.screens-ui .controls .draw-toggle{min-height:29px;padding:2px 0}
+.screens-ui .control-actions,.screens-ui .ui-actions,.screens-ui .controls .actions,.screens-ui .controls .palette-actions{gap:5px}
+.screens-ui .wind-mixer,.screens-ui #stripeControls,.screens-ui .wind-layer{padding:8px}
+.screens-ui .wind-layer .control,.screens-ui .wind-layer .palette-row{gap:3px}
+.screens-ui .wind-layers{gap:8px}
+.screens-ui .switch{padding:5px 0;margin-bottom:7px;gap:8px}
+.screens-ui .sphere-dial{width:48px;height:48px}
+.screens-ui .sphere-dial i{top:5px;height:12px;transform-origin:2px 19px}
+.screens-ui .meta{margin:16px 0 24px;gap:12px}
+.screens-ui .details>.ui-description{margin:8px 0}
+.screens-ui .tracking-panel{margin-block:6px 10px}
+.screens-ui .tracking-panel .camera-box{width:min(100%,180px)}
+.screens-ui #stage:not(:fullscreen):not(.expanded){
+ position:sticky;top:0;z-index:5;margin-inline:auto;max-width: min(100%, 138vh);max-width:min(100%,138svh);box-shadow:0 6px 0 var(--ui-bg);
+}
+.screens-ui[data-artwork="pressure-field"] #stage:not(:fullscreen):not(.expanded){max-width:min(100%,179svh)}
+.screens-ui[data-artwork="soft-contact"] #stage:not(:fullscreen):not(.expanded){max-width:min(100%,calc(46svh * var(--aspect,3)))}
+.screens-ui[data-artwork="chromatic-reef"] #stage:not(:fullscreen):not(.expanded){height:42svh;min-height:0;max-height:420px;max-width:min(100%,145svh)}
+html:has(body.screens-ui[data-artwork]){scroll-padding-top:48svh}
+.screens-ui[data-artwork] #stage:not(:fullscreen):not(.expanded)+.controls{margin-top:6px}
+.screens-ui[data-hub] #mount{min-height:0}
+.screens-ui[data-hub] .frame{min-height:0}
+@media(max-width:650px){
+ body.screens-ui>header{height:42px}
+ body.screens-ui>main{padding:8px 12px 20px}
+ .screens-ui .control-grid,.screens-ui .strand-controls,.screens-ui .wind-mixer,.screens-ui #stripeControls{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px}
+ .screens-ui .controls input[type=range]:not(.sr-range),.screens-ui .strand-controls input[type=range]{height:30px}
+ .screens-ui .controls select,.screens-ui .controls button,.screens-ui .strand-controls button{min-height:34px}
+ .screens-ui #stage:not(:fullscreen):not(.expanded){max-width:100%}
+ .screens-ui[data-artwork="chromatic-reef"] #stage:not(:fullscreen):not(.expanded){height:32svh}
+}
+@media(max-width:340px){.screens-ui .control-grid,.screens-ui .strand-controls,.screens-ui .wind-mixer,.screens-ui #stripeControls{grid-template-columns:1fr}}
