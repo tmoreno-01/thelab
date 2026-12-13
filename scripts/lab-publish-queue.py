@@ -250,7 +250,24 @@ def reconcile_homepage(number, p, current, paths):
         return False
     api("PATCH", ROOT + "/git/refs/heads/" + urllib.parse.quote(p["head"]["ref"], safe="/"), {"sha": new, "force": False})
     log(f"PR #{number}: automatically reconciled independent homepage tile edits.")
-    return True
+    return new
+
+def wait_reconciled(number, expected_head, expected_base, fetch=None, pause=None):
+    """A successful ref update can return stale mergeable=False for several seconds."""
+    fetch = fetch or (lambda: api("GET", ROOT + f"/pulls/{number}"))
+    pause = pause or time.sleep
+    p = None
+    for attempt in range(16):
+        if attempt:
+            pause(2)
+        p = fetch()
+        if not eligible(p):
+            return p, False
+        if (p["head"]["sha"] == expected_head
+                and p["base"]["sha"] == expected_base
+                and p.get("mergeable") is True):
+            return p, True
+    return p, False
 
 def self_test():
     a = '  <a class="project-tile" href="a/"><div>V.01</div></a>'
@@ -264,7 +281,24 @@ def self_test():
     assert apply_tile_patch(a + "\n" + a, patch) is None
     assert apply_tile_patch(a, "@@ -1 +1 @@\n-" + a + "\n+" + bb) is None
     assert apply_tile_patch(a, "@@ -1 +1 @@\n-other\n+bad") is None
-    print("Homepage reconciliation tests passed")
+    def sample(head, mergeable, base="base", state="open"):
+        return {"state": state, "draft": False, "author_association": "OWNER",
+                "head": {"sha": head, "ref": PREFIX + "test", "repo": {"full_name": REPO}},
+                "base": {"ref": "main", "sha": base}, "labels": [{"name": LABEL}],
+                "mergeable": mergeable}
+    # A stale false (even with the new SHA) must not be mistaken for a conflict.
+    for replies in (
+        [sample("old", False), sample("new", False), sample("new", None), sample("new", True)],
+        [sample("new", True, "old-base"), sample("new", True)],
+    ):
+        it = iter(replies)
+        p, ok = wait_reconciled(1, "new", "base", lambda: next(it), lambda _: None)
+        assert ok and p["head"]["sha"] == "new"
+    _, ok = wait_reconciled(1, "new", "base", lambda: sample("new", False), lambda _: None)
+    assert not ok
+    _, ok = wait_reconciled(1, "new", "base", lambda: sample("new", True, state="closed"), lambda _: None)
+    assert not ok
+    print("Homepage reconciliation and stale mergeability tests passed")
 
 def run():
     ensure_label()
@@ -296,12 +330,12 @@ def run():
             continue
         if p.get("mergeable") is False:
             try:
-                if reconcile_homepage(number, p, current, paths):
-                    for _ in range(12):
-                        p = api("GET", ROOT + f"/pulls/{number}")
-                        if p.get("mergeable") is not None:
-                            break
-                        time.sleep(2)
+                reconciled_head = reconcile_homepage(number, p, current, paths)
+                if reconciled_head:
+                    p, confirmed = wait_reconciled(number, reconciled_head, current)
+                    if not confirmed:
+                        log(f"PR #{number}: reconciled branch still awaiting GitHub confirmation; keep ready for next scan.")
+                        continue
             except (APIError, ValueError, KeyError, UnicodeError) as exc:
                 log(f"PR #{number}: conservative reconciliation skipped: {exc}")
         if not eligible(p):
