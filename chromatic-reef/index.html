@@ -12,7 +12,7 @@
 <label class="palette-row">Collisions <select id="collisionMode"><option value="fast">Fast (recommended)</option><option value="detail">Detailed</option><option value="off">Off</option></select></label><p class="colour-hint">Fast keeps strand separation; Detailed adds the more expensive midpoint checks.</p><label class="palette-row">Render scale <select id="renderScale"><option value="auto">Adaptive (recommended)</option><option value="high">Full resolution</option><option value="low">Performance</option></select></label><div class="control-heading interaction-heading"><span>02 / Colour</span><span>Live palette</span></div><label class="palette-row">Palette <select id="paletteSelect"><option value="reef">Chromatic reef</option><option value="electric">Electric violet</option><option value="ember">Ember</option><option value="ocean">Deep ocean</option><option value="pastel">Opalescent</option><option value="mono">Ivory</option><option value="custom">Custom</option></select></label><div id="swatches" class="swatches" aria-label="Editable palette colours"></div><label class="palette-row">Distribution <select id="distribution"><option value="territories">Organic territories</option><option value="islands">Irregular islands</option><option value="speckles">Individual strands</option><option value="stripes">Flowing bands</option><option value="gradient">Directional gradient</option><option value="mosaic">Broken mosaic</option><option value="height">By strand height</option><option value="mixed">Mixed clusters</option></select></label>
 <label class="control">Colour count <input id="count" type="range" min="1" max="9" value="9"><output id="countO">9</output></label><label class="control">Patch size <input id="patch" type="range" min="20" max="200" value="100"><output id="patchO">100%</output></label><label class="control">Scatter <input id="scatter" type="range" min="0" max="100" value="12"><output id="scatterO">12%</output></label><label class="control">Dominance <input id="dominance" type="range" min="0" max="100" value="0"><output id="dominanceO">0%</output></label><label class="control">Colour drift <input id="colour" type="range" min="0" max="200" value="90"><output id="colourO">90%</output></label><p class="colour-hint">Drift morphs colour assignments into new seeded patterns. Zero freezes the layout.</p><label class="control">Colour blend <input id="blend" type="range" min="0" max="100" value="45"><output id="blendO">45%</output></label><div class="palette-actions"><button id="shuffle" type="button">Shuffle palette</button><button id="reseedColour" type="button">Randomise layout</button><button id="freezeColour" type="button">Freeze drift</button></div>
 <div class="control-heading interaction-heading"><span>03 / Interaction</span><span>Live input</span></div><label class="control">Hand reach <input id="reach" type="range" min="50" max="200" value="100"><output id="reachO">100%</output></label><label class="control">Hand force <input id="force" type="range" min="25" max="200" value="110"><output id="forceO">110%</output></label><div class="actions"><button id="new">New reef</button><button id="capture">Save still</button><button id="defaults">Reset settings</button></div></div></section>
-<section class="versions"><div class="eyebrow">Versions</div><a class="version" data-version="v.01" href="./versions/v.01/">V.01</a> <a class="version" data-version="v.02" href="./versions/v.02/">V.02</a> <a class="version" data-version="v.03" href="./versions/v.03/">V.03</a> <a class="version" data-version="v.04" href="./versions/v.04/">V.04</a> <a class="version" data-version="v.05" href="./versions/v.05/">V.05</a> <a class="version" data-version="v.06" href="./versions/v.06/">V.06</a> <a class="version" data-version="v.07" href="./versions/v.07/">V.07</a> <a class="version" data-version="v.08" href="./versions/v.08/">V.08</a> <a class="version" data-version="v.09" aria-current="page" href="./versions/v.09/">V.09 — current</a><p class="version-note">V.01: procedural curves. V.02: anchored Verlet strands, spatial-grid contact separation, real shadow mapping, micro-ribbed materials. V.03: independent local gusts, strand-level variation and two-hand velocity-sensitive displacement with live landmarks. V.04: denser populations, adaptive landmark filtering, swept hand wakes, softer studio illumination and refined controls. V.05: editable colour palettes, flowing chromatic territories, improved landmark smoothing and continuous hand contact. V.06: independent colour distributions, reseeding, evolving patterns, selectable wind and expanded density range; improved sampled contacts. V.07: occupied-cell collision broadphase, optional detailed contacts, cached wind and cheaper geometry/shadow evaluation. V.08: circular strand sections, rounded hollow lips, smoother taper and material normals; adaptive mesh detail. V.09: live spatial wind-scale control with eased transitions and scale-aware wind caching. Intersections can still occur.</p></section><footer>LifeAfterLogic / The Lab</footer></main>
+<section class="versions"><div class="eyebrow">Versions</div><a class="version" data-version="v.01" href="./versions/v.01/">V.01</a> <a class="version" data-version="v.02" href="./versions/v.02/">V.02</a> <a class="version" data-version="v.03" href="./versions/v.03/">V.03</a> <a class="version" data-version="v.04" href="./versions/v.04/">V.04</a> <a class="version" data-version="v.05" href="./versions/v.05/">V.05</a> <a class="version" data-version="v.06" href="./versions/v.06/">V.06</a> <a class="version" data-version="v.07" href="./versions/v.07/">V.07</a> <a class="version" data-version="v.08" href="./versions/v.08/">V.08</a> <a class="version" data-version="v.09" aria-current="page" href="./versions/v.09/">V.09 — current</a><p class="version-note">V.01: procedural curves. V.02: anchored Verlet strands, spatial-grid contact separation, real shadow mapping, micro-ribbed materials. V.03: independent local gusts, strand-level variation and two-hand velocity-sensitive displacement with live landmarks. V.04: denser populations, adaptive landmark filtering, swept hand wakes, softer studio illumination and refined controls. V.05: editable colour palettes, flowing chromatic territories, improved landmark smoothing and continuous hand contact. V.06: independent colour distributions, reseeding, evolving patterns, selectable wind and expanded density range; improved sampled contacts. V.07: occupied-cell collision broadphase, optional detailed contacts, cached wind and cheaper geometry/shadow evaluation. V.08: circular strand sections, rounded hollow lips, smoother taper and material normals; adaptive mesh detail. V.09: live spatial wind-scale control, smoother spline centre lines, finer axial and radial subdivisions, and continuous tube frames. Intersections can still occur.</p></section><footer>LifeAfterLogic / The Lab</footer></main>
 <script>
 'use strict';
 const archived=location.pathname.includes('/versions/');
@@ -77,35 +77,49 @@ out vec3 normal,world,base;
 out vec2 uv;
 out float height;
 vec4 getP(int k){int i=gl_InstanceID*8+k;return texelFetch(strands,ivec2(i%512,i/512),0);}
-vec3 path(float t,out vec3 tangent){
+vec3 path(float t,out vec3 tangent,out float speed){
 float x=clamp(t,0.,1.)*6.;int i=min(int(floor(x)),5);float f=x-float(i);
-vec3 a=getP(max(i-1,0)).xyz,b=getP(i).xyz,c=getP(i+1).xyz,d=getP(min(i+2,6)).xyz;
-vec3 q=2.*a-5.*b+4.*c-d,r=-a+3.*b-3.*c+d;vec3 cubic=.5*((2.*b)+(-a+c)*f+q*f*f+r*f*f*f);tangent=normalize(mix(c-b,.5*((-a+c)+2.*q*f+3.*r*f*f),.48)+vec3(0.,0.,.00001));return mix(mix(b,c,f),cubic,.48);
+vec3 b=getP(i).xyz,c=getP(i+1).xyz;
+vec3 a=i==0?2.*b-c:getP(i-1).xyz,d=i==5?2.*c-b:getP(i+2).xyz;
+float f2=f*f,f3=f2*f;
+vec3 q=2.*a-5.*b+4.*c-d,r=-a+3.*b-3.*c+d;
+vec3 cat=.5*(2.*b+(-a+c)*f+q*f2+r*f3);
+vec3 catD=.5*((-a+c)+2.*q*f+3.*r*f2);
+vec3 spline=(a*(1.-3.*f+3.*f2-f3)+b*(4.-6.*f2+3.*f3)+c*(1.+3.*f+3.*f2-3.*f3)+d*f3)/6.;
+vec3 splineD=(a*(-3.+6.*f-3.*f2)+b*(-12.*f+9.*f2)+c*(3.+6.*f-9.*f2)+d*3.*f2)/6.;
+vec3 derivative=mix(splineD,catD,.22);
+speed=max(length(derivative)*6.,.01);
+tangent=normalize(derivative+vec3(0.,0.,.000001));
+return mix(spline,cat,.22);
 }
 vec3 lightProject(vec3 p){return vec3((p.xy+vec2(.65,-.52)*p.z)/(view+vec2(3.))*2.,-p.z*.36+dot(p.xy,vec2(.055,-.045)));}
 void main(){
-float t=min(mesh.x,1.);vec3 tangent;vec3 c=path(t,tangent);
-vec3 ref=abs(tangent.x)<.96?vec3(1.,0.,0.):vec3(0.,1.,0.);
-vec3 n=normalize(cross(tangent,ref)),b=cross(tangent,n);float theta=mesh.y;
+float t=min(mesh.x,1.);vec3 tangent;float curveSpeed;vec3 c=path(t,tangent,curveSpeed);
+// Rotate an upright circular frame continuously onto the tangent.
+// Unlike switching reference axes near horizontal bends, this avoids twisting adjacent rings.
+float invZ=1./max(1.+tangent.z,.00001);
+vec3 n=tangent.z>-.9999?normalize(vec3(1.-tangent.x*tangent.x*invZ,-tangent.x*tangent.y*invZ,-tangent.x)):vec3(0.,-1.,0.);
+vec3 b=normalize(cross(tangent,n));float theta=mesh.y;
 vec3 radial=cos(theta)*n+sin(theta)*b;
 vec4 mat=getP(7);
 // Full circular cross section, with a broad soft body and a smooth taper.
-float profile=.78+.22*sin(t*2.45+.45);
-float radius=mat.w*profile*(1.+.009*sin(theta*3.+t*7.));
+float belly=sin(t*3.14159265359);
+float profile=.85+.15*belly*belly;
+float radius=mat.w*profile;
 float ring=mesh.x;
 vec3 surfaceNormal=radial;
 if(ring>1.0001){
   // A rounded toroidal lip, followed by a short inner wall.
   float a=clamp((ring-1.)/.2,0.,1.)*3.14159265359;
-  float outer=mat.w*(.78+.22*sin(2.9));
+  float outer=mat.w*.85;
   radius=outer*(.79+.21*cos(a));
   c+=tangent*outer*.21*sin(a);
   surfaceNormal=normalize(radial*cos(a)+tangent*sin(a));
   if(ring>1.2001){c-=tangent*outer*.62*clamp((ring-1.2)/.05,0.,1.);surfaceNormal=-radial;}
 }else{
   // Match the surface normal to the changing radius, easing the slope at the lip.
-  float slope=.22*2.45*cos(t*2.45+.45)*mat.w*6./max(length(getP(6).xyz-getP(0).xyz)*6.,.01);
-  surfaceNormal=normalize(radial-tangent*slope*(1.-smoothstep(.83,1.,t)));
+  float slope=.15*3.14159265359*sin(2.*3.14159265359*t)*mat.w/curveSpeed;
+  surfaceNormal=normalize(radial-tangent*slope);
 }
 world=c+radial*radius;
 normal=surfaceNormal;
@@ -288,7 +302,7 @@ function buildMesh(sides,segs,lipSteps){const array=gl.createVertexArray();gl.bi
 for(const s of rings)for(let j=0;j<=sides;j++)v.push(s,j/sides*Math.PI*2);
 for(let k=0;k<rings.length-1;k++)for(let j=0;j<sides;j++){let a=k*(sides+1)+j,b=a+sides+1;ix.push(a,b,a+1,b,b+1,a+1);}
 let vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);let ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ix),gl.STATIC_DRAW);return {array,count:ix.length,sides,rings:rings.length};}
-function setup(){program=makeProgram(FS);depthProgram=makeProgram(DEPTH);roundMesh=buildMesh(16,12,5);lightMesh=buildMesh(12,10,4);const shadows=buildMesh(8,8,3);vao=roundMesh.array;indices=roundMesh.count;shadowVAO=shadows.array;shadowIndices=shadows.count;
+function setup(){program=makeProgram(FS);depthProgram=makeProgram(DEPTH);roundMesh=buildMesh(20,24,6);lightMesh=buildMesh(14,18,4);const shadows=buildMesh(8,12,3);vao=roundMesh.array;indices=roundMesh.count;shadowVAO=shadows.array;shadowIndices=shadows.count;
 texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
 shadowTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,shadowSize,shadowSize,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shadowTexture,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Shadow framebuffer unavailable');gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.enable(gl.DEPTH_TEST);
@@ -296,7 +310,7 @@ fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebuffer
 function render(){
 gl.bindVertexArray(shadowVAO);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
 gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,shadowSize,shadowSize);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(depthProgram.p);gl.uniform2f(depthProgram.view,worldW,worldH);gl.uniform1i(depthProgram.pass,1);gl.uniform1i(depthProgram.strands,0);gl.drawElementsInstanced(gl.TRIANGLES,shadowIndices,gl.UNSIGNED_SHORT,0,N);
-const meshChoice=(renderMode==='low'||(renderMode==='auto'&&resolutionScale<.80))?lightMesh:roundMesh;gl.bindVertexArray(meshChoice.array);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.018,.032,.026,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program.p);gl.uniform2f(program.view,worldW,worldH);gl.uniform1i(program.pass,0);gl.uniform1i(program.strands,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(program.shadow,1);gl.uniform1f(program.texel,1/shadowSize);gl.drawElementsInstanced(gl.TRIANGLES,meshChoice.count,gl.UNSIGNED_SHORT,0,N);dirty=false;
+const meshChoice=(renderMode==='low'||(renderMode==='auto'&&resolutionScale<.90))?lightMesh:roundMesh;gl.bindVertexArray(meshChoice.array);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.018,.032,.026,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program.p);gl.uniform2f(program.view,worldW,worldH);gl.uniform1i(program.pass,0);gl.uniform1i(program.strands,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(program.shadow,1);gl.uniform1f(program.texel,1/shadowSize);gl.drawElementsInstanced(gl.TRIANGLES,meshChoice.count,gl.UNSIGNED_SHORT,0,N);dirty=false;
 }
 function resizeBuffer(){let w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;let dpr=Math.min(devicePixelRatio||1,w<700?1.5:2,Math.sqrt(2200000/(w*h)))*(renderMode==='high'?1:renderMode==='low'?.70:resolutionScale);const cw=Math.max(1,Math.round(w*dpr)),ch=Math.max(1,Math.round(h*dpr));if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}dirty=true;}
 function resize(){resizePending=false;if(!program)return;let w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;resizeBuffer();worldH=6.5;worldW=worldH*w/h;createPopulation();}
