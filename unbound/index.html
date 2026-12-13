@@ -261,7 +261,7 @@ let openingCheck=0;
 function finishOpen(slot,restore=true){if(!slot.book)return;const b=slot.book;engine.hingeClose(slot,restore);b.opening=null;b.openCooldown=clock+2.5;b.rx=Infinity;openByBook.delete(b.i);slot.book=null;slot.group.visible=false}
 function beginOpen(slot,b){
 const trigger=b.openImpulse||0;b.openImpulse=0;slot.trigger=trigger;slot.book=b;b.opening=slot;openByBook.set(b.i,slot);b.rx=Infinity;slot.group.visible=true;
-slot.age=0;slot.openTime=r(.22,.82);slot.holdTime=r(.9,2.8);slot.closeTime=r(.45,1.45);slot.angle=Math.min(2.85,Math.max(.65,.78+trigger*1.65+r(-.10,.12)));slot.total=slot.openTime+slot.holdTime+slot.closeTime;slot.turns=slot.angle<1.25?0:Math.floor(r(1,5));if(Math.random()<.25)slot.turns=0;slot.startPage=2+2*Math.floor(r(1,180));slot.fraction=r(.12,.83);slot.paperTone=Math.floor(r(0,4));slot.flutter=r(.02,.075);slot.seed=r(0,6.28);slot.page=-1;slot.pageTravel=0;slot.prevAngle=0;slot.turnEnergy=0;
+slot.age=0;slot.openTime=r(.22,.82);slot.holdTime=r(.9,2.8);slot.closeTime=r(.45,1.45);slot.angle=Math.min(2.85,Math.max(.65,.78+trigger*1.65+r(-.10,.12)));slot.total=slot.openTime+slot.holdTime+slot.closeTime;slot.turns=slot.angle<1.25?0:Math.floor(r(1,5));if(Math.random()<.25)slot.turns=0;slot.startPage=2+2*Math.floor(r(1,180));slot.fraction=r(.12,.83);slot.paperTone=Math.floor(r(0,4));slot.flutter=r(.02,.075);slot.seed=r(0,6.28);slot.page=-1;slot.pageTravel=0;slot.prevAngle=0;slot.turnEnergy=0;slot.pageClear=true;
 setTile(slot.coverMap,ca,b.binding);setTile(slot.edgeMap,pa,b.paper);setTile(slot.spineMap,sa,b.binding);
 slot.edge.color.set(bindingColour(b.binding));slot.outer.color.setScalar(Math.max(.70,b.shade));engine.hingeOpen(slot,b);slot.measured=0;
 }
@@ -287,10 +287,10 @@ const curl=Math.sin(angle*.5)*.07*w,fl=slot.flutter*Math.sin(angle*.5),phase=slo
 // Leaves use the same hinge origin as the physical covers.
 slot.right.mesh.position.set(hingeX,0,0);bendLeaf(slot.right,pw,pd,bottom+rightH+.009,0,curl*.34,fl*.22,phase);
 const inner=-t*.5-leftH-.009;slot.left.mesh.position.set(0,inner,0);bendLeaf(slot.left,pw,pd,0,0,-Math.min(.010,curl*.2),fl*.12,phase+1);
-const turnAngle=angle*ease((p.turnPhase-.025)/.955);slot.turn.mesh.visible=p.turning&&angle>.85&&engine.leafClear(slot,turnAngle,pw,pd,bottom+rightH+.018);if(slot.turn.mesh.visible){slot.turn.mesh.position.set(hingeX,0,0);bendLeaf(slot.turn,pw,pd,bottom+rightH+.018,turnAngle,Math.sin(turnAngle)*pw*.22,fl,phase+2)}
+const turnAngle=angle*ease((p.turnPhase-.025)/.955);slot.turn.mesh.visible=p.turning&&angle>.85&&slot.pageClear;if(slot.turn.mesh.visible){slot.turn.mesh.position.set(hingeX,0,0);bendLeaf(slot.turn,pw,pd,bottom+rightH+.018,turnAngle,Math.sin(turnAngle)*pw*.22,fl,phase+2)}
 }
 function updateOpenings(dt){
-for(const slot of openSlots){if(!slot.book)continue;if(books[slot.book.i]!==slot.book){finishOpen(slot,false);continue}slot.age+=dt;slot.prevLidP.copy(slot.lidP);slot.prevLidQ.copy(slot.lidQ);const lp=slot.lid.translation(),lq=slot.lid.rotation();slot.lidP.set(lp.x,lp.y,lp.z);slot.lidQ.set(lq.x,lq.y,lq.z,lq.w);slot.measured=engine.lidAngle(slot);const delta=Math.abs(slot.measured-slot.prevAngle),angularSpeed=delta/Math.max(dt,.001);slot.prevAngle=slot.measured;slot.turnEnergy=Math.min(3,slot.turnEnergy*Math.exp(-dt*1.8)+delta*1.5+(slot.book.recentHit||0)*dt*.18);const closing=slot.age>slot.openTime+slot.holdTime;if(!closing&&slot.measured>.85&&slot.turns>0&&slot.turnEnergy>.035)slot.pageTravel=Math.min(slot.turns,slot.pageTravel+dt*Math.min(2.8,slot.turnEnergy*1.5+angularSpeed*.12));
+for(const slot of openSlots){if(!slot.book)continue;if(books[slot.book.i]!==slot.book){finishOpen(slot,false);continue}slot.age+=dt;slot.prevLidP.copy(slot.lidP);slot.prevLidQ.copy(slot.lidQ);const lp=slot.lid.translation(),lq=slot.lid.rotation();slot.lidP.set(lp.x,lp.y,lp.z);slot.lidQ.set(lq.x,lq.y,lq.z,lq.w);slot.measured=engine.lidAngle(slot);const delta=Math.abs(slot.measured-slot.prevAngle),angularSpeed=delta/Math.max(dt,.001);slot.prevAngle=slot.measured;slot.turnEnergy=Math.min(3,slot.turnEnergy*Math.exp(-dt*1.8)+delta*1.5+(slot.book.recentHit||0)*dt*.18);const closing=slot.age>slot.openTime+slot.holdTime;if(!closing&&slot.measured>.85&&slot.turns>0&&slot.turnEnergy>.035){const next=Math.min(slot.turns,slot.pageTravel+dt*Math.min(2.8,slot.turnEnergy*1.5+angularSpeed*.12)),phase=next-Math.floor(next),b=slot.book,t=Math.min(.047,b.h*.18),width=Math.max(.2,b.w-.10),depth=b.d-.085,y=-b.h*.5+t+Math.max(.018,b.h-2*t-.015)-slot.leftH+.018;slot.pageClear=engine.leafClear(slot,slot.measured*ease((phase-.025)/.955),width,depth,y);if(slot.pageClear)slot.pageTravel=next}else slot.pageClear=false;
 const target=closing?0:slot.angle*Math.sin(Math.min(1,slot.age/slot.openTime)*Math.PI*.5);
 slot.joint.configureMotorPosition(target,closing?7:7.5,closing?2.2:1.45);
 if(closing&&slot.measured<.025&&slot.age>slot.openTime+slot.holdTime+.25&&Math.hypot(slot.lid.angvel().x-slot.book.body.angvel().x,slot.lid.angvel().y-slot.book.body.angvel().y,slot.lid.angvel().z-slot.book.body.angvel().z)<.45){finishOpen(slot);continue}}
@@ -300,7 +300,7 @@ const cell=Math.max(1.4,bookScale*1.7),gx=Math.ceil(W/cell)+2,gz=Math.ceil(H/cel
 let candidates=[];
 for(const b of books){const k=key(cx(b.x),cz(b.z));let list=buckets.get(k);if(!list)buckets.set(k,list=[]);list.push(b);
 if(b.opening||b.openImpulse<.18||(b.openCooldown||0)>clock||b.y<.18||Math.abs(b.x)>W*.5-b.w*.8||Math.abs(b.z)>H*.5-b.d*.6)continue;
-const speed=Math.hypot(b.vx,b.vz),spin=Math.abs(b.rv)+Math.abs(b.pv);
+const up=1-2*(b.q.x*b.q.x+b.q.z*b.q.z);if(up<.05)continue;const speed=Math.hypot(b.vx,b.vz),spin=Math.abs(b.rv)+Math.abs(b.pv);
 if(speed<.13&&spin<.085&&(b.recentHit||0)<.30)continue;
 candidates.push(b)}
 candidates.sort((a,b)=>(b.openImpulse+(b.recentHit||0)*.16)-(a.openImpulse+(a.recentHit||0)*.16));
