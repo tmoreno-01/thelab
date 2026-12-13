@@ -9,7 +9,7 @@
  let pixels=new Uint8Array(N),target=new Uint8Array(N),owner=new Uint8Array(N),oldOwner=new Uint8Array(N),scar=new Uint8Array(N),age=new Uint8Array(N),tick=0,epochs=0,exchanges=0,repairs=0,recalls=0,palette=0,density=1,phase=0,deadline=380,patches=[],archives=[],seams=[],pulse=[],field=[];
  const phaseNames=["Interlaced","Inversion front","Fold / unfold","Cross-grain","Recollection","Unspooling"];
  function partition(){let list=[{x:0,y:0,w:W,h:H,d:0}];for(let k=0;k<18;k++){let ix=0,best=-1;for(let j=0;j<list.length;j++){let q=list[j],score=q.w*q.h*(.65+rng()*.6);if(q.w<42&&q.h<42)continue;if(score>best){best=score;ix=j}}let q=list[ix],vertical=q.w>q.h*1.5||(q.w>70&&q.h>60&&rng()<.62);let length=vertical?q.w:q.h;if(length<42)continue;let split=Math.round(length*(.29+rng()*.42)/4)*4;split=cl(split,20,length-20);let a={...q,d:q.d+1},b={...q,d:q.d+1};if(vertical){a.w=split;b.x+=split;b.w-=split}else{a.h=split;b.y+=split;b.h-=split}list.splice(ix,1,a,b)}
- return list.map((q,i)=>({...q,id:i+1,kind:ri(11),a:2+ri(7),b:4+ri(13),scale:1+ri(3),offset:ri(300),accent:8+ri(4),ink:ri(3),dir:ri(4),speed:1+ri(4),bend:ri(4),polarity:ri(2),quiet:rng()<.14}));
+ return list.map((q,i)=>({...q,id:i+1,kind:ri(11),a:2+ri(7),b:4+ri(13),scale:1+ri(3),offset:ri(300),accent:8+ri(4),ink:ri(3),dir:ri(4),speed:1+ri(4),bend:ri(4),polarity:ri(2),quiet:rng()<.18}));
  }
  function initial(){return [
  {x:0,y:0,w:180,h:192,kind:2,a:3,b:12,scale:1,offset:0,accent:8,ink:0,dir:0,speed:1,bend:1,polarity:0},
@@ -26,7 +26,7 @@
  // Integer-lattice grammars with interleaved macro bands and small woven cells.
  function glyph(p,x,y,t){
  let X=x-p.x,Y=y-p.y,rx=X,ry=Y;if(p.dir&1){let z=X;X=Y;Y=z}if(p.dir&2)X=-X;
- let a=p.a,b=p.b,s=p.scale,T=Math.floor(t*p.speed/8)+p.offset;
+ let a=p.a,b=p.b,s=p.scale,T=Math.floor(t*p.speed/18)+p.offset;
  let fold=Math.floor(Math.sin((Y+p.offset)*.055+T*.013)*p.bend*8)+Math.floor(Math.sin((Y+X*.17)*.027)*6),u=X+fold,v=Y;
  let stripe=mod(u+Math.floor(v/b)*a+T,2*b),cross=mod(v+Math.floor(u/b)*a-T,2*b),c=0,hi=6,lo=1;
  if(p.quiet){return mod(u+T,23)<1&&mod(v,7)<4?3:0}
@@ -46,6 +46,8 @@
  // Architectural edge detail and occasional dense pigment bands.
  let edge=Math.min(rx,ry,p.w-1-rx,p.h-1-ry);if(edge===0)return p.ink===2?5:0;if(edge===1&&p.ink===2)return 7;
  if(p.polarity&&c<8)c=7-c;
+ if(c>=5&&c<8&&p.kind!==3&&p.kind!==6&&mod(Math.floor((rx+p.offset)/Math.max(16,p.b*3))+Math.floor(ry/Math.max(14,p.b*2)),11)===0)c=p.accent;
+ if(p.kind===9&&mod(Math.floor(ry/Math.max(12,p.b*2)),5)===3&&c>=4&&c<8)c=p.accent;
  return cl(c,0,11)
  }
  function rebuild(){target.fill(0);oldOwner.set(owner);owner.fill(0);for(let p of patches)for(let y=p.y;y<p.y+p.h;y++)for(let x=p.x;x<p.x+p.w;x++){let i=y*W+x;target[i]=glyph(p,x,y,tick);owner[i]=p.id}}
@@ -54,20 +56,24 @@
  if(phase===4&&archives.length>2){patches=archives[ri(archives.length-1)].map(p=>({...p,offset:p.offset+ri(100),accent:8+ri(4)}));recalls++}
  else if(phase===2||phase===5){patches=partition();for(let p of patches)p.polarity=rng()<.12?1:0}
  else for(let p of patches){if(rng()<.32){p.kind=(p.kind+1+ri(10))%11;p.dir=ri(4);p.a=2+ri(6);p.b=5+ri(13)}if(phase===1&&rng()<.45)p.polarity^=1;if(phase===3)p.dir^=1;p.accent=8+ri(4)}
- for(let i=0;i<5;i++)seams.push({x:ri(W),y:ri(H),axis:ri(2),dir:ri(2)?1:-1,life:80+ri(140),width:2+ri(7),speed:1+ri(3)});
+ for(let i=0;i<3;i++)seams.push({x:ri(W),y:ri(H),axis:ri(2),dir:ri(2)?1:-1,life:80+ri(140),width:2+ri(7),speed:1+ri(3)});
  rebuild();
  }
  // Margolus block permutations: the prior image itself is the source, not a new overlay.
  function rotate(i,j,k,l,dir){let v=pixels[i];if(dir){pixels[i]=pixels[k];pixels[k]=pixels[l];pixels[l]=pixels[j];pixels[j]=v}else{pixels[i]=pixels[j];pixels[j]=pixels[l];pixels[l]=pixels[k];pixels[k]=v}exchanges+=4;scar[i]=scar[j]=scar[k]=scar[l]=Math.min(200,scar[i]+14)}
- function step(){tick++;if(tick>=deadline)choosePhase();if(tick%5===0)rebuild();
- if(tick%23===0){let p=patches[ri(patches.length)];seams.push({x:p.x+ri(p.w),y:p.y+ri(p.h),axis:p.dir&1,dir:ri(2)?1:-1,life:45+ri(85),width:2+ri(6),speed:1+ri(3)})}
- if(seams.length>20)seams.splice(0,seams.length-20);
+ function step(){tick++;if(tick>=deadline)choosePhase();if(tick%6===0)rebuild();
+ if(tick%46===0){let p=patches[ri(patches.length)];seams.push({x:p.x+ri(p.w),y:p.y+ri(p.h),axis:p.dir&1,dir:ri(2)?1:-1,life:45+ri(85),width:2+ri(6),speed:1+ri(3)})}
+ if(seams.length>8)seams.splice(0,seams.length-8);
  for(let s of seams){s.life--;if(s.axis)s.y+=s.speed*s.dir;else s.x+=s.speed*s.dir}seams=seams.filter(s=>s.life>0&&s.x>-20&&s.x<W+20&&s.y>-20&&s.y<H+20);
  // Long cuts perform exact cyclic shifts on alternating stripes.
  for(let s of seams){let coord=s.axis?s.y:s.x,from=Math.max(0,Math.floor(coord-s.width)),to=Math.min(s.axis?H:W,Math.floor(coord+s.width));for(let c=from;c<to;c++){if((c+tick)%3===0)continue;if(s.axis){let row=c*W,dir=s.dir,first=pixels[row+(dir>0?W-1:0)];if(dir>0){for(let x=W-1;x>0;x--)pixels[row+x]=pixels[row+x-1];pixels[row]=first}else{for(let x=0;x<W-1;x++)pixels[row+x]=pixels[row+x+1];pixels[row+W-1]=first}exchanges+=W;for(let x=0;x<W;x+=5)scar[row+x]=60}else{let first=pixels[(s.dir>0?H-1:0)*W+c];if(s.dir>0){for(let y=H-1;y>0;y--)pixels[y*W+c]=pixels[(y-1)*W+c];pixels[c]=first}else{for(let y=0;y<H-1;y++)pixels[y*W+c]=pixels[(y+1)*W+c];pixels[(H-1)*W+c]=first}exchanges+=H;for(let y=0;y<H;y+=5)scar[y*W+c]=60}}}
- let o=tick&1;for(let y=o;y<H-1;y+=2)for(let x=o;x<W-1;x+=2){let i=y*W+x,j=i+1,k=i+W,l=k+1,noise=hash(x>>2,y>>2,tick>>3);let boundary=owner[i]!==owner[l],contrast=Math.abs(pixels[i]-pixels[l]);let threshold=(boundary?.16:.022)+(phase===3?.055:0)+(scar[i]>.0?.035:0);if(noise<threshold*density&&contrast>1)rotate(i,j,k,l,(x+y+tick+owner[i])&2)}
+ let o=tick&1;for(let y=o;y<H-1;y+=2)for(let x=o;x<W-1;x+=2){let i=y*W+x,j=i+1,k=i+W,l=k+1,noise=hash(x>>2,y>>2,tick>>3);let boundary=owner[i]!==owner[l],contrast=Math.abs(pixels[i]-pixels[l]);let threshold=(boundary?.045:.002)+(phase===3?.009:0)+(scar[i]>20?.020:0);if(noise<threshold*density&&contrast>1)rotate(i,j,k,l,(x+y+tick+owner[i])&2)}
  // Restoring the evolving weave competes with accumulated local disorder.
- for(let i=tick%3;i<N;i+=3){if(scar[i])scar[i]--;let x=i%W,y=i/W|0;let h=hash(x,y,tick>>1);let restore=scar[i]>12?.08:.30;if(phase===5)restore*=.66;if(pixels[i]!==target[i]&&h<restore){pixels[i]=target[i];repairs++;age[i]=0}else age[i]=Math.min(255,age[i]+1)}
+ for(let i=tick%2;i<N;i+=2)if(scar[i])scar[i]--;
+ // Repair coherent woven patches, not isolated random specks.
+ const shift=(tick%2)*2;for(let y=shift;y<H;y+=4)for(let x=shift;x<W;x+=4){let i=y*W+x,restore=scar[i]>20?.29:.80;if(phase===5)restore*=.75;if(hash(x>>2,y>>2,tick)<restore){for(let yy=y;yy<Math.min(H,y+4);yy++)for(let xx=x;xx<Math.min(W,x+4);xx++){let j=yy*W+xx;if(pixels[j]!==target[j]){pixels[j]=target[j];repairs++;age[j]=0}}}}
+ // The narrow boundary omitted by staggered blocks is also maintained.
+ if(shift)for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(x<2||y<2){let i=y*W+x;if(pixels[i]!==target[i]){pixels[i]=target[i];repairs++}}}
  for(let p of pulse){p.age++;let rad=p.age*3;for(let y=Math.max(0,p.y-rad-3|0);y<Math.min(H,p.y+rad+3|0);y++)for(let x=Math.max(0,p.x-rad-3|0);x<Math.min(W,p.x+rad+3|0);x++){let d=Math.abs(x-p.x)+Math.abs(y-p.y);if(Math.abs(d-rad)<2&&((x+y)&1)===0){let i=y*W+x;pixels[i]=p.color;scar[i]=85}}}pulse=pulse.filter(p=>p.age<65);
  }
  function render(out){let pal=palettes[palette];for(let i=0;i<N;i++){let c=pal[pixels[i]],k=i*4;out[k]=c[0];out[k+1]=c[1];out[k+2]=c[2];out[k+3]=255}}
