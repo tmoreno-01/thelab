@@ -16,7 +16,7 @@ let renderDPR=Math.min(devicePixelRatio,mobile?1.25:2);renderer.setPixelRatio(re
 stage.prepend(renderer.domElement);
 const camera=new T.OrthographicCamera(-W/2,W/2,H/2,-H/2,8,45);camera.position.set(0,38,0);camera.up.set(0,0,-1);camera.lookAt(0,0,0);
 scene.add(new T.HemisphereLight(0xe9e5df,0x211a13,.44));
-const key=new T.DirectionalLight(0xfff0df,2.40);key.position.set(-9,16,-6);key.castShadow=true;key.shadow.mapSize.set(mobile?1024:1536,mobile?1024:1536);Object.assign(key.shadow.camera,{left:-21,right:21,top:13,bottom:-13,near:2,far:40});key.shadow.bias=-.00028;key.shadow.normalBias=.018;key.shadow.radius=3;scene.add(key,key.target);
+const key=new T.DirectionalLight(0xfff0df,2.40);key.position.set(-9,16,-6);key.castShadow=true;key.shadow.mapSize.set(mobile?1024:1536,mobile?1024:1536);Object.assign(key.shadow.camera,{left:-21,right:21,top:13,bottom:-13,near:2,far:40});key.shadow.bias=-.00036;key.shadow.normalBias=.024;key.shadow.radius=3;scene.add(key,key.target);
 const fill=new T.DirectionalLight(0xdce4ef,.48);fill.position.set(11,10,6);scene.add(fill);const rim=new T.DirectionalLight(0xffe0bc,.29);rim.position.set(4,5,12);scene.add(rim);
 
 const studio=document.createElement('canvas');studio.width=512;studio.height=256;const sg=studio.getContext('2d');sg.fillStyle='#292624';sg.fillRect(0,0,512,256);
@@ -26,7 +26,7 @@ const envMap=new T.CanvasTexture(studio);envMap.colorSpace=T.SRGBColorSpace;envM
 
 const floor=new T.Mesh(new T.PlaneGeometry(100,100),new T.MeshStandardMaterial({color:0x29231e,roughness:1,metalness:0}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
 const colours=['#672c27','#923b3a','#2e4941','#40756a','#263746','#3d3035','#966335','#ba8546','#5e4431','#775037','#a02929','#264c49','#526145','#293647','#b28b53','#6a4531','#68241f','#372f2a','#657342','#9b694d','#355563','#773a4a','#ae9065','#282725'];
-const titles=["WHO OWNS YOUR ATTENTION?","WHAT DID WORK BUY US?","THE PRICE OF BEING SEEN","WHO BENEFITS FROM SILENCE?","THE ARCHIVE OF USELESS DREAMS","WHEN DID WE AGREE TO THIS?","A HISTORY OF POLITE VIOLENCE","THE MYTH OF ENOUGH","WHO TAUGHT US TO OBEY?","NOTHING CHANGES BY ITSELF","THE LONELINESS MACHINE","WHY DOES EVERYONE PRETEND?","LUXURY FOR THE FEW","THE PUBLIC PRIVATE SELF","ANATOMY OF A DISTRACTION","WHO GETS TO DISAPPEAR?","LIFE AFTER PRODUCTIVITY","THE ECONOMY OF EXHAUSTION","WHAT FREEDOM COSTS","THE INVENTION OF NORMAL","WHO PROFITS FROM YOUR FEAR?","HOW MUCH IS A LIFE WORTH?","THE CHILDREN OF DEBT","WHEN DID REST BECOME A SIN?","WHO DECIDES WHAT IS BEAUTIFUL?","THE MARKET FOR BELONGING","WHAT ARE WE WAITING FOR?","THE RIGHT TO BE FORGOTTEN","A GUIDE TO INVISIBLE LABOUR","WHY MUST WE BE USEFUL?","THE BUSINESS OF HOPE","WHO CAN AFFORD A FUTURE?","THE ART OF LOOKING AWAY","HOW TO SELL A MEMORY","A WORLD WITHOUT WITNESSES","THE FACTORY OF DESIRE","WHAT HAPPENED TO OUR TIME?","THE WEIGHT OF OTHER PEOPLE","THE PRIVATE COST OF PROGRESS","HOW TO MEASURE A HUMAN","WHO IS MISSING FROM HISTORY?","THE PRICE OF A QUIET LIFE","DO WE CHOOSE WHAT WE WANT?","THE INDUSTRY OF INSECURITY","WHEN DID HOME BECOME AN ASSET?","THE PEOPLE WE NEVER SEE","THE POLITICS OF BOREDOM","WHO OWNS THE SKY?","THE RIGHT TO DO NOTHING","THE INVENTION OF FAILURE","WHAT DO WE OWE EACH OTHER?","THE COST OF CONVENIENCE","EVERYTHING IS FOR SALE","THE FICTION OF MERIT","WHO PROFITS FROM THE FUTURE?","THE DISTANCE BETWEEN US","THE CULT OF BEING BUSY","WHAT COUNTS AS A GOOD LIFE?","THE AGE OF PERMANENT WAITING","THE LAST FREE THOUGHT","WHO BUILDS THE CITY?","THE COMFORT OF IGNORANCE","WHAT IF WE STOPPED GROWING?","THE THINGS WE CALL PROGRESS","THE RENT ON EXISTENCE","WHO IS ALLOWED TO BE ANGRY?","THE PRICE OF GOOD INTENTIONS","A SHORT HISTORY OF WANTING","WHY ARE WE STILL AFRAID?","THE OWNERS OF TOMORROW","HOW TO INHERIT A WORLD","THE WORK OF BEING HUMAN","WHERE DOES THE WASTE GO?","A MANUAL FOR OBEDIENCE","THE LIMITS OF EMPATHY","DOES EVERYONE DESERVE A VOICE?","THE CURRENCY OF APPROVAL","WHEN DID PRIVACY BECOME LUXURY?","THE COMMODITY OF CARE","WHAT DOES A BORDER PROTECT?","THE RIGHT TO CHANGE YOUR MIND","THE ILLUSION OF CHOICE","WHO PAYS FOR OUR COMFORT?","THE FUTURE WE WERE SOLD","WHAT MAKES A PERSON REAL?","THE INDUSTRY OF SELF IMPROVEMENT","THE POLITICS OF A FULL STOMACH","WHO CAN AFFORD TO SAY NO?","THE SILENCE AFTER THE NEWS","A SOCIETY WITHOUT AN AUDIENCE","THE COST OF BEING DIFFERENT","WHY ARE WE ALWAYS LATE?","WHAT IS LEFT OF COMMUNITY?","THE THINGS MONEY CANNOT BUY","WHO GETS A SECOND CHANCE?","THE WORLD WE PRETEND TO LIVE IN"];
+const titles=["A COUNTRY OF OPEN TABS","WHAT DID WORK BUY US?","THE QUIET INDUSTRY","WHO BENEFITS FROM SILENCE?","NOTHING PERSONAL","WHEN DID WE AGREE TO THIS?","AFTER THE LAST WAGE","THE MYTH OF ENOUGH","THE PURCHASE OF TIME","NOTHING CHANGES BY ITSELF","A SMALL THEORY OF WANT","WHY DOES EVERYONE PRETEND?","DEPARTMENT OF FORGOTTEN THINGS","THE PUBLIC PRIVATE SELF","THE RIGHT TO FAIL","WHO GETS TO DISAPPEAR?","SOMEWHERE ELSE","THE ECONOMY OF EXHAUSTION","THE HABIT OF OBEDIENCE","THE INVENTION OF NORMAL","A FUTURE IN ARREARS","HOW MUCH IS A LIFE WORTH?","IN PRAISE OF USELESS THINGS","WHEN DID REST BECOME A SIN?","THE WEIGHT OF A PROMISE","THE MARKET FOR BELONGING","ALL THIS FOR WHAT?","THE RIGHT TO BE FORGOTTEN","A GUIDE TO NOT BELONGING","WHY MUST WE BE USEFUL?","THE AGE OF THE SUBSTITUTE","WHO CAN AFFORD A FUTURE?","NOBODY IS WATCHING","HOW TO SELL A MEMORY","A ROOM WITHOUT OWNERS","THE FACTORY OF DESIRE","THE FICTION OF THE SELF","THE WEIGHT OF OTHER PEOPLE","ORDINARY EXTINCTIONS","HOW TO MEASURE A HUMAN","TERMS OF EXISTENCE","THE PRICE OF A QUIET LIFE","THINGS WE LEARNED TO IGNORE","THE INDUSTRY OF INSECURITY","THE LONG WAY HOME","THE PEOPLE WE NEVER SEE","THE LAST UNPAID HOUR","WHO OWNS THE SKY?","THE PRICE OF BEING GOOD","THE INVENTION OF FAILURE","ANATOMY OF A COMFORT","THE COST OF CONVENIENCE","FUTURE PERFECT","THE FICTION OF MERIT","NOTES FROM THE WAITING ROOM","THE DISTANCE BETWEEN US","THE POLITICS OF SMALL TALK","WHAT COUNTS AS A GOOD LIFE?","A WORLD ON LOAN","THE LAST FREE THOUGHT","THE FALSE EXIT","THE COMFORT OF IGNORANCE","INSTRUCTIONS FOR A VANISHING CITY","THE THINGS WE CALL PROGRESS","ANOTHER KIND OF POVERTY","WHO IS ALLOWED TO BE ANGRY?","THE SILENT MAJORITY OF THINGS","A SHORT HISTORY OF WANTING","AFTER THE APPLAUSE","THE OWNERS OF TOMORROW","THE RIGHT TO BE BORING","THE WORK OF BEING HUMAN","WHAT REMAINS OF TOMORROW","A MANUAL FOR OBEDIENCE","THE WORK OF PRETENDING","DOES EVERYONE DESERVE A VOICE?","EVERYTHING EXCEPT TIME","WHEN DID PRIVACY BECOME LUXURY?","AN INDEX OF ABSENCES","WHAT DOES A BORDER PROTECT?","THE UNFINISHED PERSON","THE ILLUSION OF CHOICE","WHEN THE LIGHTS GO OUT","THE FUTURE WE WERE SOLD","A LIFE IN FOOTNOTES","THE INDUSTRY OF SELF IMPROVEMENT","THE OTHER SIDE OF ENOUGH","WHO CAN AFFORD TO SAY NO?","THIRTY YEARS OF MAYBE","A SOCIETY WITHOUT AN AUDIENCE","A BRIEF HISTORY OF ALMOST","WHY ARE WE ALWAYS LATE?","THE PEOPLE INSIDE THE NUMBERS","THE THINGS MONEY CANNOT BUY","THE THINGS WE WERE PROMISED","THE WORLD WE PRETEND TO LIVE IN"];
 const titleDeck=Array.from({length:titles.length},(_,i)=>i);for(let i=titleDeck.length-1;i>0;i--){const j=Math.floor(r(0,i+1));[titleDeck[i],titleDeck[j]]=[titleDeck[j],titleDeck[i]]}
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function texture(c){const x=new T.CanvasTexture(c);x.colorSpace=T.SRGBColorSpace;x.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return x}
@@ -34,28 +34,28 @@ function rgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),pars
 // Fine local texture only: no coherent low-frequency noise or cloudy colour masks.
 function grain(c,col,amount,type=-1){
 const g=c.getContext('2d'),w=c.width,h=c.height,base=rgb(col),im=g.createImageData(w,h);
-const fabric=type===1||type===5,leather=[0,4,9,11].includes(type),paper=[3,6,8,10].includes(type)||type===-1;
+const fabric=[1,5,12,15].includes(type),leather=[0,4,9,11].includes(type),paper=[3,6,8,10,13,14,16,17].includes(type)||type===-1;
 for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,edge=Math.min(x,y,w-1-x,h-1-y),wear=Math.max(0,1-edge/Math.max(2,w*.012))*7;
 const noise=(Math.random()-.5)*amount*.52;
-const weave=fabric?((x%4===0?-.9:.35)+(y%4===0?-1.0:.4)):0;
+const weave=fabric?((x%5===0?-1.5:.38)+(y%6===0?-1.2:.3)):0;
 const pores=leather&&Math.random()<.08?-3.5:0;
 const fibre=paper&&Math.random()<.03?2:0;
 const m=noise+weave+pores+fibre+wear;
 for(let k=0;k<3;k++)im.data[i+k]=Math.max(0,Math.min(255,base[k]+m));im.data[i+3]=255}
 g.putImageData(im,0,0);return g
 }
-const jacketColours=['#cec4ab','#bfb3a1','#d6c8ab','#cab59d','#947962','#9caca4','#b9b3a3','#c3a18b','#b2bcbd','#b18b7f','#8d9caa','#d3c8b5'];
+const jacketColours=['#e1d7b8','#bfb3a1','#d6c8ab','#cab59d','#947962','#9caca4','#b9b3a3','#c3a18b','#b2bcbd','#b18b7f','#8d9caa','#d3c8b5','#c3a745','#d2c6ad','#ad654b','#728b99','#d4d1bf','#b8bf91','#24292c','#e6dfd1','#98544d','#4d6469'];
 const BINDINGS=titles.length*3;
-function bindingType(i){return (i*7+Math.floor(i/11))%12}
-function bindingColour(i){const type=bindingType(i);return [3,6,8,10].includes(type)?jacketColours[(i*5+Math.floor(i/7))%jacketColours.length]:colours[(i*7+Math.floor(i/9)*5)%colours.length]}
+function bindingType(i){return (i*7+Math.floor(i/11))%18}
+function bindingColour(i){const type=bindingType(i);return [3,6,8,10,13,14,16,17].includes(type)?jacketColours[(i*5+Math.floor(i/7))%jacketColours.length]:colours[(i*7+Math.floor(i/9)*5)%colours.length]}
 function cover(i,spine=false){const type=bindingType(i),w=spine?112:320,h=480,scale=mobile?1.25:2,c=canvas(Math.round(w*scale),Math.round(h*scale)),g=grain(c,bindingColour(i),type===2?5:7,type);g.scale(scale,scale);
-const title=titles[i%titles.length],light=[3,6,8,10].includes(type);
+const title=titles[i%titles.length],light=[3,6,8,10,13,14,16,17].includes(type);
 
 // Discrete binding constructions. The centre stays clean and colour-stable.
 if(type===9){
 g.fillStyle='rgba(16,11,8,.32)';g.fillRect(0,0,w*.21,h);g.fillRect(w*.91,0,w*.09,h);
 g.strokeStyle='rgba(214,184,129,.40)';g.lineWidth=1;g.strokeRect(w*.23,8,w*.66,h-16);
-}else if(type===1||type===5){
+}else if([1,5,12,15].includes(type)){
 g.fillStyle='rgba(24,18,13,.065)';for(let x=0;x<w;x+=3.6)g.fillRect(x,0,.65,h);
 g.fillStyle='rgba(238,221,187,.065)';for(let y=0;y<h;y+=3.3)g.fillRect(0,y,w,.7);
 }else if(type===2||type===7){
@@ -65,6 +65,8 @@ for(let yy=-pitch;yy<h+pitch;yy+=pitch)for(let xx=-pitch;xx<w+pitch;xx+=pitch){
 const x=xx+((Math.round(yy/pitch)&1)?pitch*.5:0);
 g.beginPath();g.moveTo(x,yy-pitch*.34);g.quadraticCurveTo(x+pitch*.28,yy,x,yy+pitch*.34);g.quadraticCurveTo(x-pitch*.28,yy,x,yy-pitch*.34);g.stroke();
 }
+}else if([13,14,16,17].includes(type)){
+if(!spine){const dark=rgb(bindingColour(i)).reduce((a,b)=>a+b,0)/3<105;g.fillStyle=dark?'rgba(230,218,191,.18)':'rgba(37,49,52,.14)';if(type===13){g.beginPath();g.moveTo(0,h*.70);g.lineTo(w,h*.58);g.lineTo(w,h);g.lineTo(0,h);g.fill()}if(type===14){g.beginPath();g.arc(w*.85,h*.83,w*.42,0,6.283);g.fill()}if(type===16){g.fillRect(0,0,w*.09,h)}if(type===17){g.fillRect(w*.81,0,w*.19,h)}}
 }else if(light){
 if(i%3===0){g.fillStyle='rgba(45,61,65,.12)';g.fillRect(0,0,w*.045,h)}
 else if(i%3===1){g.fillStyle='rgba(86,58,42,.13)';g.fillRect(0,0,w*.085,h)}
@@ -78,16 +80,16 @@ g.strokeStyle=light?'rgba(65,45,27,.18)':'rgba(219,187,126,.20)';g.lineWidth=1;g
 for(let k=0;k<32;k++){const x=pick([r(0,8),r(w-8,w)]),y=r(0,h);g.strokeStyle=k%3?'rgba(217,186,139,.15)':'rgba(18,9,5,.16)';g.lineWidth=r(.4,1);g.beginPath();g.moveTo(x,y);g.lineTo(x+r(-1,1),y+r(1,7));g.stroke()}
 }
 const authors=['M. VALE','J. HART','A. REED','E. MORROW','N. FIELD','R. WARD','S. FINCH','L. GREY','I. SHAW','C. MOSS','D. HALE','T. WINTER'];
-const author=authors[(i*7+Math.floor(i/12))%authors.length];
+const author=authors[(i*7+Math.floor(i/12))%authors.length],typeface=type===13||type===16?'Arial':type===14||type===17?'Georgia':type===15?'Times New Roman':'Georgia',weight=type===14||type===15?'normal':'bold';
 
 function lettering(s,x,y,font,ink,maxWidth){g.font=font;g.textAlign='center';g.textBaseline='middle';const m=g.measureText(s);if(m.width>maxWidth){const size=parseFloat(font.match(/[\d.]+px/)[0]);g.font=font.replace(/[\d.]+px/,Math.max(5,size*maxWidth/m.width).toFixed(2)+'px')}g.fillStyle='rgba(11,6,3,.12)';g.fillText(s,x+.35,y+.4);g.fillStyle=ink;g.fillText(s,x,y)}
 function drawTitle(cx,cy,maxW,maxH,maxSize,minSize,maxLines,ink){
 const words=title.split(/\s+/);let fit=null;const safeW=maxW-6,safeH=maxH-6;
-for(let size=maxSize;size>=6;size--){g.font='bold '+size+'px Georgia';g.textAlign='center';g.textBaseline='middle';const lines=[];let line='',valid=true;
+for(let size=maxSize;size>=6;size--){g.font=weight+' '+size+'px '+typeface;g.textAlign='center';g.textBaseline='middle';const lines=[];let line='',valid=true;
 for(const word of words){if(g.measureText(word).width>safeW){valid=false;break}const candidate=line?line+' '+word:word;if(line&&g.measureText(candidate).width>safeW){lines.push(line);line=word}else line=candidate}
 if(line)lines.push(line);const spacing=size*1.14;const heights=lines.map(s=>{const m=g.measureText(s);return Math.max(size,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent||size)});if(valid&&lines.length<=maxLines&&(lines.length-1)*spacing+Math.max(...heights)<=safeH&&lines.every(s=>{const m=g.measureText(s);return Math.max(m.actualBoundingBoxLeft||0,m.actualBoundingBoxRight||0)<safeW*.5})){fit={lines,size,spacing};break}}
 if(!fit){const size=6;fit={lines:[title],size,spacing:8}}
-g.save();g.beginPath();g.rect(cx-maxW*.5,cy-maxH*.5,maxW,maxH);g.clip();fit.lines.forEach((line,j)=>lettering(line,cx,cy+(j-(fit.lines.length-1)*.5)*fit.spacing,'bold '+fit.size+'px Georgia',ink,safeW));g.restore()
+g.save();g.beginPath();g.rect(cx-maxW*.5,cy-maxH*.5,maxW,maxH);g.clip();fit.lines.forEach((line,j)=>lettering(line,cx,cy+(j-(fit.lines.length-1)*.5)*fit.spacing,weight+' '+fit.size+'px '+typeface,ink,safeW));g.restore()
 }
 if(spine){
 if([0,4,9,11].includes(type)&&i%3===0)for(const y of [14,h-14]){g.strokeStyle='rgba(193,161,104,.26)';g.lineWidth=.65;g.beginPath();g.moveTo(8,y);g.lineTo(w-8,y);g.stroke()}
@@ -96,8 +98,8 @@ g.save();g.translate(w*.5,h*.5);g.rotate(-Math.PI/2);drawTitle(0,0,h*.87,w*.75,3
 const style=(i*5+type)%12,hasLabel=i%31===0,base=rgb(bindingColour(i)),brightness=base[0]*.2126+base[1]*.7152+base[2]*.0722,ink=brightness>123?'#30241c':i%5===2?'#f2e5cb':'#e9cc92';
 if(style===0||style===3){g.strokeStyle=brightness>123?'rgba(54,40,27,.24)':'rgba(222,188,124,.34)';g.lineWidth=.85;g.strokeRect(15,17,w-30,h-34);if(style===0)g.strokeRect(20,22,w-40,h-44)}
 if(hasLabel){g.fillStyle='#e1d0ab';g.fillRect(w*.12,h*.17,w*.76,h*.48)}
-const cy=hasLabel?h*.41:style===7?h*.35:style===11?h*.50:h*.43;
-drawTitle(w/2,cy,w*(hasLabel?.69:.84),h*(hasLabel?.41:.49),style===4?43:39,12,5,hasLabel?'#322419':ink);
+const cy=hasLabel?h*.41:type===13?h*.33:type===16?h*.36:style===7?h*.35:style===11?h*.50:h*.43;
+drawTitle(w/2,cy,w*(hasLabel?.69:.84),h*(hasLabel?.41:.49),[13,14,16,17].includes(type)?46:style===4?43:39,12,5,hasLabel?'#322419':ink);
 if(![4,6,8,11].includes(style))lettering(author,w/2,h*.83,'14px Georgia',ink,w*.72);
 if(style===0||style===2||style===3)lettering(String(1924+(i*13)%75),w/2,h*.91,'10px Georgia',ink,w*.60);
 
@@ -110,8 +112,8 @@ const geo=new T.BoxGeometry(1,1,1,3,3,3),gp=geo.attributes.position,gn=geo.attri
 for(let i=0;i<gp.count;i++){const x=remap(gp.getX(i)),y=remap(gp.getY(i)),z=remap(gp.getZ(i)),a=Math.max(-.5+bevel,Math.min(.5-bevel,x)),b=Math.max(-.5+bevel,Math.min(.5-bevel,y)),c=Math.max(-.5+bevel,Math.min(.5-bevel,z)),dx=x-a,dy=y-b,dz=z-c,d=Math.hypot(dx,dy,dz)||1;gp.setXYZ(i,a+dx/d*bevel,b+dy/d*bevel,c+dz/d*bevel);gn.setXYZ(i,dx/d,dy/d,dz/d);guv.setXY(i,remap(guv.getX(i)-.5)+.5,remap(guv.getY(i)-.5)+.5)}
 
 function atlas(cols,rows,tw,th,count,make,rotate=false){
-const pad=8,c=canvas(cols*tw,rows*th),g=c.getContext('2d'),cell=canvas(tw-2*pad,th-2*pad),cg=cell.getContext('2d'),cw=cell.width,ch=cell.height;
-for(let i=0;i<count;i++){const t=make(i),x=i%cols*tw,y=Math.floor(i/cols)*th;cg.clearRect(0,0,cw,ch);if(rotate){cg.save();cg.translate(cw,0);cg.rotate(Math.PI/2);cg.drawImage(t.image,0,0,ch,cw);cg.restore()}else cg.drawImage(t.image,0,0,cw,ch);g.drawImage(cell,x+pad,y+pad);
+const pad=Math.min(20,Math.floor(Math.min(tw,th)*.14)),c=canvas(cols*tw,rows*th),g=c.getContext('2d'),cell=canvas(tw-2*pad,th-2*pad),cg=cell.getContext('2d'),cw=cell.width,ch=cell.height;
+for(let i=0;i<count;i++){const t=make(i),x=i%cols*tw,y=Math.floor(i/cols)*th;cg.clearRect(0,0,cw,ch);cg.imageSmoothingEnabled=true;cg.imageSmoothingQuality='high';if(rotate){cg.save();cg.translate(cw,0);cg.rotate(Math.PI/2);cg.drawImage(t.image,0,0,ch,cw);cg.restore()}else cg.drawImage(t.image,0,0,cw,ch);g.drawImage(cell,x+pad,y+pad);
 g.drawImage(cell,0,0,1,ch,x,y+pad,pad,ch);g.drawImage(cell,cw-1,0,1,ch,x+tw-pad,y+pad,pad,ch);g.drawImage(cell,0,0,cw,1,x+pad,y,cw,pad);g.drawImage(cell,0,ch-1,cw,1,x+pad,y+th-pad,cw,pad);
 for(const [sx,sy,dx,dy] of [[0,0,x,y],[cw-1,0,x+tw-pad,y],[0,ch-1,x,y+th-pad],[cw-1,ch-1,x+tw-pad,y+th-pad]])g.drawImage(cell,sx,sy,1,1,dx,dy,pad,pad);
 t.dispose()}
@@ -238,7 +240,7 @@ const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.castShadow=true;mes
 return {mesh,map,positions,U,V,geo}
 }
 function bendLeaf(leaf,w,d,y,angle,curl,flutter,phase){
-const {positions,U,V,geo}=leaf;
+const {positions,U,V,geo}=leaf;const prev=leaf.pose;if(prev&&Math.abs(prev[0]-w)+Math.abs(prev[1]-d)+Math.abs(prev[2]-y)+Math.abs(prev[3]-angle)+Math.abs(prev[4]-curl)+Math.abs(prev[5]-flutter)<.001&&flutter<.0015)return;leaf.pose=[w,d,y,angle,curl,flutter];
 for(let j=0;j<=V;j++){const v=j/V,z=(v-.5)*d;for(let i=0;i<=U;i++){const u=i/U,dist=w*u,k=(j*(U+1)+i)*3;
 const bend=curl*Math.sin(u*Math.PI)*(.7+.3*Math.sin(v*Math.PI)),wave=flutter*Math.sin(u*Math.PI*.5)**2*Math.sin(v*8+phase+u*3);
 positions[k]=Math.cos(angle)*dist-Math.sin(angle)*bend;
@@ -261,7 +263,7 @@ let openingCheck=0;
 function finishOpen(slot,restore=true){if(!slot.book)return;const b=slot.book;engine.hingeClose(slot,restore);b.opening=null;b.openCooldown=clock+.85;b.rx=Infinity;openByBook.delete(b.i);slot.book=null;slot.group.visible=false}
 function beginOpen(slot,b){
 const trigger=b.hingeKick||0;b.hingeKick=0;b.openImpulse=0;slot.trigger=trigger;slot.book=b;b.opening=slot;openByBook.set(b.i,slot);b.rx=Infinity;slot.group.visible=true;
-slot.age=0;slot.closedTime=0;slot.turns=4+Math.floor(r(0,5));slot.startPage=2+2*Math.floor(r(1,180));slot.fraction=r(.12,.83);slot.paperTone=Math.floor(r(0,4));slot.flutter=r(.02,.075);slot.seed=r(0,6.28);slot.page=-1;slot.pageTravel=0;slot.prevAngle=0;slot.turnEnergy=0;slot.pageClear=true;
+slot.age=0;slot.closedTime=0;slot.turns=4+Math.floor(r(0,5));slot.fraction=r(.09,.89);slot.startPage=2+2*Math.floor(slot.fraction*180);slot.paperTone=Math.floor(r(0,4));slot.flutter=r(.02,.075);slot.seed=r(0,6.28);slot.page=-1;slot.lastMeasured=0;slot.pageTravel=0;slot.prevAngle=0;slot.turnEnergy=0;slot.pageClear=true;
 setTile(slot.coverMap,ca,b.binding);setTile(slot.edgeMap,pa,b.paper);setTile(slot.spineMap,sa,b.binding);
 slot.edge.color.set(bindingColour(b.binding));slot.outer.color.setScalar(Math.max(.70,b.shade));engine.hingeOpen(slot,b);slot.measured=0;
 }
@@ -283,7 +285,7 @@ slot.leftBlock.scale.set(pw,leftH,pd);slot.leftBlock.position.set(pw*.5,-t*.5-le
 slot.rightBlock.scale.set(pw,rightH,pd);slot.rightBlock.position.set(hingeX+pw*.5,bottom+rightH*.5,0);
 const page=slot.startPage+p.turnIndex*2;
 if(slot.page!==page){slot.page=page;pagePrint(slot.left.map,titles[b.title],page,slot.paperTone);pagePrint(slot.right.map,titles[b.title],page+1,slot.paperTone);pagePrint(slot.turn.map,titles[b.title],page+2,slot.paperTone)}
-const curl=Math.sin(angle*.5)*.07*w,fl=slot.flutter*Math.sin(angle*.5),phase=slot.age*13+slot.seed;
+const curl=Math.sin(angle*.5)*.07*w,fl=slot.flutter*Math.sin(angle*.5)*Math.min(1,slot.turnEnergy*.55),phase=slot.age*13+slot.seed;
 // Leaves use the same hinge origin as the physical covers.
 slot.right.mesh.position.set(hingeX,0,0);bendLeaf(slot.right,pw,pd,bottom+rightH+.009,0,curl*.34,fl*.22,phase);
 const inner=-t*.5-leftH-.009;slot.left.mesh.position.set(0,inner,0);bendLeaf(slot.left,pw,pd,0,0,-Math.min(.010,curl*.2),fl*.12,phase+1);
