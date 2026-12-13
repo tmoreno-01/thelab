@@ -163,6 +163,8 @@ const U=14,V=7,geo=new T.BufferGeometry(),positions=new Float32Array((U+1)*(V+1)
 for(let j=0;j<=V;j++)for(let i=0;i<=U;i++){const k=j*(U+1)+i;uv[k*2]=i/U;uv[k*2+1]=1-j/V;if(i<U&&j<V){const a=k,b=a+1,c=a+U+1,d=c+1;indices.push(a,c,b,b,c,d)}}
 geo.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));geo.setAttribute('uv',new T.BufferAttribute(uv,2));geo.setIndex(indices);
 const map=texture(canvas(384,576)),mat=new T.MeshStandardMaterial({map,roughness:.97,side:T.DoubleSide,envMapIntensity:.45});
+mat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\nvec2 printedUv=vMapUv;\nif(!gl_FrontFacing)printedUv.x=1.0-printedUv.x;\nvec4 sampledDiffuseColor=texture2D(map,printedUv);\ndiffuseColor*=sampledDiffuseColor;\n#endif')};
+mat.customProgramCacheKey=()=> 'two-sided-readable-paper-v08';
 const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
 return {mesh,map,positions,U,V,geo}
 }
@@ -214,7 +216,7 @@ if(slot.page!==page){slot.page=page;pagePrint(slot.left.map,titles[b.title],page
 const curl=Math.sin(angle*.5)*.07*w,fl=slot.flutter*Math.sin(angle*.5),phase=slot.age*13+slot.seed;
 // Leaves use the same hinge origin as the physical covers.
 slot.right.mesh.position.set(hingeX,0,0);bendLeaf(slot.right,pw,pd,bottom+rightH+.009,0,curl*.34,fl*.22,phase);
-slot.left.mesh.position.set(hingeX,0,0);bendLeaf(slot.left,pw,pd,h*.5-t-leftH,angle,curl*.55,fl*.35,phase+1);
+const inner=-t*.5-leftH-.009;slot.left.mesh.position.set(hingeX-Math.sin(angle)*inner,0,0);bendLeaf(slot.left,pw,pd,h*.5-t*.5+Math.cos(angle)*inner,angle,-curl*.55,fl*.35,phase+1);
 slot.turn.mesh.visible=p.turning;if(p.turning){const turnAngle=angle*ease((p.turnPhase-.10)/.80);slot.turn.mesh.position.set(hingeX,0,0);bendLeaf(slot.turn,pw,pd,bottom+rightH+.018,turnAngle,Math.sin(turnAngle)*pw*.22,fl,phase+2)}
 }
 function updateOpenings(dt){
