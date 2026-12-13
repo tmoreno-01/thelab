@@ -359,12 +359,14 @@ def run():
         p = api("GET", ROOT + f"/pulls/{number}")
         if not eligible(p):
             continue
+        checked_head = p["head"]["sha"]
         paths = changed_paths(number)
         if any(protected_path(path) for path in paths):
             defer_pr(number, "This PR changes repository infrastructure; publish that separately after review.")
             continue
-        p = refreshed_pr(number)
-        if not eligible(p):
+        p = refreshed_pr(number, expected_head=checked_head)
+        if not eligible(p) or p["head"]["sha"] != checked_head:
+            log(f"PR #{number}: changed during validation; keep ready for next scan.")
             continue
         if p.get("mergeable") is False:
             try:
@@ -383,6 +385,12 @@ def run():
             log(f"PR #{number}: GitHub is still calculating mergeability; keep ready for next scan.")
             continue
         if p.get("mergeable") is not True:
+            # A branch that already contains main cannot have a content merge
+            # conflict. GitHub may still be recalculating, or a branch rule applies.
+            relation = api("GET", ROOT + "/compare/" + current + "..." + p["head"]["sha"])
+            if relation.get("behind_by") == 0:
+                log(f"PR #{number}: branch already contains main; retain ready label and retry later.")
+                continue
             defer_pr(number, "Genuine overlapping changes remain. Reconcile on the experiment branch, then requeue.")
             continue
         merged = merge_ready(number, p, current)
