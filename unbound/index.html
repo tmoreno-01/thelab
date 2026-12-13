@@ -208,13 +208,15 @@ const paperRotation=new T.Quaternion(),paperRelative=new T.Quaternion(),paperAxi
 function paperDimensions(slot){const b=slot.book,gutter=Math.min(.098,b.w*.18),width=Math.min(b.w-.025,Math.max(.15,b.w-.13)+gutter)*.998,depth=Math.max(.12,b.d-.085)*.998;return {width,depth,root:Math.min(width*.24,Math.max(width*.10,gutter)),thickness:Math.max(.004,width*.021)}}
 function startPaper(slot,angle,velocity){
  const b=slot.book,d=paperDimensions(slot),half=(d.width-d.root)*.5,center=d.root+half;
- paperRotation.copy(b.q).multiply(paperRelative.setFromAxisAngle(paperAxis,angle));
+ paperAxis.set(0,0,1);paperRotation.copy(b.q).multiply(paperRelative.setFromAxisAngle(paperAxis,angle));
  paperRoot.set(slot.hingeX,slot.hingeY,0).applyQuaternion(b.q);
  const x=b.x+paperRoot.x,y=b.y+paperRoot.y,z=b.z+paperRoot.z;
  paperOffset.set(center,0,0).applyQuaternion(paperRotation).add({x,y,z});
  if(!slot.paperShape||slot.paperShapeWidth!==d.width||slot.paperShapeDepth!==d.depth){slot.paperShape=new R.Cuboid(half,d.thickness,d.depth*.5);slot.paperShapeWidth=d.width;slot.paperShapeDepth=d.depth}
  // Refuse an initial release if the physical sheet would begin inside any other volume.
  if(world.intersectionWithShape(paperOffset,paperRotation,slot.paperShape,undefined,undefined,undefined,b.body))return false;
+ // Verify the short release path against external books, not the stack the sheet is leaving.
+ const from=angle>slot.measured*.5?slot.measured:0;for(let i=1;i<=3;i++){const a=from+(angle-from)*i/3;queryQ.copy(b.q).multiply(paperRelative.setFromAxisAngle(paperAxis,a));queryV.set(center,0,0).applyQuaternion(queryQ).add({x,y,z});if(world.intersectionWithShape(queryV,queryQ,slot.paperShape,undefined,undefined,slot.lidCollider,b.body))return false}
  paperAxis.set(0,0,1).applyQuaternion(b.q);
  const wx=b.pv+paperAxis.x*velocity,wy=b.av+paperAxis.y*velocity,wz=b.rv+paperAxis.z*velocity;
  const vx=b.vx+b.av*paperRoot.z-b.rv*paperRoot.y,vy=b.vy+b.rv*paperRoot.x-b.pv*paperRoot.z,vz=b.vz+b.pv*paperRoot.y-b.av*paperRoot.x;
@@ -222,17 +224,29 @@ function startPaper(slot,angle,velocity){
  slot.paperBody=rb;
  slot.paperCollider=world.createCollider(R.ColliderDesc.cuboid(half,d.thickness,d.depth*.5).setTranslation(center,0,0).setDensity(.24).setFriction(.44).setRestitution(0),rb);
  slot.paperJoint=world.createImpulseJoint(R.JointData.revolute({x:slot.hingeX,y:slot.hingeY,z:0},{x:0,y:0,z:0},{x:0,y:0,z:1}),b.body,rb,true);
- slot.paperJoint.setContactsEnabled(false);slot.paperLimit=Math.max(.02,slot.measured-.03);slot.paperJoint.setLimits(0,slot.paperLimit);rb.setAdditionalSolverIterations?.(4);slot.paperEnvelope=d.thickness;slot.paperAge=0;paperAxis.set(0,0,1);return true
+ slot.paperJoint.setContactsEnabled(false);slot.paperLimit=Math.max(.02,slot.measured-.03);slot.paperJoint.setLimits(0,slot.paperLimit);rb.setAdditionalSolverIterations?.(4);slot.paperEnvelope=d.thickness;slot.paperAge=0;slot.paperLanding=0;slot.paperP=new T.Vector3(x,y,z);slot.paperPrevP=slot.paperP.clone();slot.paperQ=paperRotation.clone();slot.paperPrevQ=slot.paperQ.clone();paperAxis.set(0,0,1);return true
 }
 function removePaper(slot){if(slot.paperJoint){world.removeImpulseJoint(slot.paperJoint,true);slot.paperJoint=null}if(slot.paperBody){world.removeRigidBody(slot.paperBody);slot.paperBody=null}slot.paperCollider=null}
 function readPaper(slot){
- const b=slot.book,p=slot.paperBody.rotation(),av=slot.paperBody.angvel();
+ const b=slot.book,p=slot.paperBody.rotation(),av=slot.paperBody.angvel(),pos=slot.paperBody.translation();slot.paperPrevP.copy(slot.paperP);slot.paperPrevQ.copy(slot.paperQ);slot.paperP.set(pos.x,pos.y,pos.z);slot.paperQ.set(p.x,p.y,p.z,p.w);
  paperRelative.copy(b.q).invert();paperRotation.set(p.x,p.y,p.z,p.w).premultiply(paperRelative);
  paperAxis.set(0,0,1).applyQuaternion(b.q);const sign=paperRotation.w<0?-1:1;
  return {angle:clamp(2*Math.atan2(paperRotation.z*sign,Math.abs(paperRotation.w)),0,slot.measured),velocity:(av.x-b.pv)*paperAxis.x+(av.y-b.av)*paperAxis.y+(av.z-b.rv)*paperAxis.z}
 }
 function updatePaperLimit(slot){const limit=Math.max(.02,slot.measured-.03);if(Math.abs(limit-slot.paperLimit)>.012){slot.paperJoint.setLimits(0,limit);slot.paperLimit=limit}}
-return{init,resize,step,hingeOpen,hingeClose,lidAngle,startPaper,removePaper,readPaper,updatePaperLimit,dispose(){world.free()}};
+// A conservative clearance envelope for the decorative bow of a resting stack.
+// Its rigid paper block already handles the flat surface. Only allow the raised bow
+// when that extra space is genuinely free of other books.
+function stackClear(slot,side){
+ const b=slot.book,w=Math.max(.15,b.w-.13),d=Math.max(.12,b.d-.085),gutter=Math.min(.098,b.w*.18),gap=Math.min(.008,b.h*.038),height=Math.max(.004,w*.115),A=slot.measured;
+ if(A<.12)return true;
+ if(!slot.stackShape||slot.stackShapeW!==w||slot.stackShapeD!==d){slot.stackShape=new R.Cuboid(w*.5,height*.5,d*.5);slot.stackShapeW=w;slot.stackShapeD=d}
+ const a=side?A:0,c=Math.cos(a),s=Math.sin(a),cx=gutter+w*.5,cy=side?gap*.48-height*.5:-gap*.48+height*.5;
+ queryV.set(slot.hingeX+c*cx-s*cy,slot.hingeY+s*cx+c*cy,0).applyQuaternion(b.q);queryV.x+=b.x;queryV.y+=b.y;queryV.z+=b.z;
+ queryQ.copy(b.q).multiply(tmpQ.setFromAxisAngle(zAxis,a));
+ return !world.intersectionWithShape(queryV,queryQ,slot.stackShape,undefined,undefined,slot.lidCollider,b.body,col=>!slot.paperCollider||col.handle!==slot.paperCollider.handle)
+}
+return{init,resize,step,hingeOpen,hingeClose,lidAngle,startPaper,removePaper,readPaper,updatePaperLimit,stackClear,dispose(){world.free()}};
 }
 let activeCount=DEFAULT_COUNT,perLayer=DEFAULT_PER_LAYER,layerCount=DEFAULT_LAYERS,cols,rows,bookScale,gridStride,gridCapacity;function densityLayout(count,layers){perLayer=count;layerCount=layers;activeCount=count*layers;const ratio=Math.sqrt(count/DEFAULT_PER_LAYER);bookScale=Math.max(.65,Math.min(3.5,1/ratio));cols=Math.max(4,Math.ceil(Math.sqrt(count*2.4)));rows=Math.ceil(count/cols);gridCapacity=cols*rows;const gcd=(a,b)=>b?gcd(b,a%b):a;gridStride=Math.max(1,Math.floor(gridCapacity*.618));while(gcd(gridStride,gridCapacity)!==1)gridStride--;}densityLayout(DEFAULT_PER_LAYER,DEFAULT_LAYERS);
 function makeBook(i){const format=Math.random();let w=format<.20?r(.55,.80):format>.86?r(1.15,1.46):r(.80,1.24),d=w*(format<.20?r(1.43,1.75):format>.86?r(1.05,1.40):r(1.22,1.60)),h=format<.20?r(.085,.18):format>.86?r(.24,.43):r(.13,.31),v=titleDeck[i%titleDeck.length],binding=v+Math.floor(Math.random()*3)*titles.length,p=Math.floor(r(0,16)),layer=Math.floor(i/perLayer),slot=(i%perLayer*gridStride+layer*53)%gridCapacity,col=slot%cols,row=Math.floor(slot/cols),x=-W/2+(col+.5)*W/cols+r(-.025,.025),z=-H/2+(row+.5)*H/rows+r(-.025,.025),yaw=(Math.random()<.5?0:Math.PI)+(Math.random()<.5?Math.PI*.5:0)+r(-.09,.09),lean=.018,roll=r(-lean,lean),pitch=r(-lean,lean),shade=r(.70,1.0)*(.78+.22*Math.min(1,layer/6));
@@ -307,7 +321,7 @@ let openingCheck=0;
 function finishOpen(slot,restore=true){if(!slot.book)return;const b=slot.book;engine.hingeClose(slot,restore);b.opening=null;b.openCooldown=clock+.85;b.rx=Infinity;openByBook.delete(b.i);slot.book=null;slot.group.visible=false}
 function beginOpen(slot,b){
 const trigger=b.hingeKick||0;b.hingeKick=0;b.openImpulse=0;slot.trigger=trigger;slot.book=b;b.opening=slot;openByBook.set(b.i,slot);b.rx=Infinity;slot.group.visible=true;
-slot.age=0;slot.renderState=null;slot.closedTime=0;slot.fraction=r(.09,.89);slot.spread=Math.min(358,2+2*Math.floor(slot.fraction*180));slot.leafActive=false;slot.paperBody=null;slot.paperJoint=null;slot.leafSide=0;slot.pageAngle=0;slot.prevPageAngle=0;slot.pageVelocity=0;slot.paperCurl=0;slot.paperRest=0;slot.leftPrinted=slot.rightPrinted=-1;slot.paperLatch=r(.9,2.4);slot.paperSoftness=r(.65,1.35);slot.stackBow=r(.035,.085);slot.printDirty=true;b.leafFx=b.leafFy=0;slot.paperTone=b.paper%4;slot.flutter=r(.02,.075);slot.seed=r(0,6.28);slot.page=-1;slot.turnPage=-1;slot.turnSide=-1;slot.lastMeasured=0;slot.pageTravel=0;slot.prevAngle=0;slot.turnEnergy=0;slot.pageClear=true;
+slot.age=0;slot.renderState=null;slot.closedTime=0;slot.fraction=r(.09,.89);slot.spread=Math.min(358,2+2*Math.floor(slot.fraction*180));slot.leafActive=false;slot.paperBody=null;slot.paperJoint=null;slot.rightBowAllowance=slot.leftBowAllowance=0;slot.bowCheck=0;slot.leafSide=0;slot.pageAngle=0;slot.prevPageAngle=0;slot.pageVelocity=0;slot.paperCurl=0;slot.paperRest=0;slot.leftPrinted=slot.rightPrinted=-1;slot.paperLatch=r(.9,2.4);slot.paperSoftness=r(.65,1.35);slot.stackBow=r(.035,.085);slot.printDirty=true;b.leafFx=b.leafFy=0;slot.paperTone=b.paper%4;slot.flutter=r(.02,.075);slot.seed=r(0,6.28);slot.page=-1;slot.turnPage=-1;slot.turnSide=-1;slot.lastMeasured=0;slot.pageTravel=0;slot.prevAngle=0;slot.turnEnergy=0;slot.pageClear=true;
 setTile(slot.coverMap,ca,b.binding);setTile(slot.edgeMap,pa,b.paper);setTile(slot.spineMap,sa,b.binding);
 slot.edge.color.set(bindingColour(b.binding));slot.outer.color.setScalar(Math.max(.70,b.shade));engine.hingeOpen(slot,b);slot.measured=0;setTile(slot.upperSpineMap,sa,b.binding);const splitFraction=Math.max(.01,Math.min(.99,(slot.hingeY+b.h*.5)/b.h));const v=slot.spineMap.repeat.y;slot.spineMap.repeat.y=v*splitFraction;slot.upperSpineMap.offset.y+=v*splitFraction;slot.upperSpineMap.repeat.y=v*(1-splitFraction);
 }
@@ -329,8 +343,8 @@ function advancePaper(s,dt,physics){
  // Small elastic bow fits entirely inside the colliding sheet envelope.
  const target=Math.max(-envelope*.64,Math.min(envelope*.64,(-s.pageVelocity*.006+(b.leafFy||0)*.0007)*(s.paperSoftness||1)))*Math.sin(sheetClearance);
  s.paperCurl=(s.paperCurl||0)+(target-(s.paperCurl||0))*(1-Math.exp(-dt*13));
- const lower=s.pageAngle<.07&&s.pageVelocity<.35,upper=A-s.pageAngle<.10&&s.pageVelocity>-.35;
- if(A<.16||(s.paperAge>.12&&(lower||upper))){const side=A<.16?(s.pageAngle>A*.5?1:0):upper?1:0;if(side!==s.leafSide){s.spread=Math.max(2,Math.min(358,s.spread+(side?2:-2)));s.printDirty=true}physics.removePaper(s);s.leafActive=false;s.leafSide=side;s.pageAngle=side?A:0;s.pageVelocity=0;s.paperCurl=0;s.paperRest=.16}
+ const lower=s.pageAngle<.07&&s.pageVelocity<.35,upper=A-s.pageAngle<.10&&s.pageVelocity>-.35;s.paperLanding=lower||upper?(s.paperLanding||0)+dt:0;
+ if(A<.16||(s.paperAge>.12&&s.paperLanding>.045)){const side=A<.16?(s.pageAngle>A*.5?1:0):upper?1:0;if(side!==s.leafSide){s.spread=Math.max(2,Math.min(358,s.spread+(side?2:-2)));s.printDirty=true}physics.removePaper(s);s.leafActive=false;s.leafSide=side;s.pageAngle=side?A:0;s.pageVelocity=0;s.paperCurl=0;s.paperRest=.16}
 }
 const hingeInv=new T.Quaternion(),hingeQ=new T.Quaternion(),hingePos=new T.Vector3(),hingeLocal=new T.Vector3();
 function renderOpen(slot,b,x,y,z,q,alpha){
@@ -349,15 +363,15 @@ const page=slot.spread;
 const leftPrinted=slot.leafActive&&slot.leafSide?Math.max(2,page-2):page,rightPrinted=slot.leafActive&&!slot.leafSide?Math.min(359,page+3):page+1;if(slot.leftPrinted!==leftPrinted){slot.leftPrinted=leftPrinted;pagePrint(slot.left.map,titles[b.title],leftPrinted,slot.paperTone)}if(slot.rightPrinted!==rightPrinted){slot.rightPrinted=rightPrinted;pagePrint(slot.right.map,titles[b.title],rightPrinted,slot.paperTone)}slot.printDirty=false;slot.page=page;
 if(slot.leafActive&&(slot.turnPage!==page||slot.turnSide!==slot.leafSide)){slot.turnPage=page;slot.turnSide=slot.leafSide;const first=slot.leafSide?page-1:page+1;pagePrint(slot.turn.map,titles[b.title],Math.max(1,first),slot.paperTone);pagePrint(slot.turn.backMap,titles[b.title],Math.max(1,first+1),slot.paperTone)}
 const spreadEase=Math.sin(Math.min(Math.PI*.5,angle*.68)),soft=slot.paperSoftness||1;const sheetAngle=Math.max(0,Math.min(angle,slot.prevPageAngle+(slot.pageAngle-slot.prevPageAngle)*alpha)),flex=Math.min(pw*.11,pw*(slot.stackBow||.06)*soft*spreadEase,pw*.19*Math.sin(Math.min(angle*.48,1.2)));const rightBow=slot.leafActive?Math.min(flex,pw*.10*Math.sin(sheetAngle*.5)):flex,leftBow=slot.leafActive?Math.min(flex*.82,pw*.10*Math.sin((angle-sheetAngle)*.5)):flex*.82;
-slot.right.mesh.position.set(hingeX+gutter,0,0);bendLeaf(slot.right,pw,pd,split-gap*.48,0,rightBow,0,0);
-slot.left.mesh.position.set(gutter,0,0);bendLeaf(slot.left,pw,pd,gap*.48,0,-leftBow,0,0);
+slot.right.mesh.position.set(hingeX+gutter,0,0);bendLeaf(slot.right,pw,pd,split-gap*.48,0,rightBow*(slot.rightBowAllowance||0),0,0);
+slot.left.mesh.position.set(gutter,0,0);bendLeaf(slot.left,pw,pd,gap*.48,0,-leftBow*(slot.leftBowAllowance||0),0,0);
 slot.turn.mesh.visible=slot.leafActive&&angle>.035;
 if(slot.turn.mesh.visible){const clearance=Math.max(0,Math.min(sheetAngle,angle-sheetAngle)),limit=Math.min((slot.paperEnvelope||.014)*.64,Math.min(w-.025,pw+gutter)*.998*.12*Math.sin(clearance)),wave=Math.max(-limit,Math.min(limit,slot.paperCurl||0)),phase=slot.age*9+slot.seed;
-slot.turn.mesh.position.set(hingeX,0,0);bendLeaf(slot.turn,Math.min(w-.025,pw+gutter)*.998,pd*.998,split,sheetAngle,wave,0,phase)}
+hingePos.copy(slot.paperPrevP).lerp(slot.paperP,alpha);hingeLocal.set(hingePos.x-x,hingePos.y-y,hingePos.z-z).applyQuaternion(hingeInv);slot.turn.mesh.position.copy(hingeLocal);hingeQ.copy(slot.paperPrevQ).slerp(slot.paperQ,alpha).premultiply(hingeInv);slot.turn.mesh.quaternion.copy(hingeQ);bendLeaf(slot.turn,Math.min(w-.025,pw+gutter)*.998,pd*.998,0,0,wave,0,phase)}
 }
 function updateOpenings(dt){
 for(const slot of openSlots){if(!slot.book)continue;if(books[slot.book.i]!==slot.book){finishOpen(slot,false);continue}slot.age+=dt;slot.prevLidP.copy(slot.lidP);slot.prevLidQ.copy(slot.lidQ);const lp=slot.lid.translation(),lq=slot.lid.rotation();slot.lidP.set(lp.x,lp.y,lp.z);slot.lidQ.set(lq.x,lq.y,lq.z,lq.w);slot.measured=engine.lidAngle(slot);const delta=Math.abs(slot.measured-slot.prevAngle);slot.turnEnergy=Math.min(3,slot.turnEnergy*Math.exp(-dt*2.2)+delta*1.4);slot.prevPageAngle=slot.pageAngle;
-advancePaper(slot,dt,engine);slot.prevAngle=slot.measured;
+advancePaper(slot,dt,engine);slot.bowCheck-=dt;if(slot.bowCheck<=0||delta>.03){slot.bowCheck=.07;slot.rightBowClear=engine.stackClear(slot,0);slot.leftBowClear=engine.stackClear(slot,1)}const bowBlend=1-Math.exp(-dt*8);slot.rightBowAllowance=slot.rightBowClear?slot.rightBowAllowance+(1-slot.rightBowAllowance)*bowBlend:0;slot.leftBowAllowance=slot.leftBowClear?slot.leftBowAllowance+(1-slot.leftBowAllowance)*bowBlend:0;slot.prevAngle=slot.measured;
 const av=slot.lid.angvel(),bv=slot.book.body.angvel();const relativeSpeed=Math.hypot(av.x-bv.x,av.y-bv.y,av.z-bv.z);const basePos=slot.book.body.translation(),baseQ=slot.book.q;hingeLocal.set(0,slot.lidCenterY,0).applyQuaternion(baseQ).add(basePos);const closeError=Math.hypot(slot.lidP.x-hingeLocal.x,slot.lidP.y-hingeLocal.y,slot.lidP.z-hingeLocal.z);slot.closedTime=slot.measured<.012&&closeError<.012&&relativeSpeed<.22&&!slot.leafActive?slot.closedTime+dt:0;if(slot.closedTime>.35){finishOpen(slot);continue}}
 openingCheck-=dt;if(openingCheck>0)return;openingCheck=.07;
 const slot=openSlots.find(s=>!s.book);if(!slot)return;
@@ -365,7 +379,7 @@ const cell=Math.max(1.4,bookScale*1.7),gx=Math.ceil(W/cell)+2,gz=Math.ceil(H/cel
 let candidates=[];
 for(const b of books){const k=key(cx(b.x),cz(b.z));let list=buckets.get(k);if(!list)buckets.set(k,list=[]);list.push(b);
 if(b.opening||(b.hingeKick||0)<.11||(b.hingeMotion||0)<.10||(b.openCooldown||0)>clock||b.y<.18||Math.abs(b.x)>W*.5-b.w*.8||Math.abs(b.z)>H*.5-b.d*.6)continue;
-const up=1-2*(b.q.x*b.q.x+b.q.z*b.q.z);if(up<.05)continue;const speed=Math.hypot(b.vx,b.vz),spin=Math.abs(b.rv)+Math.abs(b.pv);
+const up=1-2*(b.q.x*b.q.x+b.q.z*b.q.z);if(up<.15||b.rollTravel>.95)continue;const speed=Math.hypot(b.vx,b.vz),spin=Math.abs(b.rv)+Math.abs(b.pv);
 if(speed<.10&&spin<.075&&(b.recentHit||0)<.24)continue;
 candidates.push(b)}
 candidates.sort((a,b)=>(b.hingeKick+(b.recentHit||0)*.12)-(a.hingeKick+(a.recentHit||0)*.12));
@@ -376,7 +390,7 @@ beginOpen(slot,b);break}
 
 }
 function sync(alpha=1,force=false){let moved=0,first=Infinity,lastDirty=-1;for(const b of books){if(!force&&!b.opening&&b.wasSleeping&&b.rq&&Math.abs(b.x-b.rx)+Math.abs(b.y-b.ry)+Math.abs(b.z-b.rz)<.001&&1-Math.abs(b.q.dot(b.rq))<.000001)continue;const x=b.px+(b.x-b.px)*alpha,y=b.py+(b.y-b.py)*alpha,z=b.pz+(b.z-b.pz)*alpha;quat.copy(b.pq).slerp(b.q,alpha);if(!force&&!b.opening&&Math.abs(x-b.rx)+Math.abs(y-b.ry)+Math.abs(z-b.rz)<.002&&b.rq&&1-Math.abs(quat.dot(b.rq))<.000002)continue;if(!b.rq)b.rq=quat.clone();else b.rq.copy(quat);b.rx=x;b.ry=y;b.rz=z;moved++;
-rotation.makeRotationFromQuaternion(quat);const m=rotation.elements,{i,w,d,h}=b,t=Math.min(.047,h*.18);if(b.opening){const s=b.opening,prev=s.renderState;const still=!force&&!s.leafActive&&prev&&Math.abs(prev[0]-x)+Math.abs(prev[1]-y)+Math.abs(prev[2]-z)<.0008&&1-Math.abs(quat.dot(prev[3]))<.0000005&&Math.abs(s.measured-prev[4])<.0005&&Math.abs(s.prevAngle-s.measured)<.0005;if(still){moved--;continue}if(!prev)s.renderState=[x,y,z,quat.clone(),s.measured];else{prev[0]=x;prev[1]=y;prev[2]=z;prev[3].copy(quat);prev[4]=s.measured}renderOpen(s,b,x,y,z,quat,alpha);if(b.renderHidden)continue;b.renderHidden=true;first=Math.min(first,b.i);lastDirty=Math.max(lastDirty,b.i);place(cm,i*2,m,x,-100,z,0,0,0,.001,.001,.001);place(cm,i*2+1,m,x,-100,z,0,0,0,.001,.001,.001);place(pm,i,m,x,-100,z,0,0,0,.001,.001,.001);place(sm,i,m,x,-100,z,0,0,0,.001,.001,.001);continue}b.renderHidden=false;first=Math.min(first,b.i);lastDirty=Math.max(lastDirty,b.i);place(cm,i*2,m,x,y,z,0,(h-t)*.5,0,w,t,d);place(cm,i*2+1,m,x,y,z,0,-(h-t)*.5,0,w,t,d);place(pm,i,m,x,y,z,.033,0,0,w-.13,Math.max(.015,h-2*t-.008),d-.075);place(sm,i,m,x,y,z,-w*.5+.039,0,0,.072,h-2*t-.012,d-.025)}
+rotation.makeRotationFromQuaternion(quat);const m=rotation.elements,{i,w,d,h}=b,t=Math.min(.047,h*.18);if(b.opening){const s=b.opening,prev=s.renderState;const still=!force&&!s.leafActive&&(!s.rightBowClear||s.rightBowAllowance>.999)&&(!s.leftBowClear||s.leftBowAllowance>.999)&&prev&&Math.abs(prev[0]-x)+Math.abs(prev[1]-y)+Math.abs(prev[2]-z)<.0008&&1-Math.abs(quat.dot(prev[3]))<.0000005&&Math.abs(s.measured-prev[4])<.0005&&Math.abs(s.prevAngle-s.measured)<.0005;if(still){moved--;continue}if(!prev)s.renderState=[x,y,z,quat.clone(),s.measured];else{prev[0]=x;prev[1]=y;prev[2]=z;prev[3].copy(quat);prev[4]=s.measured}renderOpen(s,b,x,y,z,quat,alpha);if(b.renderHidden)continue;b.renderHidden=true;first=Math.min(first,b.i);lastDirty=Math.max(lastDirty,b.i);place(cm,i*2,m,x,-100,z,0,0,0,.001,.001,.001);place(cm,i*2+1,m,x,-100,z,0,0,0,.001,.001,.001);place(pm,i,m,x,-100,z,0,0,0,.001,.001,.001);place(sm,i,m,x,-100,z,0,0,0,.001,.001,.001);continue}b.renderHidden=false;first=Math.min(first,b.i);lastDirty=Math.max(lastDirty,b.i);place(cm,i*2,m,x,y,z,0,(h-t)*.5,0,w,t,d);place(cm,i*2+1,m,x,y,z,0,-(h-t)*.5,0,w,t,d);place(pm,i,m,x,y,z,.033,0,0,w-.13,Math.max(.015,h-2*t-.008),d-.075);place(sm,i,m,x,y,z,-w*.5+.039,0,0,.072,h-2*t-.012,d-.025)}
 if(lastDirty>=0){for(const [mesh,mult] of [[covers.mesh,2],[spines.mesh,1],[pages.mesh,1]]){const attr=mesh.instanceMatrix;attr.clearUpdateRanges();attr.addUpdateRange(first*mult*16,(lastDirty-first+1)*mult*16);attr.needsUpdate=true}}return moved}
 let paused=false,visible=true,flow=1.35,tumble=1.10,interaction=2.40,inertia=.25,last=0,acc=0,clock=0;
 const drive=document.querySelector('#drive'),flowInput=document.querySelector('#flow'),inertiaInput=document.querySelector('#inertia');const tumbleInput=document.querySelector('#tumble');tumbleInput.oninput=()=>{tumble=+tumbleInput.value;document.querySelector('#tumbleValue').textContent=Math.round(tumble*100)+'%'};inertiaInput.oninput=()=>{inertia=+inertiaInput.value;document.querySelector('#inertiaValue').textContent=Math.round(inertia*100)+'%'};drive.addEventListener('input',()=>{interaction=+drive.value;document.querySelector('#value').textContent=Math.round(interaction*100)+'%'});flowInput.addEventListener('input',()=>{flow=+flowInput.value;document.querySelector('#flowValue').textContent=Math.round(flow*100)+'%'});
@@ -496,7 +510,7 @@ acc=Math.min(acc+dt,STEP*3);let steps=0;const simStart=performance.now();while(a
 const moved=sync(acc/STEP);shadowClock+=dt;
 if(moved&&(quality!=='fast'||shadowClock>=1/30)){renderer.shadowMap.needsUpdate=true;shadowClock=0}
 if(moved||renderer.shadowMap.needsUpdate)renderer.render(scene,camera);
-if(dt>0){perfFrames++;perfTime+=dt;if(perfTime>=2){const fps=perfFrames/perfTime,mean=physicsMs/Math.max(1,physicsTicks);performanceLabel.textContent=Math.round(fps)+' fps · '+Math.round(1/STEP)+' Hz physics';if(quality==='auto'){slowWindows=mean>13.5?slowWindows+1:0;fastWindows=mean<8&&fps>52?fastWindows+1:0;let next=STEP;if(slowWindows>=2){next=STEP<1/51?1/50:1/45;slowWindows=0}else if(fastWindows>=3){next=1/60;fastWindows=0}if(next!==STEP){acc=acc/STEP*next;STEP=next}if(fps<45&&mean<13.5&&renderDPR>.95){renderDPR=Math.max(.95,renderDPR*.90);renderer.setPixelRatio(renderDPR);resize()}}else{const next=quality==='fast'?1/45:1/60;if(next!==STEP){acc=acc/STEP*next;STEP=next}}perfFrames=0;perfTime=0;physicsMs=0;physicsTicks=0}}
+if(dt>0){perfFrames++;perfTime+=dt;if(perfTime>=2){const fps=perfFrames/perfTime,mean=physicsMs/Math.max(1,physicsTicks);performanceLabel.textContent=Math.round(fps)+' fps · '+Math.round(1/STEP)+' Hz physics';if(quality==='auto'){slowWindows=mean>13.5?slowWindows+1:0;fastWindows=mean<8&&fps>52?fastWindows+1:0;let next=STEP;if(slowWindows>=2){next=1/50;slowWindows=0}else if(fastWindows>=3){next=1/60;fastWindows=0}if(next!==STEP){acc=acc/STEP*next;STEP=next}if(fps<45&&mean<13.5&&renderDPR>.95){renderDPR=Math.max(.95,renderDPR*.90);renderer.setPixelRatio(renderDPR);resize()}}else{const next=quality==='fast'?1/50:1/60;if(next!==STEP){acc=acc/STEP*next;STEP=next}}perfFrames=0;perfTime=0;physicsMs=0;physicsTicks=0}}
 }
 sync(1,true);renderer.render(scene,camera);status.hidden=true;requestAnimationFrame(frame);
 
