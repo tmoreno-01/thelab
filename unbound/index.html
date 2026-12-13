@@ -16,7 +16,7 @@ let renderDPR=Math.min(devicePixelRatio,mobile?1.25:2);renderer.setPixelRatio(re
 stage.prepend(renderer.domElement);
 const camera=new T.OrthographicCamera(-W/2,W/2,H/2,-H/2,8,45);camera.position.set(0,38,0);camera.up.set(0,0,-1);camera.lookAt(0,0,0);
 scene.add(new T.HemisphereLight(0xe9e5df,0x211a13,.44));
-const key=new T.DirectionalLight(0xfff0df,2.40);key.position.set(-9,16,-6);key.castShadow=true;key.shadow.mapSize.set(mobile?1024:1536,mobile?1024:1536);Object.assign(key.shadow.camera,{left:-21,right:21,top:13,bottom:-13,near:2,far:40});key.shadow.bias=-.00036;key.shadow.normalBias=.024;key.shadow.radius=3;scene.add(key,key.target);
+const key=new T.DirectionalLight(0xfff0df,2.40);key.position.set(-9,16,-6);key.castShadow=true;key.shadow.mapSize.set(mobile?1024:1536,mobile?1024:1536);Object.assign(key.shadow.camera,{left:-21,right:21,top:13,bottom:-13,near:2,far:40});key.shadow.bias=-.00036;key.shadow.normalBias=.026;key.shadow.radius=3;scene.add(key,key.target);
 const fill=new T.DirectionalLight(0xdce4ef,.48);fill.position.set(11,10,6);scene.add(fill);const rim=new T.DirectionalLight(0xffe0bc,.29);rim.position.set(4,5,12);scene.add(rim);
 
 const studio=document.createElement('canvas');studio.width=512;studio.height=256;const sg=studio.getContext('2d');sg.fillStyle='#292624';sg.fillRect(0,0,512,256);
@@ -121,14 +121,18 @@ const map=texture(c);map.anisotropy=Math.min(12,renderer.capabilities.getMaxAnis
 }
 const maxAtlas=renderer.capabilities.maxTextureSize,capW=Math.min(mobile?256:416,Math.floor(maxAtlas/18)),capH=Math.min(mobile?368:576,Math.floor(maxAtlas/16));
 const ca=atlas(18,16,capW,capH,BINDINGS,i=>cover(i)),sa=atlas(18,16,capW,Math.min(mobile?112:176,Math.floor(maxAtlas/16)),BINDINGS,i=>cover(i,true),true),pa=atlas(2,2,768,192,4,paper);
+function stableAtlasSampling(shader,at){
+ const sx=(at.tw*at.cols).toFixed(1),sy=(at.th*at.rows).toFixed(1),limit=Math.max(1,at.pad*.7).toFixed(2);
+ shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\nvec2 atlasDx=dFdx(vMapUv), atlasDy=dFdy(vMapUv); vec2 atlasPixels=vec2('+sx+','+sy+'); float atlasFootprint=max(length(atlasDx*atlasPixels),length(atlasDy*atlasPixels)); float atlasLimit=min(1.0,'+limit+'/max(0.0001,atlasFootprint)); vec4 sampledDiffuseColor=textureGrad(map,vMapUv,atlasDx*atlasLimit,atlasDy*atlasLimit); diffuseColor*=sampledDiffuseColor;\n#endif');
+}
 function batch(at,n,rough,bump,kind){
 const simple=kind==='pages'||kind==='spine';const geom=simple?new T.BoxGeometry(1,1,1):geo.clone();geom.clearGroups();const uv=geom.attributes.uv,faceVerts=simple?4:16;
 if(kind==='cover'||kind==='spine'){const pos=geom.attributes.position;for(let face=0;face<6;face++)for(let j=face*faceVerts;j<(face+1)*faceVerts;j++){const x=pos.getX(j),y=pos.getY(j),z=pos.getZ(j);if(kind==='cover'&&(face===2||face===3)){uv.setXY(j,x+.5,face===2?.5-z:z+.5)}else if(kind==='spine'&&(face===0||face===1)){uv.setXY(j,face===1?z+.5:.5-z,y+.5)}else{uv.setXY(j,.085+uv.getX(j)*.025,.085+uv.getY(j)*.025)}}}
 const offsets=new Float32Array(n*2),attr=new T.InstancedBufferAttribute(offsets,2);geom.setAttribute('bookTile',attr);
 const m=new T.MeshStandardMaterial({map:at.map,roughness:rough,metalness:0,envMapIntensity:.48});
 const uvCode='vec2 tileUV = bookTile + vec2('+((at.pad+.5)/(at.tw*at.cols))+','+((at.pad+.5)/(at.th*at.rows))+') + vec2('+((at.tw-2*at.pad-1)/(at.tw*at.cols))+','+((at.th-2*at.pad-1)/(at.th*at.rows))+') * clamp(uv,0.0,1.0);';
-m.onBeforeCompile=shader=>{shader.vertexShader='attribute vec2 bookTile;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n'+uvCode+'\n#ifdef USE_MAP\nvMapUv = tileUV;\n#endif\n#ifdef USE_BUMPMAP\nvBumpMapUv = tileUV;\n#endif');};
-m.customProgramCacheKey=()=>kind+'-atlas-'+at.cols+'x'+at.rows;
+m.onBeforeCompile=shader=>{stableAtlasSampling(shader,at);shader.vertexShader='attribute vec2 bookTile;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n'+uvCode+'\n#ifdef USE_MAP\nvMapUv = tileUV;\n#endif\n#ifdef USE_BUMPMAP\nvBumpMapUv = tileUV;\n#endif');};
+m.customProgramCacheKey=()=>kind+'-stable-atlas-v17-'+at.tw+'x'+at.th;
 const inst=new T.InstancedMesh(geom,m,n);inst.castShadow=true;inst.receiveShadow=true;inst.frustumCulled=false;inst.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(inst);
 const tint=new T.Color();
 return {mesh:inst,put(index,tile,shade){attr.setXY(index,(tile%at.cols)/at.cols,(at.rows-1-Math.floor(tile/at.cols))/at.rows);tint.setRGB(shade,shade,shade);inst.setColorAt(index,tint)}};
@@ -157,9 +161,9 @@ function hingeOpen(slot,b){
 const t=Math.min(.047,b.h*.18),bodyThickness=Math.max(.018,b.h-2*t-.015),leftH=bodyThickness*slot.fraction,lidH=t+leftH,cy=b.h*.5-lidH*.5,hingeX=-b.w*.5+.055,hingeY=b.h*.5-lidH;
 slot.leftH=leftH;slot.lidH=lidH;slot.hingeX=hingeX;slot.hingeY=hingeY;slot.lidCenterY=cy;
 const q=b.body.rotation(),p=b.body.translation(),v=b.body.linvel(),av=b.body.angvel();
-tmpQ.set(q.x,q.y,q.z,q.w);tmpV.set(0,cy,0).applyQuaternion(tmpQ);
+tmpQ.set(q.x,q.y,q.z,q.w);tmpV.set(0,cy,0).applyQuaternion(tmpQ);const lidVx=v.x+av.y*tmpV.z-av.z*tmpV.y,lidVy=v.y+av.z*tmpV.x-av.x*tmpV.z,lidVz=v.z+av.x*tmpV.y-av.y*tmpV.x;
 world.removeCollider(b.collider,true);b.collider=collider(b,b.body,b.h-lidH,-lidH*.5);
-slot.lid=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x+tmpV.x,p.y+tmpV.y,p.z+tmpV.z).setRotation(q).setLinvel(v.x,v.y,v.z).setAngvel(av).setLinearDamping(1.0).setAngularDamping(1.25).setCcdEnabled(true).setCanSleep(false));
+slot.lid=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x+tmpV.x,p.y+tmpV.y,p.z+tmpV.z).setRotation(q).setLinvel(lidVx,lidVy,lidVz).setAngvel(av).setLinearDamping(1.0).setAngularDamping(1.25).setCcdEnabled(true).setCanSleep(false));
 slot.lidCollider=world.createCollider(R.ColliderDesc.cuboid(b.hw,lidH*.5,b.hd).setDensity(.8).setFriction(.65).setRestitution(0),slot.lid);
 slot.joint=world.createImpulseJoint(R.JointData.revolute({x:hingeX,y:hingeY,z:0},{x:hingeX,y:hingeY-cy,z:0},{x:0,y:0,z:1}),b.body,slot.lid,true);
 slot.joint.setContactsEnabled(false);slot.joint.setLimits(0,3.04);slot.joint.configureMotorPosition(0,.065,.23);slot.joint.setMotorMaxForce?.(Math.max(.005,slot.lid.mass()*.22));slot.lidQ=new T.Quaternion(q.x,q.y,q.z,q.w);slot.prevLidQ=slot.lidQ.clone();const lp=slot.lid.translation();slot.lidP=new T.Vector3(lp.x,lp.y,lp.z);slot.prevLidP=slot.lidP.clone();
@@ -189,7 +193,7 @@ for(const b of books){const oldX=b.vx,oldY=b.vy,oldZ=b.vz,oldRV=b.rv,oldPV=b.pv,
 
 const queryQ=new T.Quaternion(),queryV=new T.Vector3(),zAxis=new T.Vector3(0,0,1);
 function leafClear(slot,angle,width,depth,y){const b=slot.book,p=b.body.translation(),q=b.body.rotation();
-queryQ.set(q.x,q.y,q.z,q.w);queryV.set(slot.hingeX+Math.cos(angle)*width*.5,y+Math.sin(angle)*width*.5,0).applyQuaternion(queryQ).add(p);
+queryQ.set(q.x,q.y,q.z,q.w);queryV.set(slot.hingeX+.043+Math.cos(angle)*width*.5,y+Math.sin(angle)*width*.5,0).applyQuaternion(queryQ).add(p);
 queryQ.multiply(tmpQ.setFromAxisAngle(zAxis,angle));const shape=new R.Cuboid(width*.5,.009,depth*.5);
 return !world.intersectionWithShape(queryV,queryQ,shape,undefined,undefined,slot.lidCollider,b.body)
 }
@@ -254,6 +258,7 @@ const group=new T.Group();group.visible=false;scene.add(group);
 const coverMap=tileMap(ca,0),edgeMap=tileMap(pa,0),spineMap=tileMap(sa,0);
 const edge=new T.MeshStandardMaterial({color:0x4a3224,roughness:.9}),outer=new T.MeshStandardMaterial({map:coverMap,roughness:.94,envMapIntensity:.48}),lining=new T.MeshStandardMaterial({color:0xbfa783,roughness:.95}),paperMat=new T.MeshStandardMaterial({map:edgeMap,roughness:.96}),spineMat=new T.MeshStandardMaterial({map:spineMap,roughness:.92,envMapIntensity:.48});
 const front=new T.Mesh(openCoverGeo,[edge,edge,outer,lining,edge,edge]),back=new T.Mesh(openCoverGeo,[edge,edge,lining,outer,edge,edge]),spine=new T.Mesh(openSpineGeo,[spineMat,spineMat,edge,edge,edge,edge]),leftBlock=new T.Mesh(new T.BoxGeometry(1,1,1),paperMat),rightBlock=new T.Mesh(new T.BoxGeometry(1,1,1),paperMat);
+for(const [mat,at] of [[outer,ca],[paperMat,pa],[spineMat,sa]]){mat.onBeforeCompile=shader=>stableAtlasSampling(shader,at);mat.customProgramCacheKey=()=> 'open-stable-atlas-v17-'+at.tw+'x'+at.th;}
 const hinge=new T.Group();group.add(back,spine,rightBlock,hinge);hinge.add(front,leftBlock);
 for(const m of [front,back,spine,leftBlock,rightBlock]){m.castShadow=true;m.receiveShadow=true}
 const left=makeLeaf(),right=makeLeaf(),turn=makeLeaf();hinge.add(left.mesh);group.add(right.mesh,turn.mesh);
@@ -272,14 +277,12 @@ const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 
 function advancePaper(s,dt,clear){
  const b=s.book,A=s.measured,old=s.pageAngle,fx=b.leafFx||0,fy=b.leafFy||0,coverSpeed=(A-s.prevAngle)/Math.max(dt,.001);
- const initial=s.leafSide||0,angle=initial?A:0;
+ let initial=s.leafSide||0;
  const torque=(theta)=>Math.cos(theta)*fy-Math.sin(theta)*fx;
  if(!s.leafActive){
    if(A<.30)return;
-   const lift=initial?(-torque(A)-Math.min(0,coverSpeed)*2.4):(torque(0)+Math.max(0,coverSpeed)*2.4);
-   if(lift<s.paperLatch)return;
-   // The selected spread remains consistent; turn direction depends on which stack releases.
-   s.leafActive=true;s.pageAngle=angle;s.prevPageAngle=angle;s.pageVelocity=(initial?-1:1)*Math.min(2.4,lift*.11);
+   const rightLift=s.spread<358?torque(0)+Math.max(0,coverSpeed)*2.4:-Infinity,leftLift=s.spread>2?-torque(A)-Math.min(0,coverSpeed)*2.4:-Infinity;initial=leftLift>rightLift?1:0;const lift=Math.max(rightLift,leftLift);if(lift<s.paperLatch)return;
+   s.leafSide=initial;s.leafActive=true;s.pageAngle=initial?A:0;s.prevPageAngle=s.pageAngle;s.pageVelocity=(initial?-1:1)*Math.min(2.4,lift*.11);
  }
  if(A<.035){s.leafActive=false;s.pageAngle=0;s.pageVelocity=0;s.leafSide=0;return}
  const theta=Math.max(0,Math.min(A,s.pageAngle));
@@ -307,7 +310,7 @@ slot.spine.position.set(-w*.5+.039,(split+bottom)*.5,0);slot.spine.scale.set(Mat
 hingeInv.copy(q).invert();hingeQ.copy(slot.prevLidQ).slerp(slot.lidQ,alpha);hingePos.copy(slot.prevLidP).lerp(slot.lidP,alpha);
 hingeLocal.set(hingeX,split-slot.lidCenterY,0).applyQuaternion(hingeQ).add(hingePos);hingeLocal.x-=x;hingeLocal.y-=y;hingeLocal.z-=z;slot.hinge.position.copy(hingeLocal.applyQuaternion(hingeInv));slot.hinge.quaternion.copy(hingeQ).premultiply(hingeInv);
 slot.front.position.set(-hingeX,slot.lidH-t*.5,0);slot.front.scale.set(w,t,d);
-const gutter=.014;
+const gutter=.043;
 slot.leftBlock.scale.set(pw,leftH,pd);slot.leftBlock.position.set(gutter+pw*.5,slot.leftH-leftH*.5,0);
 slot.rightBlock.scale.set(pw,rightH,pd);slot.rightBlock.position.set(hingeX+gutter+pw*.5,bottom+rightH*.5,0);
 // One persistent printed face on each stack; the moving sheet owns a separate recto and verso.
@@ -325,7 +328,7 @@ slot.turn.mesh.position.set(hingeX+gutter,0,0);bendLeaf(slot.turn,pw*.998,pd*.99
 function updateOpenings(dt){
 for(const slot of openSlots){if(!slot.book)continue;if(books[slot.book.i]!==slot.book){finishOpen(slot,false);continue}slot.age+=dt;slot.prevLidP.copy(slot.lidP);slot.prevLidQ.copy(slot.lidQ);const lp=slot.lid.translation(),lq=slot.lid.rotation();slot.lidP.set(lp.x,lp.y,lp.z);slot.lidQ.set(lq.x,lq.y,lq.z,lq.w);slot.measured=engine.lidAngle(slot);const delta=Math.abs(slot.measured-slot.prevAngle);slot.turnEnergy=Math.min(3,slot.turnEnergy*Math.exp(-dt*2.2)+delta*1.4);slot.prevPageAngle=slot.pageAngle;
 const b=slot.book;advancePaper(slot,dt,angle=>engine.leafClear(slot,angle,Math.max(.15,b.w-.13),Math.max(.12,b.d-.085),slot.hingeY));slot.prevAngle=slot.measured;
-const av=slot.lid.angvel(),bv=slot.book.body.angvel();const relativeSpeed=Math.hypot(av.x-bv.x,av.y-bv.y,av.z-bv.z);slot.closedTime=slot.measured<.012&&relativeSpeed<.22&&!slot.leafActive?slot.closedTime+dt:0;if(slot.closedTime>.35){finishOpen(slot);continue}}
+const av=slot.lid.angvel(),bv=slot.book.body.angvel();const relativeSpeed=Math.hypot(av.x-bv.x,av.y-bv.y,av.z-bv.z);const basePos=slot.book.body.translation(),baseQ=slot.book.q;hingeLocal.set(0,slot.lidCenterY,0).applyQuaternion(baseQ).add(basePos);const closeError=Math.hypot(slot.lidP.x-hingeLocal.x,slot.lidP.y-hingeLocal.y,slot.lidP.z-hingeLocal.z);slot.closedTime=slot.measured<.012&&closeError<.012&&relativeSpeed<.22&&!slot.leafActive?slot.closedTime+dt:0;if(slot.closedTime>.35){finishOpen(slot);continue}}
 openingCheck-=dt;if(openingCheck>0)return;openingCheck=.07;
 const slot=openSlots.find(s=>!s.book);if(!slot)return;
 const cell=Math.max(1.4,bookScale*1.7),gx=Math.ceil(W/cell)+2,gz=Math.ceil(H/cell)+2,buckets=new Map(),key=(x,z)=>z*gx+x,cx=x=>Math.max(0,Math.min(gx-1,Math.floor((x+W*.5)/cell)+1)),cz=z=>Math.max(0,Math.min(gz-1,Math.floor((z+H*.5)/cell)+1));
@@ -460,7 +463,7 @@ if((!visible&&!document.fullscreenElement&&!stage.classList.contains("expanded")
 if(paused){acc=0;return}
 acc=Math.min(acc+dt,STEP*3);let steps=0;while(acc>=STEP&&steps<3){motion(STEP);acc-=STEP;steps++}
 const moved=sync(acc/STEP);shadowClock+=dt;
-if(moved&&shadowClock>=(quality==='detail'?1/45:quality==='fast'?1/22:1/30)){renderer.shadowMap.needsUpdate=true;shadowClock=0}
+if(moved&&(quality!=='fast'||shadowClock>=1/30)){renderer.shadowMap.needsUpdate=true;shadowClock=0}
 if(moved||renderer.shadowMap.needsUpdate)renderer.render(scene,camera);
 if(dt>0){perfFrames++;perfTime+=dt;if(perfTime>=2){const fps=perfFrames/perfTime;performanceLabel.textContent=Math.round(fps)+' fps';if(quality==='auto'&&fps<45&&renderDPR>.95){renderDPR=Math.max(.95,renderDPR*.90);renderer.setPixelRatio(renderDPR);resize()}perfFrames=0;perfTime=0}}
 }
