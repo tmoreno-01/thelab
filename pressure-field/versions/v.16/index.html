@@ -348,11 +348,11 @@ function buildNedo(){
  nedoLast=0;flockNextScan=0;flockLastIter=-1;nedoLastElastic='';contactAges.clear();nedoActive=true;nedoState='ready';nedoNotice='';nedoPending=false;dirty=true;say('NeDO active. Clearance-checked seed. Open hand pushes; fist reduces pressure.');}catch(e){removeNedo();nedoError(Error('Body '+created+': '+e.message))}
 }
 function consumeNedo(b){
- const n=b.nedo;if(n.repair||!n.readback.consumeLatest(n.incoming,n.incomingV))return false;const p=n.incoming,v=n.incomingV;let x=0,y=0,z=0,vx=0,vy=0,vz=0,total=0,peak=1,vol=0,bad=0;
+ const n=b.nedo;if(n.repair||!n.readback.consumeLatest(n.incoming,n.incomingV))return false;const p=n.incoming,v=n.incomingV;let x=0,y=0,z=0,vx=0,vy=0,vz=0,total=0,peak=1,vol=0,bad=0,inverted=0;
  for(let i=0;i<n.mass.length;i++){const o=i*3,m=n.mass[i];if(!Number.isFinite(p[o]+p[o+1]+p[o+2]+v[o]+v[o+1]+v[o+2])||Math.hypot(v[o],v[o+1],v[o+2])>4.5){n.repair=true;return false}x+=p[o]*m;y+=p[o+1]*m;z+=p[o+2]*m;vx+=v[o]*m;vy+=v[o+1]*m;vz+=v[o+2]*m;total+=m}
- for(let i=0;i<n.tet.length;i+=4){const q=detTet(p,n.tet.subarray(i,i+4));vol+=q;if(q<.06*n.restTet[i/4])bad++}
+ for(let i=0;i<n.tet.length;i+=4){const q=detTet(p,n.tet.subarray(i,i+4));vol+=q;if(q<=0)inverted++;if(q<.06*n.restTet[i/4])bad++}
  const ratio=vol/n.restVolume,scale=clamp(Math.cbrt(Math.max(.001,ratio)),.55,1.55);for(const [a,b,l] of n.edges)peak=Math.max(peak,Math.hypot(p[3*a]-p[3*b],p[3*a+1]-p[3*b+1],p[3*a+2]-p[3*b+2])/Math.max(.00001,l*scale));
- if(bad>n.restTet.length*.015||ratio<.22||ratio>3.4||peak>2.6){n.repair=true;return false}
+ if(inverted||bad>n.restTet.length*.015||ratio<.22||ratio>3.4||peak>2.6){n.repair=true;return false}
  const old=n.volume;n.p.set(p);n.v.set(v);n.vx=vx/total;n.vy=vy/total;n.vz=vz/total;n.cx=x/(total*NU);n.cy=y/(total*NU);n.cz=z/(total*NU);n.serial++;n.peak=peak;n.volume=vol;n.volumeRate=.8*n.volumeRate+.2*clamp(Math.log(vol/Math.max(1e-12,old))*60,-5,5);updateFlockBounds(n);return true
 }
 // Flock v.16 contact release and continuous stabilisation, adapted to the
@@ -434,7 +434,7 @@ function buildRenderMap(){
  return nedoMap={key,V,U};
 }
 function renderNedoBody(b,off){
- const n=b.nedo,p=n.p,T=nedoCage,map=buildRenderMap(),stride=sides+1,cap=Math.min(.006,b.baseR*NU*.115),start=off,sgn=b.matte?-1:1,orient=n.faces[0][1]===T.faces[0][1]?1:-1;
+ const n=b.nedo,p=n.p,T=nedoCage,map=buildRenderMap(),stride=sides+1,cap=Math.min(.003,b.baseR*NU*.085),start=off,sgn=b.matte?-1:1,orient=n.faces[0][1]===T.faces[0][1]?1:-1;
  let scratch=n.smoothScratch;if(!scratch||scratch.length!==(T.cr+1)*stride*3)scratch=n.smoothScratch=new Float32Array((T.cr+1)*stride*3);
  // Angular interpolation first: shared ring samples keep the seam exact.
  for(let i=0;i<=T.cr;i++)for(let j=0;j<=sides;j++){const v=map.V[j],o=(i*stride+j)*3,a=T.grid[i*T.cs+v.id[0]]*3,c=T.grid[i*T.cs+v.id[1]]*3,d=T.grid[i*T.cs+v.id[2]]*3,e=T.grid[i*T.cs+v.id[3]]*3,w=v.w;for(let k=0;k<3;k++)scratch[o+k]=p[a+k]*w[0]+p[c+k]*w[1]+p[d+k]*w[2]+p[e+k]*w[3]}
