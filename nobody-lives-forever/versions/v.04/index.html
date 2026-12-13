@@ -30,7 +30,7 @@
  if(!event&&tick-lastRitual>130){let dominant=words.indexOf(Math.max(...words));if(alive>0&&words[dominant]>alive*.72&&rand()<.035)launch(1,int(N),int(10),dominant);else if(alive>0&&sum/alive>.54&&rand()<.04)launch(0);else if(tick>=nextEvent){launch(int(7));nextEvent=tick+260+int(250)}}
  const start=int(N),dir=rand()<.5?1:-1;
  for(let k=0;k<N;k++){const i=(start+k*dir+N)%N,a=grid[i],e=echo[i],x=i%W,y=Math.floor(i/W);
- e.age++;e.strength*=a?.996:.993;soil[i]=Math.min(1,soil[i]+(a?.003:.023)*(0.6+season));
+ e.age++;e.strength*=a?.996:.993;soil[i]=Math.min(1,soil[i]+(a?.008:.03)*(0.8+season*.4));
  if(!a||a.last===tick)continue;a.last=tick;a.age++;const g=a.g;
  if(a.cool)a.cool--;if(a.blink)a.blink--;else if(rand()<.024*g.tempo)a.blink=2+int(3);if(a.pulse)a.pulse--;if(a.remember)a.remember--;if(a.listen)a.listen--;
  for(let j=0;j<12;j++)a.memory[j]*=.998;
@@ -38,13 +38,13 @@
  let avgMood=0,pressure=0,best=null,bestScore=-1;
  for(const j of occupied){const b=grid[j],compat=b.g.family===g.family?1:.35+g.empathy*.3,old=a.trust.get(b.id)||0,trust=clamp(old*.98+compat*.025,-1,1);a.trust.set(b.id,trust);avgMood+=b.mood;pressure+=b.stress;
  const score=trust+b.energy*.35+(b.g.family!==g.family?.15:0);if(score>bestScore){best=b;bestScore=score}
- if(b.pulse>3&&!a.listen&&rand()<g.empathy*(.015+.055*trust)){a.memory[b.word]=Math.min(1,a.memory[b.word]+.17+trust*.12);a.listen=6+int(12);a.heard++;signals++;a.lookX=Math.sign(j%W-x);a.lookY=Math.sign(Math.floor(j/W)-y);if(a.memory[b.word]>.5||rand()<g.conform*.38)send(a,b.word,b.signal,Math.max(8,b.pulse-2))}
+ if(b.pulse>3&&!a.listen&&rand()<g.empathy*(.015+.055*trust+.045*field[i])){a.memory[b.word]=Math.min(1,a.memory[b.word]+.17+trust*.12);a.listen=6+int(12);a.heard++;signals++;a.lookX=Math.sign(j%W-x);a.lookY=Math.sign(Math.floor(j/W)-y);if(a.memory[b.word]>.5||rand()<g.conform*.38)send(a,b.word,b.signal,Math.max(8,b.pulse-2))}
  if(b.infection&&!a.infection&&rand()<.008*(1-g.resist))a.infection=20+int(35);
  }
  if(a.trust.size>28){let keys=new Set(occupied.map(j=>grid[j].id));for(let id of a.trust.keys())if(!keys.has(id))a.trust.delete(id)}
- a.energy=clamp(a.energy+soil[i]*.017-.0105-occupied.length*.00035,0,1);soil[i]=Math.max(0,soil[i]-.012);
+ a.energy=clamp(a.energy+soil[i]*.017-.008-occupied.length*.00024,0,1);soil[i]=Math.max(0,soil[i]-.0095);
  a.stress=clamp(a.stress*.975+(a.energy<.35?.018:0)+(a.infection?.02:0)+(occupied.length?pressure/occupied.length*.009:0)-g.resist*.006,0,1);
- a.mood=clamp(a.mood*.96+(occupied.length?avgMood/occupied.length:0)*.025+(a.energy-.45)*.018-a.stress*.015,-1,1);
+ a.mood=clamp(a.mood*.96+(occupied.length?avgMood/occupied.length:0)*.025+(a.energy-.45)*.018-a.stress*.015+field[i]*.004,-1,1);
  if(a.infection){a.infection--;a.energy-=.009;if(a.infection===1&&rand()>.55+g.resist*.4)a.energy=0}
  if(event){const v=event,dt=tick-v.start,dx=v.origin%W-x,dy=Math.floor(v.origin/W)-y,d=Math.hypot(dx,dy),reach=dt*.42;const hit=Math.abs(d-reach)<2.6;
  if(v.type===2&&hit&&rand()>.36+g.resist*.55)a.infection=35+int(35);
@@ -57,11 +57,11 @@
  if(a.age>=g.life||a.energy<.02){die(i,a);continue}
  if(a.actionT>0)a.actionT--;else {a.action=rand()<.2?int(8):a.mood>.45?3:a.stress>.5?4:int(7);a.actionT=8+int(38)}
  if(rand()<.024*g.curiosity&&!(event&&event.type===3)){a.lookX=int(3)-1;a.lookY=int(3)-1}
- if(!a.pulse&&rand()<(.003+g.temper*.002)*g.tempo){let word=rand()<.35?a.memory.indexOf(Math.max(...a.memory)):g.word;send(a,word,g.hue,16+int(40))}
- if(empty.length&&a.age>55&&!a.cool&&a.energy>.4&&rand()<g.fert*.047){let j=empty[int(empty.length)],b=born(j,a,best);b.last=tick;grid[j]=b;a.cool=40+int(65);a.energy-=.13;births++}
+ if(!a.pulse&&rand()<(.003+g.temper*.002+field[i]*.006)*g.tempo){let word=rand()<.35?a.memory.indexOf(Math.max(...a.memory)):g.word;send(a,word,g.hue,16+int(40))}
+ if(empty.length&&a.age>55&&!a.cool&&a.energy>.4&&rand()<g.fert*.064){let j=empty[int(empty.length)],b=born(j,a,best);b.last=tick;grid[j]=b;a.cool=40+int(65);a.energy-=.13;births++}
  else if(empty.length&&rand()<g.curiosity*.0018){let j=empty[int(empty.length)];grid[j]=a;grid[i]=null;echo[i]={strength:.55,word:a.word,hue:a.signal,kin:g.family,face:{body:g.body,eyes:g.eyes},age:0}}
  }
- if(tick%13===0){for(let k=0;k<4;k++){let i=int(N);if(!grid[i]&&echo[i].age>12&&soil[i]>.45){grid[i]=born(i,null,null);births++}}}
+ if(tick%11===0){for(let k=0;k<5;k++){let i=int(N);if(!grid[i]&&echo[i].age>12&&soil[i]>.45){grid[i]=born(i,null,null);births++}}}
  }
  function nudge(x,y){let origin=clamp(y,0,H-1)*W+clamp(x,0,W-1);for(let i=0;i<N;i++){let a=grid[i],d=Math.hypot(i%W-x,Math.floor(i/W)-y);if(a&&d<3){send(a,(a.g.word+3)%12,a.g.accent,30+int(20));a.lookX=Math.sign(x-i%W);a.lookY=Math.sign(y-Math.floor(i/W));a.action=7;a.actionT=18}}}
  function ritual(){if(!event)launch(3)}
