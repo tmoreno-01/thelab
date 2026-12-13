@@ -14,6 +14,7 @@
  let sum=new Int32Array((C+1)*(R+1)),west=new Uint16Array(M),east=new Uint16Array(M),north=new Uint16Array(M),south=new Uint16Array(M);
  const nbr=(x,y)=>((y+R)&31)*C+((x+C)&127);
  for(let y=0;y<R;y++)for(let x=0;x<C;x++){let i=y*C+x;west[i]=nbr(x-1,y);east[i]=nbr(x+1,y);north[i]=nbr(x,y-1);south[i]=nbr(x,y+1)}
+ const cellOf=new Uint16Array(N),leftOf=new Uint16Array(N),rightOf=new Uint16Array(N),upOf=new Uint16Array(N),downOf=new Uint16Array(N),counts=new Uint8Array(16),coordX=new Uint16Array(N),coordY=new Uint8Array(N);for(let p=0;p<16;p++)counts[p]=(p&1)+((p>>1)&1)+((p>>2)&1)+((p>>3)&1);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let i=y*W+x;cellOf[i]=(y>>2)*C+(x>>2);leftOf[i]=y*W+((x+511)&511);rightOf[i]=y*W+((x+1)&511);upOf[i]=((y+127)&127)*W+x;downOf[i]=((y+1)&127)*W+x;coordX[i]=x;coordY[i]=y}
  let tick=0,epoch=0,mode=0,deadline=310,palette=0,drive=1,mutations=0,collisions=0,transfers=0,written=0,moving=0,active=0,excited=0,recalls=0,accent=7,accent2=10,archive=[];
  const names=["Coupled growth","Counterflow","Harmonic lock","Fracture","Ancestral recall","Chromatic inversion"];
  // The initial condition is one asymmetrical stepped ridge system, with large
@@ -22,33 +23,33 @@
  for(let y=0;y<R;y++)for(let x=0;x<C;x++){let i=y*C+x,dist=99;for(let j=0;j<3;j++)dist=Math.min(dist,Math.abs(y-spines[j][x])+(j===1?0:1));let w=2+((hash(x>>4,y>>3,2)>>>29)&3);let z=dist<w?205-dist*12:dist===w?140:30;mass[i]=cl(z+((hash(x>>2,y>>1,3)&31)-15),0,255);memory[i]=mass[i];nutrient[i]=120+(hash(x>>2,y>>2,4)&63);rule[i]=(hash(x>>4,y>>2,6)>>>29)&7;flow[i]=(hash(x>>4,y>>3,7)>>>30)&3;hormone[i]=(hash(x>>3,y>>2,8)&127);age[i]=ri(40)}
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let i=y*W+x,c=(y>>2)*C+(x>>2);bit[i]=((x>>(1+(rule[c]&1)))^(y>>(1+((rule[c]>>1)&1))))&1;gene[i]=rule[c];phase[i]=(x*3+y*5+rule[c]*11)&63;trail[i]=bit[i]?30:0;packets[i]=(hash(x,y,3)&15)===0?1<<(hash(x,y,5)&3):0}
  function ignite(x,y){let i=nbr(x,y);wave[i]=1;charge[i]=255;hormone[i]=255;flow[i]=(flow[i]+1)&3}
- for(let j=0;j<7;j++)ignite(ri(C),ri(R));
+ for(let j=0;j<4;j++)ignite(ri(C),ri(R));
  function integral(){sum.fill(0);for(let y=0;y<R;y++){let t=0;for(let x=0;x<C;x++){t+=mass[y*C+x];sum[(y+1)*(C+1)+x+1]=sum[y*(C+1)+x+1]+t}}}
  function average(x,y,rx,ry){let a=Math.max(0,x-rx),b=Math.min(C,x+rx+1),c=Math.max(0,y-ry),d=Math.min(R,y+ry+1),s=C+1;return (sum[d*s+b]-sum[c*s+b]-sum[d*s+a]+sum[c*s+a])/((b-a)*(d-c))}
  function transition(n=-1){archive.push({mass:mass.slice(),rule:rule.slice(),flow:flow.slice()});if(archive.length>8)archive.shift();epoch++;mode=n<0?(mode+1+ri(5))%6:n;deadline=tick+260+ri(200);accent=7+ri(2);accent2=10+ri(2);if(mode===4&&archive.length>2){let a=archive[ri(archive.length-1)];memory.set(a.mass);for(let i=0;i<M;i++)if((hash(i&127,i>>7,epoch)&3)===0){rule[i]=a.rule[i];flow[i]=a.flow[i]}recalls++}for(let j=0;j<5;j++)ignite(ri(C),ri(R))}
  function macro(){
- integral();active=0;excited=0;for(let y=0;y<R;y++)for(let x=0;x<C;x++){let i=y*C+x,l=west[i],r=east[i],u=north[i],d=south[i],v=mass[i],w=wave[i],axis=flow[i]&1,hor=(mass[l]+mass[r])>>1,ver=(mass[u]+mass[d])>>1;
+ integral();let homeostasis=cl((.49-active/M)*12,-3.2,4.8);active=0;excited=0;for(let y=0;y<R;y++)for(let x=0;x<C;x++){let i=y*C+x,l=west[i],r=east[i],u=north[i],d=south[i],v=mass[i],w=wave[i],axis=flow[i]&1,hor=(mass[l]+mass[r])>>1,ver=(mass[u]+mass[d])>>1;
  // Activator/inhibitor feedback at three anisotropic spatial scales.
  let a=average(x,y,axis?1:4,axis?3:1),b=average(x,y,axis?3:9,axis?7:3),c=average(x,y,axis?6:18,axis?12:6);
  let q1=a-b,q2=b-c,q=Math.abs(q1)<Math.abs(q2)?q1:q2;
  let food=nutrient[i],stress=charge[i],fine=flux[i]-96;
- let growth=q*.26+(v>128?1.15:-.8)+(food-120)*.024-fine*.013;
- if(mode===2)growth+=q1*.22;if(mode===3)growth-=stress*.045;
- if(mode===4)growth+=(memory[i]-v)*.04;
+ let growth=q*.26+(v>128?1.15:-.8)+(food-120)*.024-fine*.013+homeostasis;
+ if(mode===2)growth+=q1*.22;if(mode===3)growth-=stress*.014;
+ if(mode===4)growth+=(memory[i]-v)*.055;
  let diffusion=((axis?ver:hor)-v)*.15+((axis?hor:ver)-v)*.035;
  // Excitation changes material, not merely its colour; a refractory site
  // retains a trace of the last pulse and cannot immediately fire again.
  let n=(wave[l]===1)+(wave[r]===1)+(wave[u]===1)+(wave[d]===1);
  let pulse=w?(w<17+(rule[i]&3)*3?w+1:0):n&&(v>65||charge[i]>30||n>=2)?1:0;
- wave2[i]=pulse;if(pulse){excited++;if(pulse===1){if(n>1)collisions++;charge[i]=Math.min(255,stress+70);growth+=v>140?-11:13;let k=wave[l]===1?0:wave[r]===1?2:wave[u]===1?1:3;if(k!==flow[i]&&n>1){flow[i]=k;mutations++}}else growth+=(pulse<5?(v>150?-3:4):0)}else charge[i]=Math.max(0,stress-3);
+ wave2[i]=pulse;if(pulse){excited++;if(pulse===1){if(n>1)collisions++;charge[i]=Math.min(255,stress+70);growth+=v>140?-8:10;let k=wave[l]===1?0:wave[r]===1?2:wave[u]===1?1:3;if(k!==flow[i]&&n>1){flow[i]=k;mutations++}}else growth+=(pulse<5?(v>150?-3:4):0)}else charge[i]=Math.max(0,stress-3);
  // Slow negative feedback makes large regions erode, reconnect and refill.
  nutrient[i]=cl(food+(v<90?3:v>180?-2:0)+((nutrient[l]+nutrient[r]+nutrient[u]+nutrient[d]-food*4)>>5),0,255);
  mass2[i]=cl(Math.round(v+growth+diffusion),0,255);if(mass2[i]>115)active++;
- if((tick&7)===0)memory[i]=cl(memory[i]+Math.sign(v-memory[i]),0,255);
+ if((tick&15)===0)memory[i]=cl(memory[i]+Math.sign(v-memory[i]),0,255);
  let hv=hormone[i],hmax=Math.max(hormone[l],hormone[r],hormone[u],hormone[d]);
  hormone2[i]=cl(Math.max(hv-3,hmax-9)+(pulse===1?40:0),0,255);
- let g=rule[i];if(age[i]<255)age[i]++;if(pulse===1&&n>1&&age[i]>12){g=(g+1+((flow[i]+mode)&3))&7;age[i]=0;mutations++}
- else if(age[i]>28&&((tick+i)&15)===0&&Math.abs(q1)>8){let j=axis?(mass[u]>mass[d]?u:d):(mass[l]>mass[r]?l:r);if(rule[j]!==g&&Math.abs(v-mass[j])<45){g=rule[j];age[i]=0;mutations++}}
+ let g=rule[i];if(age[i]<255)age[i]++;if(pulse===1&&n>1&&age[i]>22){g=(g+1+((flow[i]+mode)&3))&7;age[i]=0;mutations++}
+ else if(age[i]>28&&((tick+i)&31)===0&&Math.abs(q1)>8){let j=axis?(mass[u]>mass[d]?u:d):(mass[l]>mass[r]?l:r);if(rule[j]!==g&&Math.abs(v-mass[j])<45){g=rule[j];age[i]=0;mutations++}}
  rule2[i]=g;
  }[mass,mass2]=[mass2,mass];[wave,wave2]=[wave2,wave];[rule,rule2]=[rule2,rule];[hormone,hormone2]=[hormone2,hormone];
  }
@@ -56,51 +57,52 @@
  // transported bits. Head-on collisions turn, and local material can refract.
  // A second 1-D cellular automaton runs on the prevailing axis.
  const tables=[184,170,204,232,226,240,172,54];
- function micro(){flux.fill(0);for(let y=0;y<H;y++){let row=y*W,up=((y+127)&127)*W,down=((y+1)&127)*W;for(let x=0;x<W;x++){let i=row+x,l=row+((x+511)&511),r=row+((x+1)&511),u=up+x,d=down+x,c=(y>>2)*C+(x>>2),g=rule[c],v=mass[c],w=wave[c];
- let p=(packets[l]&1)|(packets[u]&2)|(packets[r]&4)|(packets[d]&8);
- if(p===5){p=10;collisions++}else if(p===10){p=5;collisions++}
+ const localAxis=new Uint8Array(M),localG=new Uint8Array(M),localMask=new Uint8Array(M),localBoundary=new Uint8Array(M),localStripe=new Uint8Array(M),localState=new Uint8Array(M);
+ // Compile the material's local geometry once per coarse cell, not once per pixel.
+ function prepare(){for(let c=0;c<M;c++){let v=mass[c],g=rule[c];localAxis[c]=(flow[c]+(g>>1))&1;localG[c]=g;localMask[c]=v>155?3:v>100?2:v>65?1:0;localBoundary[c]=(mass[west[c]]<110)!==(mass[east[c]]<110)||(mass[north[c]]<110)!==(mass[south[c]]<110)?1:0;localStripe[c]=(g&1)*2+(hormone[c]>>5);localState[c]=wave[c]}}
+ // Four-direction gas streaming and changing cellular rules; every fine site
+ // remains independent. Stagger the slower genotype and memory update.
+ function micro(){flux.fill(0);let mutationPhase=tick&7;let odd=mode===1?1:0;for(let i=0;i<N;i++){
+ let c=cellOf[i],v=mass[c],w=localState[c],axis=localAxis[c],x=coordX[i],y=coordY[i],g=gene[i],l=leftOf[i],r=rightOf[i],u=upOf[i],d=downOf[i];
+ let p=(packets[l]&1)|(packets[u]&2)|(packets[r]&4)|(packets[d]&8);if(p===5){p=10;collisions++}else if(p===10){p=5;collisions++}
  if(w===1&&((x+y)&3)===0)p|=1<<flow[c];if(v<60&&((tick+x+y)&15)===0)p=0;
  if(v>155&&((x+y+tick)&31)===0&&hormone[c]>100)p|=1<<((flow[c]+1)&3);
- if(w>0&&w<5&&((gene[i]+x+y)&7)===0)p=((p<<1)|(p>>3))&15;
- packet2[i]=p;let count=(p&1)+((p>>1)&1)+((p>>2)&1)+((p>>3)&1);flux[c]+=count*3;if(p!==packets[i])transfers++;
- // The local rule changes with neighbouring signals, inherited genotype and
- // the material's recovery history; retain slower memory at each fine pixel.
- let axis=(flow[c]+(g>>1))&1,A=axis?bit[u]:bit[l],B=bit[i],D=axis?bit[d]:bit[r];
- let ruleNo=tables[(gene[i]+(w===1?2:0)+(mode===1?1:0))&7];
- let z=(ruleNo>>((A<<2)|(B<<1)|D))&1;
- if(v<75)z=0;else if(w===1&&count>0)z^=1;
- if((tick+x+y)%7===0&&gene[i]!==g)gene[i]=g;
- bit2[i]=z;trail[i]=cl(trail[i]+(z?5:-3),0,63);phase[i]=(phase[i]+1+(count>0?1:0)+(w===1?4:0))&63;
- }}[packets,packet2]=[packet2,packets];[bit,bit2]=[bit2,bit];
- }
- function raster(){let nextMoving=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){let i=y*W+x,c=(y>>2)*C+(x>>2),v=mass[c],g=gene[i],axis=(flow[c]+(g>>1))&1,w=wave[c],s=phase[i],mem=trail[i],p=packets[i],u=axis?y:x,z=axis?x:y,code=0;
- // Crisp material grammar: broad positive masses, fine rectilinear
- // engraving, laddering, and thin travelling edges on the same lattice.
- let boundary=(mass[west[c]]<110)!==(mass[east[c]]<110)||(mass[north[c]]<110)!==(mass[south[c]]<110);
- if(v>155){let stripe=((z+(g&1)*2+(hormone[c]>>5))&7),period=((u+(s>>3))&15);
+ if(w>0&&w<5&&((g+x+y)&7)===0)p=((p<<1)|(p>>3))&15;
+ packet2[i]=p;let count=counts[p];flux[c]+=count*3;if(p!==packets[i])transfers++;
+ let A=axis?bit[u]:bit[l],B=bit[i],D=axis?bit[d]:bit[r],rn=tables[(g+(w===1?2:0)+odd)&7],z=(rn>>((A<<2)|(B<<1)|D))&1;
+ if(v<75)z=0;else if(w===1&&p)z^=1;
+ if(((x+y)&7)===mutationPhase)gene[i]=localG[c];
+ bit2[i]=z;let mem=trail[i]+(z?5:-3);trail[i]=mem<0?0:mem>63?63:mem;
+ phase[i]=(phase[i]+1+(count?1:0)+(w===1?4:0))&63;
+ }[packets,packet2]=[packet2,packets];[bit,bit2]=[bit2,bit]}
+ function raster(){let moves=0;for(let i=0;i<N;i++){let c=cellOf[i],mask=localMask[c],g=gene[i],axis=localAxis[c],w=localState[c],s=phase[i],mem=trail[i],p=packets[i],x=coordX[i],y=coordY[i],u=axis?y:x,z=axis?x:y,code=0;
+ if(mask===3){let stripe=(z+localStripe[c])&7,period=(u+(s>>4))&15;
  if(g===0||g===4)code=stripe<2?9:stripe<5?6:(bit[i]?3:1);
  else if(g===1||g===5)code=period<10?(stripe<4?6:5):(bit[i]?4:0);
  else if(g===2||g===6)code=(stripe===0||period===0)?9:((u>>2)^(z>>2))&1?5:(mem>30?3:0);
  else code=stripe<3?6:period<3?9:bit[i]?4:1;
- if(boundary&&(x&3)===0&&(y&3)<3)code=6;
- if(p&&((u+s)&7)<2&&code>=3)code=hormone[c]>150?accent:6;
- }else if(v>100){code=(axis?(x&3)===0:(y&3)===0)?6:mem>36?4:0;if(boundary&&((u&7)<3))code=5;}
- else if(v>65&&bit[i]&&mem>25)code=2;
- if(w>0&&w<4&&v>70){if((w===1&&(z&3)<2)||(w===2&&((u&7)<3)))code=accent;else if(code>0&&p)code=accent2}
- else if(w>=4&&w<8&&code>=5&&((u>>2)&3)===0)code=accent2;
- if(mode===5&&code>=4&&code<=6&&hormone[c]>160)code=accent;
- if(code!==screen[i])nextMoving++;screen[i]=code;
- }moving=nextMoving;written+=moving;}
- function step(){tick++;if(tick>=deadline)transition();if(tick%Math.max(9,Math.round(31/drive))===0){let x=ri(C),y=ri(R);ignite(x,y)}if(tick%2===0)macro();micro();raster()}
+ if(localBoundary[c]&&(x&3)===0&&(y&3)<3)code=6;
+ if(p&&((u+s)&15)<2&&code>=3)code=hormone[c]>170?accent:6;
+ }else if(mask===2){code=(z&3)===0?6:mem>40?3:0;if(localBoundary[c]&&((u&7)<3))code=5;}
+ else if(mask===1&&bit[i]&&mem>45)code=2;
+ // Thin, deliberately restricted chromatic fronts; their paths still alter the
+ // actual underlying rules and material.
+ if(w===1&&mask>0&&(z&3)===0)code=accent;
+ else if(w===2&&mask>1&&((u&7)<2))code=accent2;
+ else if(w>=3&&w<7&&code>=5&&((u>>3)&7)===0)code=accent2;
+ if(mode===5&&code>=4&&code<=6&&hormone[c]>195)code=accent;
+ if(code!==screen[i])moves++;screen[i]=code;
+ }moving=moves;written+=moves;}
+ function step(){tick++;if(tick>=deadline)transition();if(tick%Math.max(9,Math.round(48/drive))===0)ignite(ri(C),ri(R));if(tick%3===0){macro();prepare()}micro();raster()}
  function nudge(x,y){let cx=x>>2,cy=y>>2;for(let k=-2;k<=2;k++){ignite(cx+k,cy);ignite(cx,cy+k)}}
  function render(out){let p=palettes[palette],b=new Uint8Array(words.buffer);for(let i=0;i<12;i++){b[i*4]=p[i][0];b[i*4+1]=p[i][1];b[i*4+2]=p[i][2];b[i*4+3]=255}let dst=new Uint32Array(out.buffer,out.byteOffset,N);for(let i=0;i<N;i++)dst[i]=words[screen[i]]}
- raster();return {W,H,screen,step,render,nudge,transition,setPalette(n){palette=cl(n|0,0,3)},setDensity(n){drive=cl(+n,.45,1.7)},get palette(){return palettes[palette]},get stats(){return {tick,epoch,mode:names[mode],agents:excited,pressure:moving/N,ruptures:mutations,transfers,written,collisions,active:active/M,recalls}}}
+ prepare();raster();return {W,H,screen,step,render,nudge,transition,setPalette(n){palette=cl(n|0,0,3)},setDensity(n){drive=cl(+n,.45,1.7)},get palette(){return palettes[palette]},get stats(){return {tick,epoch,mode:names[mode],agents:excited,pressure:moving/N,ruptures:mutations,transfers,written,collisions,active:active/M,recalls}}}
 }
 (function start(){
  const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false}),image=ctx.createImageData(512,128),$=id=>document.getElementById(id);let sim=engine(Math.random()*4294967296),paused=false,visible=true,speed=1,last=0,acc=0,dirty=true,lastStats=0,lastPointer=0;ctx.imageSmoothingEnabled=false;
  function draw(){sim.render(image.data);ctx.putImageData(image,0,0)}
  function report(){const s=sim.stats;for(let [id,v] of Object.entries({population:s.agents,generation:s.epoch,event:s.mode,pressure:(s.pressure*100).toFixed(1)+'%',ruptures:s.ruptures,transfers:s.transfers,writes:s.written})){const el=$(id);if(el)el.textContent=typeof v==='number'?v.toLocaleString('en-GB'):v}}
- function frame(now){requestAnimationFrame(frame);let dt=Math.min(70,now-(last||now));last=now;if(visible&&!document.hidden&&!paused){acc=Math.min(130,acc+dt*speed);let n=0;while(acc>=41.667&&n<2){sim.step();acc-=41.667;n++}if(n||dirty){draw();dirty=false}if(now-lastStats>500){report();lastStats=now}}else if(dirty){draw();report();dirty=false}}
+ function frame(now){requestAnimationFrame(frame);let dt=Math.min(70,now-(last||now));last=now;if(visible&&!document.hidden&&!paused){acc=Math.min(130,acc+dt*speed);let n=0;while(acc>=41.667&&n<1){sim.step();acc-=41.667;n++}if(n||dirty){draw();dirty=false}if(now-lastStats>500){report();lastStats=now}}else if(dirty){draw();report();dirty=false}}
  $('pause').onclick=e=>{paused=!paused;e.currentTarget.textContent=paused?'Resume':'Pause'};$('restart').onclick=()=>{sim=engine(Math.random()*4294967296);sim.setPalette(+$('palette').value);sim.setDensity(+$('density').value);acc=0;dirty=true;report()};$('speed').oninput=e=>{speed=+e.target.value;$('rate').textContent=speed.toFixed(1)+'×'};$('density').oninput=e=>{sim.setDensity(+e.target.value);$('densityValue').textContent=Math.round(+e.target.value*100)+'%'};$('palette').onchange=e=>{sim.setPalette(+e.target.value);dirty=true};$('phase').onclick=()=>{sim.transition();dirty=true;report()};
  function pointer(e){const r=canvas.getBoundingClientRect(),s=Math.min(r.width/512,r.height/128),x=(e.clientX-r.left-(r.width-512*s)/2)/s,y=(e.clientY-r.top-(r.height-128*s)/2)/s;if(x>=0&&x<512&&y>=0&&y<128&&performance.now()-lastPointer>200){lastPointer=performance.now();sim.nudge(x,y);dirty=true}}canvas.addEventListener('pointermove',pointer);canvas.addEventListener('pointerdown',pointer);
  const stage=document.querySelector('.stage');$('full').onclick=async()=>{if(document.fullscreenElement){await document.exitFullscreen();return}if(stage.requestFullscreen){try{await stage.requestFullscreen();return}catch{}}stage.classList.toggle('expanded');document.body.classList.toggle('locked',stage.classList.contains('expanded'))};document.addEventListener('keydown',e=>{if(e.key==='Escape'){stage.classList.remove('expanded');document.body.classList.remove('locked')}});if('IntersectionObserver'in window)new IntersectionObserver(e=>{visible=e[0].isIntersecting;if(visible)dirty=true},{threshold:.01}).observe(stage);draw();requestAnimationFrame(frame);report();
