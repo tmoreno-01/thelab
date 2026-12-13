@@ -17,7 +17,7 @@ API = os.environ.get("GITHUB_API_URL", "https://api.github.com")
 ROOT = f"/repos/{REPO}"
 LABEL = "lab-ready"
 PREFIX = "lab-queue/"
-POLL_SECONDS = 15
+POLL_SECONDS = 5
 BUILD_TIMEOUT = 900
 
 class APIError(RuntimeError):
@@ -250,7 +250,54 @@ def reconcile_homepage(number, p, current, paths):
         return False
     api("PATCH", ROOT + "/git/refs/heads/" + urllib.parse.quote(p["head"]["ref"], safe="/"), {"sha": new, "force": False})
     log(f"PR #{number}: automatically reconciled independent homepage tile edits.")
-    return True
+    return new
+
+def refreshed_pr(number, expected_head=None, after_reconcile=False):
+    """GitHub may return stale false mergeability immediately after a ref update."""
+    for attempt in range(12):
+        p = api("GET", ROOT + f"/pulls/{number}")
+        if not eligible(p):
+            return p
+        if expected_head is None or p["head"]["sha"] == expected_head:
+            if p.get("mergeable") is True:
+                return p
+            if p.get("mergeable") is False and not after_reconcile:
+                return p
+        if attempt < 11:
+            time.sleep(2)
+    return p
+
+
+def merge_ready(number, p, current):
+    """Retry transient stale merge results without losing a durable queue entry."""
+    head = p["head"]["sha"]
+    for attempt in range(4):
+        if main_sha() != current:
+            raise RuntimeError("Main changed outside the queue; no further merge attempted.")
+        if not eligible(p) or p["head"]["sha"] != head:
+            log(f"PR #{number}: changed or no longer eligible; retain any ready label.")
+            return None
+        try:
+            merged = api("PUT", ROOT + f"/pulls/{number}/merge", {
+                "sha": head, "merge_method": "merge",
+                "commit_title": f"Lab publish #{number}: {p['title'][:150]}"})
+            if merged.get("merged"):
+                return merged
+            log(f"PR #{number}: merge not completed; keep ready for retry.")
+        except APIError as exc:
+            if exc.status not in (405, 409, 422):
+                raise
+            log(f"PR #{number}: merge returned {exc.status}; checking fresh state.")
+        if attempt < 3:
+            time.sleep(2 ** (attempt + 1))
+            p = refreshed_pr(number, expected_head=head, after_reconcile=True)
+            if not eligible(p) or p["head"]["sha"] != head:
+                return None
+            if p.get("mergeable") is not True:
+                log(f"PR #{number}: mergeability not confirmed; keep ready for next scan.")
+                return None
+    log(f"PR #{number}: bounded retries exhausted; keep ready for next scan.")
+    return None
 
 def self_test():
     a = '  <a class="project-tile" href="a/"><div>V.01</div></a>'
@@ -265,6 +312,35 @@ def self_test():
     assert apply_tile_patch(a, "@@ -1 +1 @@\n-" + a + "\n+" + bb) is None
     assert apply_tile_patch(a, "@@ -1 +1 @@\n-other\n+bad") is None
     print("Homepage reconciliation tests passed")
+    # Mock stale GitHub state and a transient merge rejection. No network writes.
+    global api, main_sha
+    real_api, real_main, real_sleep = api, main_sha, time.sleep
+    sample = {"number": 1, "state": "open", "draft": False,
+              "base": {"ref": "main"}, "head": {"ref": PREFIX + "test", "sha": "new", "repo": {"full_name": REPO}},
+              "author_association": "OWNER", "labels": [{"name": LABEL}], "title": "test"}
+    pending = dict(sample, mergeable=False)
+    fresh = dict(sample, mergeable=True)
+    snapshots = [dict(pending, head=dict(sample["head"], sha="old")), pending, fresh]
+    attempts = []
+    def mock_api(method, path, data=None):
+        if method == "GET":
+            return snapshots.pop(0) if snapshots else fresh
+        if method == "PUT":
+            attempts.append(data["sha"])
+            if len(attempts) == 1:
+                raise APIError(409, "stale mergeability")
+            return {"merged": True, "sha": "merged"}
+        raise AssertionError("unexpected mock API call")
+    try:
+        api, main_sha, time.sleep = mock_api, lambda: "base", lambda _: None
+        assert refreshed_pr(1, "new", True) == fresh
+        assert merge_ready(1, fresh, "base")["sha"] == "merged"
+        assert attempts == ["new", "new"]
+        snapshots[:] = [pending] * 12
+        assert refreshed_pr(1, "new", True)["mergeable"] is False
+    finally:
+        api, main_sha, time.sleep = real_api, real_main, real_sleep
+    print("Queue retry tests passed")
 
 def run():
     ensure_label()
@@ -287,23 +363,20 @@ def run():
         if any(protected_path(path) for path in paths):
             defer_pr(number, "This PR changes repository infrastructure; publish that separately after review.")
             continue
-        for _ in range(12):
-            if p.get("mergeable") is not None:
-                break
-            time.sleep(3)
-            p = api("GET", ROOT + f"/pulls/{number}")
+        p = refreshed_pr(number)
         if not eligible(p):
             continue
         if p.get("mergeable") is False:
             try:
-                if reconcile_homepage(number, p, current, paths):
-                    for _ in range(12):
-                        p = api("GET", ROOT + f"/pulls/{number}")
-                        if p.get("mergeable") is not None:
-                            break
-                        time.sleep(2)
+                new_head = reconcile_homepage(number, p, current, paths)
+                if new_head:
+                    p = refreshed_pr(number, expected_head=new_head, after_reconcile=True)
+                    if p["head"]["sha"] != new_head or p.get("mergeable") is not True:
+                        log(f"PR #{number}: reconciled branch is still settling; keep ready for retry.")
+                        continue
             except (APIError, ValueError, KeyError, UnicodeError) as exc:
-                log(f"PR #{number}: conservative reconciliation skipped: {exc}")
+                log(f"PR #{number}: conservative reconciliation skipped: {exc}; keep ready for retry.")
+                continue
         if not eligible(p):
             continue
         if p.get("mergeable") is None:
@@ -312,20 +385,8 @@ def run():
         if p.get("mergeable") is not True:
             defer_pr(number, "Genuine overlapping changes remain. Reconcile on the experiment branch, then requeue.")
             continue
-        if main_sha() != current:
-            raise RuntimeError("Main changed outside the queue; no further merge attempted.")
-        head = p["head"]["sha"]
-        try:
-            merged = api("PUT", ROOT + f"/pulls/{number}/merge", {
-                "sha": head, "merge_method": "merge",
-                "commit_title": f"Lab publish #{number}: {p['title'][:150]}"})
-        except APIError as exc:
-            if exc.status in (405, 409, 422):
-                defer_pr(number, "GitHub rejected the merge (conflict, changed head or branch rule). Check the PR and requeue.")
-                continue
-            raise
-        if not merged.get("merged"):
-            defer_pr(number, "GitHub reported that the merge did not complete.")
+        merged = merge_ready(number, p, current)
+        if not merged:
             continue
         current = merged["sha"]
         merged_numbers.append(number)
