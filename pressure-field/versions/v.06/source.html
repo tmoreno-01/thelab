@@ -39,7 +39,7 @@ function topology(count){
 }
 gl.bindBuffer(gl.ARRAY_BUFFER,vb);
 const attrs=[['p',0],['n',12],['c',24]].map(([a,off])=>[gl.getAttribLocation(prog,a),off]);for(const [loc,off] of attrs){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,off)}
-const mixLoc=gl.getUniformLocation(prog,'mixed'),passLoc=gl.getUniformLocation(prog,'pass'),resLoc=gl.getUniformLocation(prog,'resolution'),sceneLoc=gl.getUniformLocation(prog,'scene');const sceneTex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sceneTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));gl.uniform1i(sceneLoc,0);const extent=gl.getUniformLocation(prog,'extent');gl.uniform2f(extent,20,20*1052/4096);
+const mixLoc=gl.getUniformLocation(prog,'mixed'),passLoc=gl.getUniformLocation(prog,'pass'),resLoc=gl.getUniformLocation(prog,'resolution'),sceneLoc=gl.getUniformLocation(prog,'scene');const sceneTex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sceneTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));gl.uniform1i(sceneLoc,0);let sceneW=1,sceneH=1;const extent=gl.getUniformLocation(prog,'extent');gl.uniform2f(extent,20,20*1052/4096);
 let bodies=[],nodes=[],time=0,paused=false,last=performance.now(),acc=0,frames=0,stat=last,dirty=true,lastMesh=-Infinity;
 let D=1.48;const W=19.35,H=4.65,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let viewX=20,viewY=20*1052/4096;const now=()=>performance.now(),video=$('camera');function say(s){$('interactionStatus').textContent=s}
@@ -49,7 +49,7 @@ const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11
 function diagnostic(label,active=false,detail=''){ $('trackingState').textContent=label;$('trackingState').dataset.active=String(active);$('trackingStats').textContent=detail; }
 function drawHands(hands){const w=video.videoWidth||640,h=video.videoHeight||480;box.style.aspectRatio=w+'/'+h;if(overlay.width!==w||overlay.height!==h){overlay.width=w;overlay.height=h}ctx.clearRect(0,0,w,h);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#39ff88';ctx.fillStyle='#b2ffb9';ctx.lineWidth=Math.max(2,w/220);ctx.shadowColor='#16ff65';ctx.shadowBlur=3;
 for(const hand of hands){const x=i=>(mirror?1-hand[i].x:hand[i].x)*w,y=i=>hand[i].y*h;ctx.beginPath();for(const [a,b] of links){ctx.moveTo(x(a),y(a));ctx.lineTo(x(b),y(b))}ctx.stroke();for(let i=0;i<hand.length;i++){ctx.beginPath();ctx.arc(x(i),y(i),Math.max(2.8,w/150),0,Math.PI*2);ctx.fill()}}}
-$('mirror').onclick=()=>{mirror=!mirror;$('mirror').textContent='Mirror: '+(mirror?'on':'off');$('mirror').setAttribute('aria-pressed',String(mirror));video.classList.toggle('unmirrored',!mirror);handsPoints=[];drawHands(rawHands)};
+$('mirror').onclick=()=>{mirror=!mirror;$('mirror').textContent='Mirror: '+(mirror?'on':'off');$('mirror').setAttribute('aria-pressed',String(mirror));video.classList.toggle('unmirrored',!mirror);handsPoints=[];fists=[];trail=[];drawHands(rawHands)};
 function fistScore(hand){
  const d=(a,b)=>Math.hypot(hand[a].x-hand[b].x,hand[a].y-hand[b].y,((hand[a].z||0)-(hand[b].z||0))*.65);
  const palm=Math.max(.025,d(0,9),d(5,17));let curl=0;
@@ -213,13 +213,14 @@ function regularize(b,strength){
 
 // Reduced-order membrane: 8 longitudinal x 12 circumferential elastic cells.
 // Neighbour springs distribute dents and pressure waves; axial rings stay ordered.
+const membraneAngles=Array.from({length:12},(_,j)=>[Math.cos(j/12*TAU),Math.sin(j/12*TAU),j/12*TAU]);
 function membrane(b,elastic){
  const ns=b.ns,sp=b.n>1?spine(b):null,T=sp?sp.T:[b.axisX,b.axisY,b.axisZ],U=sp?sp.U:norm(-Math.sin(b.angle),Math.cos(b.angle),0),B=sp?sp.B:cross(T,U);
  const m=b.mem,v=b.memV,next=b.memNext,force=b.contact;
  let sum=0;
  for(let i=0;i<8;i++){const u=i/7,t=u*(ns.length-1),a=ns[Math.floor(t)],c=ns[Math.min(ns.length-1,Math.ceil(t))],w=t-Math.floor(t);
- for(let j=0;j<12;j++){const p=i*12+j,phi=j/12*TAU,co=Math.cos(phi),si=Math.sin(phi),nx=U[0]*co+B[0]*si,ny=U[1]*co+B[1]*si,nz=U[2]*co+B[2]*si;
- let dent=0;for(const [node,wt] of [[a,1-w],[c,w]]){for(const d of node.dents){const k=Math.max(0,nx*d.x+ny*d.y+nz*d.z);dent+=wt*d.a*k*k*k*.85;}}
+ for(let j=0;j<12;j++){const p=i*12+j,[co,si,phi]=membraneAngles[j],nx=U[0]*co+B[0]*si,ny=U[1]*co+B[1]*si,nz=U[2]*co+B[2]*si;
+ let dent=0;for(const d of a.dents){const k=Math.max(0,nx*d.x+ny*d.y+nz*d.z);dent+=(1-w)*d.a*k*k*k*.85}if(w>.001)for(const d of c.dents){const k=Math.max(0,nx*d.x+ny*d.y+nz*d.z);dent+=w*d.a*k*k*k*.85}
  const crease=b.wrinkle*(-.15*Math.pow(.5+.5*Math.cos(3*phi+u*8+b.phase),3)+.065*Math.sin(5*phi-u*13+b.phase2));
  const target=clamp(crease-dent+b.shape*Math.sin(phi*2+u*5+b.phase)*.55,-.34,.19);
  force[p]=target;sum+=m[p];
@@ -275,7 +276,7 @@ function mesh(){
  // Endcap normals use the adjacent ring average to avoid a visible pole seam.
  for(const i of [0,rings]){let k=i===0?1:rings-1,xx=0,yy=0,zz=0;for(let j=0;j<sides;j++){let a=start+(k*(sides+1)+j)*9;xx+=data[a+3];yy+=data[a+4];zz+=data[a+5]}let d=Math.hypot(xx,yy,zz)||1;for(let j=0;j<=sides;j++){let a=start+(i*(sides+1)+j)*9;data[a+3]=xx/d;data[a+4]=yy/d;data[a+5]=zz/d}}
  }
- gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferSubData(gl.ARRAY_BUFFER,0,data.subarray(0,off));const mixed=$('mixed').checked,bg=$('lightBg').checked?1:0;gl.clearColor(bg,bg,bg,1);gl.uniform1f(mixLoc,mixed?1:0);gl.uniform2f(resLoc,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);function draw(){for(let k=0;k<bodies.length;k+=BATCH){for(const [loc,off] of attrs)gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,k*verts*36+off);gl.drawElements(gl.TRIANGLES,Math.min(BATCH,bodies.length-k)*rings*sides*6,gl.UNSIGNED_SHORT,0)}}gl.uniform1f(passLoc,0);draw();if(mixed){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sceneTex);gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGBA,0,0,canvas.width,canvas.height,0);gl.uniform1f(passLoc,1);draw()}
+ gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferSubData(gl.ARRAY_BUFFER,0,data.subarray(0,off));const mixed=$('mixed').checked,bg=$('lightBg').checked?1:0;gl.clearColor(bg,bg,bg,1);gl.uniform1f(mixLoc,mixed?1:0);gl.uniform2f(resLoc,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);function draw(){for(let k=0;k<bodies.length;k+=BATCH){for(const [loc,off] of attrs)gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,k*verts*36+off);gl.drawElements(gl.TRIANGLES,Math.min(BATCH,bodies.length-k)*rings*sides*6,gl.UNSIGNED_SHORT,0)}}gl.uniform1f(passLoc,0);draw();if(mixed){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sceneTex);if(sceneW!==canvas.width||sceneH!==canvas.height){sceneW=canvas.width;sceneH=canvas.height;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,sceneW,sceneH,0,gl.RGBA,gl.UNSIGNED_BYTE,null)}gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,sceneW,sceneH);gl.uniform1f(passLoc,1);draw()}
 }
 function resizeLocal(){let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const scale=Math.min(devicePixelRatio||1,2,4096/w,1600/h);let ww=Math.max(1,Math.round(w*scale)),hh=Math.max(1,Math.round(h*scale));if(canvas.width!==ww||canvas.height!==hh){canvas.width=ww;canvas.height=hh;dirty=true}gl.viewport(0,0,ww,hh);const aspect=ww/hh,ideal=4096/1052;viewX=20*Math.max(1,aspect/ideal);viewY=20/ideal*Math.max(1,ideal/aspect);gl.uniform2f(extent,viewX,viewY);}
 window.resize=resizeLocal;new ResizeObserver(resizeLocal).observe(canvas);reset();for(let i=0;i<38;i++)simulate(1);resizeLocal();mesh();
