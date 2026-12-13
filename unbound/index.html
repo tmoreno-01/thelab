@@ -163,10 +163,10 @@ slot.leftH=leftH;slot.lidH=lidH;slot.hingeX=hingeX;slot.hingeY=hingeY;slot.lidCe
 const q=b.body.rotation(),p=b.body.translation(),v=b.body.linvel(),av=b.body.angvel();
 tmpQ.set(q.x,q.y,q.z,q.w);tmpV.set(0,cy,0).applyQuaternion(tmpQ);const lidVx=v.x+av.y*tmpV.z-av.z*tmpV.y,lidVy=v.y+av.z*tmpV.x-av.x*tmpV.z,lidVz=v.z+av.x*tmpV.y-av.y*tmpV.x;
 world.removeCollider(b.collider,true);b.collider=collider(b,b.body,b.h-lidH,-lidH*.5);b.mass=b.body.mass();
-slot.lid=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x+tmpV.x,p.y+tmpV.y,p.z+tmpV.z).setRotation(q).setLinvel(lidVx,lidVy,lidVz).setAngvel(av).setLinearDamping(1.0).setAngularDamping(1.25).setCcdEnabled(true).setCanSleep(false));
+slot.lid=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x+tmpV.x,p.y+tmpV.y,p.z+tmpV.z).setRotation(q).setLinvel(lidVx,lidVy,lidVz).setAngvel(av).setLinearDamping(1.0).setAngularDamping(1.25).setCcdEnabled(true).setCanSleep(true));
 slot.lidCollider=world.createCollider(R.ColliderDesc.cuboid(b.hw,lidH*.5,b.hd).setDensity(.8).setFriction(.65).setRestitution(0),slot.lid);
 slot.joint=world.createImpulseJoint(R.JointData.revolute({x:hingeX,y:hingeY,z:0},{x:hingeX,y:hingeY-cy,z:0},{x:0,y:0,z:1}),b.body,slot.lid,true);
-slot.joint.setContactsEnabled(false);slot.joint.setLimits(0,3.04);slot.joint.configureMotorPosition(0,.065,.23);slot.joint.setMotorMaxForce?.(Math.max(.005,slot.lid.mass()*.22));slot.lidQ=new T.Quaternion(q.x,q.y,q.z,q.w);slot.prevLidQ=slot.lidQ.clone();const lp=slot.lid.translation();slot.lidP=new T.Vector3(lp.x,lp.y,lp.z);slot.prevLidP=slot.lidP.clone();
+slot.lid.setAdditionalSolverIterations?.(2);slot.joint.setContactsEnabled(false);slot.joint.setLimits(0,3.04);slot.joint.configureMotorPosition(0,.065,.23);slot.joint.setMotorMaxForce?.(Math.max(.005,slot.lid.mass()*.22));slot.lidQ=new T.Quaternion(q.x,q.y,q.z,q.w);slot.prevLidQ=slot.lidQ.clone();const lp=slot.lid.translation();slot.lidP=new T.Vector3(lp.x,lp.y,lp.z);slot.prevLidP=slot.lidP.clone();
 tmpV.set(0,0,1).applyQuaternion(tmpQ).multiplyScalar(Math.min(1.8,slot.trigger*.62)*slot.lid.mass()*Math.max(.15,b.w));slot.lid.applyTorqueImpulse(tmpV,true);b.body.applyTorqueImpulse({x:-tmpV.x,y:-tmpV.y,z:-tmpV.z},true);
 }
 function hingeClose(slot,restore=true){const b=slot.book;if(slot.joint){world.removeImpulseJoint(slot.joint,true);slot.joint=null}if(slot.lid){world.removeRigidBody(slot.lid);slot.lid=null}
@@ -228,7 +228,7 @@ function setTile(t,at,i){t.offset.set(((i%at.cols)*at.tw+at.pad+.5)/(at.tw*at.co
 function pagePrint(target,title,num,variant){
 const c=target.image,g=c.getContext('2d'),w=c.width,h=c.height;const tone=['#e9dcc0','#e4d2ae','#f0e6d1','#d9c6a1'][variant%4];g.fillStyle=tone;g.fillRect(0,0,w,h);
 const edge=g.createRadialGradient(w*.50,h*.49,h*.22,w*.50,h*.49,h*.65);edge.addColorStop(0,'rgba(255,255,238,.19)');edge.addColorStop(.7,'rgba(255,255,238,0)');edge.addColorStop(1,'rgba(104,66,25,.26)');g.fillStyle=edge;g.fillRect(0,0,w,h);
-for(let i=0;i<160;i++){g.fillStyle=i%3?'rgba(82,56,31,.035)':'rgba(255,250,220,.09)';g.fillRect(r(0,w),r(0,h),r(.6,2.2),r(.5,2.2))}
+let inkSeed=(num*73856093+variant*19349663+title.length*83492791)>>>0;const paperRand=()=>((inkSeed=(Math.imul(inkSeed,1664525)+1013904223)>>>0)/4294967296);for(let i=0;i<96;i++){g.fillStyle=i%3?'rgba(82,56,31,.035)':'rgba(255,250,220,.09)';g.fillRect(paperRand()*w,paperRand()*h,.6+paperRand()*1.6,.5+paperRand()*1.7)}
 const gutter=g.createLinearGradient(0,0,w*.15,0);gutter.addColorStop(0,'rgba(77,49,25,.24)');gutter.addColorStop(1,'rgba(77,49,25,0)');g.fillStyle=gutter;g.fillRect(0,0,w*.15,h);
 const left=w*.13,right=w*.87,maxW=right-left;g.fillStyle='rgba(58,43,29,.82)';g.textAlign='center';g.textBaseline='alphabetic';g.font='10px Georgia';g.fillText(title.toLowerCase(),w/2,h*.065,maxW);
 g.strokeStyle='rgba(74,49,25,.26)';g.beginPath();g.moveTo(left,h*.08);g.lineTo(right,h*.08);g.stroke();
@@ -237,24 +237,27 @@ g.textAlign='left';g.font='14px Georgia';const leading=19;
 let para=0;while(y<h*.88){const words=paragraphs[(num+variant+para*3)%paragraphs.length].split(' ');let line='',first=true;for(const word of words){const test=line?line+' '+word:word;const indent=first?12:0;if(line&&g.measureText(test).width>maxW-indent){if(y>=h*.88)break;g.fillText(line,left+indent,y);y+=leading;first=false;line=word}else line=test}if(line&&y<h*.88){g.fillText(line,left+(first?12:0),y);y+=leading}y+=leading*.55;para++}
 g.textAlign='center';g.font='12px Georgia';g.fillText(String(num),w/2,h*.94);target.needsUpdate=true
 }
-function makeLeaf(){
+function makeLeaf(turning=false){
 const U=14,V=7,geo=new T.BufferGeometry(),positions=new Float32Array((U+1)*(V+1)*3),uv=new Float32Array((U+1)*(V+1)*2),indices=[];
 for(let j=0;j<=V;j++)for(let i=0;i<=U;i++){const k=j*(U+1)+i;uv[k*2]=i/U;uv[k*2+1]=1-j/V;if(i<U&&j<V){const a=k,b=a+1,c=a+U+1,d=c+1;indices.push(a,c,b,b,c,d)}}
-geo.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));geo.setAttribute('uv',new T.BufferAttribute(uv,2));geo.setIndex(indices);
-const map=texture(canvas(384,576)),backMap=texture(canvas(384,576)),mat=new T.MeshStandardMaterial({map,roughness:.97,side:T.DoubleSide,envMapIntensity:.45,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+geo.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));geo.setAttribute('normal',new T.BufferAttribute(new Float32Array(positions.length),3).setUsage(T.DynamicDrawUsage));geo.setAttribute('uv',new T.BufferAttribute(uv,2));geo.setIndex(indices);
+const map=texture(canvas(384,576)),backMap=turning?texture(canvas(384,576)):map,mat=new T.MeshStandardMaterial({map,roughness:.97,side:T.DoubleSide,envMapIntensity:.45,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
 mat.onBeforeCompile=shader=>{shader.uniforms.reversePage={value:backMap};shader.fragmentShader='uniform sampler2D reversePage;\n'+shader.fragmentShader;shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\nvec4 sampledDiffuseColor=gl_FrontFacing?texture2D(map,vMapUv):texture2D(reversePage,vec2(1.0-vMapUv.x,vMapUv.y));\ndiffuseColor*=sampledDiffuseColor;\n#endif')};
 mat.customProgramCacheKey=()=> 'stable-recto-verso-v17';
 const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;
 return {mesh,map,backMap,positions,U,V,geo}
 }
 function bendLeaf(leaf,w,d,y,angle,curl,flutter,phase){
-const {positions,U,V,geo}=leaf;const prev=leaf.pose;if(prev&&Math.abs(prev[0]-w)+Math.abs(prev[1]-d)+Math.abs(prev[2]-y)+Math.abs(prev[3]-angle)+Math.abs(prev[4]-curl)+Math.abs(prev[5]-flutter)<.001&&flutter<.0015)return;leaf.pose=[w,d,y,angle,curl,flutter];
-for(let j=0;j<=V;j++){const v=j/V,z=(v-.5)*d;for(let i=0;i<=U;i++){const u=i/U,dist=w*u,k=(j*(U+1)+i)*3;
-const bend=curl*Math.sin(u*Math.PI)*(.7+.3*Math.sin(v*Math.PI)),wave=flutter*Math.sin(u*Math.PI*.5)**2*Math.sin(v*8+phase+u*3);
-positions[k]=Math.cos(angle)*dist-Math.sin(angle)*bend;
-positions[k+1]=y+Math.sin(angle)*dist+Math.cos(angle)*bend+wave;
-positions[k+2]=z+flutter*.18*Math.sin(u*5+phase)*Math.sin(v*Math.PI);
-}}geo.attributes.position.needsUpdate=true;geo.computeVertexNormals()
+const {positions,U,V,geo}=leaf,normal=geo.attributes.normal.array,prev=leaf.pose;
+if(prev&&Math.abs(prev[0]-w)+Math.abs(prev[1]-d)+Math.abs(prev[2]-y)+Math.abs(prev[3]-angle)+Math.abs(prev[4]-curl)+Math.abs(prev[5]-flutter)<.0008&&flutter<.001)return;
+if(!prev)leaf.pose=[w,d,y,angle,curl,flutter];else{prev[0]=w;prev[1]=d;prev[2]=y;prev[3]=angle;prev[4]=curl;prev[5]=flutter}
+const curve=-4*Math.atan2(2*curl,Math.max(.1,w)),start=angle-curve*.5,ss=Math.sin(start),cs=Math.cos(start),flat=Math.abs(curve)<.0001;
+const columns=leaf.columns||(leaf.columns=new Float32Array((U+1)*6));
+for(let i=0;i<=U;i++){const u=i/U,theta=start+curve*u,s=Math.sin(theta),c=Math.cos(theta),k=i*6;columns[k]=flat?u*w*Math.cos(angle):w*(s-ss)/curve;columns[k+1]=flat?u*w*Math.sin(angle):w*(cs-c)/curve;columns[k+2]=c*w;columns[k+3]=s*w;const m=Math.sin(u*Math.PI*.5);columns[k+4]=m*m;columns[k+5]=Math.PI*m*Math.cos(u*Math.PI*.5)}
+for(let j=0;j<=V;j++){const v=j/V,z=(v-.5)*d;for(let i=0;i<=U;i++){const u=i/U,k=(j*(U+1)+i)*3,c=i*6,ph=v*8+phase+u*3,s=flutter?Math.sin(ph):0,co=flutter?Math.cos(ph):0,wave=flutter*columns[c+4]*s,du=columns[c+3]+flutter*(columns[c+5]*s+3*columns[c+4]*co),dv=flutter*8*columns[c+4]*co,dx=columns[c+2];
+positions[k]=columns[c];positions[k+1]=y+columns[c+1]+wave;positions[k+2]=z;
+const nx=-du*d,ny=dx*d,nz=-dx*dv,length=Math.hypot(nx,ny,nz)||1;normal[k]=nx/length;normal[k+1]=ny/length;normal[k+2]=nz/length
+}}geo.attributes.position.needsUpdate=true;geo.attributes.normal.needsUpdate=true
 }
 const openCoverGeo=geo.clone(),openSpineGeo=new T.BoxGeometry(1,1,1);for(const [g,kind,n] of [[openCoverGeo,'cover',16],[openSpineGeo,'spine',4]]){const pos=g.attributes.position,uv=g.attributes.uv;for(let face=0;face<6;face++)for(let j=face*n;j<(face+1)*n;j++){const x=pos.getX(j),y=pos.getY(j),z=pos.getZ(j);if(kind==='cover'&&(face===2||face===3))uv.setXY(j,x+.5,face===2?.5-z:z+.5);else if(kind==='spine'&&(face===0||face===1))uv.setXY(j,face===1?z+.5:.5-z,y+.5)}}
 function makeOpenSlot(){
@@ -265,7 +268,7 @@ const front=new T.Mesh(openCoverGeo,[edge,edge,outer,lining,edge,edge]),back=new
 for(const [mat,at] of [[outer,ca],[paperMat,pa],[spineMat,sa]]){mat.onBeforeCompile=shader=>stableAtlasSampling(shader,at);mat.customProgramCacheKey=()=> 'open-stable-atlas-v17-'+at.tw+'x'+at.th;}
 const hinge=new T.Group();group.add(back,spine,rightBlock,hinge);hinge.add(front,leftBlock);
 for(const m of [front,back,spine,leftBlock,rightBlock]){m.castShadow=true;m.receiveShadow=true}
-const left=makeLeaf(),right=makeLeaf(),turn=makeLeaf();hinge.add(left.mesh);group.add(right.mesh,turn.mesh);
+const left=makeLeaf(),right=makeLeaf(),turn=makeLeaf(true);hinge.add(left.mesh);group.add(right.mesh,turn.mesh);
 return {group,hinge,front,back,spine,leftBlock,rightBlock,left,right,turn,coverMap,edgeMap,spineMap,edge,outer,book:null,page:-1,age:0}
 }
 for(let i=0;i<OPEN_MAX;i++)openSlots.push(makeOpenSlot());
@@ -273,20 +276,20 @@ let openingCheck=0;
 function finishOpen(slot,restore=true){if(!slot.book)return;const b=slot.book;engine.hingeClose(slot,restore);b.opening=null;b.openCooldown=clock+.85;b.rx=Infinity;openByBook.delete(b.i);slot.book=null;slot.group.visible=false}
 function beginOpen(slot,b){
 const trigger=b.hingeKick||0;b.hingeKick=0;b.openImpulse=0;slot.trigger=trigger;slot.book=b;b.opening=slot;openByBook.set(b.i,slot);b.rx=Infinity;slot.group.visible=true;
-slot.age=0;slot.closedTime=0;slot.fraction=r(.09,.89);slot.spread=Math.min(358,2+2*Math.floor(slot.fraction*180));slot.leafActive=false;slot.leafSide=0;slot.pageAngle=0;slot.prevPageAngle=0;slot.pageVelocity=0;slot.paperLatch=r(.9,2.4);slot.printDirty=true;b.leafFx=b.leafFy=0;slot.paperTone=Math.floor(r(0,4));slot.flutter=r(.02,.075);slot.seed=r(0,6.28);slot.page=-1;slot.turnPage=-1;slot.turnSide=-1;slot.lastMeasured=0;slot.pageTravel=0;slot.prevAngle=0;slot.turnEnergy=0;slot.pageClear=true;
+slot.age=0;slot.closedTime=0;slot.fraction=r(.09,.89);slot.spread=Math.min(358,2+2*Math.floor(slot.fraction*180));slot.leafActive=false;slot.leafSide=0;slot.pageAngle=0;slot.prevPageAngle=0;slot.pageVelocity=0;slot.paperCurl=0;slot.paperRest=0;slot.leftPrinted=slot.rightPrinted=-1;slot.paperLatch=r(.9,2.4);slot.printDirty=true;b.leafFx=b.leafFy=0;slot.paperTone=Math.floor(r(0,4));slot.flutter=r(.02,.075);slot.seed=r(0,6.28);slot.page=-1;slot.turnPage=-1;slot.turnSide=-1;slot.lastMeasured=0;slot.pageTravel=0;slot.prevAngle=0;slot.turnEnergy=0;slot.pageClear=true;
 setTile(slot.coverMap,ca,b.binding);setTile(slot.edgeMap,pa,b.paper);setTile(slot.spineMap,sa,b.binding);
 slot.edge.color.set(bindingColour(b.binding));slot.outer.color.setScalar(Math.max(.70,b.shade));engine.hingeOpen(slot,b);slot.measured=0;
 }
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 
 function advancePaper(s,dt,clear){
- const b=s.book,A=s.measured,old=s.pageAngle,fx=b.leafFx||0,fy=b.leafFy||0,coverSpeed=(A-s.prevAngle)/Math.max(dt,.001);
+ const b=s.book,A=s.measured,fx=b.leafFx||0,fy=b.leafFy||0,coverSpeed=(A-s.prevAngle)/Math.max(dt,.001);s.paperRest=Math.max(0,(s.paperRest||0)-dt);
  let initial=s.leafSide||0;
  const torque=(theta)=>Math.cos(theta)*fy-Math.sin(theta)*fx;
  if(!s.leafActive){
-   if(A<.30)return;
+   if(A<.30||s.paperRest>0)return;
    const rightLift=s.spread<358?torque(0)+Math.max(0,coverSpeed)*2.4:-Infinity,leftLift=s.spread>2?-torque(A)-Math.min(0,coverSpeed)*2.4:-Infinity;initial=leftLift>rightLift?1:0;const lift=Math.max(rightLift,leftLift);if(lift<s.paperLatch)return;
-   s.leafSide=initial;s.leafActive=true;s.pageAngle=initial?A:0;s.prevPageAngle=s.pageAngle;s.pageVelocity=(initial?-1:1)*Math.min(2.4,lift*.11);
+   s.leafSide=initial;s.leafActive=true;s.pageAngle=initial?A:0;s.prevPageAngle=s.pageAngle;s.pageVelocity=(initial?-1:1)*Math.min(2.4,lift*.11);s.paperCurl=0;
  }
  if(A<.035){s.leafActive=false;s.pageAngle=0;s.pageVelocity=0;s.leafSide=0;return}
  const theta=Math.max(0,Math.min(A,s.pageAngle));
@@ -299,35 +302,35 @@ function advancePaper(s,dt,clear){
    const pieces=Math.min(5,Math.max(1,Math.ceil(Math.abs(proposed-theta)/.045)));
    for(let k=1;k<=pieces;k++){const next=theta+(proposed-theta)*k/pieces;if(next>.04&&next<A-.04&&!clear(next)){s.pageVelocity=0;break}accepted=next}
  }
- s.pageAngle=accepted;
+ s.pageAngle=accepted;const targetCurl=Math.max(-.06,Math.min(.06,-s.pageVelocity*.012))*b.w;s.paperCurl=(s.paperCurl||0)+(targetCurl-(s.paperCurl||0))*(1-Math.exp(-dt*10));
  // Land on a stack rather than snapping the moving sheet on and off.
- if(s.pageAngle<=.012&&s.pageVelocity<=0){if(initial){s.spread=Math.max(2,s.spread-2);s.printDirty=true} s.leafActive=false;s.leafSide=0;s.pageAngle=0;s.pageVelocity=0}
- else if(s.pageAngle>=A-.012&&s.pageVelocity>=0&&A>.16){if(!initial){s.spread=Math.min(358,s.spread+2);s.printDirty=true}s.leafActive=false;s.leafSide=1;s.pageAngle=A;s.pageVelocity=0}
+ if(s.pageAngle<=.012&&s.pageVelocity<=0){if(initial){s.spread=Math.max(2,s.spread-2);s.printDirty=true} s.leafActive=false;s.leafSide=0;s.pageAngle=0;s.pageVelocity=0;s.paperRest=.10;s.paperCurl=0}
+ else if(s.pageAngle>=A-.012&&s.pageVelocity>=0&&A>.16){if(!initial){s.spread=Math.min(358,s.spread+2);s.printDirty=true}s.leafActive=false;s.leafSide=1;s.pageAngle=A;s.pageVelocity=0;s.paperRest=.10;s.paperCurl=0}
 }
 const hingeInv=new T.Quaternion(),hingeQ=new T.Quaternion(),hingePos=new T.Vector3(),hingeLocal=new T.Vector3();
 function renderOpen(slot,b,x,y,z,q,alpha){
 const {w,d,h}=b,t=Math.min(.047,h*.18),pw=Math.max(.15,w-.13),pd=Math.max(.12,d-.085),hingeX=slot.hingeX,split=slot.hingeY,bottom=-h*.5+t;
-const gap=Math.min(.008,h*.038),leftH=Math.max(.006,slot.leftH-gap),rightH=Math.max(.006,split-bottom-gap),angle=slot.measured;
+const gap=Math.min(.008,h*.038),leftH=Math.max(.006,slot.leftH-gap),rightH=Math.max(.006,split-bottom-gap);let angle=slot.measured;
 slot.group.position.set(x,y,z);slot.group.quaternion.copy(q);
 slot.back.position.set(0,-(h-t)*.5,0);slot.back.scale.set(w,t,d);
 slot.spine.position.set(-w*.5+.039,(split+bottom)*.5,0);slot.spine.scale.set(Math.min(.072,w*.16),Math.max(.008,split-bottom-.006),Math.max(.1,d-.025));
 hingeInv.copy(q).invert();hingeQ.copy(slot.prevLidQ).slerp(slot.lidQ,alpha);hingePos.copy(slot.prevLidP).lerp(slot.lidP,alpha);
-hingeLocal.set(hingeX,split-slot.lidCenterY,0).applyQuaternion(hingeQ).add(hingePos);hingeLocal.x-=x;hingeLocal.y-=y;hingeLocal.z-=z;slot.hinge.position.copy(hingeLocal.applyQuaternion(hingeInv));slot.hinge.quaternion.copy(hingeQ).premultiply(hingeInv);
+hingeLocal.set(hingeX,split-slot.lidCenterY,0).applyQuaternion(hingeQ).add(hingePos);hingeLocal.x-=x;hingeLocal.y-=y;hingeLocal.z-=z;slot.hinge.position.copy(hingeLocal.applyQuaternion(hingeInv));slot.hinge.quaternion.copy(hingeQ).premultiply(hingeInv);const rel=slot.hinge.quaternion;angle=Math.max(0,Math.min(3.04,2*Math.atan2(rel.z*(rel.w<0?-1:1),Math.abs(rel.w))));
 slot.front.position.set(-hingeX,slot.lidH-t*.5,0);slot.front.scale.set(w,t,d);
 const gutter=.043;
 slot.leftBlock.scale.set(pw,leftH,pd);slot.leftBlock.position.set(gutter+pw*.5,slot.leftH-leftH*.5,0);
 slot.rightBlock.scale.set(pw,rightH,pd);slot.rightBlock.position.set(hingeX+gutter+pw*.5,bottom+rightH*.5,0);
 // One persistent printed face on each stack; the moving sheet owns a separate recto and verso.
 const page=slot.spread;
-if(slot.printDirty||slot.page!==page){slot.printDirty=false;slot.page=page;pagePrint(slot.left.map,titles[b.title],page,slot.paperTone);pagePrint(slot.left.backMap,titles[b.title],page,slot.paperTone);pagePrint(slot.right.map,titles[b.title],page+1,slot.paperTone);pagePrint(slot.right.backMap,titles[b.title],page+1,slot.paperTone)}
+const leftPrinted=slot.leafActive&&slot.leafSide?Math.max(2,page-2):page,rightPrinted=slot.leafActive&&!slot.leafSide?Math.min(359,page+3):page+1;if(slot.leftPrinted!==leftPrinted){slot.leftPrinted=leftPrinted;pagePrint(slot.left.map,titles[b.title],leftPrinted,slot.paperTone)}if(slot.rightPrinted!==rightPrinted){slot.rightPrinted=rightPrinted;pagePrint(slot.right.map,titles[b.title],rightPrinted,slot.paperTone)}slot.printDirty=false;slot.page=page;
 if(slot.leafActive&&(slot.turnPage!==page||slot.turnSide!==slot.leafSide)){slot.turnPage=page;slot.turnSide=slot.leafSide;const first=slot.leafSide?page-1:page+1;pagePrint(slot.turn.map,titles[b.title],Math.max(1,first),slot.paperTone);pagePrint(slot.turn.backMap,titles[b.title],Math.max(1,first+1),slot.paperTone)}
 const flex=Math.min(.009,Math.max(0,angle)*.004)*Math.min(1,slot.turnEnergy||0);
 slot.right.mesh.position.set(hingeX+gutter,0,0);bendLeaf(slot.right,pw,pd,split-gap*.48,0,flex,0,0);
 slot.left.mesh.position.set(gutter,0,0);bendLeaf(slot.left,pw,pd,gap*.48,0,-flex,0,0);
 const sheetAngle=Math.max(0,Math.min(angle,slot.prevPageAngle+(slot.pageAngle-slot.prevPageAngle)*alpha));
 slot.turn.mesh.visible=slot.leafActive&&angle>.035;
-if(slot.turn.mesh.visible){const wave=Math.sin(sheetAngle)*Math.min(pw*.07,.014+Math.abs(slot.pageVelocity)*.012),phase=slot.age*9+slot.seed;
-slot.turn.mesh.position.set(hingeX+gutter,0,0);bendLeaf(slot.turn,pw*.998,pd*.998,split,sheetAngle,wave,Math.min(.008,Math.abs(slot.pageVelocity)*.002),phase)}
+if(slot.turn.mesh.visible){const clearance=Math.max(0,Math.min(sheetAngle,angle-sheetAngle)),wave=Math.max(-pw*.12*Math.sin(clearance),Math.min(pw*.12*Math.sin(clearance),slot.paperCurl||0)),phase=slot.age*9+slot.seed;
+slot.turn.mesh.position.set(hingeX+gutter,0,0);bendLeaf(slot.turn,pw*.998,pd*.998,split,sheetAngle,wave,Math.min(.006,Math.abs(slot.pageVelocity)*.0015)*Math.sin(clearance),phase)}
 }
 function updateOpenings(dt){
 for(const slot of openSlots){if(!slot.book)continue;if(books[slot.book.i]!==slot.book){finishOpen(slot,false);continue}slot.age+=dt;slot.prevLidP.copy(slot.lidP);slot.prevLidQ.copy(slot.lidQ);const lp=slot.lid.translation(),lq=slot.lid.rotation();slot.lidP.set(lp.x,lp.y,lp.z);slot.lidQ.set(lq.x,lq.y,lq.z,lq.w);slot.measured=engine.lidAngle(slot);const delta=Math.abs(slot.measured-slot.prevAngle);slot.turnEnergy=Math.min(3,slot.turnEnergy*Math.exp(-dt*2.2)+delta*1.4);slot.prevPageAngle=slot.pageAngle;
@@ -349,9 +352,9 @@ if(blocked||openSlots.some(s=>s.book&&Math.hypot(s.book.x-b.x,s.book.z-b.z)<Math
 beginOpen(slot,b);break}
 
 }
-function sync(alpha=1,force=false){let moved=0,first=Infinity,lastDirty=-1;for(const b of books){if(!force&&!b.opening&&b.wasSleeping&&b.rq&&Math.abs(b.x-b.rx)+Math.abs(b.y-b.ry)+Math.abs(b.z-b.rz)<.001&&1-Math.abs(b.q.dot(b.rq))<.000001)continue;const x=b.px+(b.x-b.px)*alpha,y=b.py+(b.y-b.py)*alpha,z=b.pz+(b.z-b.pz)*alpha;quat.copy(b.pq).slerp(b.q,alpha);if(!force&&!b.opening&&Math.abs(x-b.rx)+Math.abs(y-b.ry)+Math.abs(z-b.rz)<.002&&b.rq&&1-Math.abs(quat.dot(b.rq))<.000002)continue;if(!b.rq)b.rq=quat.clone();else b.rq.copy(quat);b.rx=x;b.ry=y;b.rz=z;moved++;first=Math.min(first,b.i);lastDirty=Math.max(lastDirty,b.i);
-rotation.makeRotationFromQuaternion(quat);const m=rotation.elements,{i,w,d,h}=b,t=Math.min(.047,h*.18);if(b.opening){renderOpen(b.opening,b,x,y,z,quat,alpha);place(cm,i*2,m,x,-100,z,0,0,0,.001,.001,.001);place(cm,i*2+1,m,x,-100,z,0,0,0,.001,.001,.001);place(pm,i,m,x,-100,z,0,0,0,.001,.001,.001);place(sm,i,m,x,-100,z,0,0,0,.001,.001,.001);continue}place(cm,i*2,m,x,y,z,0,(h-t)*.5,0,w,t,d);place(cm,i*2+1,m,x,y,z,0,-(h-t)*.5,0,w,t,d);place(pm,i,m,x,y,z,.033,0,0,w-.13,Math.max(.015,h-2*t-.008),d-.075);place(sm,i,m,x,y,z,-w*.5+.039,0,0,.072,h-2*t-.012,d-.025)}
-if(moved){for(const [mesh,mult] of [[covers.mesh,2],[spines.mesh,1],[pages.mesh,1]]){const attr=mesh.instanceMatrix;attr.clearUpdateRanges();attr.addUpdateRange(first*mult*16,(lastDirty-first+1)*mult*16);attr.needsUpdate=true}}return moved}
+function sync(alpha=1,force=false){let moved=0,first=Infinity,lastDirty=-1;for(const b of books){if(!force&&!b.opening&&b.wasSleeping&&b.rq&&Math.abs(b.x-b.rx)+Math.abs(b.y-b.ry)+Math.abs(b.z-b.rz)<.001&&1-Math.abs(b.q.dot(b.rq))<.000001)continue;const x=b.px+(b.x-b.px)*alpha,y=b.py+(b.y-b.py)*alpha,z=b.pz+(b.z-b.pz)*alpha;quat.copy(b.pq).slerp(b.q,alpha);if(!force&&!b.opening&&Math.abs(x-b.rx)+Math.abs(y-b.ry)+Math.abs(z-b.rz)<.002&&b.rq&&1-Math.abs(quat.dot(b.rq))<.000002)continue;if(!b.rq)b.rq=quat.clone();else b.rq.copy(quat);b.rx=x;b.ry=y;b.rz=z;moved++;
+rotation.makeRotationFromQuaternion(quat);const m=rotation.elements,{i,w,d,h}=b,t=Math.min(.047,h*.18);if(b.opening){renderOpen(b.opening,b,x,y,z,quat,alpha);if(b.renderHidden)continue;b.renderHidden=true;first=Math.min(first,b.i);lastDirty=Math.max(lastDirty,b.i);place(cm,i*2,m,x,-100,z,0,0,0,.001,.001,.001);place(cm,i*2+1,m,x,-100,z,0,0,0,.001,.001,.001);place(pm,i,m,x,-100,z,0,0,0,.001,.001,.001);place(sm,i,m,x,-100,z,0,0,0,.001,.001,.001);continue}b.renderHidden=false;first=Math.min(first,b.i);lastDirty=Math.max(lastDirty,b.i);place(cm,i*2,m,x,y,z,0,(h-t)*.5,0,w,t,d);place(cm,i*2+1,m,x,y,z,0,-(h-t)*.5,0,w,t,d);place(pm,i,m,x,y,z,.033,0,0,w-.13,Math.max(.015,h-2*t-.008),d-.075);place(sm,i,m,x,y,z,-w*.5+.039,0,0,.072,h-2*t-.012,d-.025)}
+if(lastDirty>=0){for(const [mesh,mult] of [[covers.mesh,2],[spines.mesh,1],[pages.mesh,1]]){const attr=mesh.instanceMatrix;attr.clearUpdateRanges();attr.addUpdateRange(first*mult*16,(lastDirty-first+1)*mult*16);attr.needsUpdate=true}}return moved}
 let paused=false,visible=true,flow=1.35,tumble=1.10,interaction=2.40,inertia=.25,last=0,acc=0,clock=0;
 const drive=document.querySelector('#drive'),flowInput=document.querySelector('#flow'),inertiaInput=document.querySelector('#inertia');const tumbleInput=document.querySelector('#tumble');tumbleInput.oninput=()=>{tumble=+tumbleInput.value;document.querySelector('#tumbleValue').textContent=Math.round(tumble*100)+'%'};inertiaInput.oninput=()=>{inertia=+inertiaInput.value;document.querySelector('#inertiaValue').textContent=Math.round(inertia*100)+'%'};drive.addEventListener('input',()=>{interaction=+drive.value;document.querySelector('#value').textContent=Math.round(interaction*100)+'%'});flowInput.addEventListener('input',()=>{flow=+flowInput.value;document.querySelector('#flowValue').textContent=Math.round(flow*100)+'%'});
 const pause=document.querySelector('#pause');pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Play':'Pause';if(paused){sync(1,true);renderer.render(scene,camera)}};
