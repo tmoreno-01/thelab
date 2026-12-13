@@ -120,7 +120,7 @@ if(kind===1){r=1+.19*Math.sin(5*phi+seed)*Math.pow(Math.hypot(x,y),4)+.14*Math.s
 if(kind===2){r=1+.20*Math.sin(4*phi+seed)*Math.pow(Math.hypot(x,y),3);return [x*r*1.35,y*r*.65+.30*(x*x-.4),z*r*.66]}
 if(kind===3){r=1+.16*Math.cos(9*z+seed)+.12*Math.sin(4*phi+seed);return [x*r*.94,y*r*1.1,z*r*.86]}
 if(kind===4){let dirs=models.urchinDirs||(models.urchinDirs=ico(1).p.filter((_,i)=>i%2===0));let bump=0;for(let i=0;i<dirs.length;i++){let a=dot3(d,dirs[i]);bump=Math.max(bump,Math.pow(Math.max(0,a),29)*(0.73+.31*Math.sin(i*8.31+seed)**2))}r=.69+1.04*bump+.045*Math.sin(x*8+z*5+seed);return [x*r,y*r,z*r]}
-if(kind===5){let dirs=models.tendrilDirs||(models.tendrilDirs=ico(0).p);let bump=0;for(let i=0;i<dirs.length;i++){let a=dot3(d,dirs[i]);bump=Math.max(bump,Math.pow(Math.max(0,a),16)*(.9+.38*Math.sin(i*2.37+seed)**2))}r=.60+1.05*bump;let turn=.32*(r-.6)*Math.sin(seed+z*5),c=Math.cos(turn),s=Math.sin(turn);return [(x*c-y*s)*r,(x*s+y*c)*r,z*r*.90]}
+if(kind===5){let dirs=models.tendrilDirs||(models.tendrilDirs=ico(0).p);let bump=0;for(let i=0;i<dirs.length;i++){let a=dot3(d,dirs[i]);bump=Math.max(bump,Math.pow(Math.max(0,a),16)*(.9+.38*Math.sin(i*2.37+seed)**2))}r=.60+1.05*bump;let turn=.16*Math.sin(seed+z*4),c=Math.cos(turn),s=Math.sin(turn);return [(x*c-y*s)*r,(x*s+y*c)*r,z*r*.90]}
 r=1+.19*Math.cos(7*phi+seed)*Math.pow(Math.hypot(x,y),4)+.18*Math.cos(z*7+seed);return [x*r,y*r,z*r*.58];
 }
 // Radial cage: icosphere shell, inner shell and centre, with a conforming
