@@ -41,7 +41,7 @@ gl.bindBuffer(gl.ARRAY_BUFFER,vb);
 const attrs=[['p',0],['n',12],['c',24]].map(([a,off])=>[gl.getAttribLocation(prog,a),off]);for(const [loc,off] of attrs){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,off)}
 const mixLoc=gl.getUniformLocation(prog,'mixed'),passLoc=gl.getUniformLocation(prog,'pass'),clarityLoc=gl.getUniformLocation(prog,'clarity'),resLoc=gl.getUniformLocation(prog,'resolution'),sceneLoc=gl.getUniformLocation(prog,'scene');const sceneTex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sceneTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));gl.uniform1i(sceneLoc,0);let sceneW=1,sceneH=1;const extent=gl.getUniformLocation(prog,'extent');gl.uniform2f(extent,20,20*1052/4096);
 let bodies=[],nodes=[],time=0,paused=false,last=performance.now(),acc=0,frames=0,stat=last,dirty=true,lastMesh=-Infinity;
-let D=.82;const W=19.45,H=4.83,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let D=.82;const W=19.55,H=4.93,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let viewX=20,viewY=20*1052/4096;const now=()=>performance.now(),video=$('camera');function say(s){$('interactionStatus').textContent=s}
 let mirror=true,mouse=null,handsPoints=[],trail=[],fists=[],lastHands=0,stream=null,tracker=null,tracking=false,loading=false,session=0,libPromise,frameCount=0,started=0,lastResult=0,rawHands=[],watchdog=0;
 const overlay=$('landmarks'),ctx=overlay.getContext('2d'),panel=$('trackingPanel'),box=$('cameraBox');
@@ -115,9 +115,9 @@ function measure(b){let mx=0,a=0;for(let i=0;i<M;i++){let v=b.rad[i];mx=Math.max
 function support(b,x,y){let best=-1,idx=0;for(let i=0;i<M;i++){const d=b.rad[i]*(b.nx[i]*x+b.ny[i]*y);if(d>best){best=d;idx=i}}return [best,idx]}
 function deformContact(b,i,amount){
  // Indent the contacted arc and transfer the displaced area to adjacent arcs.
- const limit=b.r*.32,delta=Math.min(amount,limit);if(delta<=0)return;
+ const limit=b.r*b.p*.22,delta=Math.min(amount,limit);if(delta<=0)return;
  for(let j=-3;j<=3;j++){const k=(i+j+M)%M,w=Math.exp(-j*j*.25),v=delta*w;
- b.rad[k]=Math.max(b.r*.105,b.rad[k]-v);b.load[k]=Math.min(b.r*.5,b.load[k]+v*.66);b.rv[k]=Math.max(-b.r*.12,b.rv[k]-v*.22)}
+ const floor=Math.max(.027,b.r*b.p*fillScale*.24),old=b.rad[k];b.rad[k]=Math.max(floor,old-v);const moved=Math.max(0,old-b.rad[k]);b.load[k]=Math.min(b.r*.5,b.load[k]+moved*.66);b.rv[k]=Math.max(-b.r*.12,b.rv[k]-moved*.22)}
  for(const j of [-5,-4,4,5]){const k=(i+j+M)%M;b.rad[k]+=delta*.15;b.rv[k]+=delta*.045}
  b.press=Math.min(1.3,b.press+delta/(b.r+.01)*.5);
 }
@@ -132,7 +132,7 @@ function pair(a,b,first){
  if(penetration<=0)return;
  const wa=b.area/(a.area+b.area+.0001),wb=1-wa,soft=.31;
  deformContact(a,ia,penetration*soft*wa);deformContact(b,ib,penetration*soft*wb);
- const shift=penetration*.73;
+ const shift=penetration*.81;
  push(a,-nx*shift*wa,-ny*shift*wa);push(b,nx*shift*wb,ny*shift*wb);
  if(first){const closing=((a.x-a.ox)-(b.x-b.ox))*nx+((a.y-a.oy)-(b.y-b.oy))*ny,imp=Math.max(0,Math.min(.18,closing))*.85;
  a.ox+=nx*imp*wa;a.oy+=ny*imp*wa;b.ox-=nx*imp*wb;b.oy-=ny*imp*wb;
@@ -154,7 +154,7 @@ function simulate(dt){
  for(const b of bodies){projected+=Math.PI*b.r*b.r*b.p*b.p;gripped+=b.grip}
  // Keep the aggregate pressure near a packed area target. Do not cancel
  // deliberate local fist deflation; the surrounding bodies flow into that gap.
- const desired=4*W*H*1.19*Math.pow(packing/1.12,2)*(1-.52*gripped/bodies.length);
+ const desired=4*W*H*1.25*Math.pow(packing/1.12,2)*(1-.52*gripped/bodies.length);
  const scaleGoal=clamp(Math.sqrt(desired/Math.max(1,projected)),.84,1.25);fillScale+=(scaleGoal-fillScale)*.035;
  for(const b of bodies){
  let grip=0,ax=0,ay=0,best=0;
@@ -176,11 +176,11 @@ function simulate(dt){
  const preferred=shape+buckle+lobe-b.load[i]*.48;
  const bend=(l+r-2*rr)*(.065+.045*clamp(b.p,0,1));
  let acc=(preferred-rr)*.026*elastic+bend+rr*(ratio-1)*.17;
- b.rv[i]=clamp((b.rv[i]+acc)*.91,-goal*.17,goal*.17);b.next[i]=clamp(rr+b.rv[i],Math.max(.025,goal*.16),goal*2.25);b.load[i]*=.90;
+ b.rv[i]=clamp((b.rv[i]+acc)*.91,-goal*.17,goal*.17);b.next[i]=clamp(rr+b.rv[i],Math.max(.027,goal*.24),goal*2.25);b.load[i]*=.90;
  }
  b.rad.set(b.next);b.press*=.91;measure(b);
  }
- for(let it=0;it<5;it++)contactSolve(it===0);
+ for(let it=0;it<6;it++)contactSolve(it===0);
 }
 function radiusAt(b,phi){const t=phi/STEP,i=Math.floor(t)%M,w=t-Math.floor(t),j=(i+1)%M;const a=b.rad[(i+M-1)%M],c=b.rad[i],d=b.rad[j],e=b.rad[(j+1)%M];return Math.max(.02,.5*((2*c)+(-a+d)*w+(2*a-5*c+4*d-e)*w*w+(-a+3*c-3*d+e)*w*w*w))}
 function mesh(){
@@ -192,7 +192,7 @@ function mesh(){
  for(let j=0;j<=sides;j++){const [co,si,phi]=angles[j],rr=radiusAt(b,phi),wx=co*ca-si*sa,wy=co*sa+si*ca;
  // Local contour is the equatorial collision shape; folds taper to zero at
  // poles and never reverse the strictly ordered depth planes.
- const fold=b.wrinkle*.10*Math.sin(5*phi+u*12+b.phase)*sin*Math.abs(cos)+b.wrinkle*.055*Math.cos(3*phi-u*17+b.phase2)*sin;
+ const fold=b.wrinkle*.13*Math.sin(5*phi+u*12+b.phase)*sin*Math.abs(cos)+b.wrinkle*.07*Math.cos(3*phi-u*17+b.phase2)*sin*Math.abs(cos);
  const radial=rr*profile*clamp(1+fold,.83,1.15);
  data[off]=b.x+wx*radial;data[off+1]=b.y+wy*radial;data[off+2]=z;
  data[off+3]=wx*sin;data[off+4]=wy*sin;data[off+5]=-cos;const sign=b.matte?-1:1;data[off+6]=b.col[0]*sign;data[off+7]=b.col[1]*sign;data[off+8]=b.col[2]*sign;off+=9;
