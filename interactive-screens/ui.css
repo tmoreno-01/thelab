@@ -1,0 +1,57 @@
+/* Interactive Screens — shared interface, v1. Simulation canvases and engines are untouched. */
+body.screens-ui {
+  --ui-bg:#111;--ui-fg:#e9e9e9;--ui-muted:#a6a6aa;--ui-line:#ffffff20;--ui-control:#1c1c1f;--ui-border:#ffffff32;--ui-accent:#b18abb;
+  background:var(--ui-bg);color:var(--ui-fg);font-family:Poppins,"Helvetica Neue",Arial,sans-serif;color-scheme:dark;
+}
+body.screens-ui>header,body.screens-ui>main{max-width:1800px;margin-inline:auto}
+body.screens-ui>header{height:76px;padding:0 clamp(16px,3vw,48px);border-bottom:1px solid var(--ui-line);display:flex;align-items:center;justify-content:space-between}
+body.screens-ui>header>a:first-child{font-size:22px;font-weight:700;letter-spacing:-.065em}
+body.screens-ui>header>a:last-child,body.screens-ui>header>span{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--ui-muted)}
+body.screens-ui>main{padding:24px clamp(16px,3vw,48px) 50px;min-width:0}
+.screens-ui h1{font-size:clamp(30px,4.5vw,55px);font-weight:400;letter-spacing:-.065em;line-height:1.1;margin:6px 0 20px}
+.screens-ui .eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--ui-muted);opacity:1}
+.screens-ui .controls{display:block;min-width:0;max-width:none;padding:0;margin:0;border:0;background:transparent;border-radius:0}
+.screens-ui .control-group,.screens-ui .strand-controls{min-width:0;margin:0;padding:17px 0 20px;border:0;border-bottom:1px solid var(--ui-line);background:transparent;border-radius:0}
+.screens-ui .control-group>h2,.screens-ui .strand-heading .eyebrow,.screens-ui .control-heading,.screens-ui .wind-label{font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--ui-muted);opacity:1;line-height:1.5}
+.screens-ui .control-group>h2{margin:0 0 15px}
+.screens-ui .control-grid,.screens-ui .strand-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:14px 22px;align-items:start}
+.screens-ui .control-grid>*,.screens-ui .strand-controls>*{min-width:0}
+.screens-ui .control-grid label,.screens-ui .strand-controls label{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-width:0;max-width:none;gap:7px;flex:none;margin:0;color:var(--ui-fg);font-size:12px;line-height:1.45}
+.screens-ui .control-grid label .control-label,.screens-ui .strand-controls label>span:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px;min-height:18px}
+.screens-ui .controls output,.screens-ui .strand-controls output,.screens-ui .control-grid label>span[id]{color:var(--ui-muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:normal;opacity:1;min-width:0}
+.screens-ui .controls input[type=range]:not(.sr-range),.screens-ui .strand-controls input[type=range]{appearance:auto;-webkit-appearance:auto;display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:26px;margin:0;padding:0;background:transparent;border:0;accent-color:var(--ui-accent);cursor:pointer}
+.screens-ui .controls input[type=range]::-webkit-slider-thumb{appearance:auto;-webkit-appearance:auto;background:initial;border:initial;border-radius:initial;width:auto;height:auto}
+.screens-ui .controls input[type=range]::-moz-range-thumb{background:var(--ui-accent);border:0;border-radius:50%;width:13px;height:13px}
+.screens-ui .controls select,.screens-ui .switch select{display:block;width:100%;min-width:0;max-width:100%;height:36px;min-height:36px;border:1px solid var(--ui-border);background:var(--ui-control);color:var(--ui-fg);border-radius:3px;padding:6px 9px;font:inherit;font-size:12px}
+.screens-ui .controls select option,.screens-ui .switch select option{background:#202024;color:var(--ui-fg)}
+.screens-ui .controls button,.screens-ui .strand-controls button,.screens-ui .tracking-info button,.screens-ui .switch button{min-height:36px;min-width:0;max-width:100%;border:1px solid var(--ui-border);border-radius:3px;background:var(--ui-control);color:var(--ui-fg);padding:7px 11px;font:inherit;font-size:12px;line-height:1.4;white-space:normal;cursor:pointer}
+.screens-ui .controls button:hover,.screens-ui .strand-controls button:hover,.screens-ui .tracking-info button:hover{border-color:var(--ui-accent);background:#29252c}
+.screens-ui button:focus-visible,.screens-ui a:focus-visible,.screens-ui input:focus-visible,.screens-ui select:focus-visible{outline:2px solid var(--ui-accent);outline-offset:3px}
+.screens-ui .controls input[type=checkbox]{appearance:auto;width:16px;height:16px;min-width:16px;margin:0;accent-color:var(--ui-accent)}
+.screens-ui .control-grid label:has(input[type=checkbox]),.screens-ui .controls .check-control,.screens-ui .controls .draw-toggle{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;white-space:normal;min-height:36px;padding:5px 0;border:0}
+.screens-ui .control-actions,.screens-ui .ui-actions,.screens-ui .controls .actions,.screens-ui .controls .palette-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;padding:0;border:0}
+.screens-ui .control-actions{padding:14px 0;border-bottom:1px solid var(--ui-line)}
+.screens-ui .control-grid>.status,.screens-ui .control-grid>.ui-wide,.screens-ui .control-grid>.colour-hint,.screens-ui .control-grid>.ui-actions,.screens-ui .control-grid>.palette-actions,.screens-ui .control-grid>.actions{grid-column:1/-1}
+.screens-ui .status,.screens-ui .interaction-help,.screens-ui #gestureStatus,.screens-ui .colour-hint{font-size:11px;line-height:1.65;color:var(--ui-muted);opacity:1}
+.screens-ui .control-grid>.colour-hint{margin:0}
+.screens-ui .control-grid .ui-actions button{flex:0 1 auto}
+.screens-ui .tracking-panel[hidden],.screens-ui #stripeControls[hidden]{display:none!important}
+.screens-ui .versions a[aria-current=page]{background:#e6e1e7;color:#171418;border-color:#e6e1e7}
+.screens-ui .versions a[aria-current=page] span{color:#171418}
+.screens-ui .strand-heading{grid-column:1/-1}
+.screens-ui .details{display:block;padding:0 0 24px}
+.screens-ui .details>.ui-description{color:var(--ui-muted);font-size:12px;line-height:1.6;margin:18px 0}
+.screens-ui .details .controls{background:transparent;border:0;padding:0;gap:0}
+.screens-ui .control-heading{border:0;padding:0;margin:0;grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.screens-ui .control-heading span:last-child{color:var(--ui-muted)}
+.screens-ui .wind-mixer,.screens-ui #stripeControls{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:14px 22px;background:transparent;border:1px solid var(--ui-line);border-radius:4px;padding:14px}
+.screens-ui .wind-layers{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.screens-ui .wind-layer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr));gap:12px;background:var(--ui-control);border:1px solid var(--ui-line);border-radius:3px;padding:12px;min-width:0}
+.screens-ui .wind-label,.screens-ui .wind-mixer>.colour-hint,.screens-ui .wind-mixer>.palette-actions,.screens-ui #stripeControls>.colour-hint{grid-column:1/-1;margin:0}
+.screens-ui .swatches{grid-column:1/-1;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+.screens-ui .swatches input{width:100%;height:30px;border-radius:3px}
+.screens-ui .switch{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:0 0 18px;padding:12px 0;border-block:1px solid var(--ui-line)}
+.screens-ui .switch select{width:min(100%,270px)}.screens-ui .switch label,.screens-ui .switch a{color:var(--ui-muted);font-size:12px}
+.screens-ui .frame{background:var(--ui-bg)}
+@media(max-width:650px){body.screens-ui>header{height:62px}body.screens-ui>main{padding-top:20px}.screens-ui .control-grid,.screens-ui .strand-controls,.screens-ui .wind-mixer,.screens-ui #stripeControls{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}.screens-ui .wind-layers{grid-template-columns:1fr}.screens-ui .control-group,.screens-ui .strand-controls{padding-block:14px 17px}.screens-ui .switch select{flex:1;width:auto;min-width:0}.screens-ui .switch a{margin-left:0}}
+@media(max-width:340px){.screens-ui .control-grid,.screens-ui .strand-controls,.screens-ui .wind-mixer,.screens-ui #stripeControls{grid-template-columns:1fr}}
