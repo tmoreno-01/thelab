@@ -103,25 +103,33 @@ def latest_build():
         raise
 
 def verify_build(sha):
-    """Wait for the intended main commit; request an explicit build if needed."""
-    requested = False
+    """Follow the latest main, even if a concurrent publisher advances it."""
+    requested = {}
     end = time.monotonic() + BUILD_TIMEOUT
     while time.monotonic() < end:
-        if main_sha() != sha:
-            raise RuntimeError("Main changed outside the queue. Stop; rerun after the other writer finishes.")
+        current = main_sha()
+        if current != sha:
+            log(f"Main advanced to {current[:12]}; verifying the newer deployment.")
+            sha = current
         b = latest_build()
         status = b.get("status")
-        if b.get("commit") == sha and status == "built":
+        if b.get("commit") == sha and status == "built" and main_sha() == sha:
             log(f"Pages build verified: {sha[:12]}")
-            return
-        if b.get("commit") == sha and status == "errored" and requested:
-            raise RuntimeError(f"Pages build failed for {sha[:12]}; inspect Pages build logs.")
-        if not requested and status not in ("queued", "building"):
-            api("POST", ROOT + "/pages/builds")
-            requested = True
-            log(f"Requested Pages build for {sha[:12]}")
+            return sha
+        now = time.monotonic()
+        # Retry failed/missing builds, but never repeatedly cancel an active build.
+        if status not in ("queued", "building") and now - requested.get(sha, -10000) >= 90:
+            try:
+                api("POST", ROOT + "/pages/builds")
+                requested[sha] = now
+                log(f"Requested Pages build for {sha[:12]}")
+            except APIError as exc:
+                if exc.status not in (409, 422, 429, 500, 502, 503, 504):
+                    raise
+                requested[sha] = now
+                log(f"Pages request temporarily rejected: {exc}")
         time.sleep(POLL_SECONDS)
-    raise RuntimeError(f"Pages did not confirm {sha[:12]} within the build timeout; queue paused. No further PR was merged.")
+    raise RuntimeError(f"Pages not yet verified for {sha[:12]}; next scheduled scan will recover deployment.")
 
 def defer_pr(number, reason):
     log(f"PR #{number} returned for attention: {reason}")
@@ -132,6 +140,15 @@ def defer_pr(number, reason):
     except APIError as exc:
         if exc.status != 404:
             raise
+
+def keep_ready(number, reason, head):
+    """Keep the durable publication request, including for unresolved conflicts."""
+    log(f"PR #{number} remains ready: {reason}")
+    marker = f"<!-- lab-queue-retry:{head}:{reason} -->"
+    comments = api("GET", ROOT + f"/issues/{number}/comments?per_page=100")
+    if not any(marker in c.get("body", "") for c in comments):
+        api("POST", ROOT + f"/issues/{number}/comments", {
+            "body": f"Lab publish queue: {reason}\n\nThe publication request remains active. The worker will retry safely; a genuine overlapping edit needs reconciliation on the experiment branch. No need to re-add the label.\n{marker}"})
 
 def changed_paths(number):
     result = []
@@ -193,54 +210,75 @@ def tree_entries(commit_sha):
         return None, None
     return tree_sha, {e["path"]: e for e in tree["tree"] if e.get("type") != "tree"}
 
+TILE = re.compile(r'<a\s+class="project-tile"\s+href="([^"]+)"[^>]*>[\s\S]*?</a>')
+
+def merge_homepage(base, current, head):
+    """Three-way exact tile merge, including multiline tiles, no unrelated edits."""
+    def tiles(doc):
+        matches = list(TILE.finditer(doc))
+        result = {m.group(1): m.group(0) for m in matches}
+        return result if len(result) == len(matches) else None
+    old, new, live = tiles(base), tiles(head), tiles(current)
+    if old is None or new is None or live is None or old.keys() != new.keys():
+        return None
+    # Verify the PR's homepage change consists solely of exact existing tiles.
+    if TILE.sub(lambda m: old[m.group(1)], head) != base:
+        return None
+    for key, before in old.items():
+        after = new[key]
+        if before == after:
+            continue
+        if live.get(key) == after:
+            continue
+        if live.get(key) != before:
+            return None
+        current = current.replace(before, after, 1)
+    return current
+
 def reconcile_homepage(number, p, current, paths):
-    """Resolve only disjoint tile edits. Never execute code from the PR."""
+    """Three-way blob comparison; preserve every unrelated main change."""
     head = p["head"]["sha"]
     if not eligible(p) or main_sha() != current or "index.html" not in paths:
         return False
     if len(paths) != len(set(paths)) or len(paths) > 299 or any(protected_path(x) for x in paths):
         return False
     ahead = api("GET", ROOT + "/compare/" + current + "..." + head)
-    behind = api("GET", ROOT + "/compare/" + head + "..." + current)
     files = ahead.get("files", [])
-    theirs = {x["filename"]: x for x in behind.get("files", [])}
-    if (len(files) >= 300 or len(theirs) >= 300 or
-            {x["filename"] for x in files} != set(paths) or
-            ahead.get("merge_base_commit", {}).get("sha") != behind.get("merge_base_commit", {}).get("sha")):
-        return False
-    for f in files:
-        name = f["filename"]
-        if f.get("status") not in ("added", "modified") or f.get("previous_filename"):
-            return False
-        if name != "index.html" and name in theirs and f.get("sha") != theirs[name].get("sha"):
-            return False
-    home_change = next((f for f in files if f["filename"] == "index.html"), None)
-    if not home_change or home_change.get("status") != "modified":
+    base = ahead.get("merge_base_commit", {}).get("sha")
+    if not base or len(files) >= 300 or {f["filename"] for f in files} != set(paths):
         return False
     root, main_tree = tree_entries(current)
+    _, base_tree = tree_entries(base)
     _, head_tree = tree_entries(head)
-    if main_tree is None or head_tree is None:
+    if any(t is None for t in (main_tree, base_tree, head_tree)):
         return False
-    if main_tree.get("index.html", {}).get("mode") != "100644" or head_tree.get("index.html", {}).get("mode") != "100644":
-        return False
-    home_blob = api("GET", ROOT + "/git/blobs/" + main_tree["index.html"]["sha"])
-    if home_blob.get("encoding") != "base64":
-        return False
-    home = base64.b64decode(home_blob["content"]).decode("utf-8")
-    resolved = apply_tile_patch(home, home_change.get("patch"))
-    if resolved is None:
-        return False
+    def signature(tree, path):
+        item = tree.get(path, {})
+        return (item.get("sha"), item.get("mode"), item.get("type"))
     entries = []
     for f in files:
         path = f["filename"]
+        if f.get("status") not in ("added", "modified") or f.get("previous_filename"):
+            return False
         if path == "index.html":
             continue
-        item = head_tree.get(path, {})
-        if item.get("type") != "blob" or item.get("mode") not in ("100644", "100755") or item.get("sha") != f.get("sha"):
+        old, live, new = (signature(t, path) for t in (base_tree, main_tree, head_tree))
+        if live == new:
+            continue
+        if live != old or new[2] != "blob" or new[1] not in ("100644", "100755") or new[0] != f.get("sha"):
             return False
-        if path in main_tree and main_tree[path].get("mode") != item["mode"]:
-            return False
-        entries.append({"path": path, "mode": item["mode"], "type": "blob", "sha": item["sha"]})
+        entries.append({"path": path, "mode": new[1], "type": "blob", "sha": new[0]})
+    def homepage(tree):
+        item = tree.get("index.html", {})
+        if item.get("mode") != "100644" or item.get("type") != "blob":
+            raise ValueError("Homepage is not a regular file")
+        blob = api("GET", ROOT + "/git/blobs/" + item["sha"])
+        if blob.get("encoding") != "base64":
+            raise ValueError("Unexpected homepage encoding")
+        return base64.b64decode(blob["content"]).decode("utf-8")
+    resolved = merge_homepage(homepage(base_tree), homepage(main_tree), homepage(head_tree))
+    if resolved is None:
+        return False
     home_sha = api("POST", ROOT + "/git/blobs", {"content": resolved, "encoding": "utf-8"})["sha"]
     entries.append({"path": "index.html", "mode": "100644", "type": "blob", "sha": home_sha})
     tree = api("POST", ROOT + "/git/trees", {"base_tree": root, "tree": entries})["sha"]
@@ -264,6 +302,13 @@ def self_test():
     assert apply_tile_patch(a + "\n" + a, patch) is None
     assert apply_tile_patch(a, "@@ -1 +1 @@\n-" + a + "\n+" + bb) is None
     assert apply_tile_patch(a, "@@ -1 +1 @@\n-other\n+bad") is None
+    multi = a.replace("<div>", "\n  <div>").replace("</a>", "\n</a>")
+    multi_new = multi.replace("V.01", "V.02")
+    assert merge_homepage(multi + "\n" + b, multi + "\n" + bb, multi_new + "\n" + b) == multi_new + "\n" + bb
+    assert merge_homepage(a + "\n" + b, aa + "\n" + bb, aa + "\n" + b) == aa + "\n" + bb
+    assert merge_homepage(a + "\n" + b, a.replace("V.01", "V.99") + "\n" + b, aa + "\n" + b) is None
+    assert merge_homepage(a, a, aa + "\nother") is None
+    assert merge_homepage(a + "\n" + a, a, aa) is None
     print("Homepage reconciliation tests passed")
 
 def run():
@@ -271,71 +316,70 @@ def run():
     queue = ready_prs()
     site = pages_info()
     log("Pages source confirmed: main " + site.get("source", {}).get("path", "/"))
-    if not queue:
-        log("No ready lab pull requests; checking current deployment for recovery.")
-        verify_build(main_sha())
-        return
-    # Merge compatible ready changes first; only the final batch needs deployment.
-    current = main_sha()
     log("Ready publication requests: " + ", ".join(f"#{number}" for number in queue))
     merged_numbers = []
     for number in queue:
-        p = api("GET", ROOT + f"/pulls/{number}")
-        if not eligible(p):
-            continue
-        paths = changed_paths(number)
-        if any(protected_path(path) for path in paths):
-            defer_pr(number, "This PR changes repository infrastructure; publish that separately after review.")
-            continue
-        for _ in range(12):
-            if p.get("mergeable") is not None:
-                break
-            time.sleep(3)
+        for attempt in range(4):
             p = api("GET", ROOT + f"/pulls/{number}")
-        if not eligible(p):
-            continue
-        if p.get("mergeable") is False:
-            try:
-                if reconcile_homepage(number, p, current, paths):
-                    for _ in range(12):
-                        p = api("GET", ROOT + f"/pulls/{number}")
-                        if p.get("mergeable") is not None:
-                            break
-                        time.sleep(2)
-            except (APIError, ValueError, KeyError, UnicodeError) as exc:
-                log(f"PR #{number}: conservative reconciliation skipped: {exc}")
-        if not eligible(p):
-            continue
-        if p.get("mergeable") is None:
-            log(f"PR #{number}: GitHub is still calculating mergeability; keep ready for next scan.")
-            continue
-        if p.get("mergeable") is not True:
-            defer_pr(number, "Genuine overlapping changes remain. Reconcile on the experiment branch, then requeue.")
-            continue
-        if main_sha() != current:
-            raise RuntimeError("Main changed outside the queue; no further merge attempted.")
-        head = p["head"]["sha"]
-        try:
-            merged = api("PUT", ROOT + f"/pulls/{number}/merge", {
-                "sha": head, "merge_method": "merge",
-                "commit_title": f"Lab publish #{number}: {p['title'][:150]}"})
-        except APIError as exc:
-            if exc.status in (405, 409, 422):
-                defer_pr(number, "GitHub rejected the merge (conflict, changed head or branch rule). Check the PR and requeue.")
+            if not eligible(p):
+                break
+            paths = changed_paths(number)
+            if any(protected_path(path) for path in paths):
+                defer_pr(number, "This PR changes repository infrastructure; publish that separately after review.")
+                break
+            current = main_sha()
+            for _ in range(10):
+                if p.get("mergeable") is not None and p.get("base", {}).get("sha") == current:
+                    break
+                time.sleep(2)
+                p = api("GET", ROOT + f"/pulls/{number}")
+            if not eligible(p):
+                break
+            if main_sha() != current:
                 continue
-            raise
-        if not merged.get("merged"):
-            defer_pr(number, "GitHub reported that the merge did not complete.")
-            continue
-        current = merged["sha"]
-        merged_numbers.append(number)
-        log(f"Merged PR #{number}: {current[:12]}; added to deployment batch.")
-    # Even if every PR was deferred, verify current main for recovery.
+            if p.get("mergeable") is False:
+                try:
+                    if reconcile_homepage(number, p, current, paths):
+                        time.sleep(3)
+                        continue
+                except (APIError, ValueError, KeyError, UnicodeError) as exc:
+                    log(f"PR #{number}: reconciliation will retry: {exc}")
+                if main_sha() != current:
+                    continue
+                keep_ready(number, "Overlapping changes require reconciliation or a later retry.", p["head"]["sha"])
+                break
+            if p.get("mergeable") is not True:
+                log(f"PR #{number}: mergeability pending; retaining request.")
+                continue
+            head = p["head"]["sha"]
+            if main_sha() != current:
+                continue
+            try:
+                merged = api("PUT", ROOT + f"/pulls/{number}/merge", {
+                    "sha": head, "merge_method": "merge",
+                    "commit_title": f"Lab publish #{number}: {p['title'][:150]}"})
+            except APIError as exc:
+                if exc.status not in (403, 405, 409, 422, 429, 500, 502, 503, 504):
+                    raise
+                log(f"PR #{number}: merge attempt {attempt+1} rejected: {exc}")
+                time.sleep(3 + attempt * 2)
+                continue
+            if merged.get("merged"):
+                merged_numbers.append(number)
+                log(f"Merged PR #{number}: {merged['sha'][:12]}; added to deployment batch.")
+                break
+            log(f"PR #{number}: merge not completed; retrying.")
+            time.sleep(3)
+        else:
+            p = api("GET", ROOT + f"/pulls/{number}")
+            if eligible(p):
+                keep_ready(number, "Merge temporarily rejected or main changed during retries.", p["head"]["sha"])
     log("Verifying one Pages deployment for the batch: " + (", ".join(f"#{n}" for n in merged_numbers) or "current main"))
-    verify_build(current)
+    verified = verify_build(main_sha())
     for number in merged_numbers:
-        log(f"PR #{number} published in verified batch {current[:12]}.")
+        log(f"PR #{number} merged; latest main deployment verified at {verified[:12]}.")
     log("Queue batch complete.")
+
 
 if __name__ == "__main__":
     try:
