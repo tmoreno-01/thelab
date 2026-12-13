@@ -162,7 +162,7 @@ function init(){for(const b of books)add(b,bookScale*(.26+b.layer*.52));for(let 
 function resize(){for(const [i,b] of bodyMap){if(i>=books.length){world.removeRigidBody(b.body);bodyMap.delete(i)}}let peak=0,minLayer=Infinity;for(const b of books){if(bodyMap.has(b.i))peak=Math.max(peak,b.y+b.ext);else minLayer=Math.min(minLayer,b.layer)}
 for(const b of books)if(!bodyMap.has(b.i))add(b,peak+.35+(b.layer-minLayer)*.52)}
 function hingeOpen(slot,b){
-const t=Math.min(.047,b.h*.18),bodyThickness=Math.max(.018,b.h-2*t-.015),leftH=bodyThickness*slot.fraction,lidH=t+leftH,cy=b.h*.5-lidH*.5,hingeX=-b.w*.5+.055,hingeY=b.h*.5-lidH;
+const t=Math.min(.047,b.h*.18),bodyThickness=Math.max(.018,b.h-2*t-.015),leftH=bodyThickness*slot.fraction,lidH=t+leftH,cy=b.h*.5-lidH*.5,hingeX=-b.w*.5,hingeY=b.h*.5-lidH;
 slot.leftH=leftH;slot.lidH=lidH;slot.hingeX=hingeX;slot.hingeY=hingeY;slot.lidCenterY=cy;
 const q=b.body.rotation(),p=b.body.translation(),v=b.body.linvel(),av=b.body.angvel();
 tmpQ.set(q.x,q.y,q.z,q.w);tmpV.set(0,cy,0).applyQuaternion(tmpQ);const lidVx=v.x+av.y*tmpV.z-av.z*tmpV.y,lidVy=v.y+av.z*tmpV.x-av.x*tmpV.z,lidVz=v.z+av.x*tmpV.y-av.y*tmpV.x;
@@ -191,7 +191,7 @@ if(brushCells[cell].length){best.fill(null);powers.fill(0);for(const p of brushC
 for(let i=0;i<3;i++){const p=best[i],k=powers[i];if(!p)continue;fx+=k*p.ux*45;fz+=k*p.uz*45;tx+=k*p.uz*12;tz-=k*p.ux*12;spin+=k*(p.ux*(b.z-p.z)-p.uz*(b.x-p.x))*.55;gesture+=k;energy+=k}}
 const mobility=b.y<.38?(gesture>.1?.38:.22):b.y<.80?(gesture>.1?.75:.55):1;energy*=mobility;const body=b.body;
 b.dragWake=Math.max((b.dragWake||0)*wakeDecay,Math.min(1,gesture*mobility));const damping=1.8-inertia*b.dragWake*1.35;if(Math.abs(damping-b.damping)>.05){body.setLinearDamping(damping);b.damping=damping}
-const ad=2.4+Math.min(4,Math.abs(b.av)*.65)+(energy<.12?1.25:0);if(Math.abs((b.angularDamping||2.4)-ad)>.20){body.setAngularDamping(ad);b.angularDamping=ad}b.driveAge=Math.max(0,(b.driveAge||0)-dt);if(energy>.10){b.driveAge=.7;const m=b.mass||body.mass(),max=46+Math.min(100,gesture*9)+Math.min(55,Math.max(0,flow-1.35)*6.5),v=b,ax=fx*mobility,az=fz*mobility,mag=Math.hypot(ax,az),scale=Math.min(1,max/Math.max(.001,mag)),along=(v.vx*ax+v.vz*az)/Math.max(.001,mag),brake=along>0?Math.max(0,1-along/(5.8+Math.min(6,gesture*.55)+Math.min(4,Math.max(0,flow-1.35)*.40))):1,ix=ax*scale*brake*m*dt,iz=az*scale*brake*m*dt;
+const ad=2.4+Math.min(4,Math.abs(b.av)*.65)+(energy<.12?1.25:0);if(!b.wasSleeping&&Math.abs((b.angularDamping||2.4)-ad)>.20){body.setAngularDamping(ad);b.angularDamping=ad}b.driveAge=Math.max(0,(b.driveAge||0)-dt);if(energy>.10){b.driveAge=.7;const m=b.mass||body.mass(),max=46+Math.min(100,gesture*9)+Math.min(55,Math.max(0,flow-1.35)*6.5),v=b,ax=fx*mobility,az=fz*mobility,mag=Math.hypot(ax,az),scale=Math.min(1,max/Math.max(.001,mag)),along=(v.vx*ax+v.vz*az)/Math.max(.001,mag),brake=along>0?Math.max(0,1-along/(5.8+Math.min(6,gesture*.55)+Math.min(4,Math.max(0,flow-1.35)*.40))):1,ix=ax*scale*brake*m*dt,iz=az*scale*brake*m*dt;
 const unload=Math.min(6.8,energy*.72+rolling*1.05+gesture*.55)*Math.max(0,1-Math.max(0,v.vy)/1.4);body.applyImpulse({x:ix,y:unload*m*dt,z:iz},true);if(b.opening?.lid){const f=b.opening.lidMass/Math.max(.0001,m);b.opening.lid.applyImpulse({x:ix*f,y:unload*m*dt*f,z:iz*f},true)}const angular=Math.hypot(b.pv,b.av,b.rv),rollGate=1/(1+(angular/3.7)**2),yawGate=1/(1+(Math.abs(b.av)/1.7)**2);body.applyTorqueImpulse({x:clamp(tx*mobility,-28,28)*m*dt*.29*rollGate,y:clamp(spin*mobility,-2.6,2.6)*m*dt*.14*yawGate,z:clamp(tz*mobility,-28,28)*m*dt*.29*rollGate},true)}
 b.openImpulse=Math.min(5,(b.openImpulse||0)*impulseDecay+Math.max(0,energy-.08)*dt*4.5)
 }
@@ -200,10 +200,17 @@ for(const b of books){const oldX=b.vx,oldY=b.vy,oldZ=b.vz,oldRV=b.rv,oldPV=b.pv,
 }
 
 const queryQ=new T.Quaternion(),queryV=new T.Vector3(),zAxis=new T.Vector3(0,0,1);
-function leafClear(slot,angle,width,depth,y){const b=slot.book,q=b.q;
-queryQ.copy(q);queryV.set(slot.hingeX+.043+Math.cos(angle)*width*.5,y+Math.sin(angle)*width*.5,0).applyQuaternion(queryQ);queryV.x+=b.x;queryV.y+=b.y;queryV.z+=b.z;
-queryQ.multiply(tmpQ.setFromAxisAngle(zAxis,angle));if(!slot.leafShape||slot.shapeW!==width||slot.shapeD!==depth){slot.leafShape=new R.Cuboid(width*.5,.009,depth*.5);slot.shapeW=width;slot.shapeD=depth}const shape=slot.leafShape;
-return !world.intersectionWithShape(queryV,queryQ,shape,undefined,undefined,slot.lidCollider,b.body)
+function leafClear(slot,angle,width,depth,y){
+ const b=slot.book,q=b.q,A=slot.measured,gutter=Math.min(.098,b.w*.18);width=Math.min(b.w-.025,width+gutter)*.998;depth*=.998;
+ const clearance=Math.max(0,Math.min(angle,A-angle)),limit=width*.20*Math.sin(clearance),curl=Math.max(-limit,Math.min(limit,slot.paperCurl||0));
+ const curve=-4*Math.atan2(2*curl,Math.max(.1,width)),start=angle-curve*.5,ss=Math.sin(start),cs=Math.cos(start),flat=Math.abs(curve)<.0001;
+ const point=u=>flat?[u*width*Math.cos(angle),u*width*Math.sin(angle)]:[width*(Math.sin(start+curve*u)-ss)/curve,width*(cs-Math.cos(start+curve*u))/curve];
+ // Omit the sewn root; segment envelopes include curvature sag and paper clearance.
+ const begin=Math.min(.22,Math.max(.055,gutter/width)),segments=3;
+ if(!slot.leafShapes||slot.shapeW!==width||slot.shapeD!==depth){slot.leafShapes=Array.from({length:segments},()=>new R.Cuboid(width*(1-begin)/(segments*2)+.008,.023,depth*.5));slot.shapeW=width;slot.shapeD=depth}
+ for(let i=0;i<segments;i++){const u0=begin+(1-begin)*i/segments,u1=begin+(1-begin)*(i+1)/segments,a=point(u0),c=point(u1),midX=(a[0]+c[0])*.5,midY=(a[1]+c[1])*.5,localAngle=Math.atan2(c[1]-a[1],c[0]-a[0]);queryQ.copy(q);queryV.set(slot.hingeX+midX,y+midY,0).applyQuaternion(queryQ);queryV.x+=b.x;queryV.y+=b.y;queryV.z+=b.z;queryQ.multiply(tmpQ.setFromAxisAngle(zAxis,localAngle));
+ if(world.intersectionWithShape(queryV,queryQ,slot.leafShapes[i],undefined,undefined,slot.lidCollider,b.body,collider=>collider.handle!==slot.lidCollider.handle))return false}
+ return true
 }
 return{init,resize,step,hingeOpen,hingeClose,lidAngle,leafClear,dispose(){world.free()}};
 }
@@ -266,14 +273,14 @@ const nx=-du*d,ny=dx*d,nz=-dx*dv,length=Math.hypot(nx,ny,nz)||1;normal[k]=nx/len
 const openCoverGeo=geo.clone(),openSpineGeo=new T.BoxGeometry(1,1,1);for(const [g,kind,n] of [[openCoverGeo,'cover',16],[openSpineGeo,'spine',4]]){const pos=g.attributes.position,uv=g.attributes.uv;for(let face=0;face<6;face++)for(let j=face*n;j<(face+1)*n;j++){const x=pos.getX(j),y=pos.getY(j),z=pos.getZ(j);if(kind==='cover'&&(face===2||face===3))uv.setXY(j,x+.5,face===2?.5-z:z+.5);else if(kind==='spine'&&(face===0||face===1))uv.setXY(j,face===1?z+.5:.5-z,y+.5)}}
 function makeOpenSlot(){
 const group=new T.Group();group.visible=false;scene.add(group);
-const coverMap=tileMap(ca,0),edgeMap=tileMap(pa,0),spineMap=tileMap(sa,0);
+const coverMap=tileMap(ca,0),edgeMap=tileMap(pa,0),spineMap=tileMap(sa,0),upperSpineMap=tileMap(sa,0);
 const edge=new T.MeshStandardMaterial({color:0x4a3224,roughness:.9}),outer=new T.MeshStandardMaterial({map:coverMap,roughness:.94,envMapIntensity:.48}),lining=new T.MeshStandardMaterial({color:0xbfa783,roughness:.95}),paperMat=new T.MeshStandardMaterial({map:edgeMap,roughness:.96}),spineMat=new T.MeshStandardMaterial({map:spineMap,roughness:.92,envMapIntensity:.48});
 const front=new T.Mesh(openCoverGeo,[edge,edge,outer,lining,edge,edge]),back=new T.Mesh(openCoverGeo,[edge,edge,lining,outer,edge,edge]),spine=new T.Mesh(openSpineGeo,[spineMat,spineMat,edge,edge,edge,edge]),leftBlock=new T.Mesh(new T.BoxGeometry(1,1,1),paperMat),rightBlock=new T.Mesh(new T.BoxGeometry(1,1,1),paperMat);
 for(const [mat,at] of [[outer,ca],[paperMat,pa],[spineMat,sa]]){mat.onBeforeCompile=shader=>stableAtlasSampling(shader,at);mat.customProgramCacheKey=()=> 'open-stable-atlas-v17-'+at.tw+'x'+at.th;}
-const hinge=new T.Group();group.add(back,spine,rightBlock,hinge);hinge.add(front,leftBlock);
-for(const m of [front,back,spine,leftBlock,rightBlock]){m.castShadow=true;m.receiveShadow=true}
+const upperSpineMat=spineMat.clone();upperSpineMat.map=upperSpineMap;upperSpineMat.onBeforeCompile=shader=>stableAtlasSampling(shader,sa);upperSpineMat.customProgramCacheKey=()=> 'open-stable-atlas-v17-'+sa.tw+'x'+sa.th;const upperSpine=new T.Mesh(openSpineGeo,[upperSpineMat,upperSpineMat,edge,edge,edge,edge]);const hinge=new T.Group();group.add(back,spine,rightBlock,hinge);hinge.add(front,leftBlock,upperSpine);
+for(const m of [front,back,spine,upperSpine,leftBlock,rightBlock]){m.castShadow=true;m.receiveShadow=true}
 const left=makeLeaf(),right=makeLeaf(),turn=makeLeaf(true);hinge.add(left.mesh);group.add(right.mesh,turn.mesh);
-return {group,hinge,front,back,spine,leftBlock,rightBlock,left,right,turn,coverMap,edgeMap,spineMap,edge,outer,book:null,page:-1,age:0}
+return {group,hinge,front,back,spine,upperSpine,leftBlock,rightBlock,left,right,turn,coverMap,edgeMap,spineMap,upperSpineMap,edge,outer,book:null,page:-1,age:0}
 }
 for(let i=0;i<OPEN_MAX;i++)openSlots.push(makeOpenSlot());
 let openingCheck=0;
@@ -282,7 +289,7 @@ function beginOpen(slot,b){
 const trigger=b.hingeKick||0;b.hingeKick=0;b.openImpulse=0;slot.trigger=trigger;slot.book=b;b.opening=slot;openByBook.set(b.i,slot);b.rx=Infinity;slot.group.visible=true;
 slot.age=0;slot.renderState=null;slot.closedTime=0;slot.fraction=r(.09,.89);slot.spread=Math.min(358,2+2*Math.floor(slot.fraction*180));slot.leafActive=false;slot.leafSide=0;slot.pageAngle=0;slot.prevPageAngle=0;slot.pageVelocity=0;slot.paperCurl=0;slot.paperRest=0;slot.leftPrinted=slot.rightPrinted=-1;slot.paperLatch=r(.9,2.4);slot.paperSoftness=r(.65,1.35);slot.stackBow=r(.035,.085);slot.printDirty=true;b.leafFx=b.leafFy=0;slot.paperTone=b.paper%4;slot.flutter=r(.02,.075);slot.seed=r(0,6.28);slot.page=-1;slot.turnPage=-1;slot.turnSide=-1;slot.lastMeasured=0;slot.pageTravel=0;slot.prevAngle=0;slot.turnEnergy=0;slot.pageClear=true;
 setTile(slot.coverMap,ca,b.binding);setTile(slot.edgeMap,pa,b.paper);setTile(slot.spineMap,sa,b.binding);
-slot.edge.color.set(bindingColour(b.binding));slot.outer.color.setScalar(Math.max(.70,b.shade));engine.hingeOpen(slot,b);slot.measured=0;
+slot.edge.color.set(bindingColour(b.binding));slot.outer.color.setScalar(Math.max(.70,b.shade));engine.hingeOpen(slot,b);slot.measured=0;setTile(slot.upperSpineMap,sa,b.binding);const splitFraction=Math.max(.01,Math.min(.99,(slot.hingeY+b.h*.5)/b.h));const v=slot.spineMap.repeat.y;slot.spineMap.repeat.y=v*splitFraction;slot.upperSpineMap.offset.y+=v*splitFraction;slot.upperSpineMap.repeat.y=v*(1-splitFraction);
 }
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 
@@ -303,10 +310,10 @@ function advancePaper(s,dt,clear){
  // Sample intermediate angles as well as the endpoint before crossing a neighbour.
  let accepted=theta;
  if(Math.abs(proposed-theta)>.0001){
-   const pieces=Math.min(5,Math.max(1,Math.ceil(Math.abs(proposed-theta)/.045)));
+   const pieces=Math.min(5,Math.max(1,Math.ceil(Math.abs(proposed-theta)/.035)));
    for(let k=1;k<=pieces;k++){const next=theta+(proposed-theta)*k/pieces;if(next>.04&&next<A-.04&&!clear(next)){s.pageVelocity=0;break}accepted=next}
  }
- s.pageAngle=accepted;const sag=((b.leafFy||0)*Math.cos(s.pageAngle)-(b.leafFx||0)*Math.sin(s.pageAngle))*.004;const targetCurl=Math.max(-.19,Math.min(.19,(-s.pageVelocity*.025+sag)*(s.paperSoftness||1)))*b.w;s.paperCurl=(s.paperCurl||0)+(targetCurl-(s.paperCurl||0))*(1-Math.exp(-dt*10));
+ s.pageAngle=accepted;const sag=((b.leafFy||0)*Math.cos(s.pageAngle)-(b.leafFx||0)*Math.sin(s.pageAngle))*.004;const targetCurl=Math.max(-.19,Math.min(.19,(-s.pageVelocity*.025+sag)*(s.paperSoftness||1)))*b.w;const oldCurl=s.paperCurl||0;s.paperCurl=oldCurl+(targetCurl-oldCurl)*(1-Math.exp(-dt*10));if(s.pageAngle>.04&&s.pageAngle<A-.04&&!clear(s.pageAngle))s.paperCurl=oldCurl;
  // Land on a stack rather than snapping the moving sheet on and off.
  if(s.pageAngle<=.012&&s.pageVelocity<=0){if(initial){s.spread=Math.max(2,s.spread-2);s.printDirty=true} s.leafActive=false;s.leafSide=0;s.pageAngle=0;s.pageVelocity=0;s.paperRest=.10;s.paperCurl=0}
  else if(s.pageAngle>=A-.012&&s.pageVelocity>=0&&A>.16){if(!initial){s.spread=Math.min(358,s.spread+2);s.printDirty=true}s.leafActive=false;s.leafSide=1;s.pageAngle=A;s.pageVelocity=0;s.paperRest=.10;s.paperCurl=0}
@@ -317,23 +324,22 @@ const {w,d,h}=b,t=Math.min(.047,h*.18),pw=Math.max(.15,w-.13),pd=Math.max(.12,d-
 const gap=Math.min(.008,h*.038),leftH=Math.max(.006,slot.leftH-gap),rightH=Math.max(.006,split-bottom-gap);let angle=slot.measured;
 slot.group.position.set(x,y,z);slot.group.quaternion.copy(q);
 slot.back.position.set(0,-(h-t)*.5,0);slot.back.scale.set(w,t,d);
-slot.spine.position.set(-w*.5+.039,0,0);slot.spine.scale.set(Math.min(.072,w*.16),Math.max(.008,h-2*t-.012),Math.max(.1,d-.025));
+const spineW=Math.min(.072,w*.16),spineGap=Math.min(.003,h*.018),lowerSpineH=Math.max(.004,split-bottom-spineGap),upperSpineH=Math.max(.004,slot.leftH-spineGap);slot.spine.position.set(hingeX+spineW*.5,bottom+lowerSpineH*.5,0);slot.spine.scale.set(spineW,lowerSpineH,Math.max(.1,d-.025));slot.upperSpine.position.set(spineW*.5,spineGap+upperSpineH*.5,0);slot.upperSpine.scale.set(spineW,upperSpineH,Math.max(.1,d-.025));
 hingeInv.copy(q).invert();hingeQ.copy(slot.prevLidQ).slerp(slot.lidQ,alpha).premultiply(hingeInv);angle=Math.max(0,Math.min(3.04,2*Math.atan2(hingeQ.z*(hingeQ.w<0?-1:1),Math.abs(hingeQ.w))));slot.hinge.position.set(hingeX,split,0);slot.hinge.quaternion.set(0,0,Math.sin(angle*.5),Math.cos(angle*.5));
 slot.front.position.set(-hingeX,slot.lidH-t*.5,0);slot.front.scale.set(w,t,d);
-const gutter=.043;
+const gutter=Math.min(.098,w*.18);
 slot.leftBlock.scale.set(pw,leftH,pd);slot.leftBlock.position.set(gutter+pw*.5,slot.leftH-leftH*.5,0);
 slot.rightBlock.scale.set(pw,rightH,pd);slot.rightBlock.position.set(hingeX+gutter+pw*.5,bottom+rightH*.5,0);
 // One persistent printed face on each stack; the moving sheet owns a separate recto and verso.
 const page=slot.spread;
 const leftPrinted=slot.leafActive&&slot.leafSide?Math.max(2,page-2):page,rightPrinted=slot.leafActive&&!slot.leafSide?Math.min(359,page+3):page+1;if(slot.leftPrinted!==leftPrinted){slot.leftPrinted=leftPrinted;pagePrint(slot.left.map,titles[b.title],leftPrinted,slot.paperTone)}if(slot.rightPrinted!==rightPrinted){slot.rightPrinted=rightPrinted;pagePrint(slot.right.map,titles[b.title],rightPrinted,slot.paperTone)}slot.printDirty=false;slot.page=page;
 if(slot.leafActive&&(slot.turnPage!==page||slot.turnSide!==slot.leafSide)){slot.turnPage=page;slot.turnSide=slot.leafSide;const first=slot.leafSide?page-1:page+1;pagePrint(slot.turn.map,titles[b.title],Math.max(1,first),slot.paperTone);pagePrint(slot.turn.backMap,titles[b.title],Math.max(1,first+1),slot.paperTone)}
-const spreadEase=Math.sin(Math.min(Math.PI*.5,angle*.68)),soft=slot.paperSoftness||1;const flex=Math.min(pw*.11,pw*(slot.stackBow||.06)*soft*spreadEase,pw*.19*Math.sin(Math.min(angle*.48,1.2)));
-slot.right.mesh.position.set(hingeX+gutter,0,0);bendLeaf(slot.right,pw,pd,split-gap*.48,0,flex,0,0);
-slot.left.mesh.position.set(gutter,0,0);bendLeaf(slot.left,pw,pd,gap*.48,0,-flex*.82,0,0);
-const sheetAngle=Math.max(0,Math.min(angle,slot.prevPageAngle+(slot.pageAngle-slot.prevPageAngle)*alpha));
+const spreadEase=Math.sin(Math.min(Math.PI*.5,angle*.68)),soft=slot.paperSoftness||1;const sheetAngle=Math.max(0,Math.min(angle,slot.prevPageAngle+(slot.pageAngle-slot.prevPageAngle)*alpha)),flex=Math.min(pw*.11,pw*(slot.stackBow||.06)*soft*spreadEase,pw*.19*Math.sin(Math.min(angle*.48,1.2)));const rightBow=slot.leafActive?Math.min(flex,pw*.20*Math.sin(sheetAngle*.5)):flex,leftBow=slot.leafActive?Math.min(flex*.82,pw*.20*Math.sin((angle-sheetAngle)*.5)):flex*.82;
+slot.right.mesh.position.set(hingeX+gutter,0,0);bendLeaf(slot.right,pw,pd,split-gap*.48,0,rightBow,0,0);
+slot.left.mesh.position.set(gutter,0,0);bendLeaf(slot.left,pw,pd,gap*.48,0,-leftBow,0,0);
 slot.turn.mesh.visible=slot.leafActive&&angle>.035;
-if(slot.turn.mesh.visible){const clearance=Math.max(0,Math.min(sheetAngle,angle-sheetAngle)),limit=pw*.23*Math.sin(clearance),wave=Math.max(-limit,Math.min(limit,slot.paperCurl||0)),phase=slot.age*9+slot.seed;
-slot.turn.mesh.position.set(hingeX+gutter,0,0);bendLeaf(slot.turn,pw*.998,pd*.998,split,sheetAngle,wave,Math.min(.012,Math.abs(slot.pageVelocity)*.0025)*Math.sin(clearance),phase)}
+if(slot.turn.mesh.visible){const clearance=Math.max(0,Math.min(sheetAngle,angle-sheetAngle)),limit=Math.min(w-.025,pw+gutter)*.998*.20*Math.sin(clearance),wave=Math.max(-limit,Math.min(limit,slot.paperCurl||0)),phase=slot.age*9+slot.seed;
+slot.turn.mesh.position.set(hingeX,0,0);bendLeaf(slot.turn,Math.min(w-.025,pw+gutter)*.998,pd*.998,split,sheetAngle,wave,0,phase)}
 }
 function updateOpenings(dt){
 for(const slot of openSlots){if(!slot.book)continue;if(books[slot.book.i]!==slot.book){finishOpen(slot,false);continue}slot.age+=dt;slot.prevLidP.copy(slot.lidP);slot.prevLidQ.copy(slot.lidQ);const lp=slot.lid.translation(),lq=slot.lid.rotation();slot.lidP.set(lp.x,lp.y,lp.z);slot.lidQ.set(lq.x,lq.y,lq.z,lq.w);slot.measured=engine.lidAngle(slot);const delta=Math.abs(slot.measured-slot.prevAngle);slot.turnEnergy=Math.min(3,slot.turnEnergy*Math.exp(-dt*2.2)+delta*1.4);slot.prevPageAngle=slot.pageAngle;
