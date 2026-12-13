@@ -255,7 +255,7 @@ function cageTopology(){
  const [cs,cr]=({compact:[8,6],balanced:[10,8],dense:[12,9]})[$('cage').value]||[8,6],count=cs*(cr-1)+2,grid=new Int32Array((cr+1)*cs);
  for(let i=0;i<=cr;i++)for(let j=0;j<cs;j++)grid[i*cs+j]=i===0?0:i===cr?count-1:1+(i-1)*cs+j;
  const faces=[];for(let i=0;i<cr;i++)for(let j=0;j<cs;j++){const k=(j+1)%cs,a=grid[i*cs+j],b=grid[(i+1)*cs+j],c=grid[i*cs+k],d=grid[(i+1)*cs+k];if(a!==c)faces.push([a,b,c]);if(b!==d)faces.push([c,b,d])}
- const doubleShell=true; // Flock's concentric surface / inner shell / centre at every mesh levelconst tets=[];for(const [a,b,c] of faces){if(doubleShell){const [x,y,z]=[a,b,c].sort((u,v)=>u-v),X=x+count,Y=y+count,Z=z+count;tets.push([x,y,z,Z],[x,y,Y,Z],[x,X,Y,Z],[X,Y,Z,2*count])}else tets.push([a,b,c,count])}
+ const doubleShell=true; /* Flock's concentric surface / inner shell / centre at every mesh level */ const tets=[];for(const [a,b,c] of faces){if(doubleShell){const [x,y,z]=[a,b,c].sort((u,v)=>u-v),X=x+count,Y=y+count,Z=z+count;tets.push([x,y,z,Z],[x,y,Y,Z],[x,X,Y,Z],[X,Y,Z,2*count])}else tets.push([a,b,c,count])}
  return {cs,cr,count,grid,faces,tets,total:doubleShell?2*count+1:count+1};
 }
 function detTet(p,t){const a=t[0]*3,b=t[1]*3,c=t[2]*3,d=t[3]*3,ax=p[b]-p[a],ay=p[b+1]-p[a+1],az=p[b+2]-p[a+2],bx=p[c]-p[a],by=p[c+1]-p[a+1],bz=p[c+2]-p[a+2],cx=p[d]-p[a],cy=p[d+1]-p[a+1],cz=p[d+2]-p[a+2];return (ax*(by*cz-bz*cy)+ay*(bz*cx-bx*cz)+az*(bx*cy-by*cx))/6}
