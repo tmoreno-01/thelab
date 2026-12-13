@@ -136,7 +136,7 @@ function init(){for(const b of books)add(b,.26+b.layer*.52);for(let i=0;i<36;i++
 function resize(){for(const [i,b] of bodyMap){if(i>=books.length){world.removeRigidBody(b.body);bodyMap.delete(i)}}let peak=0,minLayer=Infinity;for(const b of books){if(bodyMap.has(b.i))peak=Math.max(peak,b.y+b.ext);else minLayer=Math.min(minLayer,b.layer)}
 for(const b of books)if(!bodyMap.has(b.i))add(b,peak+.35+(b.layer-minLayer)*.52)}
 function hingeOpen(slot,b){
-const t=Math.min(.047,b.h*.18),bodyThickness=Math.max(.04,b.h-2*t-.015),leftH=bodyThickness*slot.fraction,lidH=t+leftH,cy=b.h*.5-lidH*.5,hingeX=-b.w*.5+.055,hingeY=b.h*.5-t*.5;
+const t=Math.min(.047,b.h*.18),bodyThickness=Math.max(.018,b.h-2*t-.015),leftH=bodyThickness*slot.fraction,lidH=t+leftH,cy=b.h*.5-lidH*.5,hingeX=-b.w*.5+.055,hingeY=b.h*.5-t*.5;
 slot.leftH=leftH;slot.lidH=lidH;slot.hingeX=hingeX;slot.hingeY=hingeY;slot.lidCenterY=cy;
 const q=b.body.rotation(),p=b.body.translation(),v=b.body.linvel(),av=b.body.angvel();
 tmpQ.set(q.x,q.y,q.z,q.w);tmpV.set(0,cy,0).applyQuaternion(tmpQ);
@@ -144,7 +144,7 @@ world.removeCollider(b.collider,true);b.collider=collider(b,b.body,b.h-lidH,-lid
 slot.lid=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x+tmpV.x,p.y+tmpV.y,p.z+tmpV.z).setRotation(q).setLinvel(v.x,v.y,v.z).setAngvel(av).setLinearDamping(1.0).setAngularDamping(1.6).setCcdEnabled(true).setCanSleep(false));
 slot.lidCollider=world.createCollider(R.ColliderDesc.cuboid(b.hw,lidH*.5,b.hd).setDensity(.8).setFriction(.65).setRestitution(0),slot.lid);
 slot.joint=world.createImpulseJoint(R.JointData.revolute({x:hingeX,y:hingeY,z:0},{x:hingeX,y:hingeY-cy,z:0},{x:0,y:0,z:1}),b.body,slot.lid,true);
-slot.joint.setContactsEnabled(false);slot.joint.setLimits(0,2.85);slot.joint.configureMotorPosition(0,5,1.7);
+slot.joint.setContactsEnabled(false);slot.joint.setLimits(0,2.85);slot.joint.configureMotorPosition(0,5,1.7);slot.joint.setMotorMaxForce(Math.max(.04,slot.lid.mass()*5));slot.lidQ=new T.Quaternion(q.x,q.y,q.z,q.w);slot.prevLidQ=slot.lidQ.clone();const lp=slot.lid.translation();slot.lidP=new T.Vector3(lp.x,lp.y,lp.z);slot.prevLidP=slot.lidP.clone();
 tmpV.set(0,0,1).applyQuaternion(tmpQ).multiplyScalar(Math.min(.12,.025+slot.trigger*.025)*slot.lid.mass());slot.lid.applyTorqueImpulse(tmpV,true);
 }
 function hingeClose(slot,restore=true){const b=slot.book;if(slot.joint){world.removeImpulseJoint(slot.joint,true);slot.joint=null}if(slot.lid){world.removeRigidBody(slot.lid);slot.lid=null}
@@ -165,7 +165,14 @@ b.openImpulse=Math.min(5,(b.openImpulse||0)*Math.exp(-dt*2.8)+Math.max(0,energy-
 world.timestep=dt;world.step();
 for(const b of books){const oldX=b.vx,oldZ=b.vz;read(b);if(b.driveAge>0)b.openImpulse=Math.min(5,b.openImpulse+Math.max(0,Math.hypot(b.vx-oldX,b.vz-oldZ)-.22)*.3)}
 }
-return{init,resize,step,hingeOpen,hingeClose,lidAngle};
+
+const queryQ=new T.Quaternion(),queryV=new T.Vector3(),zAxis=new T.Vector3(0,0,1);
+function leafClear(slot,angle,width,depth,y){const b=slot.book,p=b.body.translation(),q=b.body.rotation();
+queryQ.set(q.x,q.y,q.z,q.w);queryV.set(slot.hingeX+Math.cos(angle)*width*.5,y+Math.sin(angle)*width*.5,0).applyQuaternion(queryQ).add(p);
+queryQ.multiply(tmpQ.setFromAxisAngle(zAxis,angle));const shape=new R.Cuboid(width*.5,.035,depth*.5);
+return !world.intersectionWithShape(queryV,queryQ,shape,undefined,undefined,slot.lidCollider,b.body)
+}
+return{init,resize,step,hingeOpen,hingeClose,lidAngle,leafClear};
 }
 const perLayer=mobile?180:240,cols=mobile?20:24,rows=Math.ceil(perLayer/cols);let activeCount=DEFAULT_COUNT;
 function makeBook(i){const format=Math.random();let w=format<.20?r(.55,.80):format>.86?r(1.15,1.46):r(.80,1.24),d=w*(format<.20?r(1.43,1.75):format>.86?r(1.05,1.40):r(1.22,1.60)),h=format<.20?r(.085,.18):format>.86?r(.24,.43):r(.13,.31),v=titleDeck[i%titleDeck.length],binding=v+Math.floor(Math.random()*3)*titles.length,p=Math.floor(r(0,4)),layer=Math.floor(i/perLayer),slot=(i%perLayer*71+layer*53)%perLayer,col=slot%cols,row=Math.floor(slot/cols),x=-W/2+(col+.5)*W/cols+r(-.025,.025),z=-H/2+(row+.5)*H/rows+r(-.025,.025),yaw=(Math.random()<.5?0:Math.PI)+(Math.random()<.5?Math.PI*.5:0)+r(-.09,.09),lean=.018,roll=r(-lean,lean),pitch=r(-lean,lean),shade=r(.70,1.0)*(.78+.22*Math.min(1,layer/6));
@@ -227,7 +234,7 @@ const edge=new T.MeshStandardMaterial({color:0x4a3224,roughness:.9}),outer=new T
 const front=new T.Mesh(geo,[edge,edge,outer,lining,edge,edge]),back=new T.Mesh(geo,[edge,edge,lining,outer,edge,edge]),spine=new T.Mesh(geo,[spineMat,spineMat,edge,edge,edge,edge]),leftBlock=new T.Mesh(new T.BoxGeometry(1,1,1),paperMat),rightBlock=new T.Mesh(new T.BoxGeometry(1,1,1),paperMat);
 const hinge=new T.Group();group.add(back,spine,rightBlock,hinge);hinge.add(front,leftBlock);
 for(const m of [front,back,spine,leftBlock,rightBlock]){m.castShadow=true;m.receiveShadow=true}
-const left=makeLeaf(),right=makeLeaf(),turn=makeLeaf();group.add(left.mesh,right.mesh,turn.mesh);
+const left=makeLeaf(),right=makeLeaf(),turn=makeLeaf();hinge.add(left.mesh);group.add(right.mesh,turn.mesh);
 return {group,hinge,front,back,spine,leftBlock,rightBlock,left,right,turn,coverMap,edgeMap,spineMap,edge,outer,book:null,page:-1,age:0}
 }
 for(let i=0;i<OPEN_MAX;i++)openSlots.push(makeOpenSlot());
@@ -245,12 +252,13 @@ const u=age<s.openTime?ease(age/s.openTime):age>s.openTime+s.holdTime?1-ease((ag
 const hold=Math.max(0,Math.min(.9999,(age-s.openTime)/s.holdTime)),progress=hold*s.turns,turnIndex=Math.floor(progress),turnPhase=progress-turnIndex;
 return{u,angle:s.measured||0,turnIndex,turnPhase,turning:s.turns>0&&age>s.openTime&&age<s.openTime+s.holdTime&&turnPhase>.10&&turnPhase<.90}
 }
-function renderOpen(slot,b,x,y,z,q){
-const {w,d,h}=b,t=Math.min(.047,h*.18),p=openingPose(slot,slot.age),angle=p.angle,pw=Math.max(.2,w-.10),pd=d-.085,hingeX=-w*.5+.055,bottom=-h*.5+t,bodyThickness=Math.max(.04,h-2*t-.015);
+const hingeInv=new T.Quaternion(),hingeQ=new T.Quaternion(),hingePos=new T.Vector3(),hingeLocal=new T.Vector3();
+function renderOpen(slot,b,x,y,z,q,alpha){
+const {w,d,h}=b,t=Math.min(.047,h*.18),p=openingPose(slot,slot.age),angle=p.angle,pw=Math.max(.2,w-.10),pd=d-.085,hingeX=-w*.5+.055,bottom=-h*.5+t,bodyThickness=Math.max(.018,h-2*t-.015);
 slot.group.position.set(x,y,z);slot.group.quaternion.copy(q);
 slot.back.position.set(0,-(h-t)*.5,0);slot.back.scale.set(w,t,d);
-slot.spine.position.set(-w*.5+.039,0,0);slot.spine.scale.set(.072,Math.max(.014,h-2*t-.012),d-.025);
-slot.hinge.position.set(hingeX,h*.5-t*.5,0);slot.hinge.rotation.z=angle;slot.front.position.set(w*.5-.055,0,0);slot.front.scale.set(w,t,d);
+slot.spine.position.set(-w*.5+.039,-slot.lidH*.5,0);slot.spine.scale.set(.072,Math.max(.014,h-slot.lidH-t-.012),d-.025);
+hingeInv.copy(q).invert();hingeQ.copy(slot.prevLidQ).slerp(slot.lidQ,alpha);hingePos.copy(slot.prevLidP).lerp(slot.lidP,alpha);hingeLocal.set(hingeX,slot.hingeY-slot.lidCenterY,0).applyQuaternion(hingeQ).add(hingePos);hingeLocal.x-=x;hingeLocal.y-=y;hingeLocal.z-=z;slot.hinge.position.copy(hingeLocal.applyQuaternion(hingeInv));slot.hinge.quaternion.copy(hingeQ).premultiply(hingeInv);slot.front.position.set(w*.5-.055,0,0);slot.front.scale.set(w,t,d);
 const fraction=Math.max(.08,Math.min(.92,slot.fraction+p.turnIndex*.035)),leftH=slot.leftH,rightH=bodyThickness-leftH;
 slot.leftBlock.scale.set(pw,leftH,pd);slot.leftBlock.position.set(pw*.5,-t*.5-leftH*.5,0);
 slot.rightBlock.scale.set(pw,rightH,pd);slot.rightBlock.position.set(hingeX+pw*.5,bottom+rightH*.5,0);
@@ -259,14 +267,14 @@ if(slot.page!==page){slot.page=page;pagePrint(slot.left.map,titles[b.title],page
 const curl=Math.sin(angle*.5)*.07*w,fl=slot.flutter*Math.sin(angle*.5),phase=slot.age*13+slot.seed;
 // Leaves use the same hinge origin as the physical covers.
 slot.right.mesh.position.set(hingeX,0,0);bendLeaf(slot.right,pw,pd,bottom+rightH+.009,0,curl*.34,fl*.22,phase);
-const inner=-t*.5-leftH-.009;slot.left.mesh.position.set(hingeX-Math.sin(angle)*inner,0,0);bendLeaf(slot.left,pw,pd,h*.5-t*.5+Math.cos(angle)*inner,angle,-curl*.55,fl*.35,phase+1);
-slot.turn.mesh.visible=p.turning&&angle>1.1;if(slot.turn.mesh.visible){const turnAngle=angle*ease((p.turnPhase-.10)/.80);slot.turn.mesh.position.set(hingeX,0,0);bendLeaf(slot.turn,pw,pd,bottom+rightH+.018,turnAngle,Math.sin(turnAngle)*pw*.22,fl,phase+2)}
+const inner=-t*.5-leftH-.009;slot.left.mesh.position.set(0,inner,0);bendLeaf(slot.left,pw,pd,0,0,-Math.min(.010,curl*.2),fl*.12,phase+1);
+const turnAngle=angle*ease((p.turnPhase-.10)/.80);slot.turn.mesh.visible=p.turning&&angle>1.1&&engine.leafClear(slot,turnAngle,pw,pd,bottom+rightH+.018);if(slot.turn.mesh.visible){slot.turn.mesh.position.set(hingeX,0,0);bendLeaf(slot.turn,pw,pd,bottom+rightH+.018,turnAngle,Math.sin(turnAngle)*pw*.22,fl,phase+2)}
 }
 function updateOpenings(dt){
-for(const slot of openSlots){if(!slot.book)continue;if(books[slot.book.i]!==slot.book){finishOpen(slot,false);continue}slot.age+=dt;slot.measured=engine.lidAngle(slot);const closing=slot.age>slot.openTime+slot.holdTime;
+for(const slot of openSlots){if(!slot.book)continue;if(books[slot.book.i]!==slot.book){finishOpen(slot,false);continue}slot.age+=dt;slot.prevLidP.copy(slot.lidP);slot.prevLidQ.copy(slot.lidQ);const lp=slot.lid.translation(),lq=slot.lid.rotation();slot.lidP.set(lp.x,lp.y,lp.z);slot.lidQ.set(lq.x,lq.y,lq.z,lq.w);slot.measured=engine.lidAngle(slot);const closing=slot.age>slot.openTime+slot.holdTime;
 const target=closing?0:slot.angle*Math.sin(Math.min(1,slot.age/slot.openTime)*Math.PI*.5);
 slot.joint.configureMotorPosition(target,closing?8:4.5,2.0);
-if(closing&&slot.measured<.045&&slot.age>slot.openTime+slot.holdTime+.20){finishOpen(slot);continue}}
+if(closing&&slot.measured<.025&&slot.age>slot.openTime+slot.holdTime+.25&&Math.hypot(slot.lid.angvel().x-slot.book.body.angvel().x,slot.lid.angvel().y-slot.book.body.angvel().y,slot.lid.angvel().z-slot.book.body.angvel().z)<.45){finishOpen(slot);continue}}
 openingCheck-=dt;if(openingCheck>0)return;openingCheck=.12;
 const slot=openSlots.find(s=>!s.book);if(!slot)return;
 let chosen=null,best=-Infinity;
@@ -276,7 +284,7 @@ if(blocked)continue;if(openSlots.some(s=>s.book&&Math.hypot(s.book.x-b.x,s.book.
 if(chosen)beginOpen(slot,chosen)
 }
 function sync(alpha=1,force=false){let moved=0;for(const b of books){const x=b.px+(b.x-b.px)*alpha,y=b.py+(b.y-b.py)*alpha,z=b.pz+(b.z-b.pz)*alpha,a=b.pa+(b.yaw-b.pa)*alpha,roll=b.pr+(b.roll-b.pr)*alpha,pitch=b.pp+(b.pitch-b.pp)*alpha;quat.copy(b.pq).slerp(b.q,alpha);if(!force&&!b.opening&&Math.abs(x-b.rx)+Math.abs(y-b.ry)+Math.abs(z-b.rz)<.002&&b.rq&&1-Math.abs(quat.dot(b.rq))<.000002)continue;if(!b.rq)b.rq=quat.clone();else b.rq.copy(quat);b.rx=x;b.ry=y;b.rz=z;b.ra=a;b.rr=roll;b.rp=pitch;moved++;
-rotation.makeRotationFromQuaternion(quat);const m=rotation.elements,{i,w,d,h}=b,t=Math.min(.047,h*.18);if(b.opening){renderOpen(b.opening,b,x,y,z,quat);place(cm,i*2,m,x,y,z,0,0,0,0,0,0);place(cm,i*2+1,m,x,y,z,0,0,0,0,0,0);place(pm,i,m,x,y,z,0,0,0,0,0,0);place(sm,i,m,x,y,z,0,0,0,0,0,0);continue}place(cm,i*2,m,x,y,z,0,(h-t)*.5,0,w,t,d);place(cm,i*2+1,m,x,y,z,0,-(h-t)*.5,0,w,t,d);place(pm,i,m,x,y,z,.033,0,0,w-.13,Math.max(.015,h-2*t-.008),d-.075);place(sm,i,m,x,y,z,-w*.5+.039,0,0,.072,h-2*t-.012,d-.025)}
+rotation.makeRotationFromQuaternion(quat);const m=rotation.elements,{i,w,d,h}=b,t=Math.min(.047,h*.18);if(b.opening){renderOpen(b.opening,b,x,y,z,quat,alpha);place(cm,i*2,m,x,y,z,0,0,0,0,0,0);place(cm,i*2+1,m,x,y,z,0,0,0,0,0,0);place(pm,i,m,x,y,z,0,0,0,0,0,0);place(sm,i,m,x,y,z,0,0,0,0,0,0);continue}place(cm,i*2,m,x,y,z,0,(h-t)*.5,0,w,t,d);place(cm,i*2+1,m,x,y,z,0,-(h-t)*.5,0,w,t,d);place(pm,i,m,x,y,z,.033,0,0,w-.13,Math.max(.015,h-2*t-.008),d-.075);place(sm,i,m,x,y,z,-w*.5+.039,0,0,.072,h-2*t-.012,d-.025)}
 if(moved){covers.mesh.instanceMatrix.needsUpdate=true;spines.mesh.instanceMatrix.needsUpdate=true;pages.mesh.instanceMatrix.needsUpdate=true}return moved}
 let paused=false,visible=true,flow=1.35,agitation=1.55,inertia=.25,last=0,acc=0,clock=0;
 const drive=document.querySelector('#drive'),flowInput=document.querySelector('#flow'),inertiaInput=document.querySelector('#inertia');inertiaInput.oninput=()=>{inertia=+inertiaInput.value;document.querySelector('#inertiaValue').textContent=Math.round(inertia*100)+'%'};drive.addEventListener('input',()=>{agitation=+drive.value;document.querySelector('#value').textContent=Math.round(agitation*100)+'%'});flowInput.addEventListener('input',()=>{flow=+flowInput.value;document.querySelector('#flowValue').textContent=Math.round(flow*100)+'%'});
