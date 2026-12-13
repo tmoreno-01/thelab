@@ -249,8 +249,8 @@ function membraneAt(b,u,phi){const x=clamp(u,0,1)*7,i=Math.min(6,Math.floor(x)),
 // NeDO branch uses the same pinned GPU library and readback API as Flock.
 // Rendering remains WebGL and uses the original V.12 optical pipeline.
 const NU=.05;
-let nedoLib=null,nedoWorld=null,nedoBusy=false,nedoActive=false,nedoState='legacy',nedoPending=false,nedoLast=0,nedoGeneration=0,nedoLastElastic=-1,nedoCage=null,nedoMap=null,nedoNotice='';
-function meshOrder(){const mode=$('material').value,transparent=mode==='mixed'||mode==='glass';return transparent?bodies.slice().sort((a,b)=>a.layer-b.layer||(a.nedo?a.nedo.cz:a.ns.reduce((v,n)=>v+n.z,0)/a.n)-(b.nedo?b.nedo.cz:b.ns.reduce((v,n)=>v+n.z,0)/b.n)):bodies}
+let nedoLib=null,nedoWorld=null,nedoWorldReady=false,nedoWorldPromise=null,nedoBusy=false,nedoActive=false,nedoState='legacy',nedoPending=false,nedoLast=0,nedoGeneration=0,nedoLastElastic=-1,nedoCage=null,nedoMap=null,nedoNotice='';
+function meshOrder(){const mode=$('material').value,transparent=mode==='mixed'||mode==='glass';return transparent?bodies.slice().sort((a,b)=>a.layer-b.layer||(nedoActive&&a.nedo?a.nedo.cz:a.ns.reduce((v,n)=>v+n.z,0)/a.n)-(nedoActive&&b.nedo?b.nedo.cz:b.ns.reduce((v,n)=>v+n.z,0)/b.n)):bodies}
 function cageTopology(){
  const [cs,cr]=({compact:[8,6],balanced:[10,8],dense:[12,9]})[$('cage').value]||[8,6],count=cs*(cr-1)+2,grid=new Int32Array((cr+1)*cs);
  for(let i=0;i<=cr;i++)for(let j=0;j<cs;j++)grid[i*cs+j]=i===0?0:i===cr?count-1:1+(i-1)*cs+j;
@@ -263,28 +263,39 @@ function seedSurface(index,u,v){const x=u*rings,y=v*sides,i=Math.min(rings-1,Mat
 function makeNedoRest(b,index,T){
  const p=new Float32Array(T.total*3),velocity=new Float32Array(p.length),mass=new Float32Array(T.total),center=[0,0,0];
  for(let i=0;i<=T.cr;i++)for(let j=0;j<T.cs;j++){if((i===0||i===T.cr)&&j!==0)continue;p.set(seedSurface(index,i/T.cr,j/T.cs),T.grid[i*T.cs+j]*3)}
- for(let i=0;i<T.count;i++)for(let k=0;k<3;k++)center[k]+=p[i*3+k]/T.count;
- // A small seed clearance prevents starting with overlapping surface cages.
+ // Use one consistent outward winding and a genuinely star-shaped interior.
+ // A concave capsule from the old solver can have a centre outside one face.
+ // Blend only such seeds towards their fitted ellipsoid before tetrahedralising.
+ const tail=0,tip=(T.count-1)*3;for(let k=0;k<3;k++)center[k]=(p[tail+k]+p[tip+k])*.5;
+ const axis=norm(p[tip]-p[0],p[tip+1]-p[1],p[tip+2]-p[2]),half=Math.max(.003,Math.hypot(p[tip]-p[0],p[tip+1]-p[1],p[tip+2]-p[2])*.5);
+ const mid=Math.floor(T.cr/2),g0=T.grid[mid*T.cs]*3,gOpp=T.grid[mid*T.cs+T.cs/2]*3,gQuarter=T.grid[mid*T.cs+Math.floor(T.cs/4)]*3;
+ let ux=p[g0]-p[gOpp],uy=p[g0+1]-p[gOpp+1],uz=p[g0+2]-p[gOpp+2],along=ux*axis[0]+uy*axis[1]+uz*axis[2];let U=norm(ux-along*axis[0],uy-along*axis[1],uz-along*axis[2]);if(Math.hypot(...U)<.5)U=norm(-axis[1],axis[0],0);let B=cross(axis,U);
+ if((p[gQuarter]-p[g0])*B[0]+(p[gQuarter+1]-p[g0+1])*B[1]+(p[gQuarter+2]-p[g0+2])*B[2]<0)B=B.map(v=>-v);
+ const radius=Math.max(.002,Math.hypot(ux,uy,uz)*.5),raw=p.slice(),safe=new Float32Array(T.count*3);
+ for(let i=0;i<=T.cr;i++)for(let j=0;j<T.cs;j++){const a=Math.PI*i/T.cr,phi=2*Math.PI*j/T.cs,o=T.grid[i*T.cs+j]*3;for(let k=0;k<3;k++)safe[o+k]=center[k]-axis[k]*half*Math.cos(a)+radius*Math.sin(a)*(U[k]*Math.cos(phi)+B[k]*Math.sin(phi))}
+ const centreIndex=T.total-1;p.set(center,centreIndex*3);let orientation=0,repair=0;
+ for(const blend of [0,.20,.40,.65,.85,1]){for(let i=0;i<T.count*3;i++)p[i]=raw[i]*(1-blend)+safe[i]*blend;let pos=0,neg=0,min=Infinity;for(const f of T.faces){const vol=detTet(p,[...f,centreIndex]);min=Math.min(min,Math.abs(vol));if(vol>0)pos++;else neg++}const tolerance=Math.max(1e-13,half*radius*radius/T.faces.length*.0003);if((pos===0||neg===0)&&min>tolerance){orientation=pos===0?-1:1;repair=blend;break}}
+ if(!orientation)throw Error('Unable to construct non-overlapping rest cage '+index);
+ // Clearance is small enough to preserve the existing layered composition.
  for(let i=0;i<T.count;i++)for(let k=0;k<3;k++)p[i*3+k]=center[k]+(p[i*3+k]-center[k])*.88;
  if(T.total>T.count+1)for(let i=0;i<T.count;i++)for(let k=0;k<3;k++)p[(i+T.count)*3+k]=center[k]+(p[i*3+k]-center[k])*.48;
- p.set(center,(T.total-1)*3);
- const faces=T.faces.map(t=>{let a=t[0]*3,c=t[1]*3,d=t[2]*3,ux=p[c]-p[a],uy=p[c+1]-p[a+1],uz=p[c+2]-p[a+2],vx=p[d]-p[a],vy=p[d+1]-p[a+1],vz=p[d+2]-p[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;return nx*(p[a]-center[0])+ny*(p[a+1]-center[1])+nz*(p[a+2]-center[2])>=0?t.slice():[t[0],t[2],t[1]]});
+ const faces=T.faces.map(t=>orientation<0?t.slice():[t[0],t[2],t[1]]);
  const tet=new Uint32Array(T.tets.length*4);let volume=0,minVol=Infinity;
  for(let j=0;j<T.tets.length;j++){const t=T.tets[j].slice();let v=detTet(p,t);if(v<0){[t[1],t[2]]=[t[2],t[1]];v=-v}if(!Number.isFinite(v)||v<1e-13)throw Error('Degenerate NeDO cage '+index);minVol=Math.min(minVol,v);volume+=v;tet.set(t,j*4);for(const i of t)mass[i]+=v*1000*.25}
  const vx=b.ns.reduce((a,n)=>a+n.x-n.ox,0)/b.n*NU*60,vy=b.ns.reduce((a,n)=>a+n.y-n.oy,0)/b.n*NU*60;
  for(let i=0;i<T.total;i++){velocity[i*3]=clamp(vx,-.35,.35);velocity[i*3+1]=clamp(vy,-.35,.35);}
- return {p,velocity,mass,volume,minVol,tet,faces,center};
+ return {p,velocity,mass,volume,minVol,tet,faces,center,repair};
 }
 function nedoMaterial(){const e=Number($('elastic').value)||1;return {...nedoLib.SoftBodyPresets.jelly,density:1000,youngModulus:1100*Math.pow(e,1.65),poissonRatio:.34,dampingRate:1.1,strainDamping:.0018,friction:.035,clothFriction:.035}}
-function removeNedo(){nedoActive=false;for(const b of bodies){if(b.nedo){b.nedo.readback.dispose();nedoWorld?.removeBody(b.nedo.body);delete b.nedo}}nedoMap=null}
+function removeNedo(){nedoActive=false;for(const b of bodies){if(b.nedo){try{b.nedo.readback.dispose();nedoWorld?.removeBody(b.nedo.body)}catch(e){console.warn(e)}delete b.nedo}}nedoMap=null}
 function nedoError(e){nedoGeneration++;nedoActive=false;nedoState='error';nedoNotice=String(e?.message||e);$('status').textContent='NeDO unavailable · '+nedoNotice;$('physics').value='legacy';say('NeDO unavailable: '+nedoNotice+'. Original solver selected; retry with the Physics dropdown.');dirty=true}
 async function startNedo(){
  const generation=++nedoGeneration;nedoState='loading';nedoActive=false;$('status').textContent='Loading NeDO WebGPU / tetrahedral solver…';
  try{if(!navigator.gpu)throw Error('WebGPU unavailable. Enable hardware acceleration in Chrome.');
  if(!nedoLib){try{nedoLib=await import('https://cdn.jsdelivr.net/npm/nedo-web-sim@0.5.0/dist/index.js')}catch(e){nedoLib=await import('https://unpkg.com/nedo-web-sim@0.5.0/dist/index.js')}}
  if(generation!==nedoGeneration)return;
- if(!nedoWorld){const world=await nedoLib.createWorld({gravity:[0,0,0],fixedDt:1/120,maxSubsteps:2,solverIterations:4,precision:'auto',contact:{refreshMode:'substep',dat:true,datGamma:.72,tetInversionGuard:true,tetMinJacobian:.12,selfContact:true,clothContactRadius:.0007,bodyContactRadius:.0007,queryRadius:.008,clothContactStiffness:6500,bodyContactStiffness:4500,frictionEps:.001},sleeping:{enabled:false}});
- if(world.backend!=='webgpu')throw Error('Expected WebGPU backend');nedoWorld=world;for(const [axis,limit] of [[0,W*NU],[1,H*NU],[2,3.30*NU]])for(const sign of [-1,1]){const normal=[0,0,0];normal[axis]=sign;world.addCollider({type:'plane',normal,offset:-limit,friction:.035})}world.device?.lost.then(x=>{if(nedoWorld===world)nedoError(Error(x.message||'WebGPU device lost'))});await world.warmPipelines(['tet','selfContact']);}
+ if(!nedoWorldReady){if(!nedoWorldPromise)nedoWorldPromise=(async()=>{const world=await nedoLib.createWorld({gravity:[0,0,0],fixedDt:1/120,maxSubsteps:2,solverIterations:4,precision:'auto',contact:{refreshMode:'substep',dat:true,datGamma:.72,tetInversionGuard:true,tetMinJacobian:.12,selfContact:true,clothContactRadius:.0007,bodyContactRadius:.0007,queryRadius:.008,clothContactStiffness:6500,bodyContactStiffness:4500,frictionEps:.001},sleeping:{enabled:false}});
+ if(world.backend!=='webgpu')throw Error('Expected WebGPU backend');nedoWorld=world;for(const [axis,limit] of [[0,W*NU],[1,H*NU],[2,3.30*NU]])for(const sign of [-1,1]){const normal=[0,0,0];normal[axis]=sign;world.addCollider({type:'plane',normal,offset:-limit,friction:.035})}world.device?.lost.then(x=>{if(nedoWorld===world){nedoWorldReady=false;nedoWorld=null;nedoError(Error(x.message||'WebGPU device lost'))}});await world.warmPipelines(['tet','selfContact']);nedoWorldReady=true;return world})().finally(()=>{nedoWorldPromise=null});await nedoWorldPromise;}
  if(generation!==nedoGeneration)return;nedoState='ready';buildNedo();}catch(e){if(generation===nedoGeneration)nedoError(e)}
 }
 function buildNedo(){
@@ -295,7 +306,7 @@ function buildNedo(){
 }
 function consumeNedo(b){const n=b.nedo;if(!n.readback.consumeLatest(n.p,n.v))return false;let x=0,y=0,z=0,total=0;for(let i=0;i<n.mass.length;i++){const o=i*3,m=n.mass[i];if(!Number.isFinite(n.p[o]+n.p[o+1]+n.p[o+2]+n.v[o]+n.v[o+1]+n.v[o+2]))throw Error('Non-finite GPU state');x+=n.p[o]*m;y+=n.p[o+1]*m;z+=n.p[o+2]*m;total+=m}n.cx=x/(total*NU);n.cy=y/(total*NU);n.cz=z/(total*NU);let vol=0;for(let i=0;i<n.tet.length;i+=4)vol+=Math.max(0,detTet(n.p,n.tet.subarray(i,i+4)));n.volume=Math.max(n.restVolume*.045,vol);return true}
 function applyNedoPressure(b,dt,points,controls){
- const n=b.nedo,p=n.p,v=n.v,out=n.force,mass=n.mass,E=nedoMaterial().youngModulus;
+ const n=b.nedo,p=n.p,v=n.v,out=n.force,mass=n.mass,E=controls.E??nedoMaterial().youngModulus;
  let grip=0,fx=0,fy=0,hit=null,best=0;
  for(const h of points){const dx=h.x-h.px,dy=h.z-h.pz,t=clamp(((n.cx-h.px)*dx+(n.cy-h.pz)*dy)/(dx*dx+dy*dy+.0001),0,1),px=h.px+t*dx,py=h.pz+t*dy,x=n.cx-px,y=n.cy-py,d=Math.hypot(x,y),reach=controls.reach*h.r+b.baseR*2;if(d>=reach)continue;const w=Math.pow(1-d/reach,1.15)*(h.weight??1);if(h.grip){grip=Math.max(grip,Math.min(1,w*2.8)*h.grip);continue}if(w>best){best=w;const nx=d>.02?x/d:Math.cos(b.phase),ny=d>.02?y/d:Math.sin(b.phase);fx=w*controls.force*(nx*7.5+clamp(h.vx,-3,3)*1.8);fy=w*controls.force*(ny*7.5+clamp(h.vz,-3,3)*1.8);hit=[px*NU,py*NU]}}
  b.grip+=(grip-b.grip)*(1-Math.exp(-dt*(grip>b.grip?15:4.8)));
@@ -310,14 +321,14 @@ function applyNedoPressure(b,dt,points,controls){
  for(let i=0;i<mass.length;i++){const o=i*3,m=mass[i],local=hit?Math.max(0,1-Math.hypot(p[o]-hit[0],p[o+1]-hit[1])/(NU*(controls.reach+1))):0,damp=2.5+Math.max(0,Math.hypot(v[o],v[o+1])-.7)*5,weight=.76+.48*local;out[o]=m*(drift*Math.sin(time*.9+b.phase+p[o+1]*8)+fx*weight-damp*v[o]);out[o+1]=m*(drift*Math.cos(time*.73+b.phase2+p[o]*7)+fy*weight-damp*v[o+1]);out[o+2]=m*(depth-3.6*v[o+2]);}
  for(const f of n.faces){const a=f[0]*3,c=f[1]*3,d=f[2]*3,ux=p[c]-p[a],uy=p[c+1]-p[a+1],uz=p[c+2]-p[a+2],vx=p[d]-p[a],vy=p[d+1]-p[a+1],vz=p[d+2]-p[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
  // Neighbouring faces share equal pressure traction; net internal force cancels.
- const wave=1+.10*Math.sin(time*2.4+b.phase+p[a]*95+p[a+1]*63),fscale=stress*wave/6;for(const i of [a,c,d]){out[i]+=nx*fscale;out[i+1]+=ny*fscale;out[i+2]+=nz*fscale}}
+ const fscale=stress/6;for(const i of [a,c,d]){out[i]+=nx*fscale;out[i+1]+=ny*fscale;out[i+2]+=nz*fscale}}
  n.body.setExternalForces(out);
 }
 function stepNedo(stamp,elapsed){
  if(!nedoActive||nedoBusy)return false;let updated=false;try{for(const b of bodies)updated=consumeNedo(b)||updated;if(paused)return updated;
  if(nedoLast&&stamp-nedoLast<16)return updated;const delta=clamp((nedoLast?(stamp-nedoLast)/1000:elapsed/1000)*Number($('speed').value),1/240,1/30);nedoLast=stamp;
  const elastic=Number($('elastic').value);if(elastic!==nedoLastElastic){const mat=nedoMaterial();for(const b of bodies)b.nedo.body.setMaterial(mat);nedoLastElastic=elastic}
- time+=delta;const controls={pressure:Number($('pressure').value),motion:Number($('motion').value),reach:Number($('reach').value),force:Number($('force').value),packing:Number($('packing').value)},points=contactPoints();for(const b of bodies)applyNedoPressure(b,delta,points,controls);
+ time+=delta;const controls={pressure:Number($('pressure').value),motion:Number($('motion').value),reach:Number($('reach').value),force:Number($('force').value),packing:Number($('packing').value),E:nedoMaterial().youngModulus},points=contactPoints();for(const b of bodies)applyNedoPressure(b,delta,points,controls);
  if(nedoWorld.advance(Math.min(delta,2*nedoWorld.fixedDt||delta))>0){for(const b of bodies)b.nedo.readback.scheduleReadback();nedoBusy=true;const generation=nedoGeneration;nedoWorld.device.queue.onSubmittedWorkDone().catch(e=>{if(generation===nedoGeneration)nedoError(e)}).finally(()=>{nedoBusy=false})}
  return updated;}catch(e){nedoError(e);return false}
 }
@@ -325,9 +336,14 @@ function buildRenderMap(){const T=nedoCage,key=rings+':'+sides+':'+T.cs+':'+T.cr
 function renderNedoBody(b,off){const n=b.nedo,p=n.p,normals=n.normal,map=buildRenderMap();normals.fill(0);
  for(const f of n.faces){const a=f[0]*3,c=f[1]*3,d=f[2]*3,ux=p[c]-p[a],uy=p[c+1]-p[a+1],uz=p[c+2]-p[a+2],vx=p[d]-p[a],vy=p[d+1]-p[a+1],vz=p[d+2]-p[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;for(const i of [a,c,d]){normals[i]+=x;normals[i+1]+=y;normals[i+2]+=z}}
  for(let i=0;i<normals.length;i+=3){const l=Math.hypot(normals[i],normals[i+1],normals[i+2])||1;normals[i]/=l;normals[i+1]/=l;normals[i+2]/=l}
- const sign=b.matte?-1:1;for(let i=0;i<verts;i++){let k=i*3,a=map.ids[k]*3,c=map.ids[k+1]*3,d=map.ids[k+2]*3,x=map.weights[k],y=map.weights[k+1],z=map.weights[k+2];for(let j=0;j<3;j++){data[off+j]=(p[a+j]*x+p[c+j]*y+p[d+j]*z)/NU;data[off+3+j]=normals[a+j]*x+normals[c+j]*y+normals[d+j]*z;data[off+6+j]=b.col[j]*sign}off+=9}return off}
+ const sign=b.matte?-1:1,cap=Math.min(.00055,b.baseR*NU*.025);for(let i=0;i<verts;i++){let k=i*3,a=map.ids[k]*3,c=map.ids[k+1]*3,d=map.ids[k+2]*3,x=map.weights[k],y=map.weights[k+1],z=map.weights[k+2];const px=p[a]*x+p[c]*y+p[d]*z,py=p[a+1]*x+p[c+1]*y+p[d+1]*z,pz=p[a+2]*x+p[c+2]*y+p[d+2]*z;
+ // Phong subdivision: smooth the cage silhouette within its contact padding,
+ // with normals from actual deformed faces. No independent blob animation.
+ const da=((px-p[a])*normals[a]+(py-p[a+1])*normals[a+1]+(pz-p[a+2])*normals[a+2])*x,dc=((px-p[c])*normals[c]+(py-p[c+1])*normals[c+1]+(pz-p[c+2])*normals[c+2])*y,dd=((px-p[d])*normals[d]+(py-p[d+1])*normals[d+1]+(pz-p[d+2])*normals[d+2])*z;
+ let sx=-da*normals[a]-dc*normals[c]-dd*normals[d],sy=-da*normals[a+1]-dc*normals[c+1]-dd*normals[d+1],sz=-da*normals[a+2]-dc*normals[c+2]-dd*normals[d+2],l=Math.hypot(sx,sy,sz);if(l>cap){const q=cap/l;sx*=q;sy*=q;sz*=q}
+ data[off]=(px+sx)/NU;data[off+1]=(py+sy)/NU;data[off+2]=(pz+sz)/NU;for(let j=0;j<3;j++){data[off+3+j]=normals[a+j]*x+normals[c+j]*y+normals[d+j]*z;data[off+6+j]=b.col[j]*sign}off+=9}return off}
 function requestNedoReset(){nedoPending=true;nedoGeneration++;if(!nedoBusy)performNedoReset()}
-function performNedoReset(){if(nedoBusy)return;nedoPending=false;removeNedo();nedoState='legacy';reset();for(let i=0;i<28;i++)simulate(1);mesh();if($('physics').value==='nedo'){if(nedoWorld&&nedoLib)buildNedo();else startNedo()}else{nedoNotice='';dirty=true}}
+function performNedoReset(){if(nedoBusy)return;nedoPending=false;removeNedo();nedoState='legacy';reset();for(let i=0;i<28;i++)simulate(1);mesh();if($('physics').value==='nedo'){if(nedoWorldReady&&nedoWorld&&nedoLib)buildNedo();else startNedo()}else{nedoNotice='';dirty=true}}
 function mesh(){
  let off=0;const mode={glossy:0,matte:1,mixed:2,glass:3}[$('material').value]??2,transparent=mode>=2;const ordered=meshOrder();
  for(const b of ordered){
