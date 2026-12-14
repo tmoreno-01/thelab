@@ -146,7 +146,7 @@ function styleBody(p,i){const palette=palettes[+$('palette').value]||palettes[0]
  let seed=(Math.floor(p.data.seed*100000)+i*313)|0;function randTex(){seed=Math.imul(seed^seed>>>15,2246822519);return (seed>>>0)/4294967296}
  if(pattern===0||pattern===3){for(let j=0;j<220;j++){const x=randTex()*192,y=randTex()*192,rad=(.65+randTex()*1.9)*(pattern===3?.55:1);ctx.fillStyle=pattern===0?'rgba(255,255,238,'+(.6*detail)+')':'#'+accent;ctx.globalAlpha=pattern===3?.40*detail:1;ctx.beginPath();ctx.ellipse(x,y,rad,rad*(.65+randTex()*.6),randTex()*6.28,0,6.28);ctx.fill()}}
  if(pattern===1){ctx.globalAlpha=.22*detail;ctx.strokeStyle='#'+accent;for(let j=0;j<13;j++){ctx.lineWidth=3+randTex()*13;ctx.beginPath();ctx.moveTo(-30,j*17);ctx.bezierCurveTo(55,j*17+55,130,j*17-48,230,j*17+12);ctx.stroke()}}
- ctx.globalAlpha=1;const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;p.mat.map?.dispose();p.mat.map=map;p.mat.color.set(0xffffff);p.mat.needsUpdate=true;}
+ ctx.globalAlpha=1;const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;p.mat.map?.dispose();p.mat.map=map;p.mat.bumpMap=map;p.mat.bumpScale=.012+detail*.018;p.mat.color.set(0xffffff);p.mat.needsUpdate=true;}
 function recolour(shuffle=false){for(let i=0;i<bodies.length;i++){let p=bodies[i];if(shuffle){p.tint=Math.floor(rand(0,1000));p.accent=Math.floor(rand(0,1000))}styleBody(p,i)}}
 // Presets tune shell compliance, volume retention, damping, rebound and contact release.
 const jellyPresets={original:[.78,.84,.18,.10,.75,.5],jelly:[.92,.91,.11,.08,.72,.65],ultra:[1.12,.94,.06,.055,.48,.78],extreme:[1.5,.97,.025,.025,.18,.95],alien:[1.30,.93,.045,.04,.32,.85]};
