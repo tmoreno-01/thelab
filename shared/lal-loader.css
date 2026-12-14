@@ -1,0 +1,8 @@
+/* LifeAfterLogic loading standard — use the original site animation, not a new spinner.
+   Keep an accessible loading label, hide on actual readiness, and retain visible errors. */
+.lal-loader{position:absolute!important;inset:0;z-index:5;display:grid;place-items:center;max-width:none!important;margin:0!important;padding:0!important;background:#000!important;color:#fff;text-align:center}
+.lal-loader[hidden]{display:none!important}
+.lal-loader img{display:block;width:76px;height:76px;object-fit:contain}
+.lal-loader img[hidden]{display:none}
+.lal-loader .lal-loader-fallback{font:12px Arial,Helvetica,sans-serif;color:#ddd}
+.lal-loader .lal-loader-fallback[hidden]{display:none}
