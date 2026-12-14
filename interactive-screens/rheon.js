@@ -96,7 +96,7 @@ const Rheon = (() => {
     let meanRestRadius=0;
     for(let i=0;i<n;i++){const k=i*3;rest[k]=pos[k]-center[0];rest[k+1]=pos[k+1]-center[1];rest[k+2]=pos[k+2]-center[2];restRadius[i]=Math.hypot(rest[k],rest[k+1],rest[k+2]);if(surfaceSet.has(i))meanRestRadius+=restRadius[i]/surfaceVertices.length}
     const body={id:nextBodyId++,pos,vel:new Float32Array(pos.length),prev:new Float32Array(pos.length),rest,restRadius,invMass,edges,tets,surface,surfaceVertices,triangles,vertexTriangles,surfaceEdges:Array.from(surfaceEdgeMap.values()),neighbours,tetRest,edgeLambda:new Float32Array(edges.length),tetLambda:new Float32Array(tetRest.length),center,min:[0,0,0],max:[0,0,0],bound:0,scale:1,goal:1,charge:0,ax:0,ay:0,az:0,restVolume,meanRestRadius,measured:1,n,vertexCount:n,contactCount:0};
-    measure(body);body.contactThickness=Math.max(.0015,body.bound*.045);return body;
+    measure(body);body.contactThickness=Math.max(.002,body.bound*.055);return body;
   }
 
   function solveEdges(b,dt,compliance){
@@ -127,7 +127,7 @@ const Rheon = (() => {
   }
   function solveRounding(b,amount,softness){
     if(amount<=1e-5)return;const p=b.pos,c=b.center,influence=clamp((b.scale-1)/.72,0,1)*amount;if(influence<=1e-5)return;
-    const strength=influence*(.10+.22*(1-softness));
+    const strength=influence*(.26+.38*(1-softness));
     for(let i=0;i<b.surfaceVertices.length;i++){const v=b.surfaceVertices[i],k=v*3,dx=p[k]-c[0],dy=p[k+1]-c[1],dz=p[k+2]-c[2],r=Math.hypot(dx,dy,dz)||EPS,target=b.scale*(b.restRadius[v]*(1-influence)+b.meanRestRadius*influence),correction=(target-r)*strength*b.invMass[v]/(b.invMass[v]+.35);p[k]+=dx/r*correction;p[k+1]+=dy/r*correction;p[k+2]+=dz/r*correction}
   }
   function closestPointTriangle(px,py,pz,ax,ay,az,bx,by,bz,cx,cy,cz){
@@ -165,7 +165,7 @@ const Rheon = (() => {
     const out=[],seen=new Set();for(const item of nearest)for(const tri of body.vertexTriangles[item[1]]){const key=tri.join(':');if(!seen.has(key)){seen.add(key);out.push(tri)}}return out.length?out:body.triangles;
   }
   function bestVertexTriangle(A,vertex,B,triangles,thickness,contacts,skip){
-    let best=null;const pk=vertex*3,px=A.pos[pk],py=A.pos[pk+1],pz=A.pos[pk+2],bounds=B.triBounds;for(let j=0;j<triangles.length;j++){const tri=triangles[j];if(skip&&skip(tri))continue;if(best&&bounds){const k=j*6,dx=Math.max(bounds[k]-px,0,px-bounds[k+3]),dy=Math.max(bounds[k+1]-py,0,py-bounds[k+4]),dz=Math.max(bounds[k+2]-pz,0,pz-bounds[k+5]);if(dx*dx+dy*dy+dz*dz>best.dist*best.dist)continue;}const candidate=contactCandidate(A,vertex,B,tri);if(candidate&&(!best||candidate.dist<best.dist))best=candidate;}
+    let best=null;for(let j=0;j<triangles.length;j++){const tri=triangles[j];if(skip&&skip(tri))continue;const candidate=contactCandidate(A,vertex,B,tri);if(candidate&&(!best||candidate.dist<best.dist))best=candidate;}
     if(!best)return 0;const k=vertex*3,rx=A.pos[k]-B.center[0],ry=A.pos[k+1]-B.center[1],rz=A.pos[k+2]-B.center[2],inside=best.dx*rx+best.dy*ry+best.dz*rz<0;
     if(A===B&&!inside)return 0;
     if(inside){if(best.dist<1e-6)return 0;return applyVertexTriangle(best,best.dist+thickness,contacts,thickness)}
@@ -259,7 +259,7 @@ const Rheon = (() => {
       for(const b of bodies){b.prev.set(b.pos);b.scale+=(b.goal-b.scale)*(1-Math.exp(-h*(b.goal>b.scale?6:3)*o.rate));const damp=Math.exp(-h*(1.1+o.viscosity*4+(o.drag||0)*3));for(let i=0;i<b.pos.length;i+=3){b.vel[i]=(b.vel[i]+(b.ax||0)*h)*damp;b.vel[i+1]=(b.vel[i+1]+(b.ay||0)*h)*damp;b.vel[i+2]=(b.vel[i+2]+(b.az||0)*h)*damp;b.pos[i]+=b.vel[i]*h;b.pos[i+1]+=b.vel[i+1]*h;b.pos[i+2]+=b.vel[i+2]*h}b.edgeLambda.fill(0);b.tetLambda.fill(0);measure(b)}
       let finalContacts=[];
       for(let iter=0;iter<o.iterations;iter++){
-        for(const b of bodies){solveEdges(b,h,1e-7+o.soft*2.5e-5);solveTetVolumes(b,h,1e-11+(1-o.bulk)*1.4e-10+o.soft*1.8e-10);solveRounding(b,o.rounding*.72+o.glob*.20,o.soft);solveWalls(b,o);measure(b)}
+        for(const b of bodies){solveEdges(b,h,1e-7+o.soft*2.5e-5);solveRounding(b,o.rounding*.72+o.glob*.20,o.soft);solveTetVolumes(b,h,1e-11+(1-o.bulk)*1.4e-10+o.soft*1.8e-10);solveWalls(b,o);measure(b)}
         const records=[];
         if(o.collision!==false&&iter===o.iterations-1){for(const b of bodies)updateTriangleBounds(b);const sorted=bodies.slice().sort((a,b)=>a.min[0]-b.min[0]);for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length;j++){if(sorted[j].min[0]>sorted[i].max[0]+.012)break;totalContacts+=solvePairContacts(sorted[i],sorted[j],Math.max(sorted[i].contactThickness,sorted[j].contactThickness),records,iter===o.iterations-1)}if(o.selfCollision!==false&&iter===o.iterations-1)for(const b of bodies){b._selfTick=(b._selfTick||0)+1;if(o.soft>.82||b._selfTick%3===0)solveSelfContacts(b,b.contactThickness,records)}}
         for(const b of bodies){solveWalls(b,o);measure(b)}if(iter===o.iterations-1)finalContacts=records;
