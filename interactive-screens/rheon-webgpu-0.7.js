@@ -280,8 +280,8 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
    let ambient=select(.29,.16,mode==2u||mode==5u);let diff=ambient+.72*max(0.,dot(n,l))+.20*max(0.,dot(n,f));let fresnel=.045+.17*pow(1.-max(0.,dot(n,v)),4.);
    let boxes=softbox(r,vec3<f32>(-.55,.65,1.),.34,.14)*1.35+softbox(r,vec3<f32>(.68,.15,1.),.18,.48)*.56+softbox(r,vec3<f32>(-.15,-.8,.48),.65,.10)*.29;
    let broad=pow(max(0.,dot(n,normalize(l+v))),12.)*.09;let rim=pow(1.-max(0.,dot(n,v)),2.)*.055;let scatter=c*vec3<f32>(1.,.74,.64)*(.065+.09*max(0.,-dot(n,l)));
-   let linear=c*diff*shade+scatter*shade+vec3<f32>(boxes*(fresnel+.18)+broad+rim)*mix(.55,1.,shade);
-   let mapped=linear*(1.+linear*.24)/(1.+linear*.58);return vec4<f32>(pow(clamp(mapped,vec3<f32>(0.),vec3<f32>(1.)),vec3<f32>(1./2.2)),1.);
+   let litColor=c*diff*shade+scatter*shade+vec3<f32>(boxes*(fresnel+.18)+broad+rim)*mix(.55,1.,shade);
+   let mapped=litColor*(1.+litColor*.24)/(1.+litColor*.58);return vec4<f32>(pow(clamp(mapped,vec3<f32>(0.),vec3<f32>(1.)),vec3<f32>(1./2.2)),1.);
  }
  `;
  const module=device.createShaderModule({code:common}),renderModule=device.createShaderModule({code:renderCode});
