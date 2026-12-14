@@ -2,6 +2,7 @@
 (()=>{'use strict';const stage=document.getElementById('stage');if(!stage)return;
 const key=document.body.dataset.artwork;if(!key)return;
 const soft=key==='soft-contact',pressure=key==='pressure-field',fixed=!soft&&!pressure;
+const nativeAspect=key==='nobody-lives-forever'?4:3;
 let mode='3',lastAspect=0;
 if(fixed||pressure)stage.dataset.fixedFrame='';
 let tools=soft?stage.querySelector('.display-tools'):stage.querySelector('.screen-format');
@@ -18,7 +19,7 @@ function update(){
  const sticky=Math.min(0,window.innerHeight-145-h);stage.style.setProperty('--stage-sticky-top',sticky+'px');
  if(fixed||pressure){
  const aspect=mode==='fill'?viewportRatio():+mode,frameW=Math.min(w,h*aspect),frameH=frameW/aspect;
- const fitW=pressure?frameW:Math.min(frameW,frameH*3),fitH=pressure?frameH:fitW/3;
+ const fitW=pressure?frameW:Math.min(frameW,frameH*nativeAspect),fitH=pressure?frameH:fitW/nativeAspect;
  stage.style.setProperty('--content-width',fitW+'px');stage.style.setProperty('--content-height',fitH+'px');
  }
 }
