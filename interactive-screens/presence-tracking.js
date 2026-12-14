@@ -1,4 +1,4 @@
-/* LifeAfterLogic / Aiming to Present — Presence tracking v1.1
+/* LifeAfterLogic / Aiming to Present — Presence tracking v1.2
    Camera ownership stays with the host artwork. No image recording or uploads. */
 (()=>{"use strict";
 const modes=[["hands","Hands"],["body","Full body"],["combined","Hands + body"],["presence","Presence"],["silhouette","Silhouette"],["motion","Motion"]];
@@ -21,12 +21,13 @@ function install(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();
 class PresenceTracking{
- constructor(config){this.config=config;this.mode=document.getElementById("lal-tracking-mode")?.value||"hands";this.options={};this.closed=false;this.slots=[];this.poses=[];this.bodyPoints=[];this.lastPose=-Infinity;this.oldContacts=new Map();this.lastMirror=null;this.lastMappedPose=-Infinity;this.motionFrame=null;this.lastHands=[];this.lastHandedness=[];this.poseHz=0;this.count=0;this.start=now();}
+ constructor(config){this.config=config;this.mode=document.getElementById("lal-tracking-mode")?.value||"hands";this.options={};this.closed=false;this.slots=[];this.poses=[];this.bodyPoints=[];this.lastPose=-Infinity;this.oldContacts=new Map();this.lastMirror=null;this.lastMappedPose=-Infinity;this.motionFrame=null;this.lastHands=[];this.lastHandedness=[];this.handSlots=[];this.handIds=[];this.initializing=false;this.poseHz=0;this.count=0;this.start=now();}
  setOptions(o){this.options=o}
  onResults(cb){this.cb=cb}
  async initialize(){
+  this.initializing=true;try{
   const handEnabled=this.mode==="hands"||this.mode==="combined",bodyEnabled=this.mode!=="hands"&&this.mode!=="motion";
-  if(handEnabled){const h=new window.Hands(this.config);this.hands=h;h.setOptions({...this.options,maxNumHands:this.mode==="combined"?6:8});h.onResults(r=>{this.lastHands=r.multiHandLandmarks||[];this.lastHandedness=r.multiHandedness||[]});await h.initialize();if(this.closed){await h.close();return}}
+  if(handEnabled){const h=new window.Hands(this.config);this.hands=h;h.setOptions({...this.options,maxNumHands:this.mode==="combined"?6:8});h.onResults(r=>{if(!this.closed)this.assignHands(r,now())});await h.initialize();if(this.closed)return}
   if(bodyEnabled){
    const cdn="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
    const {FilesetResolver,PoseLandmarker}=await import(cdn+"/vision_bundle.mjs");
@@ -37,6 +38,16 @@ class PresenceTracking{
    let pose;try{pose=await PoseLandmarker.createFromOptions(files,options)}catch(e){pose=await PoseLandmarker.createFromOptions(files,{...options,baseOptions:{modelAssetPath,delegate:"CPU"}})}
    if(this.closed){pose.close();return}this.pose=pose;
   }
+  }finally{this.initializing=false;if(this.closed)await this.release()}
+ }
+ assignHands(result,t){
+  const hands=[],labels=[];for(let i=0;i<(result.multiHandLandmarks||[]).length&&hands.length<8;i++){const h=result.multiHandLandmarks[i];if(h.length<21||!h.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)))continue;hands.push(h);labels.push(result.multiHandedness?.[i])}
+  const old=this.handSlots.filter(s=>t-s.time<250),used=new Set(),ids=new Map(),pairs=[];
+  const centers=hands.map(h=>({x:h[9].x,y:h[9].y}));
+  for(let i=0;i<centers.length;i++)for(const s of old){const d=centers[i],dt=Math.min(100,t-s.time);pairs.push({i,s,d:Math.hypot(d.x-s.x-s.vx*dt,d.y-s.y-s.vy*dt)})}
+  pairs.sort((a,b)=>a.d-b.d);for(const p of pairs)if(p.d<.22&&!ids.has(p.i)&&!used.has(p.s.id)){ids.set(p.i,p.s.id);used.add(p.s.id)}
+  const slots=centers.slice(0,8).map((q,i)=>{let id=ids.get(i);if(id===undefined){id=[0,1,2,3,4,5,6,7].find(k=>!used.has(k)&&!old.some(s=>s.id===k));if(id===undefined)id=[0,1,2,3,4,5,6,7].find(k=>!used.has(k));used.add(id)}const prev=old.find(s=>s.id===id),dt=Math.max(16,t-(prev?.time??t));return {...q,id,time:t,vx:prev?clamp((q.x-prev.x)/dt,-.004,.004):0,vy:prev?clamp((q.y-prev.y)/dt,-.004,.004):0}});
+  this.handSlots=slots.concat(old.filter(s=>!used.has(s.id)));this.handIds=slots.map(s=>s.id);this.lastHands=hands.slice(0,8);this.lastHandedness=labels.slice(0,8);
  }
  assign(landmarks,t,masks=[]){
   const detections=landmarks.map((points,index)=>{const core=[11,12,23,24].map(i=>points[i]).filter(valid);if(core.length<2)return null;return {points,index,x:core.reduce((s,p)=>s+p.x,0)/core.length,y:core.reduce((s,p)=>s+p.y,0)/core.length}}).filter(Boolean).slice(0,6);
@@ -79,7 +90,7 @@ class PresenceTracking{
   const t=now();if(this.pose&&t-this.lastPose>=(this.mode==="combined"?100:67)){
    const prev=this.lastPose;this.lastPose=t;const result=this.pose.detectForVideo(image,t);try{this.assign(result.landmarks||[],t,result.segmentationMasks||[])}finally{for(const m of result.segmentationMasks||[])m.close()}if(Number.isFinite(prev))this.poseHz=this.poseHz*.8+1000/Math.max(1,t-prev)*.2;
   }
-  if(this.mode==="motion"&&t-this.lastPose>=67){const prev=this.lastPose;this.lastPose=t;this.motion(image,t);if(Number.isFinite(prev))this.poseHz=this.poseHz*.8+1000/Math.max(1,t-prev)*.2;}if(this.closed)return;this.cb?.({multiHandLandmarks:this.lastHands,multiHandedness:this.lastHandedness});
+  if(this.mode==="motion"&&t-this.lastPose>=67){const prev=this.lastPose;this.lastPose=t;this.motion(image,t);if(Number.isFinite(prev))this.poseHz=this.poseHz*.8+1000/Math.max(1,t-prev)*.2;}if(this.closed)return;this.cb?.({multiHandLandmarks:this.lastHands,multiHandedness:this.lastHandedness,handIds:this.handIds});
   if(this.pose||this.mode==="motion"){this.draw();const state=document.getElementById("trackingState"),stats=document.getElementById("trackingStats");const n=this.poses.length,h=this.lastHands.length;const label=n+" "+(n===1?"person":"people")+(this.hands?" · "+h+" hands":"");if(state){state.textContent=this.mode==="motion"?(this.bodyPoints.length?this.bodyPoints.length+" motion zones active":"Camera active — waiting for movement"):n||h?label+" tracked":"Camera active — enter the frame";state.dataset.active=String(!!(n||h||this.bodyPoints.length))}if(stats)stats.textContent=(this.mode==="motion"?"Motion field":"Up to 6 people")+" · "+Math.round(this.poseHz)+" tracking fps · local processing";}
   else{const stats=document.getElementById("trackingStats");if(stats)stats.textContent=stats.textContent.replace("/ 2 hands","/ 8 hands")}
  }
@@ -96,7 +107,8 @@ class PresenceTracking{
   if(this.mode==="motion"||this.mode==="silhouette"){ctx.strokeStyle="#39ff88";ctx.fillStyle="#39ff8833";for(const q of this.bodyPoints){const r=clamp(q.r*9,5,20);ctx.beginPath();ctx.arc(x(q),y(q),r,0,Math.PI*2);ctx.fill();ctx.stroke()}}
   ctx.restore();
  }
- async close(){if(this.closed)return;this.closed=true;this.oldContacts.clear();this.bodyPoints=[];this.poses=[];const h=this.hands,p=this.pose;this.hands=null;this.pose=null;if(p)p.close();if(h)await h.close()}
+ async release(){const h=this.hands,p=this.pose;this.hands=null;this.pose=null;try{if(p)p.close()}finally{if(h)await h.close()}}
+ async close(){if(this.closed)return;this.closed=true;this.oldContacts.clear();this.bodyPoints=[];this.poses=[];this.handSlots=[];this.lastHands=[];this.motionFrame=null;if(!this.initializing)await this.release()}
 }
 window.LALTracking=PresenceTracking;
 })();
