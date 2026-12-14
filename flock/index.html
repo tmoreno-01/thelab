@@ -243,7 +243,7 @@ function releaseCage(b){if(b.mesh?.texture)gl.deleteTexture(b.mesh.texture);if(b
 
 function addDent(b,n,d){b.dent.push({n,d:clamp(d,0,.58)});b.squash=Math.max(b.squash,d);for(let k=0;k<3;k++)b.stress[k]+=(.333-n[k]*n[k])*Math.min(.72,d)*4.1}
 function matrix(a){const [x,y,z]=a,c=Math.cos,s=Math.sin;return [c(z)*c(y),s(z)*c(y),-s(y),c(z)*s(y)*s(x)-s(z)*c(x),s(z)*s(y)*s(x)+c(z)*c(x),c(y)*s(x),c(z)*s(y)*c(x)+s(z)*s(x),s(z)*s(y)*c(x)-c(z)*s(x),c(y)*c(x)]}
-function resize(){let w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,1.5),cap=matchMedia('(pointer:coarse)').matches?1350:2400;if(!w||!h)return;const a=w/h;frameHalfY=Math.min(3,9/a);frameHalfX=frameHalfY*a;gl.uniform2f(U.viewHalf,frameHalfX,frameHalfY);let rw=Math.max(1,Math.min(cap,Math.round(w*dpr))),rh=Math.max(1,Math.round(rw/a));if(canvas.width!==rw||canvas.height!==rh){canvas.width=rw;canvas.height=rh}gl.viewport(0,0,canvas.width,canvas.height)}
+function resize(){let w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,1.5),cap=matchMedia('(pointer:coarse)').matches?1350:2400;if(!w||!h)return;const a=w/h;frameHalfY=Math.max(3,9/a);frameHalfX=frameHalfY*a;gl.uniform2f(U.viewHalf,frameHalfX,frameHalfY);let rw=Math.max(1,Math.min(cap,Math.round(w*dpr))),rh=Math.max(1,Math.round(rw/a));if(canvas.width!==rw||canvas.height!==rh){canvas.width=rw;canvas.height=rh}gl.viewport(0,0,canvas.width,canvas.height)}
 const emptyGuide=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,emptyGuide);textureParams();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,GX,GY*4,0,gl.RGBA,gl.FLOAT,new Float32Array(GX*GY*16));gl.activeTexture(gl.TEXTURE0);
 
 // A common world-space separating plane is constructed for each potentially
