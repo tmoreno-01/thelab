@@ -1,7 +1,7 @@
 /* Rheon WebGPU 0.7 — experimental GPU-resident tetrahedral Jacobi solver.
    Positions, previous positions, body AABBs, elastic constraints, contact corrections
    and indexed surface rendering stay on the device. No mapAsync/readback in frame loop.
-   CPU fallback is Rheon 0.5; this is not yet a parity implementation. */
+   CPU fallback is Rheon 0.9; this is not yet a parity implementation. */
 export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
  if(!navigator.gpu)throw Error('WebGPU is not available');
  const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
@@ -275,7 +275,7 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
    if(i.pattern%6u==0u){c=mix(c,vec3<f32>(.94,.91,.76),dots*.87*detail);}
    else if(i.pattern%6u==1u){let wave=sin(p.y*14.+sin(p.x*6.+p.z*3.)*1.3+sin(p.z*8.)*.7);c=mix(c,c*.48+vec3<f32>(.17,.20,.27),smoothstep(.0,.68,wave)*.52*detail);}
    else if(i.pattern%6u==3u){let tiny=p*27.;let sparkle=pow(hash(floor(tiny)),16.);c=mix(c,vec3<f32>(.85,.66,.98),sparkle*.88*detail);}
-   else if(i.pattern%6u==4u){let patch=sin(p.x*4.+sin(p.z*5.))*sin(p.y*5.+p.z*3.);c=mix(c,c*.40+vec3<f32>(.15,.24,.27),smoothstep(.0,.20,patch)*.78*detail);}
+   else if(i.pattern%6u==4u){let pigmentPatch=sin(p.x*4.+sin(p.z*5.))*sin(p.y*5.+p.z*3.);c=mix(c,c*.40+vec3<f32>(.15,.24,.27),smoothstep(.0,.20,pigmentPatch)*.78*detail);}
    else if(i.pattern%6u==5u){let grain=hash(floor(p*44.));c*=mix(.82,1.12,grain*detail);}
    let ambient=select(.29,.16,mode==2u||mode==5u);let diff=ambient+.72*max(0.,dot(n,l))+.20*max(0.,dot(n,f));let fresnel=.045+.17*pow(1.-max(0.,dot(n,v)),4.);
    let boxes=softbox(r,vec3<f32>(-.55,.65,1.),.34,.14)*1.35+softbox(r,vec3<f32>(.68,.15,1.),.18,.48)*.56+softbox(r,vec3<f32>(-.15,-.8,.48),.65,.10)*.29;
@@ -312,6 +312,12 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
    p.setPipeline(renderPipe);p.setBindGroup(0,renderGroups[read]);p.setIndexBuffer(index,'uint32');p.drawIndexed(indices.length);p.end();
    busy=true;device.queue.submit([encoder.finish()]);device.queue.onSubmittedWorkDone().catch(e=>{if(!disposed)onLost(e.message||String(e))}).finally(()=>busy=false);return true;
  }
+ async function validateFirstFrame(options,points=[]){
+   device.pushErrorScope('validation');let thrown=null,submitted=false;
+   try{submitted=frame(options,points,false);if(!submitted)throw Error('Initial GPU render did not submit');await device.queue.onSubmittedWorkDone();}catch(e){thrown=e;}
+   const validation=await device.popErrorScope();if(thrown)throw thrown;if(validation)throw Error(validation.message);
+   if(disposed)throw Error('GPU device was lost during startup');return true;
+ }
  function destroy(){if(disposed)return;disposed=true;depth?.destroy();for(const b of [...positions,previous,staticData,stats,index,corrections,uniform,normals])b.destroy();context.unconfigure();device.destroy();}
- return {frame,resize,destroy,vertices:N,bodies:B,backend:'webgpu-jacobi'};
+ return {frame,validateFirstFrame,resize,destroy,vertices:N,bodies:B,backend:'webgpu-jacobi'};
 }
