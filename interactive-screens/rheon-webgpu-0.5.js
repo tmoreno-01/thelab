@@ -78,7 +78,7 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
      f+=d/max(length(d),.012)*w*g.w;
    }return vec3<f32>(f,q);
  }
- fn memoryWeight(b:u32)->f32{let t=clamp((u.v[4].y-.35)/.65,0.,1.);return (.22+.78*profile(b).w)*(1.-.82*t*t);}
+ fn memoryWeight(b:u32)->f32{let t=clamp((u.v[4].y-.35)/.65,0.,1.);return (.22+.78*profile(b).w)*(1.-.88*t*t);}
  fn restVector(i:u32)->vec3<f32>{let h=i*8u;return vec3<f32>(bitcast<f32>(m[h+4u]),bitcast<f32>(m[h+5u]),bitcast<f32>(m[h+6u]))*bitcast<f32>(m[h+7u]);}
  fn rotateAxis(v:vec3<f32>,axis:vec3<f32>,co:f32,si:f32)->vec3<f32>{return v*co+cross(axis,v)*si+axis*dot(axis,v)*(1.-co);}
  fn measureBody(b:u32,drive:bool){
@@ -116,7 +116,7 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
      let q0=src[m[a+1u]];let q1=src[m[a+2u]];let rest=bitcast<f32>(m[a+5u]);let slot=m[a+6u];
      if(kind==0u){
        let d=q1.xyz-q0.xyz;let l=max(length(d),1e-8);
-       let keep=memoryWeight(m[h]);let den=q0.w+q1.w+(2e-7+u.v[4].y*u.v[4].y*1.3e-4)*select(1.-.65*keep,.18+4.*(1.-keep),m[a+7u]==1u)/(dt()*dt());
+       let keep=memoryWeight(m[h]);let den=q0.w+q1.w+(2e-7+u.v[4].y*u.v[4].y*8e-5+pow(u.v[4].y,6.)*.0045)*select(1.-.65*keep,.18+4.*(1.-keep),m[a+7u]==1u)/(dt()*dt());
        let excess=max(0.,l-rest*scale*(1.38+.38*(1.-memoryWeight(m[h]))));let delta=-(l-rest*scale+excess*1.8)/max(den,1e-8);
        edge+=select(-1.,1.,slot==1u)*p.w*delta*d/l;ne+=1.;
      }else{
@@ -239,8 +239,8 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
  }
  @compute @workgroup_size(64) fn makeNormals(@builtin(global_invocation_id) id:vec3<u32>){let i=id.x;if(i>=nverts()){return;}let h=i*8u;var n=vec3<f32>(0.);for(var j=0u;j<m[h+2u];j++){let a=m[h+1u]+j*8u;if(m[a]==2u){let q=src[m[a+1u]].xyz;let r=src[m[a+2u]].xyz;let t=src[m[a+3u]].xyz;n+=cross(r-q,t-q);}}normals[i]=vec4<f32>(n/max(length(n),1e-8),0.);}
  @compute @workgroup_size(64) fn findEscape(@builtin(global_invocation_id) id:vec3<u32>){
-   let a=id.x;if(a>=nbodies()){return;}let inner=stats[a];let p=inner.center.xyz;var shift=vec3<f32>(0.);let radius=length(inner.high.xyz-inner.low.xyz)*.5;
-   for(var b=0u;b<nbodies();b++){if(a==b){continue;}let outer=stats[b];if(any(inner.low.xyz<outer.low.xyz-vec3<f32>(.0012))||any(inner.high.xyz>outer.high.xyz+vec3<f32>(.0012))||radius>length(outer.high.xyz-outer.low.xyz)*.46){continue;}
+   let a=id.x;if(a>=nbodies()){return;}let p=stats[a].center.xyz;let innerLo=stats[a].low.xyz;let innerHi=stats[a].high.xyz;var shift=vec3<f32>(0.);let radius=length(innerHi-innerLo)*.5;
+   for(var b=0u;b<nbodies();b++){if(a==b){continue;}let outerLo=stats[b].low.xyz;let outerHi=stats[b].high.xyz;if(any(innerLo<outerLo-vec3<f32>(.0012))||any(innerHi>outerHi+vec3<f32>(.0012))||radius>length(outerHi-outerLo)*.46){continue;}
      let h=bh(b);let first=m[h+2u];let count=m[h+3u];var hits=0u;var best=1e6;var outward=vec3<f32>(0.);
      for(var j=0u;j<count;j++){let k=first+j*3u;let x=src[m[k]].xyz;let y=src[m[k+1u]].xyz;let z=src[m[k+2u]].xyz;if(rayHit(p,x,y,z)){hits+=1u;}let w=closest(p,x,y,z);let d=x*w.x+y*w.y+z*w.z-p;let d2=dot(d,d);if(d2<best){best=d2;outward=d;}}
      if((hits&1u)==1u&&best>1e-12){let d=sqrt(best);let escape=outward/d*min(d+radius*.45,max(.003,radius*.55));if(length(escape)>length(shift)){shift=escape;}}
