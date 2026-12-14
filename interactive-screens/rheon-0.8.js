@@ -135,7 +135,7 @@ const Rheon = (() => {
     b.prev.set(b.pos);b.vel.fill(0);measure(b);b.measured=b.scale;return b;
   }
   // Shape matching uses an iteratively fitted proper rotation, not a world-aligned spring.
-  function retention(b,soft){const t=clamp((soft-.35)/.65,0,1);return (.22+.78*(b.structure||0))*(1-.82*t*t)}
+  function retention(b,soft){const t=clamp((soft-.35)/.65,0,1);return (.22+.78*(b.structure||0))*(1-.88*t*t)}
   function solveShapeMemory(b,soft){
     if(!b.inflatable)return;const p=b.pos,r=b.rest,c=b.center,sv=b.surfaceVertices,weight=retention(b,soft),strength=.34*weight;if(strength<.001)return;
     const A=[0,0,0,0,0,0,0,0,0];for(const v of sv){const k=v*3,x=p[k]-c[0],y=p[k+1]-c[1],z=p[k+2]-c[2];for(let j=0;j<3;j++){const w=r[k+j];A[j*3]+=x*w;A[j*3+1]+=y*w;A[j*3+2]+=z*w}}
@@ -356,7 +356,7 @@ const Rheon = (() => {
       for(const b of bodies){b.prev.set(b.pos);dampSpin(b,h,o.spin);const prior=b.scale;const deltaScale=(b.goal-b.scale)*(1-Math.exp(-h*(b.goal>b.scale?4.8:3.2)*o.rate));b.scale+=b.inflatable?clamp(deltaScale,-prior*.16,prior*.095):deltaScale;if(b.inflatable){const ratio=b.scale/Math.max(.25,prior);for(let i=0;i<b.pos.length;i+=3)for(let k=0;k<3;k++){const delta=(b.pos[i+k]-b.center[k])*(ratio-1);b.pos[i+k]+=delta;b.prev[i+k]+=delta}}const damp=Math.exp(-h*(1.1+o.viscosity*4+(o.drag||0)*3));for(let i=0;i<b.pos.length;i+=3){b.vel[i]=(b.vel[i]+(b.ax||0)*h)*damp;b.vel[i+1]=(b.vel[i+1]+(b.ay||0)*h)*damp;b.vel[i+2]=(b.vel[i+2]+(b.az||0)*h)*damp;b.pos[i]+=b.vel[i]*h;b.pos[i+1]+=b.vel[i+1]*h;b.pos[i+2]+=b.vel[i+2]*h}b.edgeLambda.fill(0);b.tetLambda.fill(0);measure(b)}
       let finalContacts=[];
       for(let iter=0;iter<o.iterations;iter++){
-        for(const b of bodies){solveEdges(b,h,2e-7+o.soft*o.soft*1.3e-4);if(iter===0)solveRounding(b,(o.rounding*.10+o.glob*.04)*(1-.97*b._retention),o.soft);solveTetVolumes(b,h,1e-11+(1-o.bulk)*1.4e-10+o.soft*5e-11);if(iter===0||iter===o.iterations-1){measure(b);solveShapeMemory(b,o.soft)}limitStrain(b);solveWalls(b,o);measure(b)}
+        for(const b of bodies){solveEdges(b,h,2e-7+o.soft*o.soft*8e-5+Math.pow(o.soft,6)*.0045);if(iter===0)solveRounding(b,(o.rounding*.10+o.glob*.04)*(1-.97*b._retention),o.soft);solveTetVolumes(b,h,1e-11+(1-o.bulk)*1.4e-10+o.soft*5e-11);if(iter===0||iter===o.iterations-1){measure(b);solveShapeMemory(b,o.soft)}limitStrain(b);solveWalls(b,o);measure(b)}
         const records=[];
         if(o.collision!==false){for(const b of bodies)b._boundsDirty=true;const sorted=bodies.slice().sort((a,b)=>a.min[0]-b.min[0]);for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length;j++){if(sorted[j].min[0]>sorted[i].max[0]+.012)break;totalContacts+=solvePairContacts(sorted[i],sorted[j],Math.max(sorted[i].contactThickness,sorted[j].contactThickness)*(.85+.3*o.release),records,iter===o.iterations-1)}if(o.selfCollision!==false&&iter===o.iterations-1)for(const b of bodies){b._selfTick=(b._selfTick||0)+1;if(o.strict&&(o.soft>.82||b._selfTick%6===0)){if(b._boundsDirty||!b.bvh)updateTriangleBounds(b);solveSelfContacts(b,b.contactThickness,records)}}}
         for(const b of bodies){solveWalls(b,o);measure(b)}if(iter===o.iterations-1)finalContacts=records;
