@@ -12,7 +12,7 @@ function viewportRatio(){return Math.max(.2,window.innerWidth/Math.max(1,window.
 function update(){
  if(soft){mode=stage.dataset.format||'3'}else{
  const a=mode==='fill'?viewportRatio():+mode;if(Math.abs(a-lastAspect)>.0001){stage.style.setProperty('--aspect',String(a));lastAspect=a}
- stage.dataset.screenMode=mode;
+ if(stage.dataset.screenMode!==mode)stage.dataset.screenMode=mode;
  }
  const w=stage.clientWidth,h=stage.clientHeight;if(w<1||h<1)return;
  // Leave a minimum settings area while scrolling on short displays, without shrinking the stage.
