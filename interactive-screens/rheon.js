@@ -256,23 +256,29 @@ const Rheon = (() => {
       const tx=rvx-vn*c.nx,ty=rvy-vn*c.ny,tz=rvz-vn*c.nz,tl=Math.hypot(tx,ty,tz);if(tl>EPS&&jn>0){const jt=Math.min(tl/den,friction*jn),ix=-tx/tl*jt,iy=-ty/tl*jt,iz=-tz/tl*jt;for(let i=0;i<pointsA.length;i++){const id=pointsA[i],k=id*3,w=A.invMass[id]*weightsA[i];A.vel[k]+=ix*w;A.vel[k+1]+=iy*w;A.vel[k+2]+=iz*w}for(let i=0;i<pointsB.length;i++){const id=pointsB[i],k=id*3,w=B.invMass[id]*weightsB[i];B.vel[k]-=ix*w;B.vel[k+1]-=iy*w;B.vel[k+2]-=iz*w}}
     }
   }
+  function dampSpin(b,dt,amount){
+    if(amount<=1e-5)return;const p=b.pos,v=b.vel,sv=b.surfaceVertices,mean=[0,0,0];
+    for(const id of sv){const k=id*3;mean[0]+=v[k];mean[1]+=v[k+1];mean[2]+=v[k+2]}
+    const inv=1/Math.max(1,sv.length);mean[0]*=inv;mean[1]*=inv;mean[2]*=inv;const factor=Math.exp(-dt*amount*3.4),cx=b.center[0],cy=b.center[1],cz=b.center[2];
+    for(let i=0;i<p.length;i+=3){const rx=p[i]-cx,ry=p[i+1]-cy,rz=p[i+2]-cz,r2=rx*rx+ry*ry+rz*rz;if(r2<EPS)continue;const vx=v[i]-mean[0],vy=v[i+1]-mean[1],vz=v[i+2]-mean[2],rad=(vx*rx+vy*ry+vz*rz)/r2,tx=vx-rad*rx,ty=vy-rad*ry,tz=vz-rad*rz;v[i]=mean[0]+rad*rx+tx*factor;v[i+1]=mean[1]+rad*ry+ty*factor;v[i+2]=mean[2]+rad*rz+tz*factor}
+  }
   function solveWalls(b,o){
     const p=b.pos;for(let i=0;i<p.length;i+=3){p[i]=clamp(p[i],-o.wx,o.wx);p[i+1]=clamp(p[i+1],-o.wy,o.wy);p[i+2]=clamp(p[i+2],-o.wz,o.wz)}
   }
   function volume(b){let total=0,t=b.tets,p=b.pos;for(let i=0;i<t.length;i+=4)total+=tetVolume(p,t[i]*3,t[i+1]*3,t[i+2]*3,t[i+3]*3);return total}
   function step(bodies,dt,options={}){
     if(!Array.isArray(bodies))throw new TypeError('step expects an array of bodies');if(!Number.isFinite(dt)||dt<=0)throw new RangeError('dt must be positive');stepFrame++;
-    const o={...DEFAULTS,...options};o.iterations=clamp(o.iterations|0,2,7);o.soft=clamp(o.soft/2.2,0,1);o.bulk=clamp((o.bulk-.16)/.315,0,1);o.glob=clamp(o.glob,0,1);o.rounding=clamp(o.rounding,0,1);o.rate=clamp(o.rate,.05,4);o.viscosity=clamp(o.viscosity,0,2);
+    const o={...DEFAULTS,...options};o.iterations=clamp(o.iterations|0,2,7);o.soft=clamp(o.soft/2.2,0,1);o.spin=clamp(o.spin,0,1);o.release=clamp(o.release??.2,0,1);o.bulk=clamp((o.bulk-.16)/.315,0,1);o.glob=clamp(o.glob,0,1);o.rounding=clamp(o.rounding,0,1);o.rate=clamp(o.rate,.05,4);o.viscosity=clamp(o.viscosity,0,2);
     o.wx=Math.max(.01,Math.abs(o.wx));o.wy=Math.max(.01,Math.abs(o.wy));o.wz=Math.max(.01,Math.abs(o.wz));o.friction=clamp(o.friction,0,1);o.restitution=clamp(Math.max(o.restitution||0,(o.rebound||0)*.02),0,.12);
     let minThickness=.01,maxSpeed=0;for(const b of bodies){minThickness=Math.min(minThickness,b.contactThickness||.003);for(let i=0;i<b.vel.length;i+=3)maxSpeed=Math.max(maxSpeed,Math.hypot(b.vel[i],b.vel[i+1],b.vel[i+2]))}
     const substeps=clamp(Math.ceil(maxSpeed*dt/Math.max(.002,minThickness*1.2)),1,8),h=dt/substeps;let totalContacts=0;
     for(let sub=0;sub<substeps;sub++){
-      for(const b of bodies){b.prev.set(b.pos);b.scale+=(b.goal-b.scale)*(1-Math.exp(-h*(b.goal>b.scale?6:3)*o.rate));const damp=Math.exp(-h*(1.1+o.viscosity*4+(o.drag||0)*3));for(let i=0;i<b.pos.length;i+=3){b.vel[i]=(b.vel[i]+(b.ax||0)*h)*damp;b.vel[i+1]=(b.vel[i+1]+(b.ay||0)*h)*damp;b.vel[i+2]=(b.vel[i+2]+(b.az||0)*h)*damp;b.pos[i]+=b.vel[i]*h;b.pos[i+1]+=b.vel[i+1]*h;b.pos[i+2]+=b.vel[i+2]*h}b.edgeLambda.fill(0);b.tetLambda.fill(0);measure(b)}
+      for(const b of bodies){b.prev.set(b.pos);dampSpin(b,h,o.spin);b.scale+=(b.goal-b.scale)*(1-Math.exp(-h*(b.goal>b.scale?6:3)*o.rate));const damp=Math.exp(-h*(1.1+o.viscosity*4+(o.drag||0)*3));for(let i=0;i<b.pos.length;i+=3){b.vel[i]=(b.vel[i]+(b.ax||0)*h)*damp;b.vel[i+1]=(b.vel[i+1]+(b.ay||0)*h)*damp;b.vel[i+2]=(b.vel[i+2]+(b.az||0)*h)*damp;b.pos[i]+=b.vel[i]*h;b.pos[i+1]+=b.vel[i+1]*h;b.pos[i+2]+=b.vel[i+2]*h}b.edgeLambda.fill(0);b.tetLambda.fill(0);measure(b)}
       let finalContacts=[];
       for(let iter=0;iter<o.iterations;iter++){
         for(const b of bodies){solveEdges(b,h,1e-7+o.soft*2.5e-5);solveRounding(b,o.rounding*.72+o.glob*.20,o.soft);solveTetVolumes(b,h,1e-11+(1-o.bulk)*1.4e-10+o.soft*1.8e-10);solveWalls(b,o);measure(b)}
         const records=[];
-        if(o.collision!==false&&iter===o.iterations-1&&(o.soft>.82||(stepFrame&1)===0)){for(const b of bodies)updateTriangleBounds(b);const sorted=bodies.slice().sort((a,b)=>a.min[0]-b.min[0]);for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length;j++){if(sorted[j].min[0]>sorted[i].max[0]+.012)break;totalContacts+=solvePairContacts(sorted[i],sorted[j],Math.max(sorted[i].contactThickness,sorted[j].contactThickness),records,iter===o.iterations-1)}if(o.selfCollision!==false&&iter===o.iterations-1)for(const b of bodies){b._selfTick=(b._selfTick||0)+1;if(o.soft>.82||b._selfTick%6===0)solveSelfContacts(b,b.contactThickness,records)}}
+        if(o.collision!==false&&iter===o.iterations-1&&(o.soft>.82||(stepFrame&1)===0)){for(const b of bodies)updateTriangleBounds(b);const sorted=bodies.slice().sort((a,b)=>a.min[0]-b.min[0]);for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length;j++){if(sorted[j].min[0]>sorted[i].max[0]+.012)break;totalContacts+=solvePairContacts(sorted[i],sorted[j],Math.max(sorted[i].contactThickness,sorted[j].contactThickness)*(.85+.3*o.release),records,iter===o.iterations-1)}if(o.selfCollision!==false&&iter===o.iterations-1)for(const b of bodies){b._selfTick=(b._selfTick||0)+1;if(o.soft>.82||b._selfTick%6===0)solveSelfContacts(b,b.contactThickness,records)}}
         for(const b of bodies){solveWalls(b,o);measure(b)}if(iter===o.iterations-1)finalContacts=records;
       }
       for(const b of bodies){for(let i=0;i<b.pos.length;i++)b.vel[i]=(b.pos[i]-b.prev[i])/h;for(let i=0;i<b.pos.length;i+=3){if((b.pos[i]<=-o.wx+1e-5&&b.vel[i]<0)||(b.pos[i]>=o.wx-1e-5&&b.vel[i]>0))b.vel[i]*=-o.rebound;if((b.pos[i+1]<=-o.wy+1e-5&&b.vel[i+1]<0)||(b.pos[i+1]>=o.wy-1e-5&&b.vel[i+1]>0))b.vel[i+1]*=-o.rebound;if((b.pos[i+2]<=-o.wz+1e-5&&b.vel[i+2]<0)||(b.pos[i+2]>=o.wz-1e-5&&b.vel[i+2]>0))b.vel[i+2]*=-o.rebound}}
