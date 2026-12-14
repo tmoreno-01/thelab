@@ -1,5 +1,5 @@
 /* Rheon 0.7 CPU fallback worker. Keeps the render thread free of contact solves. */
-importScripts('./rheon-0.7.js?v=1');
+importScripts('./rheon-0.7.js?v=2');
 let bodies=[],generation=0;
 self.onmessage=e=>{const m=e.data;try{
  if(m.type==='init'){generation=m.generation;bodies=m.bodies.map(b=>Rheon.configureInflation(Rheon.createBody(b.positions,b.tetrahedra,b.surface),{scale:b.scale,structure:b.structure}));self.postMessage({type:'ready',generation});return}
