@@ -18,7 +18,7 @@ function update(){
  // Leave a minimum settings area while scrolling on short displays, without shrinking the stage.
  const sticky=Math.min(0,window.innerHeight-145-h);stage.style.setProperty('--stage-sticky-top',sticky+'px');
  if(fixed||pressure||responsive){
- const aspect=mode==='fill'?viewportRatio():+mode,frameW=Math.min(w,h*aspect),frameH=frameW/aspect;
+ const aspect=mode==='fill'?w/h:+mode,frameW=Math.min(w,h*aspect),frameH=frameW/aspect;
  const fitW=pressure||responsive?frameW:Math.min(frameW,frameH*nativeAspect),fitH=pressure||responsive?frameH:fitW/nativeAspect;
  stage.style.setProperty('--content-width',fitW+'px');stage.style.setProperty('--content-height',fitH+'px');
  }
