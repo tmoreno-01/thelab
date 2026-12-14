@@ -185,8 +185,8 @@ function forces(dt,pts){
  gestures(dt,pts);for(const p of bodies){p.gesture=bodyGesture(p,pts,reach,strength);p.rawCharge=mode==='press'?0:p.gesture.q;p.propagate=0;}
  for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){const a=bodies[i],b=bodies[j],d=Math.hypot(a.center[0]-b.center[0],a.center[1]-b.center[1]),near=clamp(1-d/Math.max(.02,(a.shell.bound+b.shell.bound)*2.2),0,1);a.propagate=Math.max(a.propagate,b.rawCharge*near*coupling);b.propagate=Math.max(b.propagate,a.rawCharge*near*coupling);}
  for(const p of bodies){const b=p.shell,q=Math.max(p.rawCharge,p.propagate),g=p.gesture;p.charge+=(q-p.charge)*(1-Math.exp(-dt*(q>p.charge?10:2*relax)*rate));b.charge=p.charge;const wave=.5+.5*Math.sin(clock*.85*rate+p.phase);b.goal=clamp(.82+idle*(.18+.44*wave)+p.charge*(.48+.29*amount),.70,2.85);
- b.ax=.065*Math.sin(clock*.74+p.phase)*movement+(mode==='swell'?0:-g.fx*.16)-.035*(b.center[0]-p.home[0]);
- b.ay=.060*Math.cos(clock*.63+p.phase)*movement+(mode==='swell'?0:-g.fy*.16)-.035*(b.center[1]-p.home[1]);}
+ b.ax=.065*Math.sin(clock*.74+p.phase)*movement+(mode==='swell'?0:-g.fx*.16)-8.0*(b.center[0]-p.home[0]);
+ b.ay=.060*Math.cos(clock*.63+p.phase)*movement+(mode==='swell'?0:-g.fy*.16)-8.0*(b.center[1]-p.home[1]);}
  const o={iterations:+$('iterations').value,soft:+$('squish').value,spin:+$('spinDamp').value,bulk:+$('bulk').value,viscosity:+$('viscosity').value,rate,glob:+$('glob').value,wx:.896,wy:.296,strict:$('contactMode').value==='dat-exact',drag:motionDrag,release:releaseStrength,rebound};
  const steps=Math.max(1,Math.min(4,Math.ceil(dt*60))),shells=bodies.map(p=>p.shell);let contacts=0;for(let i=0;i<steps;i++)contacts+=PressureShell.step(shells,dt/steps,o);lastContacts=contacts;
  for(const p of bodies){updateSkin(p.mesh.geometry,p.pos);}
