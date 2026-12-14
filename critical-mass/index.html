@@ -132,8 +132,8 @@ if(kind===11){const L=1.48+.18*complexity,R=.29+.09*complexity,flute=1+.045*Math
 if(kind===12){const L=1.48+.18*complexity,R=.28+.08*complexity,bend=.12+.14*complexity,theta=x*2.25+seed;return [x*L,y*R+bend*Math.sin(theta),z*R+bend*.62*Math.cos(theta)]}
 r=1+.19*Math.cos(7*phi+seed)*Math.pow(Math.hypot(x,y),4)+.18*Math.cos(z*7+seed);return [x*r,y*r,z*r*.58];
 }
-// Radial cage: icosphere shell, inner shell and centre, with a conforming
-// tetrahedral partition of every triangular prism. Every spike is simulated.
+// Star-shaped closed surface, filled by a volumetric tetrahedral fan to its centre node.
+// The rendered skin is subdivided independently; the physics cage stays deliberately light.
 function orient(v,seed){let a=seed*2.173,b=.38*Math.sin(seed*5.1),c=.40*Math.cos(seed*3.7),[x,y,z]=v;let yy=y*Math.cos(b)-z*Math.sin(b),zz=y*Math.sin(b)+z*Math.cos(b),xx=x*Math.cos(c)+zz*Math.sin(c);zz=-x*Math.sin(c)+zz*Math.cos(c);return [xx*Math.cos(a)-yy*Math.sin(a),xx*Math.sin(a)+yy*Math.cos(a),zz]}
 function cage(kind,radius,center,seed,k){
 const base=ico(kind>=10?1:0),n=base.p.length,local=base.p.map(d=>orient(deformShape(d,kind,seed,k),seed));
@@ -157,7 +157,7 @@ const jellyPresets={original:[.78,.84,.18,.10,.75,.5],jelly:[.92,.91,.11,.08,.72
 let motionDrag=.08,rebound=.8,releaseStrength=.65;
 function setMaterial(){let s=+$('squish').value;$('squishOut').textContent=Math.round(s*100)+'%';}
 function applyPreset(){let p=jellyPresets[$('jellyPreset').value];if(!p)return;$('squish').value=p[0];$('bulk').value=clamp(.16+.325*p[1],.16,.475);$('viscosity').value=p[2];motionDrag=p[3];rebound=p[4];releaseStrength=p[5];setMaterial()}
-function chooseKind(v,u){const extra=Math.max(0,(v-.08)/.92)*.92;if(u<1-extra)return 0;const x=(u-1+extra)/Math.max(.00001,extra),family=$('shapeFamily').value,mix=+$('formMix').value,organic=[1,2,3,4,5,6,7,8,9];if(family==='cross')return Math.random()<.72?10:13;if(family==='tube')return Math.random()<.52?11:12;if(family==='organic')return organic[Math.min(8,Math.floor(x*9))];if(family==='experimental'){const pool=[4,5,8,9,10,11,12,13];return pool[Math.min(pool.length-1,Math.floor(x*pool.length))]}const pick=Math.random();if(pick<mix*.34)return 10;if(pick<mix*.62)return 11;if(pick<mix*.82)return 12;if(pick<mix)return 13;return organic[Math.min(8,Math.floor(x*organic.length))]}
+function chooseKind(v,u){const family=$('shapeFamily').value,mix=+$('formMix').value,organic=[1,2,3,4,5,6,7,8,9];if(family==='cross')return Math.random()<.72?10:13;if(family==='tube')return Math.random()<.52?11:12;if(family==='experimental'){const pool=[4,5,8,9,10,11,12,13];return pool[Math.min(pool.length-1,Math.floor(u*pool.length))]}if(family==='organic')return organic[Math.min(8,Math.floor(u*9))];const extra=Math.max(0,(v-.08)/.92)*.92;if(u<1-extra)return 0;const x=(u-1+extra)/Math.max(.00001,extra),pick=Math.random();if(pick<mix*.34)return 10;if(pick<mix*.62)return 11;if(pick<mix*.82)return 12;if(pick<mix)return 13;return organic[Math.min(8,Math.floor(x*organic.length))]}
 function layout(n){let rows=Math.max(1,Math.round(Math.sqrt(n/3))),out=[],i=0;for(let r=0;r<rows;r++){let cols=Math.floor(n/rows)+(r<n%rows?1:0),sx=1.78/cols,sy=.58/rows;for(let c=0;c<cols;c++){let radius=Math.min(sx,sy)*rand(.84,.91)*(.90+.10*+$('packing').value);out.push({i:i++,center:[(c+.5)*sx-.89+rand(-.025,.025)*sx,(r+.5)*sy-.29+rand(-.025,.025)*sy,rand(-.005,.005)],radius})}}for(const a of out)a.radius=Math.min(a.radius,.894-Math.abs(a.center[0]),.294-Math.abs(a.center[1]));return out}
 // Subdivide the real cage's surface and smoothly approach its analytic rest shape.
 // The library embeds this denser render skin in the actual simulated tets.
