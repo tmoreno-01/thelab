@@ -1,7 +1,7 @@
-/* LifeAfterLogic / Aiming to Present — Presence tracking v1.0
+/* LifeAfterLogic / Aiming to Present — Presence tracking v1.1
    Camera ownership stays with the host artwork. No image recording or uploads. */
 (()=>{"use strict";
-const modes=[["hands","Hands"],["body","Full body"],["combined","Hands + body"],["presence","Presence"]];
+const modes=[["hands","Hands"],["body","Full body"],["combined","Hands + body"],["presence","Presence"],["silhouette","Silhouette"],["motion","Motion"]];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const links=[[0,7],[0,8],[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[27,31],[24,26],[26,28],[28,32]];
 const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.visibility??1)>.52&&(p.presence??1)>.45&&p.x>-.08&&p.x<1.08&&p.y>-.08&&p.y<1.08;
@@ -21,11 +21,11 @@ function install(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();
 class PresenceTracking{
- constructor(config){this.config=config;this.mode=document.getElementById("lal-tracking-mode")?.value||"hands";this.options={};this.closed=false;this.slots=[];this.poses=[];this.bodyPoints=[];this.lastPose=-Infinity;this.oldContacts=new Map();this.lastMirror=null;this.lastHands=[];this.lastHandedness=[];this.poseHz=0;this.count=0;this.start=now();}
+ constructor(config){this.config=config;this.mode=document.getElementById("lal-tracking-mode")?.value||"hands";this.options={};this.closed=false;this.slots=[];this.poses=[];this.bodyPoints=[];this.lastPose=-Infinity;this.oldContacts=new Map();this.lastMirror=null;this.lastMappedPose=-Infinity;this.motionFrame=null;this.lastHands=[];this.lastHandedness=[];this.poseHz=0;this.count=0;this.start=now();}
  setOptions(o){this.options=o}
  onResults(cb){this.cb=cb}
  async initialize(){
-  const handEnabled=this.mode==="hands"||this.mode==="combined",bodyEnabled=this.mode!=="hands";
+  const handEnabled=this.mode==="hands"||this.mode==="combined",bodyEnabled=this.mode!=="hands"&&this.mode!=="motion";
   if(handEnabled){const h=new window.Hands(this.config);this.hands=h;h.setOptions({...this.options,maxNumHands:this.mode==="combined"?6:8});h.onResults(r=>{this.lastHands=r.multiHandLandmarks||[];this.lastHandedness=r.multiHandedness||[]});await h.initialize();if(this.closed){await h.close();return}}
   if(bodyEnabled){
    const cdn="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
@@ -33,13 +33,13 @@ class PresenceTracking{
    if(this.closed)return;
    const files=await FilesetResolver.forVisionTasks(cdn+"/wasm");
    const modelAssetPath="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
-   const options={baseOptions:{modelAssetPath,delegate:"GPU"},runningMode:"VIDEO",numPoses:6,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5,outputSegmentationMasks:false};
+   const options={baseOptions:{modelAssetPath,delegate:"GPU"},runningMode:"VIDEO",numPoses:6,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5,outputSegmentationMasks:this.mode==="silhouette"};
    let pose;try{pose=await PoseLandmarker.createFromOptions(files,options)}catch(e){pose=await PoseLandmarker.createFromOptions(files,{...options,baseOptions:{modelAssetPath,delegate:"CPU"}})}
    if(this.closed){pose.close();return}this.pose=pose;
   }
  }
- assign(landmarks,t){
-  const detections=landmarks.map(points=>{const core=[11,12,23,24].map(i=>points[i]).filter(valid);if(core.length<2)return null;return {points,x:core.reduce((s,p)=>s+p.x,0)/core.length,y:core.reduce((s,p)=>s+p.y,0)/core.length}}).filter(Boolean).slice(0,6);
+ assign(landmarks,t,masks=[]){
+  const detections=landmarks.map((points,index)=>{const core=[11,12,23,24].map(i=>points[i]).filter(valid);if(core.length<2)return null;return {points,index,x:core.reduce((s,p)=>s+p.x,0)/core.length,y:core.reduce((s,p)=>s+p.y,0)/core.length}}).filter(Boolean).slice(0,6);
   const old=this.slots.filter(s=>t-s.time<500),pairs=[];
   for(let i=0;i<detections.length;i++)for(const s of old){const d=detections[i],dt=Math.min(160,t-s.time);pairs.push({i,s,d:Math.hypot(d.x-s.x-s.vx*dt,d.y-s.y-s.vy*dt)})}
   pairs.sort((a,b)=>a.d-b.d);const ids=new Map(),used=new Set();
@@ -52,23 +52,40 @@ class PresenceTracking{
    const put=(k,q,r)=>{if(!q||!Number.isFinite(q.x)||!Number.isFinite(q.y))return;contacts.push({key:"body:"+s.id+":"+k,person:s.id,x:clamp(q.x,0,1),y:clamp(q.y,0,1),r:r*size})};
    const core=[11,12,23,24].map(i=>p[i]).filter(valid);put("core",{x:core.reduce((a,q)=>a+q.x,0)/core.length,y:core.reduce((a,q)=>a+q.y,0)/core.length},1.5);
    if(this.mode==="presence")continue;
+   if(this.mode==="silhouette"&&masks[s.index]){
+    const m=masks[s.index],data=m.getAsFloat32Array(),mw=m.width,mh=m.height;
+    // A fixed camera-space lattice keeps contact keys stable as a silhouette moves.
+    const occupied=[];for(let row=0;row<10;row++)for(let col=0;col<16;col++){let x=(col+.5)/16,y=(row+.5)/10,ix=Math.min(mw-1,Math.floor(x*mw)),iy=Math.min(mh-1,Math.floor(y*mh));if(data[iy*mw+ix]>.58)occupied.push({x,y,k:row*16+col})}
+    // Prefer a spread of samples rather than flooding the simulation with contacts.
+    const stride=Math.max(1,Math.ceil(occupied.length/10));for(let i=0;i<occupied.length;i+=stride){const q=occupied[i];put("mask"+q.k,q,.95)}
+    if(occupied.length)continue;
+   }
    for(const [k,r] of [[0,.7],[13,.68],[14,.68],[15,.72],[16,.72],[25,.75],[26,.75],[27,.7],[28,.7]])if(valid(p[k])){if(this.mode==="combined"&&(k===15||k===16)&&this.lastHands.some(h=>h[0]&&Math.hypot(h[0].x-p[k].x,h[0].y-p[k].y)<.10))continue;put(k,p[k],r)}
    if(valid(p[11])&&valid(p[12]))put("chest",mid(p[11],p[12]),1.1);
    if(valid(p[23])&&valid(p[24]))put("hips",mid(p[23],p[24]),1.1);
   }this.bodyPoints=contacts;
  }
+ motion(image,t){
+  if(!this.motionCanvas){this.motionCanvas=document.createElement("canvas");this.motionCanvas.width=64;this.motionCanvas.height=40;this.motionContext=this.motionCanvas.getContext("2d",{willReadFrequently:true})}
+  const ctx=this.motionContext,w=64,h=40;ctx.drawImage(image,0,0,w,h);const pix=ctx.getImageData(0,0,w,h).data,gray=new Float32Array(w*h);
+  for(let i=0;i<gray.length;i++)gray[i]=pix[i*4]*.299+pix[i*4+1]*.587+pix[i*4+2]*.114;
+  const old=this.motionFrame;this.motionFrame=gray;if(!old){this.bodyPoints=[];return}
+  let drift=0;for(let i=0;i<gray.length;i++)drift+=gray[i]-old[i];drift/=gray.length;
+  const cells=[];for(let by=0;by<5;by++)for(let bx=0;bx<8;bx++){let e=0,sx=0,sy=0,n=0;for(let y=by*8;y<(by+1)*8;y++)for(let x=bx*8;x<(bx+1)*8;x++){const d=Math.max(0,Math.abs(gray[y*w+x]-old[y*w+x]-drift)-13);e+=d;sx+=d*(x+.5)/w;sy+=d*(y+.5)/h;if(d>0)n++}if(n>=7&&e>210)cells.push({key:"motion:"+by+":"+bx,x:sx/e,y:sy/e,r:clamp(.7+e/1800,.7,1.8),e})}
+  this.bodyPoints=cells.sort((a,b)=>b.e-a.e).slice(0,6).map((p,person)=>({...p,person}));
+ }
  async send({image}){
   if(this.closed)return;if(this.hands)await this.hands.send({image});if(this.closed)return;
   const t=now();if(this.pose&&t-this.lastPose>=(this.mode==="combined"?100:67)){
-   const prev=this.lastPose;this.lastPose=t;const result=this.pose.detectForVideo(image,t);this.assign(result.landmarks||[],t);if(Number.isFinite(prev))this.poseHz=this.poseHz*.8+1000/Math.max(1,t-prev)*.2;
+   const prev=this.lastPose;this.lastPose=t;const result=this.pose.detectForVideo(image,t);try{this.assign(result.landmarks||[],t,result.segmentationMasks||[])}finally{for(const m of result.segmentationMasks||[])m.close()}if(Number.isFinite(prev))this.poseHz=this.poseHz*.8+1000/Math.max(1,t-prev)*.2;
   }
-  if(this.closed)return;this.cb?.({multiHandLandmarks:this.lastHands,multiHandedness:this.lastHandedness});
-  if(this.pose){this.draw();const state=document.getElementById("trackingState"),stats=document.getElementById("trackingStats");const n=this.poses.length,h=this.lastHands.length;const label=n+" "+(n===1?"person":"people")+(this.hands?" · "+h+" hands":"");if(state){state.textContent=n||h?label+" tracked":"Camera active — enter the frame";state.dataset.active=String(!!(n||h))}if(stats)stats.textContent="Up to 6 people · "+Math.round(this.poseHz)+" body fps · local processing";}
+  if(this.mode==="motion"&&t-this.lastPose>=67){const prev=this.lastPose;this.lastPose=t;this.motion(image,t);if(Number.isFinite(prev))this.poseHz=this.poseHz*.8+1000/Math.max(1,t-prev)*.2;}if(this.closed)return;this.cb?.({multiHandLandmarks:this.lastHands,multiHandedness:this.lastHandedness});
+  if(this.pose||this.mode==="motion"){this.draw();const state=document.getElementById("trackingState"),stats=document.getElementById("trackingStats");const n=this.poses.length,h=this.lastHands.length;const label=n+" "+(n===1?"person":"people")+(this.hands?" · "+h+" hands":"");if(state){state.textContent=this.mode==="motion"?(this.bodyPoints.length?this.bodyPoints.length+" motion zones active":"Camera active — waiting for movement"):n||h?label+" tracked":"Camera active — enter the frame";state.dataset.active=String(!!(n||h||this.bodyPoints.length))}if(stats)stats.textContent=(this.mode==="motion"?"Motion field":"Up to 6 people")+" · "+Math.round(this.poseHz)+" tracking fps · local processing";}
   else{const stats=document.getElementById("trackingStats");if(stats)stats.textContent=stats.textContent.replace("/ 2 hands","/ 8 hands")}
  }
  mapBody(builder,mirror,stamp){
-  if(this.lastMirror!==mirror){this.oldContacts.clear();this.lastMirror=mirror}
-  if(!this.pose||now()-this.lastPose>300){this.oldContacts.clear();return []}
+  if(this.lastMirror!==mirror){this.oldContacts.clear();this.lastMappedPose=-Infinity;this.lastMirror=mirror}
+  if((!this.pose&&this.mode!=="motion")||now()-this.lastPose>300){this.oldContacts.clear();return []}if(this.lastMappedPose===this.lastPose)return [...this.oldContacts.values()];this.lastMappedPose=this.lastPose;
   const next=new Map();for(const q of this.bodyPoints){const old=this.oldContacts.get(q.key);const p=builder(mirror?1-q.x:q.x,q.y,old&&stamp-(old.time??old.stamp)<250?old:null,stamp,q.r,q);if(!p)continue;p.body=true;next.set(q.key,p)}this.oldContacts=next;return [...next.values()];
  }
  draw(){
@@ -76,6 +93,7 @@ class PresenceTracking{
   const mirror=!video.classList.contains("unmirrored"),x=p=>(mirror?1-p.x:p.x)*w,y=p=>p.y*h;
   ctx.save();ctx.strokeStyle="#39ff88";ctx.fillStyle="#b2ffb9";ctx.lineWidth=Math.max(1.4,w/280);ctx.lineCap="round";ctx.shadowBlur=0;
   for(const s of this.poses){const p=s.points;ctx.beginPath();for(const [a,b] of links)if(valid(p[a])&&valid(p[b])){ctx.moveTo(x(p[a]),y(p[a]));ctx.lineTo(x(p[b]),y(p[b]))}ctx.stroke();for(const q of p)if(valid(q)){ctx.beginPath();ctx.arc(x(q),y(q),Math.max(1.8,w/240),0,Math.PI*2);ctx.fill()}ctx.font=Math.max(9,w/45)+"px monospace";ctx.fillText("P"+String(s.id+1).padStart(2,"0"),x(s),y(s)-10)}
+  if(this.mode==="motion"||this.mode==="silhouette"){ctx.strokeStyle="#39ff88";ctx.fillStyle="#39ff8833";for(const q of this.bodyPoints){const r=clamp(q.r*9,5,20);ctx.beginPath();ctx.arc(x(q),y(q),r,0,Math.PI*2);ctx.fill();ctx.stroke()}}
   ctx.restore();
  }
  async close(){if(this.closed)return;this.closed=true;this.oldContacts.clear();this.bodyPoints=[];this.poses=[];const h=this.hands,p=this.pose;this.hands=null;this.pose=null;if(p)p.close();if(h)await h.close()}
