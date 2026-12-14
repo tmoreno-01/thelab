@@ -151,3 +151,7 @@ html:has(body.screens-ui[data-artwork]){scroll-padding-top: min(45svh, 300px)}
 .screens-ui .ui-range-title>output,.screens-ui .ui-range-title>span[id]{flex:0 0 auto;max-width:55%;font-size:10px;line-height:14px;text-align:right;white-space:normal}
 .screens-ui label.ui-range>input[type=range]{width:100%;height:24px!important;margin:0!important;align-self:end;min-width:0}
 @media(max-width:650px){.screens-ui label.ui-range{grid-template-rows:minmax(28px,auto) 30px}.screens-ui label.ui-range>input[type=range]{height:30px!important}}
+
+/* Keep tracks on the same baseline even when one label needs an extra line. */
+.screens-ui .control-grid:has(>label.ui-range),.screens-ui .strand-controls:has(>label.ui-range){align-items:end}
+.screens-ui .wind-layer:has(>label.ui-range){align-items:end}
