@@ -1,0 +1,7 @@
+# Aiming to Present / Presence tracking 1.0
+
+Shared camera/model adapter for eight existing artworks. The host owns the camera and render loop. Choose Hands (up to 8), Full body (up to 6), Hands + body (6 hands and 6 poses), or Presence (torso-only) before starting tracking. Pose contacts are confidence-gated and assigned anonymous session-local slots, with native artwork mapping and stale-frame expiry. The preview overlays green skeletal landmarks. All video inference is local; model assets are fetched from public CDNs. No images are recorded or transmitted by this code.
+
+Pose inference is rate-limited to roughly 10 Hz combined and 15 Hz body-only, with GPU-to-CPU fallback at model initialisation. Those rates and visitor counts are caps, not measured performance. Actual segmentation masks, depth sensors, worker inference, projection calibration and physical venue testing are not implemented in 1.0. Legacy hand model callbacks and artwork-specific gestures remain in place. Historic standalone versions are unchanged.
+
+Manual QA: open each work, verify pointer baseline, enable each camera mode, check mirror, camera denial, stop/restart, switching works, fullscreen and two to six participants; verify simulation frame rate on target exhibition machine.
