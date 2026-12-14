@@ -1,0 +1,294 @@
+/* Rheon WebGPU 0.2 — experimental GPU-resident tetrahedral Jacobi solver.
+   Positions, previous positions, body AABBs, elastic constraints, contact corrections
+   and indexed surface rendering stay on the device. No mapAsync/readback in frame loop.
+   CPU fallback is Rheon 0.5; this is not yet a parity implementation. */
+export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
+ if(!navigator.gpu)throw Error('WebGPU is not available');
+ const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+ if(!adapter)throw Error('No WebGPU adapter');
+ const device=await adapter.requestDevice();
+ let disposed=false,depth=null,width=0,height=0;
+ device.addEventListener('uncapturederror',e=>{if(!disposed)onLost(e.error?.message||'WebGPU validation error')});
+ const context=canvas.getContext('webgpu');if(!context)throw Error('WebGPU canvas is unavailable');
+ const format=navigator.gpu.getPreferredCanvasFormat();
+ context.configure({device,format,alphaMode:'opaque'});
+ device.lost.then(info=>{if(!disposed)onLost(info.message||'WebGPU device lost')});
+ const B=objects.length,N=objects.reduce((a,o)=>a+o.shell.n,0);
+ const pos=new Float32Array(N*4),bodyStats=new Float32Array(B*12);
+ const meta=Array(N*8+B*10).fill(0),indices=[],surfaceEdges=[],renderHeaders=[],renderTerms=[];let renderBase=0;
+ const f32=new Float32Array(1),u32=new Uint32Array(f32.buffer),bits=f=>{f32[0]=f;return u32[0]};
+ let base=0;
+ for(let j=0;j<B;j++){
+   const o=objects[j],b=o.shell,n=b.n,head=N*8+j*8,adj=Array.from({length:n},()=>[]);
+   const surface=new Set(b.surfaceVertices);const edgeHead=N*8+B*8+j*2;meta[edgeHead]=meta.length;meta[edgeHead+1]=b.surfaceEdges.length;for(const [a,c] of b.surfaceEdges){meta.push(base+a,base+c);surfaceEdges.push(base+a,base+c,j);}
+   meta[head]=base;meta[head+1]=n;
+   meta[head+2]=meta.length;meta[head+3]=b.surface.length/3;
+   const col=o.color||[.6,.3,.85];meta[head+4]=bits(col[0]);meta[head+5]=bits(col[1]);meta[head+6]=bits(col[2]);meta[head+7]=o.pattern||0;
+   for(let k=0;k<b.surface.length;k+=3){
+     const ids=[b.surface[k],b.surface[k+1],b.surface[k+2]];
+     meta.push(...ids.map(x=>x+base));
+     for(const v of ids)adj[v].push([2,...ids.map(x=>x+base),0,0,0,0]);
+   }
+   for(const e of b.edges){
+     adj[e.a].push([0,base+e.a,base+e.b,0,0,bits(e.rest),0,0]);
+     adj[e.b].push([0,base+e.a,base+e.b,0,0,bits(e.rest),1,0]);
+   }
+   for(let t=0;t<b.tets.length;t+=4){
+     const ids=Array.from(b.tets.subarray(t,t+4));
+     ids.forEach((v,k)=>adj[v].push([1,...ids.map(x=>x+base),bits(b.tetRest[t/4]),k,0]));
+   }
+   for(let k=0;k<n;k++){
+     const i=base+k,h=i*8,scale=Math.max(.0001,b.meanRestRadius);
+     pos.set([b.pos[k*3],b.pos[k*3+1],b.pos[k*3+2],b.invMass[k]],i*4);
+     meta[h]=j;meta[h+1]=meta.length;meta[h+2]=adj[k].length;meta[h+3]=surface.has(k)?1:0;
+     meta[h+4]=bits(b.rest[k*3]/scale);meta[h+5]=bits(b.rest[k*3+1]/scale);meta[h+6]=bits(b.rest[k*3+2]/scale);
+     for(const c of adj[k])meta.push(...c);
+   }
+   const skin=o.skin;if(!skin)throw Error('Missing subdivision skin');for(let v=0;v<skin.offsets.length-1;v++){const start=renderTerms.length;for(let k=skin.offsets[v];k<skin.offsets[v+1];k++)renderTerms.push(base+skin.indices[k],bits(skin.weights[k]));renderHeaders.push(j,start,(renderTerms.length-start)/2);}for(const idx of skin.faces)indices.push(renderBase+idx);renderBase+=skin.offsets.length-1;
+   bodyStats.set([b.center[0],b.center[1],b.center[2],1,...b.min,0,...b.max,0],j*12);
+   base+=n;
+ }
+ const edgeOffset=meta.length;meta.push(surfaceEdges.length/3);for(const e of surfaceEdges)meta.push(e);const skinHead=meta.length;for(const v of renderHeaders)meta.push(v);const skinTerms=meta.length;for(const v of renderTerms)meta.push(v);const U=GPUBufferUsage,ST=GPUShaderStage;
+ const make=(data,usage)=>{const buffer=device.createBuffer({size:Math.max(16,Math.ceil(data.byteLength/4)*4),usage:usage|U.COPY_DST,mappedAtCreation:true});new Uint8Array(buffer.getMappedRange()).set(new Uint8Array(data.buffer,data.byteOffset,data.byteLength));buffer.unmap();return buffer};
+ const positions=[make(pos,U.STORAGE),make(pos,U.STORAGE)],previous=make(pos,U.STORAGE);
+ const staticData=make(Uint32Array.from(meta),U.STORAGE),stats=make(bodyStats,U.STORAGE),index=make(Uint32Array.from(indices),U.INDEX);
+ const normals=device.createBuffer({size:N*16,usage:U.STORAGE});const corrections=device.createBuffer({size:N*16,usage:U.STORAGE|U.COPY_DST}),uniform=device.createBuffer({size:26*16,usage:U.UNIFORM|U.COPY_DST});
+ const common=`
+ struct Params { v: array<vec4<f32>,26> };
+ struct Body { center:vec4<f32>, low:vec4<f32>, high:vec4<f32> };
+ @group(0) @binding(0) var<uniform> u:Params;
+ @group(0) @binding(1) var<storage,read> src:array<vec4<f32>>;
+ @group(0) @binding(2) var<storage,read_write> dst:array<vec4<f32>>;
+ @group(0) @binding(3) var<storage,read_write> prev:array<vec4<f32>>;
+ @group(0) @binding(4) var<storage,read> m:array<u32>;
+ @group(0) @binding(5) var<storage,read_write> stats:array<Body>;
+ @group(0) @binding(6) var<storage,read_write> corr:array<atomic<i32>>;
+ @group(0) @binding(7) var<storage,read_write> normals:array<vec4<f32>>;
+ fn nverts()->u32 {return u32(u.v[0].x);}
+ fn nbodies()->u32 {return u32(u.v[0].y);}
+ fn dt()->f32 {return u.v[0].z;}
+ fn room()->vec3<f32>{return u.v[1].xyz;}
+ fn bh(b:u32)->u32{return nverts()*8u+b*8u;}
+ fn cap(v:vec3<f32>,lim:f32)->vec3<f32>{return v*min(1.,lim/max(length(v),1e-8));}
+ fn gesture(p:vec3<f32>)->vec3<f32>{
+   var q=0.;var f=vec2<f32>(0.);
+   for(var i=0u;i<u32(u.v[3].w);i++){
+     let g=u.v[5u+i];let d=p.xy-g.xy;let w=exp(-dot(d,d)/max(g.z*g.z,1e-6));q=max(q,w*g.w);
+     f+=d/max(length(d),.012)*w*g.w;
+   }return vec3<f32>(f,q);
+ }
+ fn measureBody(b:u32,drive:bool){
+   let h=bh(b);let first=m[h];let count=m[h+1u];
+   var c=vec3<f32>(0.);var lo=vec3<f32>(1e6);var hi=vec3<f32>(-1e6);var n=0.;
+   for(var i=0u;i<count;i++){let v=first+i;if(m[v*8u+3u]==0u){continue;}let p=src[v].xyz;c+=p;lo=min(lo,p);hi=max(hi,p);n+=1.;}
+   c/=max(n,1.);var scale=stats[b].center.w;
+   if(drive){
+     let g=gesture(c);let wave=.5+.5*sin(u.v[0].w*.85+f32(b)*2.39996);
+     let goal=clamp(u.v[2].x*(1.34+u.v[2].y*(.20+.35*wave))+select(g.z*(.28+.22*u.v[2].z),0.,u.v[3].z>1.5),.7,2.65);
+     scale=mix(scale,goal,1.-exp(-dt()*u.v[3].x*select(3.,5.,goal>scale)));
+   }
+   stats[b].center=vec4<f32>(c,scale);stats[b].low=vec4<f32>(lo,0.);stats[b].high=vec4<f32>(hi,0.);
+ }
+ @compute @workgroup_size(64) fn drive(@builtin(global_invocation_id) id:vec3<u32>){if(id.x<nbodies()){measureBody(id.x,true);}}
+ @compute @workgroup_size(64) fn measure(@builtin(global_invocation_id) id:vec3<u32>){if(id.x<nbodies()){measureBody(id.x,false);}}
+ @compute @workgroup_size(64) fn predict(@builtin(global_invocation_id) id:vec3<u32>){
+   let i=id.x;if(i>=nverts()){return;}let p=src[i];let b=m[i*8u];let c=stats[b].center.xyz;let g=gesture(c);
+   let phase=f32(b)*2.39996;let drift=vec3<f32>(sin(u.v[0].w*.7+phase)*.06,cos(u.v[0].w*.64+phase)*.06,-c.z*9.)*vec3<f32>(u.v[3].y,u.v[3].y,1.);
+   let push=select(vec2<f32>(0.),g.xy*.24,u.v[3].z>.5);
+   let velocity=cap((p.xyz-prev[i].xyz)*exp(-dt()*(2.+u.v[4].x*5.)),dt()*.8);
+   prev[i]=p;dst[i]=vec4<f32>(clamp(p.xyz+velocity+(drift+vec3<f32>(push,0.))*dt()*dt(),-room(),room()),p.w);
+ }
+ @compute @workgroup_size(64) fn elastic(@builtin(global_invocation_id) id:vec3<u32>){
+   let i=id.x;if(i>=nverts()){return;}let p=src[i];let h=i*8u;let scale=stats[m[h]].center.w;
+   var edge=vec3<f32>(0.);var tet=vec3<f32>(0.);var ne=0.;var nt=0.;
+   for(var j=0u;j<m[h+2u];j++){
+     let a=m[h+1u]+j*8u;let kind=m[a];if(kind==2u){continue;}
+     let q0=src[m[a+1u]];let q1=src[m[a+2u]];let rest=bitcast<f32>(m[a+5u]);let slot=m[a+6u];
+     if(kind==0u){
+       let d=q1.xyz-q0.xyz;let l=max(length(d),1e-8);
+       let den=q0.w+q1.w+(2e-7+u.v[4].y*4e-5)/(dt()*dt());
+       let delta=-(l-rest*scale)/max(den,1e-8);
+       edge+=select(-1.,1.,slot==1u)*p.w*delta*d/l;ne+=1.;
+     }else{
+       let q2=src[m[a+3u]];let q3=src[m[a+4u]];
+       let x=q1.xyz-q0.xyz;let y=q2.xyz-q0.xyz;let z=q3.xyz-q0.xyz;
+       let g1=cross(y,z)/6.;let g2=cross(z,x)/6.;let g3=cross(x,y)/6.;let g0=-g1-g2-g3;
+       let vol=dot(x,cross(y,z))/6.;
+       let desiredVolume=rest*scale*scale*scale;
+       let den=q0.w*dot(g0,g0)+q1.w*dot(g1,g1)+q2.w*dot(g2,g2)+q3.w*dot(g3,g3)+(1e-11+(1.-u.v[4].z)*1.4e-10)/(dt()*dt());
+       var g=g0;if(slot==1u){g=g1;}else if(slot==2u){g=g2;}else if(slot==3u){g=g3;}
+       tet+=p.w*g*(-(vol-desiredVolume)/max(den,1e-12));nt+=1.;
+     }
+   }
+   let restRad=length(vec3<f32>(bitcast<f32>(m[h+4u]),bitcast<f32>(m[h+5u]),bitcast<f32>(m[h+6u])));let radial=p.xyz-stats[m[h]].center.xyz;let roundWeight=clamp((scale-1.)*.5,0.,1.)*u.v[24].z*.015;let rounding=radial*(1.-restRad)*roundWeight;let displacement=cap(edge/max(ne,1.)*.92+tet/max(nt,1.)*1.15+rounding,.025);
+   dst[i]=vec4<f32>(clamp(p.xyz+displacement,-room(),room()),p.w);
+ }
+ // Exact closest point and barycentric weights for a nondegenerate triangle.
+ fn closest(p:vec3<f32>,a:vec3<f32>,b:vec3<f32>,c:vec3<f32>)->vec3<f32>{
+   let ab=b-a;let ac=c-a;let ap=p-a;let d1=dot(ab,ap);let d2=dot(ac,ap);
+   if(d1<=0.&&d2<=0.){return vec3<f32>(1.,0.,0.);}
+   let bp=p-b;let d3=dot(ab,bp);let d4=dot(ac,bp);
+   if(d3>=0.&&d4<=d3){return vec3<f32>(0.,1.,0.);}
+   let vc=d1*d4-d3*d2;
+   if(vc<=0.&&d1>=0.&&d3<=0.){let v=d1/max(d1-d3,1e-12);return vec3<f32>(1.-v,v,0.);}
+   let cp=p-c;let d5=dot(ab,cp);let d6=dot(ac,cp);
+   if(d6>=0.&&d5<=d6){return vec3<f32>(0.,0.,1.);}
+   let vb=d5*d2-d1*d6;
+   if(vb<=0.&&d2>=0.&&d6<=0.){let w=d2/max(d2-d6,1e-12);return vec3<f32>(1.-w,0.,w);}
+   let va=d3*d6-d5*d4;
+   if(va<=0.&&d4-d3>=0.&&d5-d6>=0.){let w=(d4-d3)/max(d4-d3+d5-d6,1e-12);return vec3<f32>(0.,1.-w,w);}
+   let denom=max(va+vb+vc,1e-12);let v=vb/denom;let w=vc/denom;return vec3<f32>(1.-v-w,v,w);
+ }
+ fn rayHit(p:vec3<f32>,a:vec3<f32>,b:vec3<f32>,c:vec3<f32>)->bool{
+   let d=vec3<f32>(1.,.371390676,.217129272);let e1=b-a;let e2=c-a;let h=cross(d,e2);let det=dot(e1,h);
+   if(abs(det)<1e-10){return false;}let s=p-a;let uu=dot(s,h)/det;if(uu<0.||uu>=1.){return false;}
+   let q=cross(s,e1);let vv=dot(d,q)/det;if(vv<0.||uu+vv>=1.){return false;}return dot(e2,q)/det>1e-7;
+ }
+ fn connected(a:u32,b:u32)->bool{if(a==b){return true;}let h=a*8u;for(var k=0u;k<m[h+2u];k++){let q=m[h+1u]+k*8u;if(m[q]==0u&&(m[q+1u]==b||m[q+2u]==b)){return true;}}return false;}
+ fn scatter(i:u32,d:vec3<f32>){
+   let k=i*4u;let v=vec3<i32>(round(cap(d,.025)*1000000.));
+   atomicAdd(&corr[k],v.x);atomicAdd(&corr[k+1u],v.y);atomicAdd(&corr[k+2u],v.z);atomicAdd(&corr[k+3u],1);
+ }
+ @compute @workgroup_size(64) fn contacts(@builtin(global_invocation_id) id:vec3<u32>){
+   let i=id.x;if(i>=nverts()||m[i*8u+3u]==0u){return;}
+   let owner=m[i*8u];let p=src[i];let margin=max(.00035,u.v[4].w);
+   for(var b=0u;b<nbodies();b++){
+     if(b==owner){continue;}
+     let lo=stats[b].low.xyz;let hi=stats[b].high.xyz;
+     if(any(p.xyz<lo-vec3<f32>(margin))||any(p.xyz>hi+vec3<f32>(margin))){continue;}
+     let head=bh(b);let first=m[head+2u];let count=m[head+3u];
+     let insideBox=all(p.xyz>=lo)&&all(p.xyz<=hi);
+     var best=select(margin*margin,1e6,insideBox);var bary=vec3<f32>(0.);var d=vec3<f32>(0.);var normal=vec3<f32>(0.);var tri=vec3<u32>(0u);var hit=false;
+     for(var j=0u;j<count;j++){
+       let t=first+j*3u;let a=src[m[t]].xyz;let q=src[m[t+1u]].xyz;let c=src[m[t+2u]].xyz;
+       let lb=min(a,min(q,c));let hb=max(a,max(q,c));let box=max(max(lb-p.xyz,p.xyz-hb),vec3<f32>(0.));
+       if(dot(box,box)>best){continue;}let raw=cross(q-a,c-a);if(dot(raw,raw)<1e-18){continue;}
+       let w=closest(p.xyz,a,q,c);let delta=p.xyz-(a*w.x+q*w.y+c*w.z);let d2=dot(delta,delta);
+       if(d2<best){best=d2;bary=w;d=delta;normal=normalize(raw);tri=vec3<u32>(m[t],m[t+1u],m[t+2u]);hit=true;}
+     }
+     if(!hit){continue;}
+     var inside=false;
+     if(insideBox){
+       var hits=0u;
+       for(var j=0u;j<count;j++){let t=first+j*3u;if(rayHit(p.xyz,src[m[t]].xyz,src[m[t+1u]].xyz,src[m[t+2u]].xyz)){hits+=1u;}}
+       inside=(hits&1u)==1u;
+     }
+     let dist=sqrt(best);if(!inside&&dist>=margin){continue;}
+     let nn=select(normal,d/max(dist,1e-9)*select(1.,-1.,inside),dist>1e-8);
+     let weights=vec3<f32>(src[tri.x].w,src[tri.y].w,src[tri.z].w);
+     let den=p.w+dot(bary*bary,weights);
+     let penetration=min(select(margin-dist,margin+dist,inside),.035);let contactMove=(p.xyz-prev[i].xyz)-((src[tri.x].xyz-prev[tri.x].xyz)*bary.x+(src[tri.y].xyz-prev[tri.y].xyz)*bary.y+(src[tri.z].xyz-prev[tri.z].xyz)*bary.z);let tangent=contactMove-nn*dot(contactMove,nn);let delta=(nn*penetration-cap(tangent,penetration*u.v[24].x)*.65)/max(den,1e-8)*.95;
+     scatter(i,delta*p.w);scatter(tri.x,-delta*bary.x*weights.x);scatter(tri.y,-delta*bary.y*weights.y);scatter(tri.z,-delta*bary.z*weights.z);
+   }
+ }
+ // Surface edges are checked independently so a crossing with no penetrating vertex
+ // still produces a mass-weighted correction on all four endpoints.
+ fn segmentPair(a:vec3<f32>,b:vec3<f32>,c:vec3<f32>,d:vec3<f32>)->vec2<f32>{
+   let x=b-a;let y=d-c;let z=a-c;let aa=dot(x,x);let bb=dot(x,y);let cc=dot(y,y);let dd=dot(x,z);let ee=dot(y,z);let den=aa*cc-bb*bb;
+   var ss=0.;if(den>1e-12){ss=clamp((bb*ee-cc*dd)/den,0.,1.);}
+   var tt=clamp((bb*ss+ee)/max(cc,1e-12),0.,1.);
+   ss=clamp((bb*tt-dd)/max(aa,1e-12),0.,1.);tt=clamp((bb*ss+ee)/max(cc,1e-12),0.,1.);return vec2<f32>(ss,tt);
+ }
+ @compute @workgroup_size(64) fn edgeContacts(@builtin(global_invocation_id) id:vec3<u32>){
+   let offset=u32(u.v[1].w);let count=m[offset];if(id.x>=count){return;}
+   let h=offset+1u+id.x*3u;let ai=m[h];let aj=m[h+1u];let owner=m[h+2u];let a=src[ai];let b=src[aj];let lo=min(a.xyz,b.xyz);let hi=max(a.xyz,b.xyz);let margin=u.v[4].w;
+   for(var body=owner;body<nbodies();body++){
+     if(body==owner&&u.v[24].y<.5){continue;}
+     if(any(lo>stats[body].high.xyz+vec3<f32>(margin))||any(hi<stats[body].low.xyz-vec3<f32>(margin))){continue;}
+     let eh=nverts()*8u+nbodies()*8u+body*2u;let start=m[eh];let len=m[eh+1u];
+     for(var j=0u;j<len;j++){
+       let k=start+j*2u;let ci=m[k];let cj=m[k+1u];
+       if(body==owner&&(ci<ai||ci==ai&&cj<=aj||connected(ai,ci)||connected(ai,cj)||connected(aj,ci)||connected(aj,cj))){continue;}
+       let c=src[ci];let d=src[cj];if(any(lo>max(c.xyz,d.xyz)+vec3<f32>(margin))||any(hi<min(c.xyz,d.xyz)-vec3<f32>(margin))){continue;}
+       let st=segmentPair(a.xyz,b.xyz,c.xyz,d.xyz);let diff=mix(a.xyz,b.xyz,st.x)-mix(c.xyz,d.xyz,st.y);let dist=length(diff);if(dist>=margin){continue;}
+       let old=mix(prev[ai].xyz,prev[aj].xyz,st.x)-mix(prev[ci].xyz,prev[cj].xyz,st.y);
+       var nn=diff/max(dist,1e-9);if(dist<1e-8){let raw=cross(b.xyz-a.xyz,d.xyz-c.xyz);nn=raw/max(length(raw),1e-9);if(dot(nn,old)<0.){nn=-nn;}}
+       if(dot(nn,nn)<.25){continue;}
+       let w=vec4<f32>(1.-st.x,st.x,1.-st.y,st.y);let mass=vec4<f32>(a.w,b.w,c.w,d.w);
+       let crossed=dot(nn,old)<0.&&length(old)>margin*.2;if(crossed){nn=-nn;}let den=dot(w*w,mass);let delta=nn*select(margin-dist,margin+dist,crossed)/max(den,1e-8)*.92;
+       scatter(ai,delta*w.x*mass.x);scatter(aj,delta*w.y*mass.y);scatter(ci,-delta*w.z*mass.z);scatter(cj,-delta*w.w*mass.w);
+     }
+   }
+ }
+ // Near non-neighbouring faces within the same body are treated as contact.
+ @compute @workgroup_size(64) fn selfContacts(@builtin(global_invocation_id) id:vec3<u32>){
+   let i=id.x;if(i>=nverts()||m[i*8u+3u]==0u){return;}let p=src[i];let body=m[i*8u];let h=bh(body);let start=m[h+2u];let len=m[h+3u];let margin=u.v[4].w;
+   var best=margin*margin;var tri=vec3<u32>(0u);var bary=vec3<f32>(0.);var delta=vec3<f32>(0.);var norm=vec3<f32>(0.);var found=false;
+   for(var j=0u;j<len;j++){
+     let k=start+j*3u;let a=m[k];let b=m[k+1u];let c=m[k+2u];
+     let aa=src[a].xyz;let bb=src[b].xyz;let cc=src[c].xyz;let lo=min(aa,min(bb,cc));let hi=max(aa,max(bb,cc));let box=max(max(lo-p.xyz,p.xyz-hi),vec3<f32>(0.));
+     if(dot(box,box)>best||connected(i,a)||connected(i,b)||connected(i,c)){continue;}
+     let w=closest(p.xyz,aa,bb,cc);let d=p.xyz-(aa*w.x+bb*w.y+cc*w.z);let d2=dot(d,d);let raw=cross(bb-aa,cc-aa);
+     if(d2<best&&dot(raw,raw)>1e-18){best=d2;tri=vec3<u32>(a,b,c);bary=w;delta=d;norm=normalize(raw);found=true;}
+   }
+   if(!found){return;}let dist=sqrt(best);var nn=delta/max(dist,1e-9);if(dist<1e-8){nn=norm;}
+   let old=prev[i].xyz-(prev[tri.x].xyz*bary.x+prev[tri.y].xyz*bary.y+prev[tri.z].xyz*bary.z);
+   if(dot(old,nn)<0.){nn=-nn;}
+   let weights=vec3<f32>(src[tri.x].w,src[tri.y].w,src[tri.z].w);let den=p.w+dot(bary*bary,weights);let d=nn*(margin-dist)/max(den,1e-8)*.8;
+   scatter(i,d*p.w);scatter(tri.x,-d*bary.x*weights.x);scatter(tri.y,-d*bary.y*weights.y);scatter(tri.z,-d*bary.z*weights.z);
+ }
+ @compute @workgroup_size(64) fn makeNormals(@builtin(global_invocation_id) id:vec3<u32>){let i=id.x;if(i>=nverts()){return;}let h=i*8u;var n=vec3<f32>(0.);for(var j=0u;j<m[h+2u];j++){let a=m[h+1u]+j*8u;if(m[a]==2u){let q=src[m[a+1u]].xyz;let r=src[m[a+2u]].xyz;let t=src[m[a+3u]].xyz;n+=cross(r-q,t-q);}}normals[i]=vec4<f32>(n/max(length(n),1e-8),0.);}
+ @compute @workgroup_size(64) fn applyContacts(@builtin(global_invocation_id) id:vec3<u32>){
+   let i=id.x;if(i>=nverts()){return;}let k=i*4u;let p=src[i];let n=f32(atomicLoad(&corr[k+3u]));
+   let d=vec3<f32>(f32(atomicLoad(&corr[k])),f32(atomicLoad(&corr[k+1u])),f32(atomicLoad(&corr[k+2u])))/1000000.;
+   dst[i]=vec4<f32>(clamp(p.xyz+cap(d/max(1.,n*.42),.035),-room(),room()),p.w);
+ }
+ `;
+ const renderCode=`
+ struct Params{v:array<vec4<f32>,26>};
+ @group(0) @binding(0) var<uniform> u:Params;
+ @group(0) @binding(1) var<storage,read> pos:array<vec4<f32>>;
+ @group(0) @binding(2) var<storage,read> m:array<u32>;
+ @group(0) @binding(3) var<storage,read> normals:array<vec4<f32>>;
+ struct VOut{@builtin(position) clip:vec4<f32>,@location(0) normal:vec3<f32>,@location(1) rest:vec3<f32>,@location(2) color:vec3<f32>,@location(3) @interpolate(flat) pattern:u32};
+ @vertex fn vertexMain(@builtin(vertex_index) i:u32)->VOut{
+   let h=u32(u.v[25].x)+i*3u;let body=m[h];let b=u32(u.v[0].x)*8u+body*8u;let start=u32(u.v[25].y)+m[h+1u];let count=m[h+2u];var p=vec3<f32>(0.);var n=vec3<f32>(0.);var rest=vec3<f32>(0.);
+   for(var j=0u;j<count;j++){let k=start+j*2u;let v=m[k];let w=bitcast<f32>(m[k+1u]);let vh=v*8u;p+=pos[v].xyz*w;n+=normals[v].xyz*w;rest+=vec3<f32>(bitcast<f32>(m[vh+4u]),bitcast<f32>(m[vh+5u]),bitcast<f32>(m[vh+6u]))*w;}
+   var o:VOut;o.clip=vec4<f32>(p.x/u.v[1].x,p.y/u.v[1].y,.5-p.z/(max(.02,u.v[1].z)*2.2),1.);
+   o.normal=n/max(length(n),1e-8);o.rest=rest;
+   o.color=vec3<f32>(bitcast<f32>(m[b+4u]),bitcast<f32>(m[b+5u]),bitcast<f32>(m[b+6u]));o.pattern=m[b+7u];return o;
+ }
+ fn hash(p:vec3<f32>)->f32{return fract(sin(dot(p,vec3<f32>(127.1,311.7,74.7)))*43758.5453);}
+ @fragment fn fragmentMain(i:VOut)->@location(0) vec4<f32>{
+   let n=normalize(i.normal);let v=vec3<f32>(0.,0.,1.);let mode=u32(u.v[2].w);let l=normalize(select(vec3<f32>(-.65,.8,1.),vec3<f32>(-.9,.45,.7),mode==2u||mode==5u));let f=normalize(vec3<f32>(.8,-.3,.55));let h=normalize(l+v);
+   var c=i.color;let q=i.rest*7.;let dotMask=1.-smoothstep(.17,.23,length(fract(q)-vec3<f32>(.5)));
+   if(i.pattern%4u==0u){c=mix(c,vec3<f32>(.92,.90,.84),dotMask*.75);}
+   else if(i.pattern%4u==1u){c=mix(c,c*.55+vec3<f32>(.13),smoothstep(.15,.75,sin(i.rest.y*14.+sin(i.rest.x*5.)))*.35);}
+   let rough=.92+hash(floor(q*6.))*.10;
+   let ambient=select(.24,.10,mode==2u||mode==5u);let diff=ambient+.66*max(0.,dot(n,l))+.24*max(0.,dot(n,f));
+   let spec=pow(max(0.,dot(n,h)),42.)*.65+pow(max(0.,dot(n,normalize(f+v))),18.)*.13;
+   let rim=pow(1.-max(0.,dot(n,v)),2.)*.09;
+   return vec4<f32>(pow(max(c*diff*rough+vec3<f32>(spec+rim),vec3<f32>(0.)),vec3<f32>(.88)),1.);
+ }
+ `;
+ const module=device.createShaderModule({code:common}),renderModule=device.createShaderModule({code:renderCode});
+ for(const mod of [module,renderModule]){const info=await mod.getCompilationInfo();const errors=info.messages.filter(x=>x.type==='error');if(errors.length){device.destroy();throw Error(errors.map(x=>x.lineNum+': '+x.message).join('; '));}}
+ const layout=device.createBindGroupLayout({entries:[{binding:0,visibility:ST.COMPUTE,buffer:{type:'uniform'}},...[1,2,3,4,5,6,7].map(binding=>({binding,visibility:ST.COMPUTE,buffer:{type:[1,4].includes(binding)?'read-only-storage':'storage'}}))]});
+ const pipeLayout=device.createPipelineLayout({bindGroupLayouts:[layout]});
+ const pipes={};for(const entryPoint of ['drive','measure','predict','elastic','contacts','edgeContacts','selfContacts','applyContacts','makeNormals'])pipes[entryPoint]=await device.createComputePipelineAsync({layout:pipeLayout,compute:{module,entryPoint}});
+ const groups=positions.map((p,i)=>device.createBindGroup({layout,entries:[uniform,p,positions[1-i],previous,staticData,stats,corrections,normals].map((buffer,binding)=>({binding,resource:{buffer}}))}));
+ const rlayout=device.createBindGroupLayout({entries:[{binding:0,visibility:ST.VERTEX|ST.FRAGMENT,buffer:{type:'uniform'}},{binding:1,visibility:ST.VERTEX,buffer:{type:'read-only-storage'}},{binding:2,visibility:ST.VERTEX,buffer:{type:'read-only-storage'}},{binding:3,visibility:ST.VERTEX,buffer:{type:'read-only-storage'}}]});
+ const renderPipe=await device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[rlayout]}),vertex:{module:renderModule,entryPoint:'vertexMain'},fragment:{module:renderModule,entryPoint:'fragmentMain',targets:[{format}]},primitive:{topology:'triangle-list',cullMode:'none'},depthStencil:{format:'depth24plus',depthWriteEnabled:true,depthCompare:'less'}});
+ const renderGroups=positions.map(p=>device.createBindGroup({layout:rlayout,entries:[uniform,p,staticData,normals].map((buffer,binding)=>({binding,resource:{buffer}}))}));
+ let read=0,busy=false,redraw=true;const params=new Float32Array(26*4);
+ function resize(w,h){const dpr=Math.min(1.5,devicePixelRatio||1),nw=Math.max(1,Math.round(w*dpr)),nh=Math.max(1,Math.round(h*dpr));if(nw===width&&nh===height)return;canvas.width=width=nw;canvas.height=height=nh;redraw=true;depth?.destroy();depth=device.createTexture({size:[width,height],format:'depth24plus',usage:GPUTextureUsage.RENDER_ATTACHMENT});}
+ function frame(options,points,advance=true){
+   if(disposed||busy||!depth)return false;if(!advance&&!redraw)return false;redraw=false;
+   const o=options,dt=Math.min(.022,Math.max(.004,o.dt));params.fill(0);
+   params.set([N,B,dt,o.time],0);params.set([o.wx,o.wy,o.wz,edgeOffset],4);params.set([o.packing,o.idle,o.pressure,o.lighting||0],8);
+   params.set([o.rate,o.movement,o.mode==='press'?2:o.mode==='both'?1:0,Math.min(19,points.length)],12);
+   params.set([o.viscosity,Math.min(1,o.soft/2.2),Math.min(1,Math.max(0,(o.bulk-.16)/.315)),.0012],16);
+   params.set([o.friction??.6,o.strict?1:0,o.rounding??.55,o.glob??.4],96);params.set([skinHead,skinTerms,0,0],100);points.slice(0,19).forEach((p,i)=>params.set([p.x*.06,p.z*.06,o.reach*.06*(.55+.45*p.r),o.strength],20+i*4));
+   device.queue.writeBuffer(uniform,0,params);
+   const encoder=device.createCommandEncoder();
+   function pass(name,count,swap=false){const p=encoder.beginComputePass();p.setPipeline(pipes[name]);p.setBindGroup(0,groups[read]);p.dispatchWorkgroups(Math.ceil(count/64));p.end();if(swap)read=1-read;}
+   if(advance){pass('drive',B);pass('predict',N,true);const it=Math.max(2,Math.min(10,o.iterations|0));
+     for(let i=0;i<it;i++){pass('elastic',N,true);pass('measure',B);encoder.clearBuffer(corrections);pass('contacts',N);if(i===it-1||o.strict){pass('edgeContacts',surfaceEdges.length/3);if(o.strict)pass('selfContacts',N);}pass('applyContacts',N,true);}
+   }
+   pass('makeNormals',N);const p=encoder.beginRenderPass({colorAttachments:[{view:context.getCurrentTexture().createView(),clearValue:{r:0,g:0,b:0,a:1},loadOp:'clear',storeOp:'store'}],depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});
+   p.setPipeline(renderPipe);p.setBindGroup(0,renderGroups[read]);p.setIndexBuffer(index,'uint32');p.drawIndexed(indices.length);p.end();
+   busy=true;device.queue.submit([encoder.finish()]);device.queue.onSubmittedWorkDone().catch(e=>{if(!disposed)onLost(e.message||String(e))}).finally(()=>busy=false);return true;
+ }
+ function destroy(){if(disposed)return;disposed=true;depth?.destroy();for(const b of [...positions,previous,staticData,stats,index,corrections,uniform,normals])b.destroy();context.unconfigure();device.destroy();}
+ return {frame,resize,destroy,vertices:N,bodies:B,backend:'webgpu-jacobi'};
+}
