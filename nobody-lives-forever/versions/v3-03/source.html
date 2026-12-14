@@ -123,10 +123,10 @@ function interactiveEngine(seed){
    if(best>=0&&b>a+.15&&b>.23&&((tick+x+y)%3===0)){let f=b*(.81+.035*Math.min(hold,3));if(f>next[i]){next[i]=f;kind[i]=kind[best];dir[i]=dir[best];born[i]=tick;vx[i]=vx[best]*.86;vy[i]=vy[best]*.86;transfers++}}
    if(next[i]<.018)next[i]=0;charge[i]*=.94;vx[i]*=.98;vy[i]*=.98;phase[i]=(phase[i]+1+(charge[i]>.25?1:0))&63;
   }
-  intensity.set(next);affected=0;changed=0;
+  intensity.set(next);affected=0;changed=0;output.set(base.screen);
   for(let y=0;y<R;y++)for(let x=0;x<C;x++){
    let i=y*C+x,a=intensity[i],k=kind[i],d=dir[i],age=tick-born[i],amp=Math.ceil(a*13),p=phase[i],horizontal=(d&1)===0,sign=d<2?1:-1,c=charge[i];
-   if(a>.018)affected++;
+   if(a<=.018)continue;affected++;
    for(let yy=0;yy<4;yy++)for(let xx=0;xx<4;xx++){
     let X=x*4+xx,Y=y*4+yy,j=Y*W+X,v=base.screen[j],z=v;
     if(a>.018){
@@ -165,9 +165,10 @@ function interactiveEngine(seed){
       // Native pigment re-enters along staggered seams and on recovery.
       if(((u+p)&31)===0||a<.045)z=v;
     }
-    output[j]=z;changed+=z!==prev[j];
+    output[j]=z;
    }
   }
+  for(let i=0;i<P;i++)changed+=output[i]!==prev[i];
  }
  function render(out){let p=base.palette,b=new Uint8Array(words.buffer);for(let i=0;i<12;i++){b[i*4]=p[i][0];b[i*4+1]=p[i][1];b[i*4+2]=p[i][2];b[i*4+3]=255}let dst=new Uint32Array(out.buffer,out.byteOffset,P);for(let i=0;i<P;i++)dst[i]=words[output[i]]}
  function clear(){intensity.fill(0);next.fill(0);charge.fill(0);vx.fill(0);vy.fill(0);points=[];output.set(base.screen);prev.set(output);for(let h of history)h.set(output)}
@@ -180,7 +181,7 @@ function interactiveEngine(seed){
  function apply(){sim.setDensity(+$("density").value);sim.setPalette(+$("palette").value)}
  function draw(){sim.render(img.data);ctx.putImageData(img,0,0)}
  function report(){let s=sim.stats;$("status").textContent=s.mode+" / "+String(s.epoch).padStart(3,"0");$("detail").textContent=`${Math.round(s.active*100)}% material · ${s.topples.toLocaleString("en-GB")} phase intersections · ${s.reactions.toLocaleString("en-GB")} pixel transitions · ${Math.round(s.gestureCoverage*100)}% gesture field`;}
- function inputPoints(stamp){let p=(tracking&&stamp-lastHands<280?handsPoints:[]).slice();if(mouse&&(pointerHeld||stamp-mouse.time<380))p.push(mouse);return p.map(q=>({x:clamp(q.x/30+.5,0,1),y:clamp(.5-q.z/10,0,1),vx:q.vx,vy:-q.vz,turn:q.turn,r:q.r,power:q.power,grip:q.grip}));}
+ function inputPoints(stamp){let p=(tracking&&stamp-lastHands<280?handsPoints:[]).slice();if(mouse&&(pointerHeld||stamp-mouse.time<380))p.push(mouse);return p.map(q=>({x:clamp(q.x/30+.5,0,1),y:clamp(.5-q.z/10,0,1),vx:q.vx*Math.exp(-Math.max(0,stamp-q.time)/170),vy:-q.vz*Math.exp(-Math.max(0,stamp-q.time)/170),turn:q.turn*Math.exp(-Math.max(0,stamp-q.time)/190),r:q.r,power:q.power,grip:q.grip}));}
  function frame(now){requestAnimationFrame(frame);let dt=Math.min(75,now-(last||now));last=now;if(!paused&&visible&&!document.hidden){acc=Math.min(100,acc+dt*speed);let n=0;while(acc>=33.333&&n<1){sim.gesture(inputPoints(now),+$('strength').value,+$('reach').value,+$('memory').value,+$('interaction').value);sim.step();acc-=33.333;n++}if(n||dirty){draw();dirty=false}}else if(dirty){draw();dirty=false}if(now-reportTime>350){report();reportTime=now}}
  $("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"Play":"Pause";acc=0};
  $("restart").onclick=()=>{sim=interactiveEngine(Math.random()*4294967296);apply();acc=0;dirty=true;report()};
