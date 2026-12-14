@@ -134,3 +134,7 @@ html:has(body.screens-ui[data-artwork]){scroll-padding-top: min(45svh, 300px)}
  flex:none;aspect-ratio:auto!important;object-fit:contain;
 }
 @media(max-width:650px){.screens-ui[data-artwork] #stage>.screen-format,.screens-ui[data-artwork] #stage>.display-tools{right:5px;top:5px;padding:2px;gap:2px}.screens-ui[data-artwork] #stage>.screen-format button,.screens-ui[data-artwork] #stage>.display-tools button{min-height:24px;padding:3px 5px;font-size:9px}.screens-ui[data-artwork="chromatic-reef"] #stage>.overlay{top:36px}}
+
+.screens-ui[data-artwork="chromatic-reef"] #stage[data-fixed-frame]{display:grid;place-items:center}
+.screens-ui[data-artwork="pressure-field"] #stage[data-fixed-frame]>canvas{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%)}
+.screens-ui[data-artwork] #stage[data-fixed-frame]>canvas{margin:0 auto}
