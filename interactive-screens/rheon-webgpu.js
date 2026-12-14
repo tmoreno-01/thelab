@@ -7,11 +7,11 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
  const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
  if(!adapter)throw Error('No WebGPU adapter');
  const device=await adapter.requestDevice();
+ let disposed=false,depth=null,width=0,height=0;
  device.addEventListener('uncapturederror',e=>{if(!disposed)onLost(e.error?.message||'WebGPU validation error')});
  const context=canvas.getContext('webgpu');if(!context)throw Error('WebGPU canvas is unavailable');
  const format=navigator.gpu.getPreferredCanvasFormat();
  context.configure({device,format,alphaMode:'opaque'});
- let disposed=false,depth=null,width=0,height=0;
  device.lost.then(info=>{if(!disposed)onLost(info.message||'WebGPU device lost')});
  const B=objects.length,N=objects.reduce((a,o)=>a+o.shell.n,0);
  const pos=new Float32Array(N*4),bodyStats=new Float32Array(B*12);
@@ -47,7 +47,7 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
    bodyStats.set([b.center[0],b.center[1],b.center[2],1,...b.min,0,...b.max,0],j*12);
    base+=n;
  }
- const edgeOffset=meta.length;meta.push(surfaceEdges.length/3,...surfaceEdges);const U=GPUBufferUsage,ST=GPUShaderStage;
+ const edgeOffset=meta.length;meta.push(surfaceEdges.length/3);for(const e of surfaceEdges)meta.push(e);const U=GPUBufferUsage,ST=GPUShaderStage;
  const make=(data,usage)=>{const buffer=device.createBuffer({size:Math.max(16,Math.ceil(data.byteLength/4)*4),usage:usage|U.COPY_DST,mappedAtCreation:true});new Uint8Array(buffer.getMappedRange()).set(new Uint8Array(data.buffer,data.byteOffset,data.byteLength));buffer.unmap();return buffer};
  const positions=[make(pos,U.STORAGE),make(pos,U.STORAGE)],previous=make(pos,U.STORAGE);
  const staticData=make(Uint32Array.from(meta),U.STORAGE),stats=make(bodyStats,U.STORAGE),index=make(Uint32Array.from(indices),U.INDEX);
