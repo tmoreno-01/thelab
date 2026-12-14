@@ -138,3 +138,7 @@ html:has(body.screens-ui[data-artwork]){scroll-padding-top: min(45svh, 300px)}
 .screens-ui[data-artwork="chromatic-reef"] #stage[data-fixed-frame]{display:grid;place-items:center}
 .screens-ui[data-artwork="pressure-field"] #stage[data-fixed-frame]>canvas{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%)}
 .screens-ui[data-artwork] #stage[data-fixed-frame]>canvas{margin:0 auto}
+
+/* v4: every current renderer opts into responsive framing. Preserve the chosen format in fullscreen. */
+.screens-ui[data-artwork] #stage[data-responsive-frame]>canvas{object-fit:fill!important;min-width:0;min-height:0}
+.screens-ui[data-artwork="soft-contact"] #stage[data-responsive-frame]>canvas{width:var(--content-width,100%)!important;height:var(--content-height,100%)!important;aspect-ratio:auto!important}
