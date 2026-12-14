@@ -27,7 +27,7 @@ const Rheon = (() => {
 
   }
   function updateTriangleBounds(b){
-    const p=b.pos;if(!b.triBounds||b.triBounds.length!==b.triangles.length*6)b.triBounds=new Float32Array(b.triangles.length*6);
+    b._boundsDirty=false;const p=b.pos;if(!b.triBounds||b.triBounds.length!==b.triangles.length*6)b.triBounds=new Float32Array(b.triangles.length*6);
     const t=b.triBounds;
     for(let i=0;i<b.triangles.length;i++){const tri=b.triangles[i],a=tri[0]*3,d=tri[1]*3,e=tri[2]*3,k=i*6;
       for(let j=0;j<3;j++){t[k+j]=Math.min(p[a+j],p[d+j],p[e+j]);t[k+3+j]=Math.max(p[a+j],p[d+j],p[e+j]);}}
@@ -288,6 +288,7 @@ const Rheon = (() => {
   }
   function solvePairContacts(a,b,thickness,contacts,deepFallback=false){
     if(a.max[0]+thickness<b.min[0]||b.max[0]+thickness<a.min[0]||a.max[1]+thickness<b.min[1]||b.max[1]+thickness<a.min[1]||a.max[2]+thickness<b.min[2]||b.max[2]+thickness<a.min[2])return 0;
+    if(a._boundsDirty||!a.bvh)updateTriangleBounds(a);if(b._boundsDirty||!b.bvh)updateTriangleBounds(b);
     let count=surfacePass(a,b,thickness,contacts);
     if(count){measure(a);measure(b);updateTriangleBounds(a);updateTriangleBounds(b)}
     count+=surfacePass(b,a,thickness,contacts);
@@ -338,10 +339,10 @@ const Rheon = (() => {
       for(let iter=0;iter<o.iterations;iter++){
         for(const b of bodies){solveEdges(b,h,2e-7+o.soft*4e-5);if(iter===0)solveRounding(b,(o.rounding*.16+o.glob*.06)*(1-.98*(b.structure||0)),o.soft);solveTetVolumes(b,h,1e-11+(1-o.bulk)*1.4e-10+o.soft*1.8e-10);limitStrain(b);solveWalls(b,o);measure(b)}
         const records=[];
-        if(o.collision!==false){for(const b of bodies)updateTriangleBounds(b);const sorted=bodies.slice().sort((a,b)=>a.min[0]-b.min[0]);for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length;j++){if(sorted[j].min[0]>sorted[i].max[0]+.012)break;totalContacts+=solvePairContacts(sorted[i],sorted[j],Math.max(sorted[i].contactThickness,sorted[j].contactThickness)*(.85+.3*o.release),records,iter===o.iterations-1)}if(o.selfCollision!==false&&iter===o.iterations-1)for(const b of bodies){b._selfTick=(b._selfTick||0)+1;if(o.strict&&(o.soft>.82||b._selfTick%6===0))solveSelfContacts(b,b.contactThickness,records)}}
+        if(o.collision!==false){for(const b of bodies)b._boundsDirty=true;const sorted=bodies.slice().sort((a,b)=>a.min[0]-b.min[0]);for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length;j++){if(sorted[j].min[0]>sorted[i].max[0]+.012)break;totalContacts+=solvePairContacts(sorted[i],sorted[j],Math.max(sorted[i].contactThickness,sorted[j].contactThickness)*(.85+.3*o.release),records,iter===o.iterations-1)}if(o.selfCollision!==false&&iter===o.iterations-1)for(const b of bodies){b._selfTick=(b._selfTick||0)+1;if(o.strict&&(o.soft>.82||b._selfTick%6===0)){if(b._boundsDirty||!b.bvh)updateTriangleBounds(b);solveSelfContacts(b,b.contactThickness,records)}}}
         for(const b of bodies){solveWalls(b,o);measure(b)}if(iter===o.iterations-1)finalContacts=records;
       }
-      if(o.collision!==false){for(const b of bodies)updateTriangleBounds(b);const sorted=bodies.slice().sort((a,b)=>a.min[0]-b.min[0]);for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length;j++){if(sorted[j].min[0]>sorted[i].max[0]+.012)break;totalContacts+=solvePairContacts(sorted[i],sorted[j],Math.max(sorted[i].contactThickness,sorted[j].contactThickness),finalContacts,false)}for(const b of bodies){solveWalls(b,o);measure(b)}}
+      if(o.collision!==false){for(const b of bodies)b._boundsDirty=true;const sorted=bodies.slice().sort((a,b)=>a.min[0]-b.min[0]);for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length;j++){if(sorted[j].min[0]>sorted[i].max[0]+.012)break;totalContacts+=solvePairContacts(sorted[i],sorted[j],Math.max(sorted[i].contactThickness,sorted[j].contactThickness),finalContacts,false)}for(const b of bodies){solveWalls(b,o);measure(b)}}
       for(const b of bodies){for(let i=0;i<b.pos.length;i++)b.vel[i]=(b.pos[i]-b.prev[i])/h;for(let i=0;i<b.pos.length;i+=3){if((b.pos[i]<=-o.wx+1e-5&&b.vel[i]<0)||(b.pos[i]>=o.wx-1e-5&&b.vel[i]>0))b.vel[i]*=-o.rebound;if((b.pos[i+1]<=-o.wy+1e-5&&b.vel[i+1]<0)||(b.pos[i+1]>=o.wy-1e-5&&b.vel[i+1]>0))b.vel[i+1]*=-o.rebound;if((b.pos[i+2]<=-o.wz+1e-5&&b.vel[i+2]<0)||(b.pos[i+2]>=o.wz-1e-5&&b.vel[i+2]>0))b.vel[i+2]*=-o.rebound}}
       applyContactVelocity(finalContacts,o.friction,o.restitution);for(const b of bodies){const vmax=Math.max(.18,b.bound*4);for(let i=0;i<b.vel.length;i+=3){const s=Math.hypot(b.vel[i],b.vel[i+1],b.vel[i+2]);if(s>vmax){const q=vmax/s;b.vel[i]*=q;b.vel[i+1]*=q;b.vel[i+2]*=q}}}
     }
