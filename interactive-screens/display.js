@@ -3,7 +3,7 @@
 const key=document.body.dataset.artwork;if(!key)return;
 const soft=key==='soft-contact',pressure=key==='pressure-field',fixed=!soft&&!pressure;
 let mode='3',lastAspect=0;
-if(fixed)stage.dataset.fixedFrame='';
+if(fixed||pressure)stage.dataset.fixedFrame='';
 let tools=soft?stage.querySelector('.display-tools'):stage.querySelector('.screen-format');
 if(!tools&&!soft){tools=document.createElement('div');tools.className='screen-format';tools.setAttribute('role','group');tools.setAttribute('aria-label','Display format');for(const [value,name] of [['3','3:1'],['4','4:1'],['fill','Fill display']]){const b=document.createElement('button');b.type='button';b.dataset.screenFormat=value;b.textContent=name;b.setAttribute('aria-pressed',String(value==='3'));tools.append(b)}stage.append(tools)}
 const buttons=tools?Array.from(tools.querySelectorAll('button')):[];
@@ -16,8 +16,9 @@ function update(){
  const w=stage.clientWidth,h=stage.clientHeight;if(w<1||h<1)return;
  // Leave a minimum settings area while scrolling on short displays, without shrinking the stage.
  const sticky=Math.min(0,window.innerHeight-145-h);stage.style.setProperty('--stage-sticky-top',sticky+'px');
- if(fixed){
- const fitW=Math.min(w,h*3),fitH=fitW/3;
+ if(fixed||pressure){
+ const aspect=mode==='fill'?viewportRatio():+mode,frameW=Math.min(w,h*aspect),frameH=frameW/aspect;
+ const fitW=pressure?frameW:Math.min(frameW,frameH*3),fitH=pressure?frameH:fitW/3;
  stage.style.setProperty('--content-width',fitW+'px');stage.style.setProperty('--content-height',fitH+'px');
  }
 }
