@@ -28,3 +28,12 @@ else for(const button of buttons)button.addEventListener('click',()=>requestAnim
 new ResizeObserver(update).observe(stage);window.addEventListener('resize',update);document.addEventListener('fullscreenchange',()=>requestAnimationFrame(update));
 update();
 })();
+/* Normalise ordinary slider labels only. Preserve custom dials, IDs, handlers and controls. */
+(()=>{for(const input of document.querySelectorAll('.controls input[type=range],.strand-controls input[type=range]')){
+const label=input.parentElement;if(label?.tagName!=='LABEL'||input.classList.contains('sr-range')||label.classList.contains('ui-range'))continue;
+const others=Array.from(label.children).filter(e=>e!==input);if(others.some(e=>!['SPAN','OUTPUT'].includes(e.tagName)))continue;
+const header=document.createElement('span');header.className='ui-range-title';const directText=Array.from(label.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ').trim();
+if(others.length===1&&others[0].tagName==='SPAN'&&!others[0].id&&!directText){const existing=others[0];existing.classList.add('ui-range-title');label.classList.add('ui-range');continue;}
+const name=document.createElement('span');name.textContent=directText;header.append(name);for(const n of Array.from(label.childNodes))if(n.nodeType===3)n.remove();for(const e of others){if(e.tagName==='SPAN'&&!e.id&&!e.querySelector('output,[id]')&&!name.textContent){name.textContent=e.textContent;e.remove()}else header.append(e)}
+label.insertBefore(header,input);label.classList.add('ui-range');
+}})();
