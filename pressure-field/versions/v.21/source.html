@@ -378,12 +378,12 @@ function applyNedoPressure(b,dt,points,controls){
  // Every body alternates a deep exhale with a fuller inhale, but has its
  // own randomized phase, dwell, duration, amplitude and asymmetrical ramps.
  if(time>=n.cycleEnd+n.cycleHold){n.cycleFrom=n.cycleTo;n.cycleStart=time;const rate=controls.cycleSpeed,freq=controls.punctureFrequency;
- if(n.cycleStage===0){n.cycleStage=1;n.puncture=Math.random()<Math.min(.94,.40+.29*freq)?1:0;n.cycleTo=n.puncture?rand(.12,.27):rand(.62,.86);n.cycleEnd=time+rand(.35,.85)/rate;n.cycleHold=rand(.20,1.25)/rate;}
+ if(n.cycleStage===0){n.cycleStage=1;n.puncture=freq>0&&Math.random()<Math.min(.94,.40+.29*freq)?1:0;n.cycleTo=n.puncture?rand(.12,.27):rand(.62,.86);n.cycleEnd=time+rand(.35,.85)/rate;n.cycleHold=rand(.20,1.25)/rate;}
  else if(n.cycleStage===1){n.cycleStage=2;n.cycleTo=rand(.98,1.20);n.cycleEnd=time+rand(.75,2.05)/rate;n.cycleHold=rand(.25,.85)/rate;}
  else{n.cycleStage=0;n.cycleTo=rand(.96,1.09);n.cycleEnd=time+rand(.7,1.8)/rate;n.cycleHold=rand(2.4,8.5)/Math.max(.08,rate*freq);}
  }
  const t=clamp((time-n.cycleStart)/Math.max(.01,n.cycleEnd-n.cycleStart),0,1),ease=t*t*(3-2*t);n.cycleScale=n.cycleFrom+(n.cycleTo-n.cycleFrom)*ease;
- const ramp=clamp((time-n.born)/1.4,0,1),auto=controls.auto,collapse=clamp((1-n.cycleScale)*controls.collapseDepth*controls.pressure*ramp*auto,0,.94),desired=clamp(1+(n.cycleScale-1)*controls.pressure*ramp*auto*(1-damage*.85)-.30*b.grip,.43,1.42);n.skinCollapse+=(Math.max(0,collapse-.40)/.54*(1-damage*.35)-n.skinCollapse)*(1-Math.exp(-dt*5));
+ const ramp=clamp((time-n.born)/1.4,0,1),auto=controls.auto,collapse=clamp((1-n.cycleScale)*controls.collapseDepth*controls.pressure*ramp*auto,0,.94),desired=clamp(1+(n.cycleScale-1)*controls.pressure*ramp*auto*(n.cycleScale<1?.35+.65*controls.collapseDepth:1)*(1-damage*.85)-.30*b.grip,.43,1.42);n.skinCollapse+=(Math.max(0,collapse-.40)/.54*(1-damage*.35)-n.skinCollapse)*(1-Math.exp(-dt*5));
  b.p+=(desired-b.p)*(1-Math.exp(-dt*(desired<b.p?6:3.6)));
  const scale=clamp(b.p*(controls.packing/n.seedPacking)*Math.pow(controls.blobSize/n.seedSize,.85),.38,2.15),goal=n.restVolume*scale**3,error=clamp(Math.log(goal/n.volume),-1.4,1.4);
  n.goalScale=scale;n.pressureI=clamp(n.pressureI*Math.exp(-dt*(.45+damage*3))+error*dt*.40*(1-damage),-.19,.19);
@@ -443,13 +443,13 @@ function buildRenderMap(){
 }
 function renderNedoBody(b,off){
  const n=b.nedo,p=n.p,T=nedoCage,map=buildRenderMap(),stride=sides+1,start=off,sgn=b.matte?-1:1,orient=n.faces[0][1]===T.faces[0][1]?1:-1;
- const round=renderRounding,iv=1/NU,cx=n.cx*NU,cy=n.cy*NU,cz=n.cz*NU,thin=n.skinCollapse||0,red=b.col[0]*sgn,green=b.col[1]*sgn,blue=b.col[2]*sgn;
+ const round=renderRounding,iv=1/NU,cx=n.cx*NU,cy=n.cy*NU,cz=n.cz*NU,thin=n.skinCollapse||0,axisX=Math.cos(b.angle),axisY=Math.sin(b.angle),red=b.col[0]*sgn,green=b.col[1]*sgn,blue=b.col[2]*sgn;
  let scratch=n.smoothScratch;if(!scratch||scratch.length!==(T.cr+1)*stride*3)scratch=n.smoothScratch=new Float32Array((T.cr+1)*stride*3);
  for(let i=0;i<=T.cr;i++)for(let j=0;j<=sides;j++){const v=map.V[j],o=(i*stride+j)*3,a=T.grid[i*T.cs+v.id[0]]*3,c=T.grid[i*T.cs+v.id[1]]*3,d=T.grid[i*T.cs+v.id[2]]*3,e=T.grid[i*T.cs+v.id[3]]*3,w=v.blended;for(let k=0;k<3;k++)scratch[o+k]=p[a+k]*w[0]+p[c+k]*w[1]+p[d+k]*w[2]+p[e+k]*w[3]}
  for(let i=0;i<=rings;i++){const u=map.U[i],w=u.blended,ids=u.id,fl=u.flip;for(let j=0;j<=sides;j++){const opp=(j+sides/2)%sides,a=(ids[0]*stride+(fl[0]?opp:j))*3,c=(ids[1]*stride+(fl[1]?opp:j))*3,d=(ids[2]*stride+(fl[2]?opp:j))*3,e=(ids[3]*stride+(fl[3]?opp:j))*3,ix=(i*stride+j)*2,fix=1+(map.factors[ix]*(1-round)+map.factors[ix+1]*round-1)*.95;
  let px=scratch[a]*w[0]+scratch[c]*w[1]+scratch[d]*w[2]+scratch[e]*w[3],py=scratch[a+1]*w[0]+scratch[c+1]*w[1]+scratch[d+1]*w[2]+scratch[e+1]*w[3],pz=scratch[a+2]*w[0]+scratch[c+2]*w[1]+scratch[d+2]*w[2]+scratch[e+2]*w[3];
  // Subtle inward-only folded skin, inside the actual contact envelope.
- const axisX=Math.cos(b.angle),axisY=Math.sin(b.angle),dx=px-cx,dy=py-cy,along=dx*axisX+dy*axisY,across=-dx*axisY+dy*axisX,fold=thin*(.75+.25*Math.cos(i/rings*6.283+b.phase)),aScale=1-.32*thin,rScale=1-.73*fold;
+ const dx=px-cx,dy=py-cy,along=dx*axisX+dy*axisY,across=-dx*axisY+dy*axisX,fold=thin*(.75+.25*Math.cos(i/rings*6.283+b.phase)),aScale=1-.32*thin,rScale=1-.73*fold;
  data[off]=(cx+(along*axisX*aScale-across*axisY*rScale)*fix)*iv;data[off+1]=(cy+(along*axisY*aScale+across*axisX*rScale)*fix)*iv;data[off+2]=(cz+(pz-cz)*fix*(1-.70*thin))*iv;data[off+3]=0;data[off+4]=0;data[off+5]=0;data[off+6]=red;data[off+7]=green;data[off+8]=blue;off+=9}}
  // Exact pole positions: the angular seam is periodic and the endcaps close
  // smoothly, even if the underlying collision cage has only a few rings.
