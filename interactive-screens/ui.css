@@ -91,12 +91,9 @@ body.screens-ui>main{padding:12px clamp(12px,2vw,32px) 24px}
 .screens-ui .tracking-panel{margin-block:6px 10px}
 .screens-ui .tracking-panel .camera-box{width:min(100%,180px)}
 .screens-ui #stage:not(:fullscreen):not(.expanded){
- position:sticky;top:0;z-index:5;margin-inline:auto;max-width: min(100%, 138vh);max-width:min(100%,138svh);box-shadow:0 6px 0 var(--ui-bg);
+ position:sticky;top:var(--stage-sticky-top,0px);z-index:5;margin-inline:auto;max-width:100%;box-shadow:0 6px 0 var(--ui-bg);
 }
-.screens-ui[data-artwork="pressure-field"] #stage:not(:fullscreen):not(.expanded){max-width:min(100%,179svh)}
-.screens-ui[data-artwork="soft-contact"] #stage:not(:fullscreen):not(.expanded){max-width:min(100%,calc(46svh * var(--aspect,3)))}
-.screens-ui[data-artwork="chromatic-reef"] #stage:not(:fullscreen):not(.expanded){height:42svh;min-height:0;max-height:420px;max-width:min(100%,145svh)}
-html:has(body.screens-ui[data-artwork]){scroll-padding-top:48svh}
+html:has(body.screens-ui[data-artwork]){scroll-padding-top: min(45svh, 300px)}
 .screens-ui[data-artwork] #stage:not(:fullscreen):not(.expanded)+.controls{margin-top:6px}
 .screens-ui[data-hub] #mount{min-height:0}
 .screens-ui[data-hub] .frame{min-height:0}
@@ -107,6 +104,33 @@ html:has(body.screens-ui[data-artwork]){scroll-padding-top:48svh}
  .screens-ui .controls input[type=range]:not(.sr-range),.screens-ui .strand-controls input[type=range]{height:30px}
  .screens-ui .controls select,.screens-ui .controls button,.screens-ui .strand-controls button{min-height:34px}
  .screens-ui #stage:not(:fullscreen):not(.expanded){max-width:100%}
- .screens-ui[data-artwork="chromatic-reef"] #stage:not(:fullscreen):not(.expanded){height:32svh}
-}
+ }
 @media(max-width:340px){.screens-ui .control-grid,.screens-ui .strand-controls,.screens-ui .wind-mixer,.screens-ui #stripeControls{grid-template-columns:1fr}}
+
+/* v3 — original full-width Flock framing, common display formats. */
+.screens-ui[data-artwork] #stage:not(:fullscreen):not(.expanded){
+ width:100%;height:auto;aspect-ratio:var(--aspect,3);min-height:0;max-height:none;max-width:100%;
+}
+.screens-ui[data-artwork="chromatic-reef"] #stage:not(:fullscreen):not(.expanded){border-radius:0}
+.screens-ui[data-artwork] #stage:not(:fullscreen):not(.expanded)>.screen-format,
+.screens-ui[data-artwork] #stage>.display-tools{z-index:12}
+.screens-ui[data-artwork] #stage>.screen-format,.screens-ui[data-artwork] #stage>.display-tools{
+ position:absolute;right:10px;top:10px;display:flex;align-items:center;gap:3px;padding:3px;
+ background:#141414de;color:#eee;border:1px solid #ffffff40;border-radius:4px;z-index:12;
+}
+.screens-ui[data-artwork] #stage>.screen-format button,.screens-ui[data-artwork] #stage>.display-tools button{
+ min-height:27px;font:inherit;font-size:10px;padding:4px 8px;white-space:nowrap;border:1px solid transparent;
+ border-radius:2px;background:transparent;color:#eee;cursor:pointer;
+}
+.screens-ui[data-artwork] #stage>.screen-format button[aria-pressed=true],.screens-ui[data-artwork] #stage>.display-tools button[aria-pressed=true]{
+ background:#e5dbe8;color:#171418
+}
+.screens-ui[data-artwork] #stage>.screen-format button:hover,.screens-ui[data-artwork] #stage>.display-tools button:hover{border-color:#b18abb}
+.screens-ui[data-artwork] #stage:fullscreen>.screen-format,.screens-ui[data-artwork] #stage.expanded>.screen-format{opacity:0;transition:opacity .2s}
+.screens-ui[data-artwork] #stage:fullscreen:hover>.screen-format,.screens-ui[data-artwork] #stage.expanded:hover>.screen-format,.screens-ui[data-artwork] #stage>.screen-format:focus-within{opacity:1}
+.screens-ui[data-artwork="chromatic-reef"] #stage>.overlay{top:47px}
+.screens-ui[data-artwork] #stage[data-fixed-frame]>canvas:not(.screen-ignore){
+ width:var(--content-width,100%)!important;height:var(--content-height,100%)!important;max-width:none!important;max-height:none!important;
+ flex:none;aspect-ratio:auto!important;object-fit:contain;
+}
+@media(max-width:650px){.screens-ui[data-artwork] #stage>.screen-format,.screens-ui[data-artwork] #stage>.display-tools{right:5px;top:5px;padding:2px;gap:2px}.screens-ui[data-artwork] #stage>.screen-format button,.screens-ui[data-artwork] #stage>.display-tools button{min-height:24px;padding:3px 5px;font-size:9px}.screens-ui[data-artwork="chromatic-reef"] #stage>.overlay{top:36px}}
