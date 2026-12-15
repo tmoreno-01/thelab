@@ -411,7 +411,7 @@ const Rheon = (() => {
         for(let contactPass=0;contactPass<3;contactPass++){
           for(const b of bodies)b._boundsDirty=true;
           const sorted=bodies.slice().sort((a,b)=>a.min[0]-b.min[0]);
-          for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length;j++){if(sorted[j].min[0]>sorted[i].max[0]+.012)break;totalContacts+=solvePairContacts(sorted[i],sorted[j],Math.max(sorted[i].contactThickness,sorted[j].contactThickness),resolvedContacts,true)}
+          for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length;j++){if(sorted[j].min[0]>sorted[i].max[0]+.012)break;totalContacts+=solvePairContacts(sorted[i],sorted[j],Math.max(sorted[i].contactThickness,sorted[j].contactThickness)*1.35,resolvedContacts,true)}
           if(o.selfCollision!==false&&(o.strict||o.soft>.68))for(const b of bodies)if(b.charge>.05||b.scale>.62){if(b._boundsDirty||!b.bvh)updateTriangleBounds(b);totalContacts+=solveSelfContacts(b,b.contactThickness*Math.min(.65,b.scale*.65),resolvedContacts)}
           for(const b of bodies){solveWalls(b,o);measure(b)}
         }
