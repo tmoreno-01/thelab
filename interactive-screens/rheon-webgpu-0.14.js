@@ -140,8 +140,9 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
    let towardCenter=(smoothstep(vec3<f32>(0.),pad,max(vec3<f32>(0.),-roomSize-bounds.low.xyz+pad))-smoothstep(vec3<f32>(0.),pad,max(vec3<f32>(0.),bounds.high.xyz-roomSize+pad)))*vec3<f32>(.32,.27,.19);
    let drift=flowVelocity*2.0+towardCenter*motion;
    let push=select(vec2<f32>(0.),g.xy*.24,u.v[3].z>.5);
+   let grown=c+(p.xyz-c)*stats[b].high.w;let offset=grown-c;
    let speed=max(.22*max(.35,u.v[3].y),length(stats[b].high.xyz-stats[b].low.xyz)*select(2.,1.3,floppy()>.5));let rawVelocity=(p.xyz-prev[i].xyz)*exp(-dt()*(1.1+u.v[4].x*4.));let radial=offset*dot(rawVelocity,offset)/max(dot(offset,offset),1e-8);let tangential=rawVelocity-radial;let velocity=cap(radial+tangential*exp(-dt()*clamp(u.v[27].x,0.,1.)*3.4),dt()*speed);
-   let grown=c+(p.xyz-c)*stats[b].high.w;let offset=grown-c;let osc=u.v[0].w*6.5+phase;let co=cos(osc);let si=sin(osc);let charge=clamp(stats[b].low.w,0.,1.);let shear=floppy()*charge*17.;let wobble=vec3<f32>(co*offset.x+si*offset.y,si*offset.x-co*offset.y*.65,-co*offset.z*.35)*shear;let turn=cross(vec3<f32>(sin(time*.62+phase),cos(time*.47-phase*1.3),sin(time*.38+phase*2.1)),offset)*motion*.90;
+   let osc=u.v[0].w*6.5+phase;let co=cos(osc);let si=sin(osc);let charge=clamp(stats[b].low.w,0.,1.);let shear=floppy()*charge*17.;let wobble=vec3<f32>(co*offset.x+si*offset.y,si*offset.x-co*offset.y*.65,-co*offset.z*.35)*shear;let turn=cross(vec3<f32>(sin(time*.62+phase),cos(time*.47-phase*1.3),sin(time*.38+phase*2.1)),offset)*motion*.90;
    // Structured junctions and tubes get independent travelling flex along each arm.
    let rest=restVector(i);let restLen=length(rest);let radius=max(length(stats[b].high.xyz-stats[b].low.xyz)*.5,.01);let tip=smoothstep(radius*.22,radius*.78,restLen);let dir=rest/max(restLen,1e-8);var axisRaw=cross(dir,vec3<f32>(.37,.59,.71));if(length(axisRaw)<.001){axisRaw=cross(dir,vec3<f32>(0.,1.,0.));}let axis=axisRaw/max(length(axisRaw),1e-8);let armPhase=dot(dir,vec3<f32>(2.7,3.8,4.6));let armWave=sin(time*3.2+phase+armPhase*3.7)+.42*sin(time*4.8-phase*1.35-armPhase*2.3);let structured=smoothstep(.78,.98,profile(b).w);let armFlex=axis*(tip*armWave*floppy()*structured*(.12+.88*charge)*110.);
    prev[i]=vec4<f32>(grown,p.w);dst[i]=vec4<f32>(clamp(grown+velocity+(drift+vec3<f32>(push,0.)+wobble+turn+armFlex)*dt()*dt(),-room(),room()),p.w);
@@ -303,9 +304,9 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
  @compute @workgroup_size(64) fn findEscape(@builtin(global_invocation_id) id:vec3<u32>){
    let a=id.x;if(a>=nbodies()){return;}let p=stats[a].center.xyz;let innerLo=stats[a].low.xyz;let innerHi=stats[a].high.xyz;var shift=vec3<f32>(0.);let radius=length(innerHi-innerLo)*.5;
    for(var b=0u;b<nbodies();b++){if(a==b){continue;}let outerLo=stats[b].low.xyz;let outerHi=stats[b].high.xyz;if(any(innerLo<outerLo-vec3<f32>(.0012))||any(innerHi>outerHi+vec3<f32>(.0012))||radius>length(outerHi-outerLo)*.46){continue;}
-     let h=bh(b);let first=m[h+2u];let count=m[h+3u];var hits=0u;var best=1e6;var outward=vec3<f32>(0.);
-     for(var j=0u;j<count;j++){let k=first+j*3u;let x=src[m[k]].xyz;let y=src[m[k+1u]].xyz;let z=src[m[k+2u]].xyz;if(rayHit(p,x,y,z)){hits+=1u;}let w=closest(p,x,y,z);let d=x*w.x+y*w.y+z*w.z-p;let d2=dot(d,d);if(d2<best){best=d2;outward=d;}}
-     if((hits&1u)==1u&&best>1e-12){let d=sqrt(best);let escape=outward/d*min(d+radius*.45,max(.003,radius*.55));if(length(escape)>length(shift)){shift=escape;}}
+     let h=bh(b);let first=m[h+2u];let count=m[h+3u];if(!pointInside(p,first,count)){continue;}var best=1e6;var outward=vec3<f32>(0.);
+     for(var j=0u;j<count;j++){let k=first+j*3u;let x=src[m[k]].xyz;let y=src[m[k+1u]].xyz;let z=src[m[k+2u]].xyz;let w=closest(p,x,y,z);let d=x*w.x+y*w.y+z*w.z-p;let d2=dot(d,d);if(d2<best){best=d2;outward=d;}}
+     if(best>1e-12){let d=sqrt(best);let escape=outward/d*min(d+radius*.45,max(.003,radius*.55));if(length(escape)>length(shift)){shift=escape;}}
    }stats[a].escape=vec4<f32>(shift,0.);
  }
  @compute @workgroup_size(64) fn applyEscape(@builtin(global_invocation_id) id:vec3<u32>){let i=id.x;if(i>=nverts()){return;}let p=src[i];let delta=stats[m[i*8u]].escape.xyz;let next=clamp(p.xyz+delta,-room(),room());prev[i]=vec4<f32>(prev[i].xyz+next-p.xyz,p.w);dst[i]=vec4<f32>(next,p.w);}
