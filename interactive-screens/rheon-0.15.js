@@ -202,12 +202,16 @@ const Rheon = (() => {
     return [u,v,w];
   }
   function rayCandidates(body,x,y,z,dx,dy,dz){const {nodes,order}=body.bvh,out=[],stack=[0];while(stack.length){const n=nodes[stack.pop()],b=n.box;let lo=0,hi=Infinity;for(let j=0;j<3;j++){const p=j===0?x:j===1?y:z,d=j===0?dx:j===1?dy:dz;const a=(b[j]-p)/d,c=(b[j+3]-p)/d;lo=Math.max(lo,Math.min(a,c));hi=Math.min(hi,Math.max(a,c))}if(hi<lo)continue;if(n.count){for(let j=0;j<n.count;j++)out.push(body.triangles[order[n.start+j]])}else stack.push(n.left,n.right)}return out;}
-  function pointInside(body,x,y,z){
-    const p=body.pos,dx=1,dy=.371390676,dz=.217129272;let hits=0;
-    const candidates=body.bvh?rayCandidates(body,x,y,z,dx,dy,dz):body.triangles;for(const tri of candidates){const ia=tri[0]*3,ib=tri[1]*3,ic=tri[2]*3,ax=p[ia],ay=p[ia+1],az=p[ia+2],e1x=p[ib]-ax,e1y=p[ib+1]-ay,e1z=p[ib+2]-az,e2x=p[ic]-ax,e2y=p[ic+1]-ay,e2z=p[ic+2]-az,hx=dy*e2z-dz*e2y,hy=dz*e2x-dx*e2z,hz=dx*e2y-dy*e2x,det=e1x*hx+e1y*hy+e1z*hz;
+  function rayParity(body,x,y,z,dx,dy,dz){
+    const p=body.pos;let hits=0;const candidates=body.bvh?rayCandidates(body,x,y,z,dx,dy,dz):body.triangles;
+    for(const tri of candidates){const ia=tri[0]*3,ib=tri[1]*3,ic=tri[2]*3,ax=p[ia],ay=p[ia+1],az=p[ia+2],e1x=p[ib]-ax,e1y=p[ib+1]-ay,e1z=p[ib+2]-az,e2x=p[ic]-ax,e2y=p[ic+1]-ay,e2z=p[ic+2]-az,hx=dy*e2z-dz*e2y,hy=dz*e2x-dx*e2z,hz=dx*e2y-dy*e2x,det=e1x*hx+e1y*hy+e1z*hz;
       if(Math.abs(det)<1e-10)continue;const inv=1/det,sx=x-ax,sy=y-ay,sz=z-az,u=(sx*hx+sy*hy+sz*hz)*inv;if(u<=1e-7||u>=1-1e-7)continue;
       const qx=sy*e1z-sz*e1y,qy=sz*e1x-sx*e1z,qz=sx*e1y-sy*e1x,v=(dx*qx+dy*qy+dz*qz)*inv;if(v<=1e-7||u+v>=1-1e-7)continue;const t=(e2x*qx+e2y*qy+e2z*qz)*inv;if(t>1e-7)hits++;
     }return (hits&1)===1;
+  }
+  function pointInside(body,x,y,z){
+    const a=rayParity(body,x,y,z,1,.371390676,.217129272),b=rayParity(body,x,y,z,.217129272,1,.413271),c=rayParity(body,x,y,z,.331271,.179317,1);
+    return (Number(a)+Number(b)+Number(c))>=2;
   }
   function contactCandidate(A,vertex,B,tri){
     const p=A.pos,q=B.pos,vi=vertex*3,ia=tri[0]*3,ib=tri[1]*3,ic=tri[2]*3,ax=q[ia],ay=q[ia+1],az=q[ia+2],bx=q[ib],by=q[ib+1],bz=q[ib+2],cx=q[ic],cy=q[ic+1],cz=q[ic+2];
