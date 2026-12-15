@@ -279,8 +279,8 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
    let penetration=ra0+rb0-dist;if(penetration<=margin*.15){return;}
    let wa0=src[ia0].w;let wa1=src[ia1].w;let wb0=src[ib0].w;let wb1=src[ib1].w;let den=(wa0+wa1+wb0+wb1)*.25;
    let sizeA=length(aa.high.xyz-aa.low.xyz)*.5;let sizeB=length(bb.high.xyz-bb.low.xyz)*.5;
-   let correction=min(penetration*.55,max(margin*.9,min(sizeA,sizeB)*.035));let move=dir*(correction/max(den,1e-8));
-   scatter(ia0,-move*wa0*.5);scatter(ia1,-move*wa1*.5);scatter(ib0,move*wb0*.5);scatter(ib1,move*wb1*.5);
+   let correction=min(penetration*.55,max(margin*.9,min(sizeA,sizeB)*.035));let contactDelta=dir*(correction/max(den,1e-8));
+   scatter(ia0,-contactDelta*wa0*.5);scatter(ia1,-contactDelta*wa1*.5);scatter(ib0,contactDelta*wb0*.5);scatter(ib1,contactDelta*wb1*.5);
  }
  // Near non-neighbouring faces within the same body are treated as contact.
  @compute @workgroup_size(64) fn selfContacts(@builtin(global_invocation_id) id:vec3<u32>){
