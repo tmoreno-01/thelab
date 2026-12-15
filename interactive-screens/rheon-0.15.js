@@ -406,11 +406,15 @@ const Rheon = (() => {
       for(const b of bodies){if(b.inflatable){b._gelAccepted=protectGel(b,b._gelOldScale,o);measure(b)}}
       const resolvedContacts=[];
       if(o.collision!==false){
-        for(const b of bodies)b._boundsDirty=true;
-        const sorted=bodies.slice().sort((a,b)=>a.min[0]-b.min[0]);
-        for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length;j++){if(sorted[j].min[0]>sorted[i].max[0]+.012)break;totalContacts+=solvePairContacts(sorted[i],sorted[j],Math.max(sorted[i].contactThickness,sorted[j].contactThickness),resolvedContacts,true)}
-        if(o.selfCollision!==false&&(o.strict||o.soft>.68))for(const b of bodies)if(b.charge>.05||b.scale>.62){if(b._boundsDirty||!b.bvh)updateTriangleBounds(b);totalContacts+=solveSelfContacts(b,b.contactThickness*Math.min(.65,b.scale*.65),resolvedContacts)}
-        for(const b of bodies){solveWalls(b,o);measure(b)}
+        // Iterate the final manifold after gel acceptance. A single projection can leave
+        // a few vertices buried in a highly compliant neighbouring shell.
+        for(let contactPass=0;contactPass<3;contactPass++){
+          for(const b of bodies)b._boundsDirty=true;
+          const sorted=bodies.slice().sort((a,b)=>a.min[0]-b.min[0]);
+          for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length;j++){if(sorted[j].min[0]>sorted[i].max[0]+.012)break;totalContacts+=solvePairContacts(sorted[i],sorted[j],Math.max(sorted[i].contactThickness,sorted[j].contactThickness),resolvedContacts,true)}
+          if(o.selfCollision!==false&&(o.strict||o.soft>.68))for(const b of bodies)if(b.charge>.05||b.scale>.62){if(b._boundsDirty||!b.bvh)updateTriangleBounds(b);totalContacts+=solveSelfContacts(b,b.contactThickness*Math.min(.65,b.scale*.65),resolvedContacts)}
+          for(const b of bodies){solveWalls(b,o);measure(b)}
+        }
       }
       for(const b of bodies){for(let i=0;i<b.pos.length;i++)b.vel[i]=(b.pos[i]-b.prev[i])/h;for(let i=0;i<b.pos.length;i+=3){if((b.pos[i]<=-o.wx+1e-5&&b.vel[i]<0)||(b.pos[i]>=o.wx-1e-5&&b.vel[i]>0))b.vel[i]*=-o.rebound;if((b.pos[i+1]<=-o.wy+1e-5&&b.vel[i+1]<0)||(b.pos[i+1]>=o.wy-1e-5&&b.vel[i+1]>0))b.vel[i+1]*=-o.rebound;if((b.pos[i+2]<=-o.wz+1e-5&&b.vel[i+2]<0)||(b.pos[i+2]>=o.wz-1e-5&&b.vel[i+2]>0))b.vel[i+2]*=-o.rebound}}
       applyContactVelocity(resolvedContacts,o.friction,o.restitution);for(const b of bodies){const vmax=Math.max(.18,b.bound*(4-1.4*(b._flop||0)));for(let i=0;i<b.vel.length;i+=3){const s=Math.hypot(b.vel[i],b.vel[i+1],b.vel[i+2]);if(s>vmax){const q=vmax/s;b.vel[i]*=q;b.vel[i+1]*=q;b.vel[i+2]*=q}}}
