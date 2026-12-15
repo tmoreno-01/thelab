@@ -6,12 +6,15 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
  if(!navigator.gpu)throw Error('WebGPU is not available');
  let adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});if(!adapter)adapter=await navigator.gpu.requestAdapter();if(!adapter)throw Error('No WebGPU adapter. Enable browser graphics acceleration and check chrome://gpu.');
  const requested={};for(const key of ['maxBufferSize','maxStorageBufferBindingSize','maxStorageBuffersPerShaderStage']){if(adapter.limits?.[key])requested[key]=adapter.limits[key];}let device;try{device=await adapter.requestDevice({requiredLimits:requested});}catch(first){adapter=await navigator.gpu.requestAdapter();if(!adapter)throw first;device=await adapter.requestDevice();}const adapterLabel=adapter.info?.description||adapter.info?.device||adapter.info?.vendor||'WebGPU adapter';
- let disposed=false,depth=null,msColor=null,width=0,height=0,samples=1;
- device.addEventListener('uncapturederror',e=>{if(!disposed)onLost(e.error?.message||'WebGPU validation error')});
- const context=canvas.getContext('webgpu');if(!context)throw Error('WebGPU canvas is unavailable');
+ let disposed=false,depth=null,msColor=null,width=0,height=0,samples=1,context=null,initializing=true,firstFailure='',scopeOpen=false;
+ function reportFailure(reason){if(disposed||firstFailure)return;firstFailure=String(reason||'WebGPU failure');if(!initializing)onLost(firstFailure);}
+ device.addEventListener('uncapturederror',e=>{reportFailure(e.error?.message||'WebGPU validation error')});
+ device.lost.then(info=>{if(!disposed)reportFailure(info.message||'WebGPU device lost')});
+ try {
+ device.pushErrorScope('validation');scopeOpen=true;
+ context=canvas.getContext('webgpu');if(!context)throw Error('WebGPU canvas is unavailable');
  const format=navigator.gpu.getPreferredCanvasFormat();
  context.configure({device,format,alphaMode:'opaque'});
- device.lost.then(info=>{if(!disposed)onLost(info.message||'WebGPU device lost')});
  const B=objects.length,N=objects.reduce((a,o)=>a+o.shell.n,0);
  const pos=new Float32Array(N*4),bodyStats=new Float32Array(B*32);
  const meta=Array(N*8+B*14).fill(0),indices=[],surfaceEdges=[],renderHeaders=[],renderTerms=[],materialCoords=[],materialAccents=[];let renderBase=0;
@@ -231,7 +234,7 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
      let eh=nverts()*8u+nbodies()*8u+body*2u;let start=m[eh];let len=m[eh+1u];
      for(var j=0u;j<len;j++){
        let k=start+j*2u;let ci=m[k];let cj=m[k+1u];
-       if(body==owner&&(ci<ai||ci==ai&&cj<=aj)){continue;}
+       if(body==owner&&(ci<ai||(ci==ai&&cj<=aj))){continue;}
        let c=src[ci];let d=src[cj];if(any(lo>max(c.xyz,d.xyz)+vec3<f32>(margin))||any(hi<min(c.xyz,d.xyz)-vec3<f32>(margin))){continue;}
        if(body==owner&&(connected(ai,ci)||connected(ai,cj)||connected(aj,ci)||connected(aj,cj))){continue;}let st=segmentPair(a.xyz,b.xyz,c.xyz,d.xyz);let diff=mix(a.xyz,b.xyz,st.x)-mix(c.xyz,d.xyz,st.y);let dist=length(diff);if(dist>=margin){continue;}
        let old=mix(prev[ai].xyz,prev[aj].xyz,st.x)-mix(prev[ci].xyz,prev[cj].xyz,st.y);
@@ -365,10 +368,10 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
  }
  `;
  const module=device.createShaderModule({code:common}),renderModule=device.createShaderModule({code:renderCode});
- for(const mod of [module,renderModule]){const info=await mod.getCompilationInfo();const errors=info.messages.filter(x=>x.type==='error');if(errors.length){device.destroy();throw Error((mod===module?'Compute shader: ':'Render shader: ')+errors.map(x=>x.lineNum+': '+x.message).join('; '));}}
+ for(const mod of [module,renderModule]){const info=await mod.getCompilationInfo();const errors=info.messages.filter(x=>x.type==='error');if(errors.length){throw Error((mod===module?'Compute shader: ':'Render shader: ')+errors.map(x=>x.lineNum+': '+x.message).join('; '));}}
  const layout=device.createBindGroupLayout({entries:[{binding:0,visibility:ST.COMPUTE,buffer:{type:'uniform'}},...[1,2,3,4,5,6,7].map(binding=>({binding,visibility:ST.COMPUTE,buffer:{type:[1,4].includes(binding)?'read-only-storage':'storage'}}))]});
  const pipeLayout=device.createPipelineLayout({bindGroupLayouts:[layout]});
- const pipes={};for(const entryPoint of ['checkpointGel','acceptGel','applyGel','rawCharge','spreadCharge','drive','measure','predict','elastic','contacts','edgeContacts','selfContacts','findEscape','applyEscape','applyContacts','makeNormals']){try{pipes[entryPoint]=await device.createComputePipelineAsync({layout:pipeLayout,compute:{module,entryPoint}})}catch(e){device.destroy();throw Error('Compute pipeline '+entryPoint+': '+e.message)}}
+ const pipes={};for(const entryPoint of ['checkpointGel','acceptGel','applyGel','rawCharge','spreadCharge','drive','measure','predict','elastic','contacts','edgeContacts','selfContacts','findEscape','applyEscape','applyContacts','makeNormals']){try{pipes[entryPoint]=await device.createComputePipelineAsync({layout:pipeLayout,compute:{module,entryPoint}})}catch(e){throw Error('Compute pipeline '+entryPoint+': '+e.message)}}
  const groups=positions.map((p,i)=>device.createBindGroup({layout,entries:[uniform,p,positions[1-i],previous,staticData,stats,corrections,normals].map((buffer,binding)=>({binding,resource:{buffer}}))}));
  const rlayout=device.createBindGroupLayout({entries:[{binding:0,visibility:ST.VERTEX|ST.FRAGMENT,buffer:{type:'uniform'}},{binding:1,visibility:ST.VERTEX,buffer:{type:'read-only-storage'}},{binding:2,visibility:ST.VERTEX,buffer:{type:'read-only-storage'}},{binding:3,visibility:ST.VERTEX,buffer:{type:'read-only-storage'}}]});
  const renderPipe=await device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[rlayout]}),vertex:{module:renderModule,entryPoint:'vertexMain'},fragment:{module:renderModule,entryPoint:'fragmentMain',targets:[{format}]},primitive:{topology:'triangle-list',cullMode:'none'},depthStencil:{format:'depth24plus',depthWriteEnabled:true,depthCompare:'less'}});
@@ -391,14 +394,26 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
    }
    pass('measure',B);pass('makeNormals',N);const screenView=context.getCurrentTexture().createView();const p=encoder.beginRenderPass({colorAttachments:[{view:msColor?msColor.createView():screenView,...(msColor?{resolveTarget:screenView}:{}),clearValue:{r:0,g:0,b:0,a:1},loadOp:'clear',storeOp:'store'}],depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});
    p.setPipeline(samples===4?highPipe:renderPipe);p.setBindGroup(0,renderGroups[read]);p.setIndexBuffer(index,'uint32');p.drawIndexed(indices.length);p.end();
-   busy=true;device.queue.submit([encoder.finish()]);device.queue.onSubmittedWorkDone().catch(e=>{if(!disposed)onLost(e.message||String(e))}).finally(()=>busy=false);return true;
+   busy=true;device.queue.submit([encoder.finish()]);device.queue.onSubmittedWorkDone().catch(e=>{reportFailure(e.message||String(e))}).finally(()=>busy=false);return true;
  }
  async function validateFirstFrame(options,points=[]){
    device.pushErrorScope('validation');let thrown=null,submitted=false;
    try{submitted=frame(options,points,false);if(!submitted)throw Error('Initial GPU render did not submit');await device.queue.onSubmittedWorkDone();busy=false;if(!frame(options,points,true))throw Error('Initial GPU physics did not submit');await device.queue.onSubmittedWorkDone();busy=false;}catch(e){thrown=e;}
    const validation=await device.popErrorScope();if(thrown)throw thrown;if(validation)throw Error(validation.message);
-   if(disposed)throw Error('GPU device was lost during startup');return true;
+   if(firstFailure)throw Error(firstFailure);if(disposed)throw Error('GPU device was lost during startup');return true;
  }
  function destroy(){if(disposed)return;disposed=true;depth?.destroy();msColor?.destroy();for(const b of [...positions,previous,staticData,stats,index,corrections,uniform,normals])b.destroy();context.unconfigure();device.destroy();}
+ const startupValidation=await device.popErrorScope();scopeOpen=false;
+ if(startupValidation)throw Error('WebGPU initialization: '+startupValidation.message);
+ if(firstFailure)throw Error(firstFailure);
+ initializing=false;
  return {frame,validateFirstFrame,resize,invalidate:()=>{redraw=true},destroy,vertices:N,bodies:B,adapterLabel,backend:'webgpu-jacobi'};
+ }catch(error){
+   // Preserve the original compilation/validation exception; cleanup must never emit a second loss callback.
+   disposed=true;
+   if(scopeOpen){try{await device.popErrorScope();}catch{}}
+   try{context?.unconfigure();}catch{}
+   try{device.destroy();}catch{}
+   throw error;
+ }
 }
