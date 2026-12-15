@@ -417,7 +417,7 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
    const o=options,dt=Math.min(.022,Math.max(.004,o.dt));params.fill(0);
    params.set([N,B,dt,o.time],0);params.set([o.wx,o.wy,o.wz,edgeOffset],4);params.set([o.packing,o.idle,o.pressure,o.lighting||0],8);
    params.set([o.rate,o.movement,o.mode==='press'?2:o.mode==='both'?1:0,Math.min(19,points.length)],12);
-   params.set([o.viscosity,Math.min(1,o.soft/2.2),Math.min(1,Math.max(0,(o.bulk-.16)/.315)),.0018],16);
+   params.set([o.viscosity,Math.min(1,o.soft/2.2),Math.min(1,Math.max(0,(o.bulk-.16)/.315)),.0022],16);
    params.set([o.friction??.6,o.strict?1:0,o.rounding??.55,o.glob??.4],96);params.set([skinHead,skinTerms,o.relaxation??.65,o.neighbour??.45],100);params.set([o.detail??1,o.highQuality?1:0,materialHead,accentHead],104);params.set([o.spin??.5,0,0,0],108);points.slice(0,19).forEach((p,i)=>params.set([p.x*.06,p.z*.06,Math.max(.004,o.reach*.06*(.55+.45*(p.r??1))),Math.max(0,o.strength)*(p.crowd?Math.max(.1,p.crowdGain??1):1)],20+i*4));
    device.queue.writeBuffer(uniform,0,params);
    const encoder=device.createCommandEncoder();
@@ -430,7 +430,7 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
      pass('findEscape',B);pass('applyEscape',N,true);pass('measure',B);
      // Final bilateral surface + edge contact runs after all shape/volume corrections.
      encoder.clearBuffer(corrections);pass('contacts',N);pass('edgeContacts',surfaceEdges.length/3);pass('supportContacts',B*B);if(o.strict||o.soft>1.05)pass('selfContacts',N);pass('applyContacts',N,true);pass('measure',B);
-     encoder.clearBuffer(corrections);pass('contacts',N);pass('applyContacts',N,true);pass('measure',B);
+     encoder.clearBuffer(corrections);pass('contacts',N);pass('edgeContacts',surfaceEdges.length/3);pass('supportContacts',B*B);if(o.strict||o.soft>1.05)pass('selfContacts',N);pass('applyContacts',N,true);pass('measure',B);
    }
    pass('measure',B);pass('makeNormals',N);const screenView=context.getCurrentTexture().createView();const p=encoder.beginRenderPass({colorAttachments:[{view:msColor?msColor.createView():screenView,...(msColor?{resolveTarget:screenView}:{}),clearValue:{r:0,g:0,b:0,a:1},loadOp:'clear',storeOp:'store'}],depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});
    p.setPipeline(samples===4?highPipe:renderPipe);p.setBindGroup(0,renderGroups[read]);p.setIndexBuffer(index,'uint32');p.drawIndexed(indices.length);p.end();
