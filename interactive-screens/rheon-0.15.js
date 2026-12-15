@@ -162,8 +162,8 @@ const Rheon = (() => {
       const g3x=(ay*bz-az*by)/6,g3y=(az*bx-ax*bz)/6,g3z=(ax*by-ay*bx)/6;
       const g0x=-g1x-g2x-g3x,g0y=-g1y-g2y-g3y,g0z=-g1z-g2z-g3z;
       const V=(ax*(by*cz-bz*cy)+ay*(bz*cx-bx*cz)+az*(bx*cy-by*cx))/6,target=b.tetRest[j]*b.scale*b.scale*b.scale,floor=target*(.32-.04*(b._flop||0)),guard=V<floor,C=V-(guard?floor:target);
-      const grad=w[t[i]]*(g0x*g0x+g0y*g0y+g0z*g0z)+w[t[i+1]]*(g1x*g1x+g1y*g1y+g1z*g1z)+w[t[i+2]]*(g2x*g2x+g2y*g2y+g2z*g2z)+w[t[i+3]]*(g3x*g3x+g3y*g3y+g3z*g3z);const alpha=guard?0:grad*relativeAlpha*(1+5*(b._flop||0)),den=grad+alpha;
-      if(den<1e-20)continue;if(guard)L[j]=0;const raw=-(C+alpha*L[j])/den;const maxMove=Math.max(.0001,b.bound*.12),maxGrad=Math.max(w[t[i]]*Math.hypot(g0x,g0y,g0z),w[t[i+1]]*Math.hypot(g1x,g1y,g1z),w[t[i+2]]*Math.hypot(g2x,g2y,g2z),w[t[i+3]]*Math.hypot(g3x,g3y,g3z),1e-12),dl=clamp(raw,-maxMove/maxGrad,maxMove/maxGrad)*(guard?1:1-.55*(b._flop||0));if(!guard)L[j]+=dl;
+      const grad=w[t[i]]*(g0x*g0x+g0y*g0y+g0z*g0z)+w[t[i+1]]*(g1x*g1x+g1y*g1y+g1z*g1z)+w[t[i+2]]*(g2x*g2x+g2y*g2y+g2z*g2z)+w[t[i+3]]*(g3x*g3x+g3y*g3y+g3z*g3z);const alpha=guard?0:grad*relativeAlpha*(1+12*(b._flop||0)),den=grad+alpha;
+      if(den<1e-20)continue;if(guard)L[j]=0;const raw=-(C+alpha*L[j])/den;const maxMove=Math.max(.0001,b.bound*.12),maxGrad=Math.max(w[t[i]]*Math.hypot(g0x,g0y,g0z),w[t[i+1]]*Math.hypot(g1x,g1y,g1z),w[t[i+2]]*Math.hypot(g2x,g2y,g2z),w[t[i+3]]*Math.hypot(g3x,g3y,g3z),1e-12),dl=clamp(raw,-maxMove/maxGrad,maxMove/maxGrad)*(guard?1:1-.82*(b._flop||0));if(!guard)L[j]+=dl;
       const w0=w[t[i]],w1=w[t[i+1]],w2=w[t[i+2]],w3=w[t[i+3]];
       p[ia]+=w0*dl*g0x;p[ia+1]+=w0*dl*g0y;p[ia+2]+=w0*dl*g0z;
       p[ib]+=w1*dl*g1x;p[ib+1]+=w1*dl*g1y;p[ib+2]+=w1*dl*g1z;
