@@ -259,6 +259,25 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
      }
    }
  }
+ // Low-cost convex support fallback for smooth lobes when parallel face patches overlap
+ // without a penetrating vertex or crossing edge. Structured crosses/tubes use exact surface contacts.
+ @compute @workgroup_size(64) fn supportContacts(@builtin(global_invocation_id) id:vec3<u32>){
+   let pair=id.x;let total=nbodies()*nbodies();if(pair>=total){return;}let a=pair/nbodies();let b=pair%nbodies();if(b<=a){return;}
+   if(profile(a).w>.90||profile(b).w>.90){return;}
+   let margin=u.v[4].w;let aa=stats[a];let bb=stats[b];
+   if(any(aa.low.xyz>bb.high.xyz+vec3<f32>(margin))||any(bb.low.xyz>aa.high.xyz+vec3<f32>(margin))){return;}
+   let delta=bb.center.xyz-aa.center.xyz;let dist=length(delta);var dir=vec3<f32>(1.,0.,0.);if(dist>1e-7){dir=delta/dist;}
+   let ha=bh(a);let hb=bh(b);let fa=m[ha];let fb=m[hb];let na=m[ha+1u];let nb=m[hb+1u];
+   var ia0=fa;var ia1=fa;var ib0=fb;var ib1=fb;var ra0=-1e6;var ra1=-1e6;var rb0=-1e6;var rb1=-1e6;
+   for(var k=0u;k<na;k++){let v=fa+k;if(m[v*8u+3u]==0u){continue;}let q=dot(src[v].xyz-aa.center.xyz,dir);if(q>ra0){ra1=ra0;ia1=ia0;ra0=q;ia0=v;}else if(q>ra1){ra1=q;ia1=v;}}
+   for(var k=0u;k<nb;k++){let v=fb+k;if(m[v*8u+3u]==0u){continue;}let q=dot(bb.center.xyz-src[v].xyz,dir);if(q>rb0){rb1=rb0;ib1=ib0;rb0=q;ib0=v;}else if(q>rb1){rb1=q;ib1=v;}}
+   if(ra0<0.||ra1<0.||rb0<0.||rb1<0.){return;}
+   let penetration=ra0+rb0-dist;if(penetration<=margin*.15){return;}
+   let wa0=src[ia0].w;let wa1=src[ia1].w;let wb0=src[ib0].w;let wb1=src[ib1].w;let den=(wa0+wa1+wb0+wb1)*.25;
+   let sizeA=length(aa.high.xyz-aa.low.xyz)*.5;let sizeB=length(bb.high.xyz-bb.low.xyz)*.5;
+   let correction=min(penetration*.55,max(margin*.9,min(sizeA,sizeB)*.035));let move=dir*(correction/max(den,1e-8));
+   scatter(ia0,-move*wa0*.5);scatter(ia1,-move*wa1*.5);scatter(ib0,move*wb0*.5);scatter(ib1,move*wb1*.5);
+ }
  // Near non-neighbouring faces within the same body are treated as contact.
  @compute @workgroup_size(64) fn selfContacts(@builtin(global_invocation_id) id:vec3<u32>){
    let i=id.x;if(i>=nverts()||m[i*8u+3u]==0u){return;}let p=src[i];let body=m[i*8u];if(u.v[24].y<.5&&stats[body].low.w<.08&&stats[body].center.w<.62){return;}let h=bh(body);let start=m[h+2u];let len=m[h+3u];let margin=u.v[4].w*min(.65,stats[body].center.w*.65);
@@ -385,7 +404,7 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
  for(const mod of [module,renderModule]){const info=await mod.getCompilationInfo();const errors=info.messages.filter(x=>x.type==='error');if(errors.length){throw Error((mod===module?'Compute shader: ':'Render shader: ')+errors.map(x=>x.lineNum+': '+x.message).join('; '));}}
  const layout=device.createBindGroupLayout({entries:[{binding:0,visibility:ST.COMPUTE,buffer:{type:'uniform'}},...[1,2,3,4,5,6,7].map(binding=>({binding,visibility:ST.COMPUTE,buffer:{type:[1,4].includes(binding)?'read-only-storage':'storage'}}))]});
  const pipeLayout=device.createPipelineLayout({bindGroupLayouts:[layout]});
- const pipes={};for(const entryPoint of ['checkpointGel','acceptGel','applyGel','rawCharge','spreadCharge','drive','measure','predict','elastic','contacts','edgeContacts','selfContacts','findEscape','applyEscape','applyContacts','makeNormals']){try{pipes[entryPoint]=await device.createComputePipelineAsync({layout:pipeLayout,compute:{module,entryPoint}})}catch(e){throw Error('Compute pipeline '+entryPoint+': '+e.message)}}
+ const pipes={};for(const entryPoint of ['checkpointGel','acceptGel','applyGel','rawCharge','spreadCharge','drive','measure','predict','elastic','contacts','edgeContacts','supportContacts','selfContacts','findEscape','applyEscape','applyContacts','makeNormals']){try{pipes[entryPoint]=await device.createComputePipelineAsync({layout:pipeLayout,compute:{module,entryPoint}})}catch(e){throw Error('Compute pipeline '+entryPoint+': '+e.message)}}
  const groups=positions.map((p,i)=>device.createBindGroup({layout,entries:[uniform,p,positions[1-i],previous,staticData,stats,corrections,normals].map((buffer,binding)=>({binding,resource:{buffer}}))}));
  const rlayout=device.createBindGroupLayout({entries:[{binding:0,visibility:ST.VERTEX|ST.FRAGMENT,buffer:{type:'uniform'}},{binding:1,visibility:ST.VERTEX,buffer:{type:'read-only-storage'}},{binding:2,visibility:ST.VERTEX,buffer:{type:'read-only-storage'}},{binding:3,visibility:ST.VERTEX,buffer:{type:'read-only-storage'}}]});
  const renderPipe=await device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[rlayout]}),vertex:{module:renderModule,entryPoint:'vertexMain'},fragment:{module:renderModule,entryPoint:'fragmentMain',targets:[{format}]},primitive:{topology:'triangle-list',cullMode:'none'},depthStencil:{format:'depth24plus',depthWriteEnabled:true,depthCompare:'less'}});
@@ -410,7 +429,7 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
      pass('acceptGel',B);pass('applyGel',N,true);pass('measure',B);
      pass('findEscape',B);pass('applyEscape',N,true);pass('measure',B);
      // Final bilateral surface + edge contact runs after all shape/volume corrections.
-     encoder.clearBuffer(corrections);pass('contacts',N);pass('edgeContacts',surfaceEdges.length/3);if(o.strict||o.soft>1.05)pass('selfContacts',N);pass('applyContacts',N,true);pass('measure',B);
+     encoder.clearBuffer(corrections);pass('contacts',N);pass('edgeContacts',surfaceEdges.length/3);pass('supportContacts',B*B);if(o.strict||o.soft>1.05)pass('selfContacts',N);pass('applyContacts',N,true);pass('measure',B);
      encoder.clearBuffer(corrections);pass('contacts',N);pass('applyContacts',N,true);pass('measure',B);
    }
    pass('measure',B);pass('makeNormals',N);const screenView=context.getCurrentTexture().createView();const p=encoder.beginRenderPass({colorAttachments:[{view:msColor?msColor.createView():screenView,...(msColor?{resolveTarget:screenView}:{}),clearValue:{r:0,g:0,b:0,a:1},loadOp:'clear',storeOp:'store'}],depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});
