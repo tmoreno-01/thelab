@@ -81,7 +81,7 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
    }return vec3<f32>(f,q);
  }
  fn floppy()->f32{let t=clamp((u.v[4].y-.64)/.36,0.,1.);return t*t*(3.-2.*t);}
- fn memoryWeight(b:u32)->f32{let t=clamp((u.v[4].y-.35)/.65,0.,1.);return (.22+.78*profile(b).w)*(1.-(.90-.22*profile(b).w)*t*t)*(1.-.57*floppy());}
+ fn memoryWeight(b:u32)->f32{let t=clamp((u.v[4].y-.35)/.65,0.,1.);return (.22+.78*profile(b).w)*(1.-(.90-.22*profile(b).w)*t*t)*(1.-.92*floppy());}
  fn restVector(i:u32)->vec3<f32>{let h=i*8u;return vec3<f32>(bitcast<f32>(m[h+4u]),bitcast<f32>(m[h+5u]),bitcast<f32>(m[h+6u]))*bitcast<f32>(m[h+7u]);}
  fn rotateAxis(v:vec3<f32>,axis:vec3<f32>,co:f32,si:f32)->vec3<f32>{return v*co+cross(axis,v)*si+axis*dot(axis,v)*(1.-co);}
  fn volumeGradient(i:u32,c:vec3<f32>)->vec3<f32>{
@@ -143,7 +143,7 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
    let speed=max(.22*max(.35,u.v[3].y),length(stats[b].high.xyz-stats[b].low.xyz)*select(2.,1.3,floppy()>.5));let rawVelocity=(p.xyz-prev[i].xyz)*exp(-dt()*(1.1+u.v[4].x*4.));let radial=offset*dot(rawVelocity,offset)/max(dot(offset,offset),1e-8);let tangential=rawVelocity-radial;let velocity=cap(radial+tangential*exp(-dt()*clamp(u.v[27].x,0.,1.)*3.4),dt()*speed);
    let grown=c+(p.xyz-c)*stats[b].high.w;let offset=grown-c;let osc=u.v[0].w*6.5+phase;let co=cos(osc);let si=sin(osc);let charge=clamp(stats[b].low.w,0.,1.);let shear=floppy()*charge*17.;let wobble=vec3<f32>(co*offset.x+si*offset.y,si*offset.x-co*offset.y*.65,-co*offset.z*.35)*shear;let turn=cross(vec3<f32>(sin(time*.62+phase),cos(time*.47-phase*1.3),sin(time*.38+phase*2.1)),offset)*motion*.90;
    // Structured junctions and tubes get independent travelling flex along each arm.
-   let rest=restVector(i);let restLen=length(rest);let radius=max(length(stats[b].high.xyz-stats[b].low.xyz)*.5,.01);let tip=smoothstep(radius*.22,radius*.78,restLen);let dir=rest/max(restLen,1e-8);var axisRaw=cross(dir,vec3<f32>(.37,.59,.71));if(length(axisRaw)<.001){axisRaw=cross(dir,vec3<f32>(0.,1.,0.));}let axis=axisRaw/max(length(axisRaw),1e-8);let armPhase=dot(dir,vec3<f32>(2.7,3.8,4.6));let armWave=sin(time*3.2+phase+armPhase*3.7)+.42*sin(time*4.8-phase*1.35-armPhase*2.3);let structured=smoothstep(.78,.98,profile(b).w);let armFlex=axis*(tip*armWave*floppy()*structured*(.12+.88*charge)*26.);
+   let rest=restVector(i);let restLen=length(rest);let radius=max(length(stats[b].high.xyz-stats[b].low.xyz)*.5,.01);let tip=smoothstep(radius*.22,radius*.78,restLen);let dir=rest/max(restLen,1e-8);var axisRaw=cross(dir,vec3<f32>(.37,.59,.71));if(length(axisRaw)<.001){axisRaw=cross(dir,vec3<f32>(0.,1.,0.));}let axis=axisRaw/max(length(axisRaw),1e-8);let armPhase=dot(dir,vec3<f32>(2.7,3.8,4.6));let armWave=sin(time*3.2+phase+armPhase*3.7)+.42*sin(time*4.8-phase*1.35-armPhase*2.3);let structured=smoothstep(.78,.98,profile(b).w);let armFlex=axis*(tip*armWave*floppy()*structured*(.12+.88*charge)*110.);
    prev[i]=vec4<f32>(grown,p.w);dst[i]=vec4<f32>(clamp(grown+velocity+(drift+vec3<f32>(push,0.)+wobble+turn+armFlex)*dt()*dt(),-room(),room()),p.w);
  }
  @compute @workgroup_size(64) fn elastic(@builtin(global_invocation_id) id:vec3<u32>){
@@ -163,9 +163,9 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
        let g1=cross(y,z)/6.;let g2=cross(z,x)/6.;let g3=cross(x,y)/6.;let g0=-g1-g2-g3;
        let vol=dot(x,cross(y,z))/6.;
        let desiredVolume=rest*scale*scale*scale;
-       let grad=q0.w*dot(g0,g0)+q1.w*dot(g1,g1)+q2.w*dot(g2,g2)+q3.w*dot(g3,g3);let den=grad*(1.+(.004+(1.-u.v[4].z)*.075)*(1.+5.*flop)/(3600.*dt()*dt()));
+       let grad=q0.w*dot(g0,g0)+q1.w*dot(g1,g1)+q2.w*dot(g2,g2)+q3.w*dot(g3,g3);let den=grad*(1.+(.004+(1.-u.v[4].z)*.075)*(1.+12.*flop)/(3600.*dt()*dt()));
        var g=g0;if(slot==1u){g=g1;}else if(slot==2u){g=g2;}else if(slot==3u){g=g3;}
-       let floorVolume=desiredVolume*(.32-.04*flop);if(vol<floorVolume){inversion+=cap(p.w*g*((floorVolume-vol)/max(grad,1e-20)),.012);ni+=1.;}else{tet+=cap(p.w*g*((desiredVolume-vol)/max(den,1e-20)),.012)*(1.-.55*flop);nt+=1.;}
+       let floorVolume=desiredVolume*(.32-.04*flop);if(vol<floorVolume){inversion+=cap(p.w*g*((floorVolume-vol)/max(grad,1e-20)),.012);ni+=1.;}else{tet+=cap(p.w*g*((desiredVolume-vol)/max(den,1e-20)),.012)*(1.-.82*flop);nt+=1.;}
      }
    }
    let restRad=length(vec3<f32>(bitcast<f32>(m[h+4u]),bitcast<f32>(m[h+5u]),bitcast<f32>(m[h+6u])));let radial=p.xyz-stats[m[h]].center.xyz;let keep=memoryWeight(m[h]);let roundWeight=clamp((scale-1.)*.5,0.,1.)*u.v[24].z*.008*(1.-.8*flop)*(1.-.94*profile(m[h]).w)*(1.-.75*keep);let rounding=radial*(1.-restRad)*roundWeight;let rest=restVector(i)*scale;let b=stats[m[h]];let fit=b.rot0.xyz*rest.x+b.rot1.xyz*rest.y+b.rot2.xyz*rest.z;let memory=cap((b.center.xyz+fit-p.xyz)*(.20*keep),.012);var pressure=vec3<f32>(0.);if(flop>.001&&m[h+3u]!=0u){pressure=cap(volumeGradient(i,b.center.xyz)*p.w*b.pressure.x,b.pressure.y);}
