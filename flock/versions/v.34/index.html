@@ -279,7 +279,7 @@ function releasePairs(delta){
    const key=Math.min(i,j)+':'+Math.max(i,j),old=contactHistory.get(key),age=old&&time-old.last<.09?old.age+delta:0;contactHistory.set(key,{last:time,age});
    const sustained=rel<.055?clamp((age-.18)*.23,0,.16)*strength:0;
    if(rel<.012||sustained>0){const response=clamp(-rel*(1+bounce)*2,0,.09)+.014*strength+sustained,force=response*Math.min(x.mass,y.mass);addGrad(x.releaseForce,n,-force/x.mass);addGrad(y.releaseForce,n,force/y.mass);}
-   const overlap=clamp((x.r+y.r-l)/Math.max(.035,Math.min(x.r,y.r)*.34),0,1),closing=clamp(-rel/.14,0,1),load=clamp(overlap*.82+closing*.68,0,1);
+   const ox=Math.max(0,Math.min(A.hi[0],B.hi[0])-Math.max(A.lo[0],B.lo[0])),oy=Math.max(0,Math.min(A.hi[1],B.hi[1])-Math.max(A.lo[1],B.lo[1])),oz=Math.max(0,Math.min(A.hi[2],B.hi[2])-Math.max(A.lo[2],B.lo[2])),boxOverlap=clamp(Math.min(ox,oy,oz)/Math.max(.025,Math.min(x.r,y.r)*.22),0,1),radialOverlap=clamp((x.r+y.r-l)/Math.max(.035,Math.min(x.r,y.r)*.34),0,1),overlap=Math.max(boxOverlap,radialOverlap),closing=clamp(-rel/.14,0,1),load=clamp(overlap*.82+closing*.68,0,1);
    if(load>.018){addGrad(x.furContactDir,n,load);addGrad(y.furContactDir,n,-load);x.furContactStrength=Math.max(x.furContactStrength,load);y.furContactStrength=Math.max(y.furContactStrength,load);x.furImpact=Math.max(x.furImpact,closing);y.furImpact=Math.max(y.furImpact,closing);}
   }
  }
