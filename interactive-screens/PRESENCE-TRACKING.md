@@ -7,3 +7,7 @@ Pose inference is rate-limited to roughly 10 Hz combined and 15 Hz body-only, wi
 Manual QA: open each work, verify pointer baseline, enable each camera mode, check mirror, camera denial, stop/restart, switching works, fullscreen and two to six participants; verify simulation frame rate on target exhibition machine.
 
 1.2: hand library only loads in hand/combined modes; stable hand IDs for Flock, Pressure Field and Critical Mass; deferred model disposal when startup is cancelled.
+
+## Crowd 2.0
+
+Choose Crowd and set 2–32 visitors (default 16). COCO-SSD detects people in each camera zone, assigns anonymous geometry-only slots and gives each visitor a core interaction. A single-person MediaPipe IMAGE pose model runs on selected crops within an adaptive inference budget; fresh wrists add contacts. Dual mode treats the first two distinct cameras as non-overlapping left/right zones, not calibrated spatial fusion. Overlapping coverage may count people twice. Synthetic mode generates animated visitor geometry through the same association and artwork mapping, without webcam or model inference. The capacity is a target, not a measured detector count. Actual webcam performance, metric depth, calibrated overlapping camera fusion, worker inference and RTMPose are not implemented or verified here.
