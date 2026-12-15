@@ -412,7 +412,7 @@ const Rheon = (() => {
       if(o.collision!==false){
         // Iterate the final manifold after gel acceptance. A single projection can leave
         // a few vertices buried in a highly compliant neighbouring shell.
-        for(let contactPass=0;contactPass<3;contactPass++){
+        for(let contactPass=0;contactPass<8;contactPass++){
           for(const b of bodies)b._boundsDirty=true;
           const sorted=bodies.slice().sort((a,b)=>a.min[0]-b.min[0]);
           for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length;j++){if(sorted[j].min[0]>sorted[i].max[0]+.012)break;totalContacts+=solvePairContacts(sorted[i],sorted[j],Math.max(sorted[i].contactThickness,sorted[j].contactThickness)*1.35,resolvedContacts,true)}
