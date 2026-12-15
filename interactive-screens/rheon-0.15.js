@@ -337,6 +337,8 @@ const Rheon = (() => {
       const ea=candidates(a),eb=candidates(b);
       for(const x of ea)for(const y of eb)if(x.l.every((v,k)=>v<=y.h[k]+thickness&&x.h[k]+thickness>=y.l[k]))count+=solveEdgeEdge(a,b,x.e,y.e,thickness,contacts);
     }
+    // Convex support-plane fallback catches parallel face/face overlaps where no vertex or edge crosses another surface.
+    if(!count&&deepFallback&&(a.structure??0)<.90&&(b.structure??0)<.90)count+=solveSupportPlane(a,b,thickness,contacts);
     if(count){measure(a);measure(b);updateTriangleBounds(a);updateTriangleBounds(b)}return count;
   }
   function applyContactVelocity(contacts,friction,restitution){
