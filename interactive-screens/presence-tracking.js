@@ -1,4 +1,4 @@
-/* LifeAfterLogic / Aiming to Present — Presence tracking v2.0
+/* LifeAfterLogic / Aiming to Present — Presence tracking v2.1
    Camera ownership stays with the host artwork. No image recording or uploads. */
 (()=>{"use strict";
 const modes=[["hands","Hands"],["body","Full body"],["combined","Hands + body"],["presence","Presence"],["silhouette","Silhouette"],["motion","Motion"],["crowd","Crowd"]];
@@ -88,7 +88,7 @@ class PresenceTracking{
  }
  async send({image}){
   if(this.closed)return;if(this.hands)await this.hands.send({image});if(this.closed)return;
-  const t=now();if(this.crowd){this.crowd.tick(image,t);this.bodyPoints=this.crowd.contacts;this.lastPose=this.crowd.stamp;this.poseHz=this.crowd.hz;}if(this.pose&&t-this.lastPose>=(this.mode==="combined"?100:67)){
+  const t=now();if(this.crowd){this.crowd.tick(image,t);if(this.crowdRevision!==this.crowd.revision){this.crowdRevision=this.crowd.revision;this.oldContacts.clear();this.lastMappedPose=-Infinity}this.bodyPoints=this.crowd.contacts;this.lastPose=this.crowd.stamp;this.poseHz=this.crowd.hz;}if(this.pose&&t-this.lastPose>=(this.mode==="combined"?100:67)){
    const prev=this.lastPose;this.lastPose=t;const result=this.pose.detectForVideo(image,t);try{this.assign(result.landmarks||[],t,result.segmentationMasks||[])}finally{for(const m of result.segmentationMasks||[])m.close()}if(Number.isFinite(prev))this.poseHz=this.poseHz*.8+1000/Math.max(1,t-prev)*.2;
   }
   if(this.mode==="motion"&&t-this.lastPose>=67){const prev=this.lastPose;this.lastPose=t;this.motion(image,t);if(Number.isFinite(prev))this.poseHz=this.poseHz*.8+1000/Math.max(1,t-prev)*.2;}if(this.closed)return;this.cb?.({multiHandLandmarks:this.lastHands,multiHandedness:this.lastHandedness,handIds:this.handIds});
@@ -98,7 +98,7 @@ class PresenceTracking{
  mapBody(builder,mirror,stamp){
   if(this.lastMirror!==mirror){this.oldContacts.clear();this.lastMappedPose=-Infinity;this.lastMirror=mirror}
   if((!this.pose&&this.mode!=="motion"&&!this.crowd)||now()-this.lastPose>(this.crowd?950:300)){this.oldContacts.clear();return []}if(this.lastMappedPose===this.lastPose)return [...this.oldContacts.values()];this.lastMappedPose=this.lastPose;
-  const next=new Map();for(const q of this.bodyPoints){const old=this.oldContacts.get(q.key);const p=builder(mirror?1-q.x:q.x,q.y,old&&stamp-(old.time??old.stamp)<(this.crowd?950:250)?old:null,stamp,q.r,q);if(!p)continue;p.body=true;next.set(q.key,p)}this.oldContacts=next;return [...next.values()];
+  const next=new Map();for(const q of this.bodyPoints){const old=this.oldContacts.get(q.key),x=mirror?1-q.x:q.x,y=q.y,continuous=old&&stamp-(old.time??old.stamp)<(this.crowd?950:250)&&(!this.crowd||Math.hypot(x-old.crowdX,y-old.crowdY)<.13);const p=builder(x,y,continuous?old:null,stamp,q.r,q);if(!p)continue;p.body=true;if(this.crowd){p.crowd=true;p.crowdGain=q.gain;p.crowdX=x;p.crowdY=y;p.person=q.person;p.power=q.gain;const g=.65+.35*q.gain;for(const k of ["vx","vy","vz","turn"])if(Number.isFinite(p[k]))p[k]*=g}next.set(q.key,p)}this.oldContacts=next;return [...next.values()];
  }
  draw(){
   const canvas=document.getElementById("landmarks"),video=document.getElementById("camera");if(!canvas||!video)return;const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;if(!w||!h)return;

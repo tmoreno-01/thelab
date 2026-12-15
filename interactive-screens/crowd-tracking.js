@@ -1,4 +1,4 @@
-/* Crowd 2.0: local person detection, adaptive crop pose, synthetic test source. */
+/* Crowd 2.1: local person detection, adaptive crop pose, synthetic test source. */
 (()=>{"use strict";
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),limit=()=>clamp(Math.round(+$("lal-crowd-limit")?.value||16),2,32),source=()=>$("lal-crowd-source")?.value||"camera",valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.visibility??1)>.5;
 const links=[[0,11],[0,12],[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
@@ -24,7 +24,7 @@ async function acquire(constraints){
 let libraries;function script(src){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src;s.onload=resolve;s.onerror=()=>{s.remove();reject(Error("Crowd model dependency failed to load"))};document.head.append(s)})}
 function load(){if(!libraries)libraries=(async()=>{if(!window.tf)await script("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js");if(!window.cocoSsd)await script("https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js");await window.tf.ready();return window.cocoSsd})().catch(e=>{libraries=null;throw e});return libraries}
 class Crowd{
- constructor(){this.source=source();this.tracks=[];this.visible=[];this.contacts=[];this.stamp=-Infinity;this.lastStart=-Infinity;this.hz=0;this.detail=0;this.closed=false;this.running=null;this.budget=4;this.backend="";this.error=null}
+ constructor(){this.source=source();this.tracks=[];this.visible=[];this.contacts=[];this.stamp=-Infinity;this.lastStart=-Infinity;this.hz=0;this.detail=0;this.closed=false;this.running=null;this.budget=4;this.backend="";this.error=null;this.contactHistory=new Map();this.revision=0;this.capacity=limit()}
  async initialize(){if(this.source==="simulation"){this.backend="Synthetic / no camera";return}const lib=await load();if(this.closed)return;const det=await lib.load({base:"lite_mobilenet_v2"});if(this.closed){det.dispose();return}this.detector=det;this.backend="COCO-SSD / presence";try{const cdn="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14",{FilesetResolver,PoseLandmarker}=await import(cdn+"/vision_bundle.mjs"),files=await FilesetResolver.forVisionTasks(cdn+"/wasm");if(this.closed)return;const modelAssetPath="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",opts={baseOptions:{modelAssetPath,delegate:"GPU"},runningMode:"IMAGE",numPoses:1};let pose;try{pose=await PoseLandmarker.createFromOptions(files,opts)}catch{pose=await PoseLandmarker.createFromOptions(files,{...opts,baseOptions:{modelAssetPath,delegate:"CPU"}})}if(this.closed){pose.close();return}this.pose=pose;this.backend="COCO-SSD + crop pose"}catch(e){if(!this.closed)this.backend="COCO-SSD / pose unavailable"}}
  associate(ds,t,n=limit()){
  const fresh=ds.filter(d=>Number.isFinite(d.x)&&Number.isFinite(d.y)&&d.w>0&&d.h>0).sort((a,b)=>b.score-a.score).slice(0,n),old=this.tracks.filter(s=>t-s.seen<1000&&s.id<n),pairs=[],used=new Set(),matches=new Map(),ids=Array.from({length:n},(_,i)=>i);
@@ -33,7 +33,27 @@ class Crowd{
  this.visible=fresh.map((d,i)=>{const prev=matches.get(i);let id=prev?.id;if(id===undefined){id=ids.find(j=>!used.has(j)&&!old.some(s=>s.id===j))??ids.find(j=>!used.has(j));used.add(id)}const dt=Math.max(20,t-(prev?.seen??t)),a=prev?1-Math.exp(-dt/90):1,x=prev?prev.x+(d.x-prev.x)*a:d.x,y=prev?prev.y+(d.y-prev.y)*a:d.y,poseAt=prev?.poseAt??-Infinity;return {...d,x,y,id,seen:t,vx:prev?clamp((x-prev.x)/dt,-.002,.002):0,vy:prev?clamp((y-prev.y)/dt,-.002,.002):0,points:d.points||(prev?.points&&t-poseAt<650?prev.points.map(p=>({...p,x:p.x+x-prev.x,y:p.y+y-prev.y})):null),poseAt:d.points?t:poseAt}});
  this.tracks=this.visible.concat(old.filter(s=>!used.has(s.id)));return this.visible
  }
- publish(t){const contacts=[];for(const s of this.visible){const near=this.visible.filter(o=>o.id!==s.id&&Math.hypot(o.x-s.x,o.y-s.y)<Math.max(.055,s.w*1.8)).length,scale=clamp(.65+s.h*1.8+near*.055,.62,1.65),put=(k,p,r)=>{if(valid(p))contacts.push({key:"crowd:"+s.id+":"+k,person:s.id,x:clamp(p.x,0,1),y:clamp(p.y,0,1),r:r*scale})};put("core",{x:s.x,y:s.y},1.12);if(s.points&&t-s.poseAt<700)for(const k of [15,16])put(k,s.points[k],.68)}this.contacts=contacts;this.detail=this.visible.filter(s=>s.points&&t-s.poseAt<700).length;this.stamp=t}
+ publish(t){
+ const count=this.visible.length,contacts=[],next=new Map(),density=clamp(Math.sqrt(5/Math.max(5,count)),.42,1);
+ for(const s of this.visible){
+  const neighbors=this.visible.filter(o=>o.id!==s.id),distance=neighbors.length?Math.min(...neighbors.map(o=>Math.hypot((o.x-s.x)*1.4,o.y-s.y))):1;
+  const isolation=clamp(distance/.17,.45,1),size=clamp(.76+s.h*.36,.78,1.02),radius=clamp(size*density*isolation,.32,1);
+  const candidates=[{k:"core",p:{x:s.x,y:s.y},r:.72,base:.18}];
+  if(s.points&&t-s.poseAt<700)for(const k of [15,16]){const p=s.points[k];if(valid(p))candidates.push({k,p,r:.44,base:.07})}
+  const prepared=[];
+  for(const c of candidates){const {k,p}=c,key="crowd:"+s.id+":"+k;if(!valid(p))continue;const prev=this.contactHistory.get(key),dt=prev?Math.max(16,t-prev.t):0,jump=prev?Math.hypot(p.x-prev.x,p.y-prev.y):0;
+   const speed=prev&&dt<1000&&jump<.13?jump*1000/dt:0,activity=clamp((speed-.014)/.24,0,1),target=c.base+(k==="core"?.66:.78)*activity;
+   const gain=prev&&dt<1000&&jump<.13?prev.gain+(target-prev.gain)*(1-Math.exp(-dt/(target>prev.gain?100:180))):c.base;
+   const q={key,person:s.id,x:clamp(p.x,0,1),y:clamp(p.y,0,1),r:c.r*radius,gain:clamp(gain,0,1),activity};next.set(key,{x:p.x,y:p.y,t,gain:q.gain});prepared.push(q)
+  }
+  const core=prepared[0];if(!core)continue;
+  const wrists=prepared.slice(1).filter(q=>q.gain>.16&&Math.hypot((q.x-core.x)*1.4,q.y-core.y)>.022).sort((x,y)=>y.gain-x.gain);
+  // Each visitor has one bounded force budget, not three full-strength brushes.
+  const chosen=[core];if(wrists[0])chosen.push(wrists[0]);if(count<=8&&wrists[1]&&Math.hypot(wrists[1].x-wrists[0].x,wrists[1].y-wrists[0].y)>.045)chosen.push(wrists[1]);
+  const total=chosen.reduce((sum,q)=>sum+q.gain,0),budget=(.82+.18*isolation)*clamp(Math.pow(5/Math.max(5,count),.20),.64,1),normal=Math.min(1,budget/Math.max(.001,total));
+  for(const q of chosen){q.gain*=normal;contacts.push(q)}
+ }this.contactHistory=next;this.contacts=contacts;this.detail=this.visible.filter(s=>s.points&&t-s.poseAt<700).length;this.stamp=t
+ }
  async analyze(image,t){
  if(this.source==="simulation"){this.associate(synthetic(t,limit()),t);this.publish(t);return}
  const n=limit(),w=image.videoWidth||image.width,h=image.videoHeight||image.height;if(!w||!h||!this.detector)return;
@@ -45,10 +65,10 @@ class Crowd{
  for(const s of queue){if(this.closed||done>=this.budget||(done&&performance.now()-start>65))break;const side=Math.max(s.w*w,s.h*h)*1.18,ox=s.x*w-side/2,oy=s.y*h-side/2;ctx.fillStyle="#111";ctx.fillRect(0,0,256,256);ctx.drawImage(this.frame,ox,oy,side,side,0,0,256,256);try{const r=this.pose.detect(this.crop),pts=r.landmarks?.[0];if(pts){s.points=pts.map(p=>({...p,x:(ox+p.x*side)/w,y:(oy+p.y*side)/h}));s.poseAt=performance.now()}for(const m of r.segmentationMasks||[])m.close()}catch{this.backend="COCO-SSD / pose degraded"}done++}
  const elapsed=performance.now()-start;this.budget=clamp(this.budget+(elapsed>75?-1:elapsed<35?1:0),1,8);if(!this.closed)this.publish(performance.now())
  }
- tick(image,t){if(this.closed||this.running||t-this.lastStart<(this.source==="simulation"?40:150))return;const prev=this.lastStart;this.lastStart=t;if(Number.isFinite(prev))this.hz=this.hz*.8+200/Math.max(1,t-prev);if(this.source==="simulation"){this.associate(synthetic(t,limit()),t);this.publish(t);return}this.running=this.analyze(image,t).catch(e=>{if(!this.closed){this.error=e.message||String(e);this.visible=[];this.contacts=[];this.stamp=-Infinity}}).finally(()=>{this.running=null;if(this.closed)this.dispose()})}
+ tick(image,t){const capacity=limit();if(this.capacity!==capacity&&!this.running){this.capacity=capacity;this.revision++;this.contactHistory.clear();if(this.source==="simulation"){this.tracks=[];this.visible=[]}}if(this.closed||this.running||t-this.lastStart<(this.source==="simulation"?40:150))return;const prev=this.lastStart;this.lastStart=t;if(Number.isFinite(prev))this.hz=this.hz*.8+200/Math.max(1,t-prev);if(this.source==="simulation"){this.associate(synthetic(t,limit()),t);this.publish(t);return}this.running=this.analyze(image,t).catch(e=>{if(!this.closed){this.error=e.message||String(e);this.visible=[];this.contacts=[];this.stamp=-Infinity}}).finally(()=>{this.running=null;if(this.closed)this.dispose()})}
  draw(ctx,w,h,mirror){const xx=x=>(mirror?1-x:x)*w,yy=y=>y*h;ctx.save();ctx.lineWidth=Math.max(1,w/480);ctx.font=Math.max(9,w/95)+"px monospace";for(const s of this.visible){const l=mirror?1-s.x-s.w/2:s.x-s.w/2,top=s.y-s.h/2;ctx.strokeStyle=s.points?"#6aff9e":"#76c5b3";ctx.fillStyle=ctx.strokeStyle;ctx.strokeRect(l*w,top*h,s.w*w,s.h*h);ctx.fillText("P"+String(s.id+1).padStart(2,"0")+(s.points?" / POSE":" / FIELD"),l*w+3,Math.max(12,top*h-3));if(s.points&&performance.now()-s.poseAt<700){ctx.beginPath();for(const [a,b] of links)if(valid(s.points[a])&&valid(s.points[b])){ctx.moveTo(xx(s.points[a].x),yy(s.points[a].y));ctx.lineTo(xx(s.points[b].x),yy(s.points[b].y))}ctx.stroke()}ctx.beginPath();ctx.arc(xx(s.x),yy(s.y),3,0,Math.PI*2);ctx.fill()}ctx.restore()}
  dispose(){const d=this.detector,p=this.pose;this.detector=null;this.pose=null;try{d?.dispose()}finally{p?.close()}}
- async close(){this.closed=true;this.contacts=[];this.visible=[];if(!this.running)this.dispose()}
+ async close(){this.closed=true;this.contacts=[];this.visible=[];this.contactHistory.clear();if(!this.running)this.dispose()}
 }
 window.LALCrowd={Crowd,settings,acquire,synthetic,limit,source};
 })();
