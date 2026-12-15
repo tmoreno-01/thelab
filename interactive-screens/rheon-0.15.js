@@ -136,7 +136,7 @@ const Rheon = (() => {
   }
   // Shape matching uses an iteratively fitted proper rotation, not a world-aligned spring.
   function floppy(soft){const t=clamp((soft-.64)/.36,0,1);return t*t*(3-2*t)}
-  function retention(b,soft){const t=clamp((soft-.35)/.65,0,1);return (.22+.78*(b.structure||0))*(1-(.90-.22*(b.structure||0))*t*t)*(1-.57*floppy(soft))}
+  function retention(b,soft){const t=clamp((soft-.35)/.65,0,1);return (.22+.78*(b.structure||0))*(1-(.90-.22*(b.structure||0))*t*t)*(1-.92*floppy(soft))}
   function solveShapeMemory(b,soft){
     if(!b.inflatable)return;const p=b.pos,r=b.rest,c=b.center,sv=b.surfaceVertices,weight=retention(b,soft),strength=.28*weight;if(strength<.001)return;
     const A=[0,0,0,0,0,0,0,0,0];for(const v of sv){const k=v*3,x=p[k]-c[0],y=p[k+1]-c[1],z=p[k+2]-c[2];for(let j=0;j<3;j++){const w=r[k+j];A[j*3]+=x*w;A[j*3+1]+=y*w;A[j*3+2]+=z*w}}
