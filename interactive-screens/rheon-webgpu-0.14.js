@@ -224,7 +224,7 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}) {
      if(!hit){continue;}
      var inside=false;
      if(insideBox&&(dot(d,normal)<0.||min(bary.x,min(bary.y,bary.z))<.035||u.v[24].y>.5)){
-       inside=pointInside(p.xyz,first,count);
+       inside=pointInside(p.xyz,first,count);let side=dot(d,normal);if(sqrt(best)<margin*2.&&min(bary.x,min(bary.y,bary.z))>.035&&abs(side)>1e-7){inside=side<0.;}
      }
      let dist=sqrt(best);if(!inside&&dist>=margin){continue;}
      let nn=select(normal,d/max(dist,1e-9)*select(1.,-1.,inside),dist>1e-8);
