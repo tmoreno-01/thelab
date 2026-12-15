@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>Rheon WebGPU preflight</title>
+<h1>Rheon GPU smoke test</h1><pre id="status">Starting…</pre><canvas id="canvas" width="256" height="128"></canvas>
+<script type="module">
+import {createRheonGPU} from '../rheon-webgpu-0.14.js?v=3';
+const status=document.querySelector('#status'), canvas=document.querySelector('#canvas');
+function shell(x) {
+ const points=[-.08,-.06,-.04,.08,-.06,-.04,0,.08,-.04,0,0,.12];
+ const rest=Float32Array.from(points),pos=Float32Array.from(points.map((p,i)=>p+(i%3===0?x:0)));
+ const surface=[0,2,1,0,1,3,0,3,2,1,2,3], edges=[];
+ for(let a=0;a<4;a++)for(let b=a+1;b<4;b++)edges.push({a,b,rest:Math.hypot(...[0,1,2].map(k=>rest[a*3+k]-rest[b*3+k]))});
+ const volume=.16*.14*.16/6;
+ return {shell:{n:4,center:[x,0,0],scale:1,min:[x-.08,-.06,-.04],max:[x+.08,.08,.12],structure:1,surfaceVertices:[0,1,2,3],surfaceEdges:edges.map(e=>[e.a,e.b]),surface,edges,tets:Uint32Array.of(0,1,2,3),tetRest:[volume],pos,rest,meanRestRadius:.1,restVolume:volume,invMass:Float32Array.of(1,1,1,1)},skin:{offsets:Uint32Array.of(0,1,2,3,4),indices:Uint32Array.of(0,1,2,3),weights:Float32Array.of(1,1,1,1),faces:Uint32Array.from(surface)}};
+}
+const options={dt:1/60,time:0,wx:1,wy:.5,wz:.5,packing:1,idle:.5,pressure:1,rate:1,movement:1,mode:'both',viscosity:.2,soft:1.6,bulk:.3,reach:2,strength:1,iterations:2,strict:true};
+let engine;
+try{
+ const lost=[];
+ engine=await createRheonGPU(canvas,[shell(-.05),shell(.05)],error=>lost.push(error));
+ status.textContent='All compute and render pipelines compiled; testing frames on '+engine.adapterLabel;
+ for(const highQuality of [false,true]){
+  engine.resize(256,128,highQuality);
+  for(const soft of [.15,.6,1.1,1.7,2.2]){
+   engine.invalidate();
+   await engine.validateFirstFrame({...options,soft,highQuality},[{x:0,z:0,r:1}]);
+   if(lost.length)throw Error(lost.join('; '));
+  }
+ }
+ status.textContent='PASS: all 17 compute pipelines, render pipeline, and 10 GPU physics/render frame pairs; '+engine.adapterLabel;
+} catch(e) {status.textContent='FAIL: '+e.message;console.error(e);}
+</script>
