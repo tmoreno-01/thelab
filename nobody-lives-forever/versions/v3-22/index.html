@@ -98,7 +98,7 @@ function engine(seed,W=480,H=160){
  function other(e,id){return e.a===id?e.b:e.a}
  function mark(id){cells[id].dirty=true}
  function setLevel(e,level){if(level!==e.level){e.level=level;mark(e.a);mark(e.b);}}
- function restLevel(e,link){return link>0&&(e.key%100)<link*(e.cross?47:25)?1:0}
+ function restLevel(e,link){return link>0&&(e.key%100)<link*(e.cross?37:15)?1:0}
  function fire(c,phrase,hops,from=-1){
  if(c.event||bgClock-c.rest<.75)return false;
  const variety=material?.bgVar??1,mem=material?.bgMemory??.35,n=Math.max(4,Math.round(4+8*variety));
@@ -111,7 +111,7 @@ function engine(seed,W=480,H=160){
  function launch(){
  const available=cells.filter(c=>!c.event&&bgClock-c.rest>1.2);
  if(!available.length)return;
- const count=Math.min(available.length,Math.max(2,Math.round(cells.length/150)));
+ const count=Math.min(available.length,Math.max(2,Math.round(cells.length/105)));
  for(let j=0;j<count;j++){let best=-1,score=-1;
  for(let k=0;k<Math.min(12,available.length);k++){const idx=Math.floor(br()*available.length),c=available[idx],v=c.energy*.5+c.need*.2+br()*.55;if(v>score){best=idx;score=v;}}
  if(best<0)continue;const c=available.splice(best,1)[0],phrase={id:++phraseId,form:Math.floor(br()*12),life:3+Math.floor(br()*4)};
@@ -121,9 +121,9 @@ function engine(seed,W=480,H=160){
  function advance(dt){
  if(dt<=0)return;
  bgClock+=dt;const link=material?.bgLink??.8,sym=material?.bgSymbiosis??.85,mem=material?.bgMemory??.35;
- const limit=Math.max(8,Math.ceil(cells.length*.12));let live=0;
+ const limit=Math.max(8,Math.ceil(cells.length*.14));let live=0;
  for(const c of cells)if(c.event)live++;
- if((bgClock>=nextPhrase||epoch!==lastEpoch)&&live<limit){launch();nextPhrase=bgClock+1.3+br()*1.8;lastEpoch=epoch;}
+ if((bgClock>=nextPhrase||epoch!==lastEpoch)&&live<limit){launch();nextPhrase=bgClock+.95+br()*1.35;lastEpoch=epoch;}
  delta.fill(0);
  for(const e of edges){
  const a=cells[e.a],b=cells[e.b],f=cl((a.energy-b.energy+(b.need-a.need)*.22)*dt*sym*link*e.conductance*.08,-.025,.025);
@@ -147,7 +147,7 @@ function engine(seed,W=480,H=160){
  const options=c.edges.map(id=>edges[id]).filter(e=>e.id!==ev.from&&!cells[other(e,c.id)].event&&bgClock-cells[other(e,c.id)].rest>1.0);
  if(!options.length)continue;
  const rank=options.map(e=>({e,score:(e.cross?.44:0)+e.conductance*(.25+mem*.5)+cells[other(e,c.id)].need*.25+br()*.5})).sort((a,b)=>b.score-a.score);
- const n=rank.length>1&&br()<link*sym*.52?2:1;
+ const n=rank.length>1&&br()<link*sym*.62?2:1;
  for(let j=0;j<n;j++){const e=rank[j].e,to=other(e,c.id);if(pending.length>limit*2||br()>link*(e.cross?1:.88))continue;
  e.charge=Math.max(e.charge,.58);setLevel(e,Math.max(e.level,2));
  pending.push({to,edge:e.id,hops:ev.hops+1,phrase:{id:ev.id,form:(ev.form+(j?3:0)+(e.key%3))%12,life:ev.life},due:bgClock+.24+br()*.65+j*.28});if(j)branches++;
@@ -179,7 +179,7 @@ function engine(seed,W=480,H=160){
  // Asymmetric secondary construction, with actual spaces left undisturbed.
  if(mode>=9){const x0=w*(.12+((k>>6)%3)*.19);for(let y=h*.18;y<h*.68;y+=gy){const len=w*(.10+((Math.floor(y/gy)+k)%5)*.075);rect(x0,y,len,u,hi);}for(let x=w*.12;x<w*.87;x+=gx){const h1=h*(.08+((Math.floor(x/gx)+k)%4)*.08);rect(x,h*.74-h1,u,h1,mid);}}
  if(k%3===0){const yy=h*(.11+((k>>5)%4)*.18);for(let x=0;x<w*.32;x+=gx)rect(x,yy,u,h*.21,hi);}
- if(k%5===1){for(let y=0;y<h*.28;y+=gy)rect(w*.68,y,w*.32,u,mid);}if(k%7===0){rect(w*.59,h*.04,w*.41,h*.24,bg);rect(w*.62,h*.06,w*.035,h*.19,ink);}if(k%8===3){rect(0,h*.70,w*.26,h*.30,bg);rect(w*.03,h*.75,w*.13,h*.035,hi);}
+ if(k%5===1){for(let y=0;y<h*.28;y+=gy)rect(w*.68,y,w*.32,u,mid);}if(k%7===0){rect(w*.59,h*.04,w*.41,h*.24,bg);rect(w*.62,h*.06,w*.035,h*.19,ink);}if(k%8===3){rect(0,h*.70,w*.26,h*.30,bg);rect(w*.03,h*.75,w*.13,h*.035,hi);}if(k%6===0){rect(w*.68,h*.60,w*.32,h*.40,g.tone===0?0:1);rect(w*.68,h*.60,w*.07,h*.28,mid);}
  // A density-dependent second hierarchy, with stable seeded subdivision.
  // Depth is tied to raster area, not CSS size. More pixels create genuinely new structures.
  const detail=material?.bgDetail??1,level=detail<=0?0:cl(Math.floor(Math.log2(Math.max(1,Math.sqrt(P/60000)))+detail*1.5),0,5),minSize=Math.max(5,Math.round(10*scale)),seeded=(v)=>{v=Math.imul(v^(v>>>16),0x45d9f3b);v=Math.imul(v^(v>>>16),0x45d9f3b);return (v^(v>>>16))>>>0};
@@ -222,8 +222,8 @@ function engine(seed,W=480,H=160){
  const ox=cl(cx-(bw>>1),x+u,x+w-u),oy=cl(cy-(bh>>1),y+u,y+h-u);
  // Internal primitives have fixed anchor points. Activity changes their form, extent and negative space.
  // Some cells are intentionally quiet, preventing a screen-wide moving grid.
- if(stage>0||(key%7<2&&detail>.25)){
- const z=bright,sub=shadow,edge=u,part=stage===0?.42:.47+stage*.12,fw=Math.max(u*2,Math.round(bw*part)),fh=Math.max(u*2,Math.round(bh*part));
+ if(stage>0||(key%7===0&&detail>.25)){
+ const z=stage===0?(base<3?Math.min(4,base+2):Math.max(2,base-2)):bright,sub=shadow,edge=u,part=stage===0?.42:.47+stage*.12,fw=Math.max(u*2,Math.round(bw*part)),fh=Math.max(u*2,Math.round(bh*part));
  if(form===0){rect(ox,oy,fw,edge,z);rect(ox,oy,edge,fh,z);rect(ox+fw*.58,oy+fh*.34,fw*.42,fh*.50,sub);}
  else if(form===1){rect(ox,oy,fw*.36,fh,z);for(let j=0;j<2+stage;j++)rect(ox+fw*.25,oy+j*fh/(2+stage),fw*(.4+(j%2)*.25),edge,z);}
  else if(form===2){rect(ox,oy,fw,fh,z);rect(ox+edge,oy+edge,Math.max(1,fw-edge*2),Math.max(1,fh-edge*2),sub);rect(ox+fw*.42,oy,edge,fh*.64,base);}
@@ -243,7 +243,7 @@ function engine(seed,W=480,H=160){
  // It enters the interior perpendicularly, never runs along a section boundary.
  if(link>0)for(const id of c.edges){const e=edges[id],level=e.level;if(!level)continue;
  const span=e.hi-e.lo,center=Math.round(e.lo+span*(.36+((e.key>>>8)%29)/100)),thickness=cl(Math.round(span*(.12+level*.10)),1,Math.max(1,Math.floor(span*.66))),lo=cl(center-(thickness>>1),e.lo,e.hi-thickness),hi=lo+thickness;
- const tone=e.ink,inner=tone>=4?1:5;
+ const mean=Math.round((cells[e.a].baseTone+cells[e.b].baseTone)*.5),tone=level===1?cl(mean+(e.ink>=4?1:-1),1,5):e.ink,inner=tone>=4?1:5;
  if(e.axis===0){const left=c.x+c.w===e.line,dir=left?-1:1,depth=Math.max(1,Math.round(w*(.13+level*.10))),end=e.line+dir*depth,neck=Math.max(1,Math.round(thickness*.55)),hub=cl(cy,y+1,y+h-1);
  rect(Math.min(e.line,end),lo,depth,thickness,tone);
  if(level>=2){const ix=left?end:end-neck,sy=Math.min(center,hub);rect(ix,sy,neck,Math.max(neck,Math.abs(hub-center)+neck),tone);rect(left?ix-neck:ix+neck,hub-neck/2,neck*2,neck,tone);if(thickness>=7&&level===3)rect(Math.min(e.line,end),lo+Math.floor(thickness*.37),depth,Math.max(1,Math.floor(thickness*.20)),inner);}
@@ -275,7 +275,7 @@ function engine(seed,W=480,H=160){
  function snapshot(){return {W,H,rs,gene:{...gene},sources:sources.map(o=>({...o})),pulses:pulses.map(o=>({...o})),history,tick,bgClock,bgRandom,nextPhrase,phraseId,transmissions,crossTransmissions,completed,branches,mutualExchanges,recurrences,graph:{map:cellMap.slice(),cells:cells.map(c=>({form:c.form,remembered:c.remembered,energy:c.energy,need:c.need,rest:c.rest,stage:c.stage,event:c.event?{...c.event,from:-1}:null})),edges:edges.map(e=>({a:e.a,b:e.b,charge:e.charge,uses:e.uses,conductance:e.conductance}))},epoch,mode,nextEvent,changes,collisions,stitches,couplings,goal,palette,drive,screen,pigment,memory,wave,wavePrev,scar,state,tension}}
  function restore(q){const sx=W/q.W,sy=H/q.H,copy=(src,dst,pixel=false)=>resampleField(src,pixel?q.W:q.W/4,pixel?q.H:q.H/4,dst,pixel?W:C,pixel?H:R);rs=q.rs;bgClock=q.bgClock??0;bgRandom=q.bgRandom??bgRandom;nextPhrase=q.nextPhrase??bgClock+1;phraseId=q.phraseId??0;transmissions=q.transmissions??0;crossTransmissions=q.crossTransmissions??0;completed=q.completed??0;branches=q.branches??0;mutualExchanges=q.mutualExchanges??0;recurrences=q.recurrences??0;
  if(q.graph){const oldC=q.W/4,oldR=q.H/4,oldIds=new Uint16Array(cells.length),edgeState=new Map(q.graph.edges.map(e=>[Math.min(e.a,e.b)+":"+Math.max(e.a,e.b),e]));
- for(const c of cells){const ox=cl(Math.floor(c.cx/W*oldC),0,oldC-1),oy=cl(Math.floor(c.cy/H*oldR),0,oldR-1),id=q.graph.map[oy*oldC+ox],old=q.graph.cells[id];oldIds[c.id]=id;if(old)Object.assign(c,old,{event:old.event?{...old.event,from:-1}:null,dirty:true});}
+ const claimed=new Set();for(const c of cells){const ox=cl(Math.floor(c.cx/W*oldC),0,oldC-1),oy=cl(Math.floor(c.cy/H*oldR),0,oldR-1),id=q.graph.map[oy*oldC+ox],old=q.graph.cells[id];oldIds[c.id]=id;if(old){const keep=old.event&&!claimed.has(id);if(keep)claimed.add(id);Object.assign(c,old,{stage:keep?old.stage:0,event:keep?{...old.event,from:-1}:null,dirty:true});}}
  for(const e of edges){const a=oldIds[e.a],b=oldIds[e.b],old=edgeState.get(Math.min(a,b)+":"+Math.max(a,b));if(old){e.charge=old.charge;e.uses=old.uses;e.conductance=old.conductance;}}
  }
  lastEpoch=q.epoch??0;forceRaster=true;gene={...q.gene};sources=q.sources.map(o=>({...o,x:cl(o.x*sx,9,C-10),y:cl(o.y*sy,7,R-8),ox:cl(o.ox*sx,9,C-10),oy:cl(o.oy*sy,7,R-8)}));pulses=q.pulses.map(o=>({...o,x:cl(o.x*sx,0,C-1),y:cl(o.y*sy,0,R-1)}));
