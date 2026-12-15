@@ -1,7 +1,7 @@
-/* LifeAfterLogic / Aiming to Present — Presence tracking v1.2
+/* LifeAfterLogic / Aiming to Present — Presence tracking v2.0
    Camera ownership stays with the host artwork. No image recording or uploads. */
 (()=>{"use strict";
-const modes=[["hands","Hands"],["body","Full body"],["combined","Hands + body"],["presence","Presence"],["silhouette","Silhouette"],["motion","Motion"]];
+const modes=[["hands","Hands"],["body","Full body"],["combined","Hands + body"],["presence","Presence"],["silhouette","Silhouette"],["motion","Motion"],["crowd","Crowd"]];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const links=[[0,7],[0,8],[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[27,31],[24,26],[26,28],[28,32]];
 const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.visibility??1)>.52&&(p.presence??1)>.45&&p.x>-.08&&p.x<1.08&&p.y>-.08&&p.y<1.08;
@@ -14,7 +14,7 @@ function install(){
  const label=document.createElement("label");label.className="lal-tracking-mode";const title=document.createElement("span");title.textContent="Tracking";const select=document.createElement("select");select.id="lal-tracking-mode";select.setAttribute("aria-label","Tracking mode");
  for(const [value,text] of modes){const o=document.createElement("option");o.value=value;o.textContent=text;select.append(o)}
  try{select.value=sessionStorage.getItem("lal-tracking-mode")||"hands"}catch{}if(!select.value)select.value="hands";
- label.append(title,select);cam.after(label);
+ label.append(title,select);cam.after(label);window.LALCrowd?.settings(label,select);
  const update=()=>{const t=cam.textContent;select.disabled=/cancel|disable|stop|starting|loading/i.test(t);if(!select.disabled&&/enable hand tracking/i.test(t))cam.textContent="Enable tracking";};
  select.addEventListener("change",()=>{try{sessionStorage.setItem("lal-tracking-mode",select.value)}catch{}});
  new MutationObserver(update).observe(cam,{childList:true,characterData:true,subtree:true,attributes:true});update();
@@ -26,6 +26,7 @@ class PresenceTracking{
  onResults(cb){this.cb=cb}
  async initialize(){
   this.initializing=true;try{
+  if(this.mode==='crowd'){if(!window.LALCrowd)throw Error('Crowd module unavailable');this.crowd=new window.LALCrowd.Crowd();await this.crowd.initialize();return}
   const handEnabled=this.mode==="hands"||this.mode==="combined",bodyEnabled=this.mode!=="hands"&&this.mode!=="motion";
   if(handEnabled){const h=new window.Hands(this.config);this.hands=h;h.setOptions({...this.options,maxNumHands:this.mode==="combined"?6:8});h.onResults(r=>{if(!this.closed)this.assignHands(r,now())});await h.initialize();if(this.closed)return}
   if(bodyEnabled){
@@ -87,28 +88,29 @@ class PresenceTracking{
  }
  async send({image}){
   if(this.closed)return;if(this.hands)await this.hands.send({image});if(this.closed)return;
-  const t=now();if(this.pose&&t-this.lastPose>=(this.mode==="combined"?100:67)){
+  const t=now();if(this.crowd){this.crowd.tick(image,t);this.bodyPoints=this.crowd.contacts;this.lastPose=this.crowd.stamp;this.poseHz=this.crowd.hz;}if(this.pose&&t-this.lastPose>=(this.mode==="combined"?100:67)){
    const prev=this.lastPose;this.lastPose=t;const result=this.pose.detectForVideo(image,t);try{this.assign(result.landmarks||[],t,result.segmentationMasks||[])}finally{for(const m of result.segmentationMasks||[])m.close()}if(Number.isFinite(prev))this.poseHz=this.poseHz*.8+1000/Math.max(1,t-prev)*.2;
   }
   if(this.mode==="motion"&&t-this.lastPose>=67){const prev=this.lastPose;this.lastPose=t;this.motion(image,t);if(Number.isFinite(prev))this.poseHz=this.poseHz*.8+1000/Math.max(1,t-prev)*.2;}if(this.closed)return;this.cb?.({multiHandLandmarks:this.lastHands,multiHandedness:this.lastHandedness,handIds:this.handIds});
-  if(this.pose||this.mode==="motion"){this.draw();const state=document.getElementById("trackingState"),stats=document.getElementById("trackingStats");const n=this.poses.length,h=this.lastHands.length;const label=n+" "+(n===1?"person":"people")+(this.hands?" · "+h+" hands":"");if(state){state.textContent=this.mode==="motion"?(this.bodyPoints.length?this.bodyPoints.length+" motion zones active":"Camera active — waiting for movement"):n||h?label+" tracked":"Camera active — enter the frame";state.dataset.active=String(!!(n||h||this.bodyPoints.length))}if(stats)stats.textContent=(this.mode==="motion"?"Motion field":"Up to 6 people")+" · "+Math.round(this.poseHz)+" tracking fps · local processing";}
+  if(this.crowd){this.draw();const s=document.getElementById("trackingState"),stats=document.getElementById("trackingStats"),n=this.crowd.visible.length;if(s){s.textContent=this.crowd.error?"Crowd tracking error: "+this.crowd.error:(this.crowd.source==="simulation"?"SIMULATED · ":"")+n+" / "+window.LALCrowd.limit()+" visitors · "+this.crowd.detail+" poses";s.dataset.active=String(n>0)}if(stats)stats.textContent=this.crowd.backend+" · "+Math.round(this.crowd.hz)+" updates/s";}else if(this.pose||this.mode==="motion"){this.draw();const state=document.getElementById("trackingState"),stats=document.getElementById("trackingStats");const n=this.poses.length,h=this.lastHands.length;const label=n+" "+(n===1?"person":"people")+(this.hands?" · "+h+" hands":"");if(state){state.textContent=this.mode==="motion"?(this.bodyPoints.length?this.bodyPoints.length+" motion zones active":"Camera active — waiting for movement"):n||h?label+" tracked":"Camera active — enter the frame";state.dataset.active=String(!!(n||h||this.bodyPoints.length))}if(stats)stats.textContent=(this.mode==="motion"?"Motion field":"Up to 6 people")+" · "+Math.round(this.poseHz)+" tracking fps · local processing";}
   else{const stats=document.getElementById("trackingStats");if(stats)stats.textContent=stats.textContent.replace("/ 2 hands","/ 8 hands")}
  }
  mapBody(builder,mirror,stamp){
   if(this.lastMirror!==mirror){this.oldContacts.clear();this.lastMappedPose=-Infinity;this.lastMirror=mirror}
-  if((!this.pose&&this.mode!=="motion")||now()-this.lastPose>300){this.oldContacts.clear();return []}if(this.lastMappedPose===this.lastPose)return [...this.oldContacts.values()];this.lastMappedPose=this.lastPose;
-  const next=new Map();for(const q of this.bodyPoints){const old=this.oldContacts.get(q.key);const p=builder(mirror?1-q.x:q.x,q.y,old&&stamp-(old.time??old.stamp)<250?old:null,stamp,q.r,q);if(!p)continue;p.body=true;next.set(q.key,p)}this.oldContacts=next;return [...next.values()];
+  if((!this.pose&&this.mode!=="motion"&&!this.crowd)||now()-this.lastPose>(this.crowd?950:300)){this.oldContacts.clear();return []}if(this.lastMappedPose===this.lastPose)return [...this.oldContacts.values()];this.lastMappedPose=this.lastPose;
+  const next=new Map();for(const q of this.bodyPoints){const old=this.oldContacts.get(q.key);const p=builder(mirror?1-q.x:q.x,q.y,old&&stamp-(old.time??old.stamp)<(this.crowd?950:250)?old:null,stamp,q.r,q);if(!p)continue;p.body=true;next.set(q.key,p)}this.oldContacts=next;return [...next.values()];
  }
  draw(){
   const canvas=document.getElementById("landmarks"),video=document.getElementById("camera");if(!canvas||!video)return;const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;if(!w||!h)return;
-  const mirror=!video.classList.contains("unmirrored"),x=p=>(mirror?1-p.x:p.x)*w,y=p=>p.y*h;
+  const mirror=!video.classList.contains("unmirrored");if(this.crowd){ctx.clearRect(0,0,w,h);this.crowd.draw(ctx,w,h,mirror);return}const x=p=>(mirror?1-p.x:p.x)*w,y=p=>p.y*h;
   ctx.save();ctx.strokeStyle="#39ff88";ctx.fillStyle="#b2ffb9";ctx.lineWidth=Math.max(1.4,w/280);ctx.lineCap="round";ctx.shadowBlur=0;
   for(const s of this.poses){const p=s.points;ctx.beginPath();for(const [a,b] of links)if(valid(p[a])&&valid(p[b])){ctx.moveTo(x(p[a]),y(p[a]));ctx.lineTo(x(p[b]),y(p[b]))}ctx.stroke();for(const q of p)if(valid(q)){ctx.beginPath();ctx.arc(x(q),y(q),Math.max(1.8,w/240),0,Math.PI*2);ctx.fill()}ctx.font=Math.max(9,w/45)+"px monospace";ctx.fillText("P"+String(s.id+1).padStart(2,"0"),x(s),y(s)-10)}
   if(this.mode==="motion"||this.mode==="silhouette"){ctx.strokeStyle="#39ff88";ctx.fillStyle="#39ff8833";for(const q of this.bodyPoints){const r=clamp(q.r*9,5,20);ctx.beginPath();ctx.arc(x(q),y(q),r,0,Math.PI*2);ctx.fill();ctx.stroke()}}
   ctx.restore();
  }
- async release(){const h=this.hands,p=this.pose;this.hands=null;this.pose=null;try{if(p)p.close()}finally{if(h)await h.close()}}
+ async release(){const crowd=this.crowd;this.crowd=null;if(crowd)await crowd.close();const h=this.hands,p=this.pose;this.hands=null;this.pose=null;try{if(p)p.close()}finally{if(h)await h.close()}}
  async close(){if(this.closed)return;this.closed=true;this.oldContacts.clear();this.bodyPoints=[];this.poses=[];this.handSlots=[];this.lastHands=[];this.motionFrame=null;if(!this.initializing)await this.release()}
 }
 window.LALTracking=PresenceTracking;
+window.LALTracking.acquireCamera=constraints=>window.LALCrowd?window.LALCrowd.acquire(constraints):navigator.mediaDevices.getUserMedia(constraints);
 })();
