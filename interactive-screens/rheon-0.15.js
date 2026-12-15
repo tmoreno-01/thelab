@@ -232,7 +232,7 @@ const Rheon = (() => {
     let best=null;for(let j=0;j<triangles.length;j++){const tri=triangles[j];if(skip&&skip(tri))continue;const candidate=contactCandidate(A,vertex,B,tri);if(candidate&&(!best||candidate.dist<best.dist))best=candidate;}
     if(!best)return 0;const k=vertex*3,inside=A===B?best.dx*best.nx+best.dy*best.ny+best.dz*best.nz<0:pointInside(B,A.pos[k],A.pos[k+1],A.pos[k+2]);
     if(A===B){if(best.dist>=thickness)return 0;const d=Math.max(EPS,best.dist);const old=A.prev,bar=best.bary,ia=best.ia,ib=best.ib,ic=best.ic,ox=old[k]-(old[ia]*bar[0]+old[ib]*bar[1]+old[ic]*bar[2]),oy=old[k+1]-(old[ia+1]*bar[0]+old[ib+1]*bar[1]+old[ic+1]*bar[2]),oz=old[k+2]-(old[ia+2]*bar[0]+old[ib+2]*bar[1]+old[ic+2]*bar[2]);if(best.dist>EPS){const sign=ox*best.dx+oy*best.dy+oz*best.dz<0?-1:1;best.nx=best.dx/d*sign;best.ny=best.dy/d*sign;best.nz=best.dz/d*sign;}return applyVertexTriangle(best,thickness-best.dist,contacts,thickness)}
-    if(inside){if(best.dist<1e-6)return 0;return applyVertexTriangle(best,best.dist+thickness,contacts,thickness)}
+    if(inside){if(best.dist<1e-6)return 0;best.nx=-best.dx/best.dist;best.ny=-best.dy/best.dist;best.nz=-best.dz/best.dist;return applyVertexTriangle(best,best.dist+thickness,contacts,thickness)}
     if(best.dist>=thickness)return 0;if(best.dist>EPS){best.nx=best.dx/best.dist;best.ny=best.dy/best.dist;best.nz=best.dz/best.dist}
     return applyVertexTriangle(best,thickness-best.dist,contacts,thickness);
   }
@@ -272,7 +272,7 @@ const Rheon = (() => {
       if(!best||dist<best.dist)best={tri,bary,nx,ny,nz,dist,dx,dy,dz};
     }
     if(!best)return 0;const inside=(best.dx*(x-B.center[0])+best.dy*(y-B.center[1])+best.dz*(z-B.center[2]))<0;if(!inside&&best.dist>=thickness)return 0;if(inside&&best.dist<1e-6)return 0;
-    let nx=best.nx,ny=best.ny,nz=best.nz,penetration;if(inside)penetration=best.dist+thickness;else{if(best.dist>EPS){nx=best.dx/best.dist;ny=best.dy/best.dist;nz=best.dz/best.dist}penetration=thickness-best.dist}
+    let nx=best.nx,ny=best.ny,nz=best.nz,penetration;if(inside){nx=-best.dx/Math.max(best.dist,EPS);ny=-best.dy/Math.max(best.dist,EPS);nz=-best.dz/Math.max(best.dist,EPS);penetration=best.dist+thickness}else{if(best.dist>EPS){nx=best.dx/best.dist;ny=best.dy/best.dist;nz=best.dz/best.dist}penetration=thickness-best.dist}
     const barA=[1/3,1/3,1/3],barB=best.bary,wA=faceA.map(v=>A.invMass[v]),wB=best.tri.map(v=>B.invMass[v]),den=wA[0]/9+wA[1]/9+wA[2]/9+barB[0]*barB[0]*wB[0]+barB[1]*barB[1]*wB[1]+barB[2]*barB[2]*wB[2];if(den<EPS)return 0;
     const dl=Math.min(penetration,thickness*.45)/den;for(let i=0;i<3;i++){const k=ids[i],w=wA[i]/3;p[k]+=nx*dl*w;p[k+1]+=ny*dl*w;p[k+2]+=nz*dl*w}
     const q=B.pos;for(let i=0;i<3;i++){const k=best.tri[i]*3,w=barB[i]*wB[i];q[k]-=nx*dl*w;q[k+1]-=ny*dl*w;q[k+2]-=nz*dl*w}
