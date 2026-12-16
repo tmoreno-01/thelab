@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8"><title>Rheon · Living jelly response</title>
+<canvas width="120" height="60"></canvas><pre id="status"></pre><script type="module">
+import Rheon from '../rheon-0.15.js?v=1';
+import {createRheonGPU} from '../rheon-webgpu-0.18.js?v=1';
+const status=document.querySelector('#status'),canvas=document.querySelector('canvas');
+try{
+const TAU=2*Math.PI;
+let NX=12,NY=11,NODE=110;const LAY=6,topologyLevels=[[12,11],[20,17],[28,23],[36,29]];
+const vec=(x=0,y=0,z=0)=>[x,y,z],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>Math.hypot(...a),unit=a=>{let l=norm(a)||1;return a.map(x=>x/l)},mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+let grid,dirs,faces,neighbors,inc;
+function buildTopology(nx,ny){NX=nx;NY=ny;NODE=NX*(NY-2)+2;grid=new Int32Array(NX*NY);dirs=[vec(0,1,0)];faces=[];neighbors=[];inc=[];
+for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){let i=y*NX+x;if(y===0)grid[i]=0;else if(y===NY-1)grid[i]=NODE-1;else{grid[i]=dirs.length;let t=y*Math.PI/(NY-1),p=x*TAU/NX;dirs.push(vec(Math.sin(t)*Math.cos(p),Math.cos(t),Math.sin(t)*Math.sin(p)))}}
+dirs.push(vec(0,-1,0));
+for(let y=0;y<NY-1;y++)for(let x=0;x<NX;x++){let a=grid[y*NX+x],b=grid[y*NX+(x+1)%NX],c=grid[(y+1)*NX+x],d=grid[(y+1)*NX+(x+1)%NX];for(let tri of [[a,b,c],[d,c,b]]){if(new Set(tri).size!==3)continue;if(dot(dirs[tri[0]],cross(dirs[tri[1]],dirs[tri[2]]))<0)tri=[tri[0],tri[2],tri[1]];faces.push(tri)}}
+for(let i=0;i<NODE;i++){neighbors.push([]);inc.push([])}
+for(let t=0;t<faces.length;t++){const a=faces[t];for(let k=0;k<3;k++){let i=a[k],j=a[(k+1)%3],l=a[(k+2)%3];inc[i].push([t,j,l]);for(const n of [j,l])if(!neighbors[i].includes(n))neighbors[i].push(n)}}
+}
+buildTopology(12,11);
+const NN=NODE*2+1,CENTRE=NN-1,tet=[];
+for(const tri of faces){const [a,b,c]=tri.slice().sort((x,y)=>x-y),A=a+NODE,B=b+NODE,C=c+NODE;tet.push([a,b,c,C],[a,b,B,C],[a,A,B,C],[A,B,C,CENTRE])}
+const points=Float32Array.from([...dirs,...dirs.map(p=>mul(p,.48)),vec()].flat(),x=>x*.12);
+const triangles=faces.flat(),indices=Uint32Array.from(tet.flat());
+// Normalised width measured at 60 Hz in the original Living jelly material.
+// The rest geometry and impulsive, volume-neutral initial strain are identical.
+const reference=[0.95138, 0.90681, 0.86825, 0.837, 0.81391, 0.79932, 0.79314, 0.79504, 0.80501, 0.82308, 0.84878, 0.88124, 0.91903, 0.96024, 1.00283, 1.04471, 1.08392, 1.11884, 1.14801, 1.17038, 1.18516, 1.19196, 1.19077, 1.18173, 1.16541, 1.14263, 1.11454, 1.08251, 1.04813, 1.01303, 0.97882, 0.94692, 0.91853, 0.89474, 0.87623, 0.86357, 0.85692, 0.85631, 0.86164, 0.87259, 0.88871, 0.90934, 0.93362, 0.9605, 0.98877, 1.01715, 1.04433, 1.06913, 1.09046, 1.1075, 1.11959, 1.12634, 1.12755, 1.12329, 1.11389, 1.09993, 1.08218, 1.06152, 1.03892, 1.01542];
+const rheon=[];
+function width(a,stride){const x=Array.from({length:NODE},(_,i)=>a[stride*i]);return (Math.max(...x)-Math.min(...x))/.24}
+
+const shell=Rheon.createBody(points,indices,triangles);
+const velocity=points.map((x,i)=>x*(i%3===0?-3:1.5));
+const engine=await createRheonGPU(null,[{shell,velocity}],e=>console.error(e));
+const opts={dt:1/60,wx:1,wy:1,wz:.6,soft:3.3,bulk:.45,viscosity:.10,spin:.2,friction:.012,drag:.08,release:.8,rebound:.8,iterations:6,strict:false,jelly:1.15};
+for(let frame=0;frame<60;frame++){
+ const a=await engine.step(opts);
+ if(!a.every(Number.isFinite))throw Error('Nonfinite');
+ rheon.push(+width(a,6).toFixed(5));
+}
+engine.destroy();
+const min=Math.min(...rheon),max=Math.max(...rheon);
+const squash=rheon.indexOf(min)+1,rebound=rheon.indexOf(max)+1;
+const rms=Math.sqrt(rheon.reduce((err,x,i)=>err+(x-reference[i])**2,0)/60);
+const result=JSON.stringify({min,max,squash,rebound,rms});
+if(Math.abs(min-.79314)>.016||Math.abs(max-1.19196)>.016||Math.abs(squash-7)>1||Math.abs(rebound-22)>1||rms>.03)throw Error(result);
+status.textContent='PASS '+result;
+}catch(e){status.textContent='FAIL '+e.message;console.error(e)}
+</script>
