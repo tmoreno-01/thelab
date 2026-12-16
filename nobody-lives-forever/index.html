@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nobody Lives Forever — LifeAfterLogic Lab</title><style>:root{color-scheme:dark;font-family:Arial,Helvetica,sans-serif;--paper:#0c0c0e;--ink:#eeece4;--muted:#90908b;--line:#303034}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}a{color:inherit;text-decoration:none}header{display:flex;justify-content:space-between;align-items:center;padding:18px clamp(16px,3vw,42px);border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.12em}header strong{font-size:19px;letter-spacing:-.8px}main{max-width:none;margin:auto;padding:clamp(8px,1.15vw,20px)}.head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:6px 0 14px;flex-wrap:wrap}.eyebrow,.status{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}h1{font-size:clamp(26px,3.8vw,48px);font-weight:500;letter-spacing:-.06em;margin:5px 0 0}.stage{position:relative;height:clamp(360px,78dvh,980px);min-height:360px;background:#09090b;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #202024}.stage canvas{width:100%;height:100%;object-fit:fill;image-rendering:pixelated;display:block;touch-action:pan-y}.stage:fullscreen,.stage.expanded{width:100vw;height:100dvh;aspect-ratio:auto;border:0}.stage.expanded{position:fixed;inset:0;z-index:10}.locked{overflow:hidden}.full{position:absolute;bottom:8px;right:8px;opacity:.85}.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.actions{display:flex;gap:7px;flex-wrap:wrap}button,select,.version{font:inherit;font-size:12px;color:var(--ink);background:#161618;border:1px solid var(--line);min-height:44px;padding:9px 12px;cursor:pointer}button:hover,.version:hover{border-color:#eee}details{margin:14px 0 0}summary{cursor:pointer;font-size:12px;color:var(--muted);padding:10px 0}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;padding:12px 0 18px}.controls label{display:flex;flex-direction:column;gap:7px;font-size:11px;color:var(--muted)}.controls input{width:100%;accent-color:#e6e2d4}.controls select{width:100%}.controls output{color:var(--ink)}.description{max-width:620px;font-size:14px;color:#aaa9a2;line-height:1.6;margin:27px 0 48px}.versions{border-top:1px solid var(--line);padding:18px 0 0}.version{display:inline-flex;align-items:center;margin:5px 3px 5px 0}.version[aria-current=page]{background:var(--ink);color:var(--paper)}.note{font-size:11px;color:var(--muted);line-height:1.6;margin-top:10px}@media(max-width:620px){.stage{height:72dvh;min-height:280px}.full{min-height:32px;font-size:10px;padding:5px 8px;right:3px;bottom:3px}.head{align-items:start}.status{width:100%}.description{margin-bottom:25px}} .gesture-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.gesture-bar button{min-height:29px;padding:5px 9px;font-size:11px}.tracking-panel{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin:8px 0}.tracking-panel[hidden]{display:none}.camera-box{position:relative;width:min(100%,200px);aspect-ratio:4/3;background:#111;overflow:hidden}.camera-box video,.camera-box canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}.camera-box video{transform:scaleX(-1)}.camera-box video.unmirrored{transform:none}.tracking-info{display:grid;gap:4px;font-size:11px;color:#aaa}.tracking-info strong[data-active=true]{color:#39ff88}.stage canvas{touch-action:none;cursor:crosshair}.stage:fullscreen canvas,.stage.expanded canvas{cursor:none}.stage:fullscreen .full,.stage.expanded .full{opacity:0}.stage:fullscreen:hover .full,.stage.expanded:hover .full,.full:focus-visible{opacity:1}.head{margin:2px 0 8px}.bar{padding:5px 0}.bar button{min-height:29px;font-size:11px;padding:5px 9px}details{margin:6px 0}.controls label{min-width:0}.description{margin:15px 0 25px}</style><link rel="stylesheet" href="../interactive-screens/ui.css?v=5"></head><body class="screens-ui" data-artwork="nobody-lives-forever"><header><a href="../"><strong>LifeAfterLogic</strong></a><a href="../">BACK TO LAB</a></header><main><div class="head"><div><div class="eyebrow">V3-24 / REALTIME / FINE REGISTER</div><h1>Nobody Lives Forever</h1></div><div class="status" id="status">Polyphony / 000</div></div><div class="stage" id="stage" data-responsive-frame><canvas id="art" width="480" height="160" aria-label="A connected field of graphic forms that reorganises in response to gestures"></canvas><button class="full" id="full">Fullscreen</button></div><div class="bar"><div class="actions"><button id="pause">Pause</button><button id="restart">New world</button><button id="phase">Trigger event</button></div><div class="status" id="detail"></div></div><div class="gesture-bar"><button id="cam">Enable tracking</button><button id="mirror" aria-pressed="true">Mirror: on</button><button id="clearGesture">Clear imprints</button><span class="status" id="gestureStatus" aria-live="polite">Sweep to exchange material; turn to fold the internal structure; hold to compress its registers. Existing pigments travel with the material.</span></div><section id="trackingPanel" class="tracking-panel" hidden><div class="camera-box" id="cameraBox"><video id="camera" autoplay playsinline muted></video><canvas id="landmarks" aria-label="Hand landmarks"></canvas></div><div class="tracking-info"><strong id="trackingState" data-active="false">Camera starting</strong><span id="trackingStats">Waiting for frames</span><span>Camera processed locally; preview remains outside fullscreen.</span></div></section><details open><summary>Controls / interaction</summary><div class="controls"><section class="control-group"><h2>Display & evolution</h2><div class="control-grid"><label>Display light<select id="lighting"><option value="0">Original palette</option><option value="1">Soft phosphor</option><option value="2">High contrast</option><option value="3">Warm print</option><option value="4">Cool phosphor</option><option value="5">Luminous ink</option></select></label><label>Pixel density <output id="pixelDensityOut">65%</output><input id="pixelDensity" type="range" min=".25" max="12" step=".05" value=".65"></label><label>Feedback persistence <output id="feedbackOut">75%</output><input id="feedbackGain" type="range" min="0" max="1" step=".025" value=".75"></label><label>Structural variance <output id="evolutionOut">100%</output><input id="evolution" type="range" min="0" max="2" step=".05" value="1"></label><label>Speed <output id="speedOut">0.8×</output><input id="speed" type="range" min=".2" max="2" step=".1" value=".8"></label><label>Excitation <output id="densityOut">100%</output><input id="density" type="range" min=".5" max="2.5" step=".05" value="1"></label><label>Palette<select id="palette"><option value="0">Indigo / copper</option><option value="1">Petrol / magenta</option><option value="2">Paper / ink</option><option value="3">Violet / oxide</option><option value="4">Mineral / flame</option></select></label><label>Event<select id="regime"><option value="-1">Evolving</option><option value="0">Polyphony</option><option value="1">Phase inversion</option><option value="2">Frequency fracture</option><option value="3">Interference lock</option><option value="4">Recursive folding</option><option value="5">Ancestral resonance</option><option value="6">Chromatic exchange</option><option value="7">Counterpoint</option></select></label></div></section><section class="control-group"><h2>Background registers</h2><div class="control-grid"><label>Background motion <output id="circulationOut">75%</output><input id="circulation" type="range" min="0" max="1.5" step="0.05" value="0.75"></label><label>Regional connectivity <output id="bgLinkOut">80%</output><input id="bgLink" type="range" min="0" max="1" step="0.05" value="0.8"></label><label>Structural scale <output id="bgScaleOut">100%</output><input id="bgScale" type="range" min="0.65" max="1.65" step="0.05" value="1"></label><label>Grammar variety <output id="bgVarOut">100%</output><input id="bgVar" type="range" min="0" max="1" step="0.05" value="1"></label><label>Tonal contrast <output id="bgInkOut">65%</output><input id="bgInk" type="range" min="0" max="1" step="0.05" value="0.65"></label><label>Recursive detail <output id="bgDetailOut">100%</output><input id="bgDetail" type="range" min="0" max="2" step="0.05" value="1"></label><label>Symbiotic exchange <output id="bgSymbiosisOut">85%</output><input id="bgSymbiosis" type="range" min="0" max="1.5" step="0.05" value="0.85"></label><label>Ancestral recurrence <output id="bgMemoryOut">35%</output><input id="bgMemory" type="range" min="0" max="1" step="0.05" value="0.35"></label></div></section><section class="control-group"><h2>Gesture grammar</h2><div class="control-grid"><label>Gesture mode<select id="interaction"><option value="5" selected>Adaptive / recurrent currents</option><option value="1">Branching / bifurcating flow</option><option value="2">Weave / counterflow</option><option value="3">Fracture / register shifts</option><option value="4">Memory / recirculating history</option></select></label><label>Interaction strength <output id="strengthOut">3.2×</output><input id="strength" type="range" min="0" max="10" step=".1" value="3.2"></label><label>Transformation <output id="transformOut">100%</output><input id="transform" type="range" min=".2" max="3.5" step=".05" value="1"></label><label>Hand / cursor reach<input id="reach" type="range" min=".4" max="3" step=".1" value="1.3"></label><label>Interaction fading <output id="fadeOut">1.8 s</output><input id="fade" type="range" min=".5" max="8" step=".1" value="1.8"></label><label>Whole-system coupling <output id="couplingOut">70%</output><input id="coupling" type="range" min="0" max="1.5" step=".05" value=".7"></label><label>Remote echoes <output id="echoOut">45%</output><input id="echo" type="range" min="0" max="1" step=".05" value=".45"></label><label>Feedback depth <output id="depthOut">82%</output><input id="depth" type="range" min="0" max="1.5" step=".05" value=".82"></label><label>Feedback variation <output id="feedbackVarianceOut">125%</output><input id="feedbackVariance" type="range" min="0" max="2" step=".05" value="1.25"></label><label>Feedback colour <output id="accentOut">35%</output><input id="accent" type="range" min="0" max="1" step=".05" value=".35"></label><label>Event complexity <output id="eventOut">85%</output><input id="eventComplexity" type="range" min="0" max="1.5" step=".05" value=".85"></label><label>Pixel travel <output id="travelOut">100%</output><input id="travel" type="range" min="0.25" max="3" step="0.05" value="1"></label><label>Ribbon width <output id="ribbonScaleOut">100%</output><input id="ribbonScale" type="range" min="0.3" max="2.5" step="0.05" value="1"></label><label>Historical mixing <output id="historyMixOut">100%</output><input id="historyMix" type="range" min="0" max="2" step="0.05" value="1"></label><label>Folding / fracture <output id="foldingOut">100%</output><input id="folding" type="range" min="0" max="2.5" step="0.05" value="1"></label><label>Interaction spread <output id="spreadOut">100%</output><input id="spread" type="range" min="0" max="2.5" step="0.05" value="1"></label><label>Imprint memory<input id="memory" type="range" min=".4" max="3" step=".1" value="1.6"></label></div></section></div></details><p class="description">Seven independently evolving integer-distance sources produce interacting angular phase fronts. Their interference shapes broad chromatic masses and fine recursive engravings. A second-order wave lattice retains disturbances; local reversible pixel exchanges respond to phase strain, and neighbouring oscillators exchange phase and momentum. A slower phase-memory field couples present and past. No pre-rendered objects or rectangular image translation. Research: <a href="https://www.artblocks.io/articles/in-conversation-with-kim-asendorf-on-cargo">Asendorf's feedback</a>, <a href="https://dmtcs.episciences.org/en/articles/2297">reversible block automata</a>, <a href="https://dam.org/museum/artists_ui/artists/molnar-vera/">Molnár's geometric disruptions</a>, <a href="https://peiyinglin.net/page?p=fibergenesis">Fiber Genesis</a> and <a href="https://emohr.com/www_liquid/algor.html">Mohr's algorithmic modulations</a>. Original implementation. Gesture imprints transmit local movement rules to neighbouring cells and selectively reuse previous image frames, inspired by <a href="../reset/versions/v.06/03.html">RESET v6-03</a> and <a href="https://asdf.kim/works/cargo/">Cargo</a>. V3-04 coupled the interference score to a persistent territorial ecology, with energy, resource competition, local inheritance and selective feedback from eight earlier frames. V3-08 separates slow background evolution from the responsive ecology. Directional wakes, diffusing stress, refractory recovery and territorial memory interact; two hands create a coupled wake. V3-09 adds a separate activator–inhibitor material with inherited phase, directional propagation, structural maturation and four distinct chromatic grammars. Interaction changes the local rules and creates a visibly different material, rather than merely displacing the background. V3-10 adds a damped impulse lattice, propagating event packets, local fracture and regrowth, adaptive gesture grammar, and independently decaying interaction exposure. Fast sweeps, turning, held gestures and interacting fronts produce different consequences. V3-11 couples the seven interference sources, a long-range pressure lattice and the local material into one reversible response. Gestures set the entire composition in motion; delayed counter-echoes travel across it, and event stages move from seed to restructuring and recovery. Broad quiet masses contrast with concentrated graphic detail. V3-12 removes gesture-specific pigments. Elastic displacement and phase slips modify the score itself. Persistent multiscale reversible exchanges redistribute existing pixels, with historical reconstruction and coherent recovery. V3-14 expands the background into four coupled reaction–diffusion fields and eight spatially coherent motif grammars. Interference, chemical morphology, warped contours, branching structures, nested registers and rare autonomous phase events evolve at different scales, independently of visitor input. Only interaction activates the pixel-feedback engine: eight transport grammars, five scales of reversible block exchange, variable temporal sampling, spiral advection, fracture, counterflow, mirror folds and local pixel ordering. Background and feedback have separate variance controls. Pixel-density ceiling increased sixfold, delivering up to twelve times the previous maximum raster area. The existing twelve-colour palette is retained; no gesture-generated colours. V3-15 — Coherent Currents. A layered, independently evolving score uses moving macro contours, nested optical registers, competing chemical fronts and coherent tonal territories. Gesture-only feedback follows continuous vector fields and long ribbons; stable regional transport modes evolve with gesture direction, pressure and memory. Random block shuffling has been removed. The full pixel-density range is retained, with separate simulation cadences, palette lookup rendering and an asynchronous Web Worker. Only completed frames are displayed; camera tracking stays on the display thread. V3-16 — Angular Fabric restores the v3-13 background raster and its original angular interference geometry, nested rectangular registers, orthogonal engraving and reaction–diffusion pair. The curved v3-15 macro contours are removed. V3-15's coherent gesture-only feedback and asynchronous worker are retained; the underlying score remains independent of gestures. V3-18 — Full-Frame / Living Registers. The canvas follows the available viewport and fills the display stage without letterboxing, with a larger responsive display area and density recalculation on fullscreen changes. The background expands to eighteen orthogonal pattern grammars, more varied recursive panel partitions and register scales, and subtle neighbouring-group movement. Its composition stays monochrome and mostly still, with small regions moving in coordinated pulses. The gesture engine retains the existing ribbon character and expands to sixteen deterministic transport grammars, additional temporal splices and deeper historical braids; colour remains restricted to interaction traces. The implementation is original: Cargo is a visual reference only; no Cargo source code, assets or copied implementation are used. V3-19 — Connected Registers. A shared orthogonal register lattice crosses internal panel boundaries, while an adjacency graph carries staggered phase motion into neighbouring regions. Independent controls tune background motion, connectivity, register scale, pattern variety and contrast. Cached regional parameters and incremental reconstruction bands reduce repeated raster work without reducing selected pixel density. The feedback solver sleeps when there are no interaction traces and resumes immediately on input. V3-20 — Structural Inheritance. Graphic territories transmit autonomous structural phrases through shared edges. Regions inherit stationary motifs, open and close apertures, grow orthogonal branches, interlock or fracture into stepped strata. Persistent transformations travel through the composition rather than translating grids. No moving border outlines. Native-resolution scanline stamps replace repeated per-pixel pattern evaluation. RESET informs only the idea of inherited behaviour; the implementation is original. V3-21 — Symbiotic Registers. Higher raster density unlocks recursive compartments, nested engravings, asymmetric internal combs, and finer orthogonal junctions rather than magnifying an unchanged motif. Neighbouring territories exchange bounded resources, pass complementary structural phrases, split and recombine, and intermittently recall their previous geometry. Ten progressive reveal grammars keep regional movement varied. Reference principles: <a href="https://rreusser.github.io/notebooks/multiscale-turing-patterns/">multiscale pattern formation</a>, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7660392/">non-periodic modular pattern grammars</a> and <a href="https://link.springer.com/article/10.1007/s11837-025-07916-9">connectivity-driven growth</a>. No external code or artwork imported. V3-24 — Fine Register. The repeating lines and open grids from v3-17 return. Raise Pixel density to bring out smaller windows and finer marks within the same layout.</p><section class="versions"><div class="eyebrow">Playable versions</div><a class="version"  href="versions/v.01/">v.01</a> <a class="version"  href="versions/v.02/">v.02</a> <a class="version"  href="versions/v.03/">v.03</a> <a class="version"  href="versions/v.04/">v.04</a> <a class="version"  href="versions/v2-01/">v2-01</a> <a class="version"  href="versions/v2-02/">v2-02</a> <a class="version"  href="versions/v2-03/">v2-03</a> <a class="version"  href="versions/v2-04/">v2-04</a> <a class="version"  href="versions/v2-05/">v2-05</a> <a class="version"  href="versions/v2-06/">v2-06</a> <a class="version"  href="versions/v2-07/">v2-07</a> <a class="version"  href="versions/v2-08/">v2-08</a> <a class="version"  href="versions/v2-09/">v2-09</a> <a class="version"  href="versions/v2-10/">v2-10</a> <a class="version"  href="versions/v2-11/">v2-11</a> <a class="version"  href="versions/v3-01/">v3-01</a> <a class="version" href="versions/v3-02/">v3-02</a><a class="version" href="versions/v3-03/">v3-03</a> <a class="version" href="versions/v3-04/">v3-04</a> <a class="version" href="versions/v3-08/">v3-08</a> <a class="version" href="versions/v3-09/">v3-09</a> <a class="version" href="versions/v3-10/">v3-10</a> <a class="version" href="versions/v3-11/">v3-11</a> <a class="version" href="versions/v3-12/">v3-12</a> <a class="version" href="versions/v3-13/">v3-13</a> <a class="version" href="versions/v3-14/">v3-14</a> <a class="version" href="versions/v3-15/">v3-15</a> <a class="version" href="versions/v3-16/">v3-16</a> <a class="version" href="versions/v3-17/">v3-17</a> <a class="version" href="versions/v3-18/">v3-18</a> <a class="version" href="versions/v3-19/">v3-19</a> <a class="version" href="versions/v3-20/">v3-20</a> <a class="version" href="versions/v3-21/">v3-21</a> <a class="version" href="versions/v3-22/">v3-22</a> <a class="version" href="versions/v3-23/">v3-23</a> <a class="version" aria-current="page" href="versions/v3-24/">v3-24 · Selected</a> <div class="note">v.01–v.04 — population studies. v2-01 — anatomy. v2-02 — transport. v2-03 — partitions. v2-04 — curved fields. v2-05 — interlock. v2-06 — image transport. v2-07 — structural rewriting. v2-08 — pigment routing. v2-09 — cellular fabric. v2-10 — material ecology. v2-11 — wave choreography. v3-01 — black ecology: material avalanches, local inheritance and travelling reactions. v3-02 — interference lithography. v3-03 — gesture imprints, feedback and two-hand tracking. v3-04 — adaptive lattice, territorial inheritance and four feedback grammars. v3-08 — slow inheritance, coupled wakes, refractory territories and engraved material. v3-09 — altered states, reaction-diffusion, four chromatic materials and an independent interaction clock. v3-10 — event ecology, adaptive gestures, impulse fronts, fracture and controlled recovery. v3-11 — resonant order, whole-field pressure, delayed echoes and compositional hierarchy. v3-12 — material memory, elastic phase rewriting and multiscale pigment exchange. v3-13 — recurrent fabric, competing currents, nested registers and adaptive feedback.</div></section></main><script src="../interactive-screens/crowd-tracking.js?v=2"></script><script src="../interactive-screens/presence-tracking.js?v=5"></script><script>function resampleField(src,sw,sh,dst,dw,dh){for(let y=0;y<dh;y++){const sy=Math.min(sh-1,Math.floor((y+.5)*sh/dh));for(let x=0;x<dw;x++)dst[y*dw+x]=src[sy*sw+Math.min(sw-1,Math.floor((x+.5)*sw/dw))]}return dst;}
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nobody Lives Forever — LifeAfterLogic Lab</title><style>:root{color-scheme:dark;font-family:Arial,Helvetica,sans-serif;--paper:#0c0c0e;--ink:#eeece4;--muted:#90908b;--line:#303034}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}a{color:inherit;text-decoration:none}header{display:flex;justify-content:space-between;align-items:center;padding:18px clamp(16px,3vw,42px);border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.12em}header strong{font-size:19px;letter-spacing:-.8px}main{max-width:none;margin:auto;padding:clamp(8px,1.15vw,20px)}.head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:6px 0 14px;flex-wrap:wrap}.eyebrow,.status{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}h1{font-size:clamp(26px,3.8vw,48px);font-weight:500;letter-spacing:-.06em;margin:5px 0 0}.stage{position:relative;height:clamp(360px,78dvh,980px);min-height:360px;background:#09090b;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #202024}.stage canvas{width:100%;height:100%;object-fit:fill;image-rendering:pixelated;display:block;touch-action:pan-y}.stage:fullscreen,.stage.expanded{width:100vw;height:100dvh;aspect-ratio:auto;border:0}.stage.expanded{position:fixed;inset:0;z-index:10}.locked{overflow:hidden}.full{position:absolute;bottom:8px;right:8px;opacity:.85}.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.actions{display:flex;gap:7px;flex-wrap:wrap}button,select,.version{font:inherit;font-size:12px;color:var(--ink);background:#161618;border:1px solid var(--line);min-height:44px;padding:9px 12px;cursor:pointer}button:hover,.version:hover{border-color:#eee}details{margin:14px 0 0}summary{cursor:pointer;font-size:12px;color:var(--muted);padding:10px 0}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;padding:12px 0 18px}.controls label{display:flex;flex-direction:column;gap:7px;font-size:11px;color:var(--muted)}.controls input{width:100%;accent-color:#e6e2d4}.controls select{width:100%}.controls output{color:var(--ink)}.description{max-width:620px;font-size:14px;color:#aaa9a2;line-height:1.6;margin:27px 0 48px}.versions{border-top:1px solid var(--line);padding:18px 0 0}.version{display:inline-flex;align-items:center;margin:5px 3px 5px 0}.version[aria-current=page]{background:var(--ink);color:var(--paper)}.note{font-size:11px;color:var(--muted);line-height:1.6;margin-top:10px}@media(max-width:620px){.stage{height:72dvh;min-height:280px}.full{min-height:32px;font-size:10px;padding:5px 8px;right:3px;bottom:3px}.head{align-items:start}.status{width:100%}.description{margin-bottom:25px}} .gesture-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.gesture-bar button{min-height:29px;padding:5px 9px;font-size:11px}.tracking-panel{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin:8px 0}.tracking-panel[hidden]{display:none}.camera-box{position:relative;width:min(100%,200px);aspect-ratio:4/3;background:#111;overflow:hidden}.camera-box video,.camera-box canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}.camera-box video{transform:scaleX(-1)}.camera-box video.unmirrored{transform:none}.tracking-info{display:grid;gap:4px;font-size:11px;color:#aaa}.tracking-info strong[data-active=true]{color:#39ff88}.stage canvas{touch-action:none;cursor:crosshair}.stage:fullscreen canvas,.stage.expanded canvas{cursor:none}.stage:fullscreen .full,.stage.expanded .full{opacity:0}.stage:fullscreen:hover .full,.stage.expanded:hover .full,.full:focus-visible{opacity:1}.head{margin:2px 0 8px}.bar{padding:5px 0}.bar button{min-height:29px;font-size:11px;padding:5px 9px}details{margin:6px 0}.controls label{min-width:0}.description{margin:15px 0 25px}</style><link rel="stylesheet" href="../interactive-screens/ui.css?v=5"></head><body class="screens-ui" data-artwork="nobody-lives-forever"><header><a href="../"><strong>LifeAfterLogic</strong></a><a href="../">BACK TO LAB</a></header><main><div class="head"><div><div class="eyebrow">V3-25 / REALTIME / COUNTERPHASE</div><h1>Nobody Lives Forever</h1></div><div class="status" id="status">Polyphony / 000</div></div><div class="stage" id="stage" data-responsive-frame><canvas id="art" width="480" height="160" aria-label="A connected field of graphic forms that reorganises in response to gestures"></canvas><button class="full" id="full">Fullscreen</button></div><div class="bar"><div class="actions"><button id="pause">Pause</button><button id="restart">New world</button><button id="phase">Trigger event</button></div><div class="status" id="detail"></div></div><div class="gesture-bar"><button id="cam">Enable tracking</button><button id="mirror" aria-pressed="true">Mirror: on</button><button id="clearGesture">Clear imprints</button><span class="status" id="gestureStatus" aria-live="polite">Sweep to exchange material; turn to fold the internal structure; hold to compress its registers. Existing pigments travel with the material.</span></div><section id="trackingPanel" class="tracking-panel" hidden><div class="camera-box" id="cameraBox"><video id="camera" autoplay playsinline muted></video><canvas id="landmarks" aria-label="Hand landmarks"></canvas></div><div class="tracking-info"><strong id="trackingState" data-active="false">Camera starting</strong><span id="trackingStats">Waiting for frames</span><span>Camera processed locally; preview remains outside fullscreen.</span></div></section><details open><summary>Controls / interaction</summary><div class="controls"><section class="control-group"><h2>Display & evolution</h2><div class="control-grid"><label>Display light<select id="lighting"><option value="0">Original palette</option><option value="1">Soft phosphor</option><option value="2">High contrast</option><option value="3">Warm print</option><option value="4">Cool phosphor</option><option value="5">Luminous ink</option></select></label><label>Pixel density <output id="pixelDensityOut">65%</output><input id="pixelDensity" type="range" min=".25" max="12" step=".05" value=".65"></label><label>Feedback persistence <output id="feedbackOut">75%</output><input id="feedbackGain" type="range" min="0" max="1" step=".025" value=".75"></label><label>Structural variance <output id="evolutionOut">100%</output><input id="evolution" type="range" min="0" max="2" step=".05" value="1"></label><label>Speed <output id="speedOut">0.8×</output><input id="speed" type="range" min=".2" max="2" step=".1" value=".8"></label><label>Excitation <output id="densityOut">100%</output><input id="density" type="range" min=".5" max="2.5" step=".05" value="1"></label><label>Palette<select id="palette"><option value="0">Indigo / copper</option><option value="1">Petrol / magenta</option><option value="2">Paper / ink</option><option value="3">Violet / oxide</option><option value="4">Mineral / flame</option></select></label><label>Event<select id="regime"><option value="-1">Evolving</option><option value="0">Polyphony</option><option value="1">Phase inversion</option><option value="2">Frequency fracture</option><option value="3">Interference lock</option><option value="4">Recursive folding</option><option value="5">Ancestral resonance</option><option value="6">Chromatic exchange</option><option value="7">Counterpoint</option></select></label></div></section><section class="control-group"><h2>Background registers</h2><div class="control-grid"><label>Background motion <output id="circulationOut">75%</output><input id="circulation" type="range" min="0" max="1.5" step="0.05" value="0.75"></label><label>Regional connectivity <output id="bgLinkOut">80%</output><input id="bgLink" type="range" min="0" max="1" step="0.05" value="0.8"></label><label>Structural scale <output id="bgScaleOut">100%</output><input id="bgScale" type="range" min="0.65" max="1.65" step="0.05" value="1"></label><label>Grammar variety <output id="bgVarOut">100%</output><input id="bgVar" type="range" min="0" max="1" step="0.05" value="1"></label><label>Tonal contrast <output id="bgInkOut">65%</output><input id="bgInk" type="range" min="0" max="1" step="0.05" value="0.65"></label><label>Recursive detail <output id="bgDetailOut">100%</output><input id="bgDetail" type="range" min="0" max="2" step="0.05" value="1"></label><label>Symbiotic exchange <output id="bgSymbiosisOut">85%</output><input id="bgSymbiosis" type="range" min="0" max="1.5" step="0.05" value="0.85"></label><label>Ancestral recurrence <output id="bgMemoryOut">35%</output><input id="bgMemory" type="range" min="0" max="1" step="0.05" value="0.35"></label></div></section><section class="control-group"><h2>Gesture grammar</h2><div class="control-grid"><label>Gesture mode<select id="interaction"><option value="5" selected>Adaptive / recurrent currents</option><option value="1">Branching / bifurcating flow</option><option value="2">Weave / counterflow</option><option value="3">Fracture / register shifts</option><option value="4">Memory / recirculating history</option></select></label><label>Interaction strength <output id="strengthOut">3.2×</output><input id="strength" type="range" min="0" max="10" step=".1" value="3.2"></label><label>Transformation <output id="transformOut">100%</output><input id="transform" type="range" min=".2" max="3.5" step=".05" value="1"></label><label>Hand / cursor reach<input id="reach" type="range" min=".4" max="3" step=".1" value="1.3"></label><label>Interaction fading <output id="fadeOut">1.8 s</output><input id="fade" type="range" min=".5" max="8" step=".1" value="1.8"></label><label>Whole-system coupling <output id="couplingOut">70%</output><input id="coupling" type="range" min="0" max="1.5" step=".05" value=".7"></label><label>Remote echoes <output id="echoOut">45%</output><input id="echo" type="range" min="0" max="1" step=".05" value=".45"></label><label>Feedback depth <output id="depthOut">82%</output><input id="depth" type="range" min="0" max="1.5" step=".05" value=".82"></label><label>Feedback variation <output id="feedbackVarianceOut">125%</output><input id="feedbackVariance" type="range" min="0" max="2" step=".05" value="1.25"></label><label>Feedback colour <output id="accentOut">35%</output><input id="accent" type="range" min="0" max="1" step=".05" value=".35"></label><label>Event complexity <output id="eventOut">85%</output><input id="eventComplexity" type="range" min="0" max="1.5" step=".05" value=".85"></label><label>Pixel travel <output id="travelOut">100%</output><input id="travel" type="range" min="0.25" max="3" step="0.05" value="1"></label><label>Ribbon width <output id="ribbonScaleOut">100%</output><input id="ribbonScale" type="range" min="0.3" max="2.5" step="0.05" value="1"></label><label>Historical mixing <output id="historyMixOut">100%</output><input id="historyMix" type="range" min="0" max="2" step="0.05" value="1"></label><label>Folding / fracture <output id="foldingOut">100%</output><input id="folding" type="range" min="0" max="2.5" step="0.05" value="1"></label><label>Interaction spread <output id="spreadOut">100%</output><input id="spread" type="range" min="0" max="2.5" step="0.05" value="1"></label><label>Imprint memory<input id="memory" type="range" min=".4" max="3" step=".1" value="1.6"></label></div></section></div></details><p class="description">Seven independently evolving integer-distance sources produce interacting angular phase fronts. Their interference shapes broad chromatic masses and fine recursive engravings. A second-order wave lattice retains disturbances; local reversible pixel exchanges respond to phase strain, and neighbouring oscillators exchange phase and momentum. A slower phase-memory field couples present and past. No pre-rendered objects or rectangular image translation. Research: <a href="https://www.artblocks.io/articles/in-conversation-with-kim-asendorf-on-cargo">Asendorf's feedback</a>, <a href="https://dmtcs.episciences.org/en/articles/2297">reversible block automata</a>, <a href="https://dam.org/museum/artists_ui/artists/molnar-vera/">Molnár's geometric disruptions</a>, <a href="https://peiyinglin.net/page?p=fibergenesis">Fiber Genesis</a> and <a href="https://emohr.com/www_liquid/algor.html">Mohr's algorithmic modulations</a>. Original implementation. Gesture imprints transmit local movement rules to neighbouring cells and selectively reuse previous image frames, inspired by <a href="../reset/versions/v.06/03.html">RESET v6-03</a> and <a href="https://asdf.kim/works/cargo/">Cargo</a>. V3-04 coupled the interference score to a persistent territorial ecology, with energy, resource competition, local inheritance and selective feedback from eight earlier frames. V3-08 separates slow background evolution from the responsive ecology. Directional wakes, diffusing stress, refractory recovery and territorial memory interact; two hands create a coupled wake. V3-09 adds a separate activator–inhibitor material with inherited phase, directional propagation, structural maturation and four distinct chromatic grammars. Interaction changes the local rules and creates a visibly different material, rather than merely displacing the background. V3-10 adds a damped impulse lattice, propagating event packets, local fracture and regrowth, adaptive gesture grammar, and independently decaying interaction exposure. Fast sweeps, turning, held gestures and interacting fronts produce different consequences. V3-11 couples the seven interference sources, a long-range pressure lattice and the local material into one reversible response. Gestures set the entire composition in motion; delayed counter-echoes travel across it, and event stages move from seed to restructuring and recovery. Broad quiet masses contrast with concentrated graphic detail. V3-12 removes gesture-specific pigments. Elastic displacement and phase slips modify the score itself. Persistent multiscale reversible exchanges redistribute existing pixels, with historical reconstruction and coherent recovery. V3-14 expands the background into four coupled reaction–diffusion fields and eight spatially coherent motif grammars. Interference, chemical morphology, warped contours, branching structures, nested registers and rare autonomous phase events evolve at different scales, independently of visitor input. Only interaction activates the pixel-feedback engine: eight transport grammars, five scales of reversible block exchange, variable temporal sampling, spiral advection, fracture, counterflow, mirror folds and local pixel ordering. Background and feedback have separate variance controls. Pixel-density ceiling increased sixfold, delivering up to twelve times the previous maximum raster area. The existing twelve-colour palette is retained; no gesture-generated colours. V3-15 — Coherent Currents. A layered, independently evolving score uses moving macro contours, nested optical registers, competing chemical fronts and coherent tonal territories. Gesture-only feedback follows continuous vector fields and long ribbons; stable regional transport modes evolve with gesture direction, pressure and memory. Random block shuffling has been removed. The full pixel-density range is retained, with separate simulation cadences, palette lookup rendering and an asynchronous Web Worker. Only completed frames are displayed; camera tracking stays on the display thread. V3-16 — Angular Fabric restores the v3-13 background raster and its original angular interference geometry, nested rectangular registers, orthogonal engraving and reaction–diffusion pair. The curved v3-15 macro contours are removed. V3-15's coherent gesture-only feedback and asynchronous worker are retained; the underlying score remains independent of gestures. V3-18 — Full-Frame / Living Registers. The canvas follows the available viewport and fills the display stage without letterboxing, with a larger responsive display area and density recalculation on fullscreen changes. The background expands to eighteen orthogonal pattern grammars, more varied recursive panel partitions and register scales, and subtle neighbouring-group movement. Its composition stays monochrome and mostly still, with small regions moving in coordinated pulses. The gesture engine retains the existing ribbon character and expands to sixteen deterministic transport grammars, additional temporal splices and deeper historical braids; colour remains restricted to interaction traces. The implementation is original: Cargo is a visual reference only; no Cargo source code, assets or copied implementation are used. V3-19 — Connected Registers. A shared orthogonal register lattice crosses internal panel boundaries, while an adjacency graph carries staggered phase motion into neighbouring regions. Independent controls tune background motion, connectivity, register scale, pattern variety and contrast. Cached regional parameters and incremental reconstruction bands reduce repeated raster work without reducing selected pixel density. The feedback solver sleeps when there are no interaction traces and resumes immediately on input. V3-20 — Structural Inheritance. Graphic territories transmit autonomous structural phrases through shared edges. Regions inherit stationary motifs, open and close apertures, grow orthogonal branches, interlock or fracture into stepped strata. Persistent transformations travel through the composition rather than translating grids. No moving border outlines. Native-resolution scanline stamps replace repeated per-pixel pattern evaluation. RESET informs only the idea of inherited behaviour; the implementation is original. V3-21 — Symbiotic Registers. Higher raster density unlocks recursive compartments, nested engravings, asymmetric internal combs, and finer orthogonal junctions rather than magnifying an unchanged motif. Neighbouring territories exchange bounded resources, pass complementary structural phrases, split and recombine, and intermittently recall their previous geometry. Ten progressive reveal grammars keep regional movement varied. Reference principles: <a href="https://rreusser.github.io/notebooks/multiscale-turing-patterns/">multiscale pattern formation</a>, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7660392/">non-periodic modular pattern grammars</a> and <a href="https://link.springer.com/article/10.1007/s11837-025-07916-9">connectivity-driven growth</a>. No external code or artwork imported. V3-25 — Counterphase. A section slowly opens along its rows or columns. Its neighbour answers a moment later, moving in reverse. Stepped corners, woven bands, terraces and recessed combs alternate with quieter fields. Higher pixel density reveals nested windows and finer cuts in the same grid.</p><section class="versions"><div class="eyebrow">Playable versions</div><a class="version" href="versions/v.01/">v.01</a> <a class="version" href="versions/v.02/">v.02</a> <a class="version" href="versions/v.03/">v.03</a> <a class="version" href="versions/v.04/">v.04</a> <a class="version" href="versions/v2-01/">v2-01</a> <a class="version" href="versions/v2-02/">v2-02</a> <a class="version" href="versions/v2-03/">v2-03</a> <a class="version" href="versions/v2-04/">v2-04</a> <a class="version" href="versions/v2-05/">v2-05</a> <a class="version" href="versions/v2-06/">v2-06</a> <a class="version" href="versions/v2-07/">v2-07</a> <a class="version" href="versions/v2-08/">v2-08</a> <a class="version" href="versions/v2-09/">v2-09</a> <a class="version" href="versions/v2-10/">v2-10</a> <a class="version" href="versions/v2-11/">v2-11</a> <a class="version" href="versions/v3-01/">v3-01</a> <a class="version" href="versions/v3-02/">v3-02</a> <a class="version" href="versions/v3-03/">v3-03</a> <a class="version" href="versions/v3-04/">v3-04</a> <a class="version" href="versions/v3-08/">v3-08</a> <a class="version" href="versions/v3-09/">v3-09</a> <a class="version" href="versions/v3-10/">v3-10</a> <a class="version" href="versions/v3-11/">v3-11</a> <a class="version" href="versions/v3-12/">v3-12</a> <a class="version" href="versions/v3-13/">v3-13</a> <a class="version" href="versions/v3-14/">v3-14</a> <a class="version" href="versions/v3-15/">v3-15</a> <a class="version" href="versions/v3-16/">v3-16</a> <a class="version" href="versions/v3-17/">v3-17</a> <a class="version" href="versions/v3-18/">v3-18</a> <a class="version" href="versions/v3-19/">v3-19</a> <a class="version" href="versions/v3-20/">v3-20</a> <a class="version" href="versions/v3-21/">v3-21</a> <a class="version" href="versions/v3-22/">v3-22</a> <a class="version" href="versions/v3-23/">v3-23</a> <a class="version" href="versions/v3-24/">v3-24</a> <a class="version" aria-current="page" href="versions/v3-25/">v3-25 · Selected</a><div class="note">v.01–v.04 — population studies. v2-01 — anatomy. v2-02 — transport. v2-03 — partitions. v2-04 — curved fields. v2-05 — interlock. v2-06 — image transport. v2-07 — structural rewriting. v2-08 — pigment routing. v2-09 — cellular fabric. v2-10 — material ecology. v2-11 — wave choreography. v3-01 — black ecology: material avalanches, local inheritance and travelling reactions. v3-02 — interference lithography. v3-03 — gesture imprints, feedback and two-hand tracking. v3-04 — adaptive lattice, territorial inheritance and four feedback grammars. v3-08 — slow inheritance, coupled wakes, refractory territories and engraved material. v3-09 — altered states, reaction-diffusion, four chromatic materials and an independent interaction clock. v3-10 — event ecology, adaptive gestures, impulse fronts, fracture and controlled recovery. v3-11 — resonant order, whole-field pressure, delayed echoes and compositional hierarchy. v3-12 — material memory, elastic phase rewriting and multiscale pigment exchange. v3-13 — recurrent fabric, competing currents, nested registers and adaptive feedback. v3-14 — polyphonic feedback. v3-15 — coherent currents. v3-16 — angular fabric. v3-17 — latent monochrome register. v3-18 — full-frame registers. v3-19 — connected registers. v3-20 — structural inheritance. v3-21 — symbiotic registers. v3-22 — reciprocal structures. v3-23 — broken courses. v3-24 — fine register. v3-25 — counterphase and nested repeats.</div></section></main><script src="../interactive-screens/crowd-tracking.js?v=2"></script><script src="../interactive-screens/presence-tracking.js?v=5"></script><script>function resampleField(src,sw,sh,dst,dw,dh){for(let y=0;y<dh;y++){const sy=Math.min(sh-1,Math.floor((y+.5)*sh/dh));for(let x=0;x<dw;x++)dst[y*dw+x]=src[sy*sw+Math.min(sw-1,Math.floor((x+.5)*sw/dw))]}return dst;}
 function engine(seed,W=480,H=160){
  const C=W/4,R=H/4,N=C*R,P=W*H,cl=(x,a,b)=>x<a?a:x>b?b:x,mod=(x,n)=>((x%n)+n)%n;let rs=seed>>>0;const rnd=()=>{rs=(Math.imul(rs,1664525)+1013904223)>>>0;return rs/4294967296},ri=n=>Math.floor(rnd()*n);
  const palettes=[["#0b1017","#17232b","#34434c","#65767b","#a5ae9f","#d8d3bc","#eee4ca","#304e80","#6685b1","#9e4335","#cb8054","#e4c49a"],["#130c1b","#352040","#69405b","#a66d86","#dfb7aa","#f5d5b9","#fff0d7","#007d83","#00d9ce","#d51c69","#ff68a9","#e8f45a"],["#eae5d6","#d0c8b6","#aaa48d","#817b72","#484848","#282a2c","#111315","#0d438e","#2e6ddd","#c1271f","#e75b26","#637e0e"],["#100e10","#282222","#484144","#80746f","#b7ab92","#ead6ad","#ffedce","#683c9a","#b176f1","#de3d2e","#ff9d36","#cfff4b"],["#0c1720","#152d39","#36505a","#64828b","#a3c0bd","#d8e5cf","#f7f6d9","#a53c19","#ff7c36","#b62c51","#ec6888","#9fe5fe"]].map(p=>p.map(c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]));
@@ -68,99 +68,59 @@ function engine(seed,W=480,H=160){
  if(right>left&&bottom>top)panels.push({x:left*4,y:top*4,w:(right-left)*4,h:(bottom-top)*4,g,key,tone,density,area:w*h});
  }
  partition(0,0,171,57,0);
- // Persistent reciprocal network on an irregular, rectilinear subdivision.
- // Macro regions establish visual hierarchy but are never animated as units.
+ // Contacts carry timing and pressure only. Both sides keep their own weave.
  const h32=v=>{v=Math.imul(v^(v>>>16),0x45d9f3b);v=Math.imul(v^(v>>>16),0x45d9f3b);return (v^(v>>>16))>>>0};
- const cells=[],cellMap=new Uint16Array(N),edges=[],plate=new Uint8Array(P);
- const cellTarget=cl(Math.round(190+155*Math.log2(Math.max(1,P/60000))),190,1050),targetArea=N/cellTarget;
- function divideCell(x,y,w,h,region,key,d=0){
- const canX=w>=5,canY=h>=5,aspect=w/Math.max(1,h);
- if(d<13&&(canX||canY)&&(w*h>targetArea*(.82+(key%7)*.09)||(aspect>2.6&&canX)||(aspect<.38&&canY))){
- const vertical=canX&&(!canY||aspect>1.5||(aspect>.67&&(key&1)===0)),span=vertical?w:h;
- const cut=cl(Math.round(span*(.36+((key>>>7)%29)/100)),2,span-2);
- if(vertical){divideCell(x,y,cut,h,region,h32(key^0xa31f3b67),d+1);divideCell(x+cut,y,w-cut,h,region,h32(key^0x62f8d123),d+1);}
- else{divideCell(x,y,w,cut,region,h32(key^0x3c9e7d13),d+1);divideCell(x,y+cut,w,h-cut,region,h32(key^0x8b273ca9),d+1);}return;
- }
- const id=cells.length,cx=x*4+Math.floor(w*4*(.32+((key>>>5)%35)/100)),cy=y*4+Math.floor(h*4*(.32+((key>>>11)%35)/100));
- cells.push({id,x:x*4,y:y*4,w:w*4,h:h*4,region,key,cx,cy,edges:[],energy:.28+(key%31)/57,need:.18+((key>>>7)%29)/48,stage:0,form:key%12,remembered:key%12,rest:-100,event:null,dirty:true,baseTone:0});
- for(let yy=y;yy<y+h;yy++)cellMap.fill(id,yy*C+x,yy*C+x+w);
- }
- for(let i=0;i<panels.length;i++){const p=panels[i];divideCell(p.x/4,p.y/4,p.w/4,p.h/4,i,h32(seed^p.key^Math.imul(i+1,0x9e3779b9)));}
- // Each actual contact is stored exactly once; shared ports use identical geometry and state.
- function addEdge(a,b,axis,line,lo,hi){
- if(a===b||hi-lo<1)return;
- const key=h32(cells[a].key^cells[b].key^Math.imul(axis+1,0x85ebca6b)),cross=cells[a].region!==cells[b].region;
- const e={id:edges.length,a,b,axis,line:line*4,lo:lo*4,hi:hi*4,key,cross,charge:0,level:0,conductance:.24+(key%31)/48,uses:0,ink:5};
- edges.push(e);cells[a].edges.push(e.id);cells[b].edges.push(e.id);
- }
- for(let x=1;x<C;x++){let y=0;while(y<R){const a=cellMap[y*C+x-1],b=cellMap[y*C+x],lo=y;y++;while(y<R&&cellMap[y*C+x-1]===a&&cellMap[y*C+x]===b)y++;if(a!==b)addEdge(a,b,0,x,lo,y);}}
- for(let y=1;y<R;y++){let x=0;while(x<C){const a=cellMap[(y-1)*C+x],b=cellMap[y*C+x],lo=x;x++;while(x<C&&cellMap[(y-1)*C+x]===a&&cellMap[y*C+x]===b)x++;if(a!==b)addEdge(a,b,1,y,lo,x);}}
- const delta=new Float32Array(cells.length),pending=[];
- let bgClock=0,bgRandom=(seed^0xc8d1ab79)>>>0,nextPhrase=.18,phraseId=0,transmissions=0,crossTransmissions=0,completed=0,branches=0,activeFronts=0,mutualExchanges=0,recurrences=0,detailNodes=0,detailDepth=0,connectedPorts=0,crossPorts=0,dirtyCount=0,dirtyArea=0,peakDirtyArea=0,styleKey="",forceRaster=true,lastEpoch=0;
- const br=()=>{bgRandom=(Math.imul(bgRandom,1664525)+1013904223)>>>0;return bgRandom/4294967296};
- function other(e,id){return e.a===id?e.b:e.a}
- function mark(id){cells[id].dirty=true}
- function setLevel(e,level){if(level!==e.level){e.level=level;mark(e.a);mark(e.b);}}
- function restLevel(e,link){return link>0&&(e.key%100)<link*(e.cross?14:5)?1:0}
- function fire(c,phrase,hops,from=-1){
- if(c.event||bgClock-c.rest<.75)return false;
- const variety=material?.bgVar??1,mem=material?.bgMemory??.35,n=Math.max(4,Math.round(4+8*variety));
- const recall=br()<mem*.55&&c.remembered!==c.form;
- const form=recall?c.remembered:(phrase.form+c.key%3+(hops>0?1:0))%n;
- if(recall)recurrences++;
- c.event={id:phrase.id,form,hops,life:phrase.life,start:bgClock,duration:2.0+br()*1.9+(1-c.energy)*.65,sent:false,from};
- c.stage=1;c.energy=cl(c.energy-.045,.05,1);c.need=cl(c.need+.09,0,1);c.dirty=true;return true;
- }
- function launch(){
- const available=cells.filter(c=>!c.event&&bgClock-c.rest>1.2);
- if(!available.length)return;
- const count=Math.min(available.length,Math.max(2,Math.round(cells.length/105)));
- for(let j=0;j<count;j++){let best=-1,score=-1;
- for(let k=0;k<Math.min(12,available.length);k++){const idx=Math.floor(br()*available.length),c=available[idx],v=c.energy*.5+c.need*.2+br()*.55;if(v>score){best=idx;score=v;}}
- if(best<0)continue;const c=available.splice(best,1)[0],phrase={id:++phraseId,form:Math.floor(br()*12),life:3+Math.floor(br()*4)};
- fire(c,phrase,0);
- }
+ let bgClock=0,transmissions=0,mutualExchanges=0,activeFronts=0,crossPorts=0,
+     detailNodes=0,detailDepth=0,styleKey="",dirtyArea=0;
+ for(const [id,p] of panels.entries()){
+   p.links=[];p.id=id;p.motion=null;p.previous=-1;
+   p.due=(h32(seed^p.key)%1800)/100;
+   for(let i=0;i<id;i++){
+     const q=panels[i],side=q.x+q.w===p.x||p.x+p.w===q.x;
+     if(!side&&q.y+q.h!==p.y&&p.y+p.h!==q.y)continue;
+     const lo=side?Math.max(q.y,p.y):Math.max(q.x,p.x);
+     const hi=side?Math.min(q.y+q.h,p.y+p.h):Math.min(q.x+q.w,p.x+p.w);
+     if(hi<=lo)continue;
+     const at=(lo+hi)/2;
+     p.links.push({id:i,x:side?(q.x<p.x?0:1):(at-p.x)/p.w,y:side?(at-p.y)/p.h:(q.y<p.y?0:1)});
+     q.links.push({id,x:side?(p.x<q.x?0:1):(at-q.x)/q.w,y:side?(at-q.y)/q.h:(p.y<q.y?0:1)});
+   }
  }
  function advance(dt){
- if(dt<=0)return;
- bgClock+=dt;const link=material?.bgLink??.8,sym=material?.bgSymbiosis??.85,mem=material?.bgMemory??.35;
- const limit=Math.max(8,Math.ceil(cells.length*.14));let live=0;
- for(const c of cells)if(c.event)live++;
- if((bgClock>=nextPhrase||epoch!==lastEpoch)&&live<limit){launch();nextPhrase=bgClock+.95+br()*1.35;lastEpoch=epoch;}
- delta.fill(0);
- for(const e of edges){
- const a=cells[e.a],b=cells[e.b],f=cl((a.energy-b.energy+(b.need-a.need)*.22)*dt*sym*link*e.conductance*.08,-.025,.025);
- delta[e.a]-=f;delta[e.b]+=f;if(Math.abs(f)>.0008)mutualExchanges++;
- if(e.charge>0)e.charge=Math.max(0,e.charge-dt*(.37+(1-e.conductance)*.18));
- const rest=restLevel(e,link),level=link<=0?0:Math.max(rest,e.charge>.72?3:e.charge>.29?2:e.charge>.035?1:0);
- setLevel(e,level);
+   if(dt<=0)return;
+   bgClock+=dt;
+   const link=material?.bgLink??.8,sym=material?.bgSymbiosis??.85,mem=material?.bgMemory??.35;
+   activeFronts=crossPorts=0;
+   for(const p of panels){
+     const m=p.motion;
+     if(m){
+       if(bgClock>=m.end)p.motion=null;
+       else{activeFronts++;if(m.partner>=0)crossPorts++;}
+     }
+   }
+   for(const p of panels){
+     if(p.motion||p.due>bgClock||activeFronts>=Math.max(2,panels.length*.34))continue;
+     const hash=h32(seed^p.key^Math.floor(bgClock*31)),duration=6+(hash%31)*.1;
+     const available=p.links.filter(l=>!panels[l.id].motion);
+     const echo=available.find(l=>l.id===p.previous);
+     const l=(hash>>>8)%1000<link*1000&&sym>0?
+       (echo&&(hash>>>18)%100<mem*100?echo:available[hash%available.length]):null;
+     const direction=hash&1?1:-1;
+     function begin(a,contact,start,sign,gain){
+       const partner=contact?.id??-1;
+       a.motion={start,end:start+duration,direction:sign,gain,partner,x:contact?.x??.5,y:contact?.y??.5};
+       a.due=start+duration+10+(h32(hash^a.key)%170)/10;
+       activeFronts++;
+       if(partner>=0){a.previous=partner;crossPorts++;}
+     }
+     begin(p,l,bgClock,direction,1);
+     if(l){
+       const q=panels[l.id];
+       begin(q,q.links.find(v=>v.id===p.id),bgClock+duration*(.32-.1*sym),-direction,Math.min(1.25,sym*1.12));
+       transmissions++;if(echo===l)mutualExchanges++;
+     }
+   }
  }
- for(const c of cells){c.energy=cl(c.energy+delta[c.id]+dt*(.026*(1-c.energy)-(c.event?.016:0)),.05,.99);c.need=cl(c.need+dt*(c.event?.027:-.012),.04,.96);}
- // Deliver a pulse only through a real shared contact, never teleporting or replacing a region.
- for(let k=pending.length-1;k>=0;k--){const q=pending[k];if(q.due>bgClock)continue;pending.splice(k,1);if(link<=0)continue;const c=cells[q.to],e=edges[q.edge];
- if(live<limit&&fire(c,q.phrase,q.hops,q.edge)){live++;transmissions++;if(e.cross)crossTransmissions++;e.charge=1;e.uses++;e.conductance=cl(e.conductance+.07*mem,.15,.95);setLevel(e,3);}
- }
- activeFronts=0;
- for(const c of cells){const ev=c.event;if(!ev)continue;const t=(bgClock-ev.start)/ev.duration;
- if(t>=1){c.event=null;c.stage=0;c.remembered=c.form;c.form=ev.form;c.rest=bgClock;c.dirty=true;completed++;continue;}
- activeFronts++;
- // Anchored geometry unfolds and retracts; no translation or area wipe.
- const stage=t<.18?1:t<.38?2:t<.62?3:t<.82?2:1;if(stage!==c.stage){c.stage=stage;c.dirty=true;}
- if(!ev.sent&&t>=.32){ev.sent=true;if(link<=0||ev.hops>=ev.life)continue;
- const options=c.edges.map(id=>edges[id]).filter(e=>e.id!==ev.from&&!cells[other(e,c.id)].event&&bgClock-cells[other(e,c.id)].rest>1.0);
- if(!options.length)continue;
- const rank=options.map(e=>({e,score:(e.cross?.44:0)+e.conductance*(.25+mem*.5)+cells[other(e,c.id)].need*.25+br()*.5})).sort((a,b)=>b.score-a.score);
- const n=rank.length>1&&br()<link*sym*.62?2:1;
- for(let j=0;j<n;j++){const e=rank[j].e,to=other(e,c.id);if(pending.length>limit*2||br()>link*(e.cross?1:.88))continue;
- e.charge=Math.max(e.charge,.58);setLevel(e,Math.max(e.level,2));
- pending.push({to,edge:e.id,hops:ev.hops+1,phrase:{id:ev.id,form:(ev.form+(j?3:0)+(e.key%3))%12,life:ev.life},due:bgClock+.24+br()*.65+j*.28});if(j)branches++;
- }
- }
- }
- }
- // Static native-resolution motif plates are used only as the stationary substrate.
-
- // Build once per style change. Small animated cells read this plate.
  function stamp(p){
  const w=p.w,h=p.h,L=p.key,out=new Uint8Array(w*h);
  const scale=material?.bgScale??1,variation=material?.bgVar??1,detail=material?.bgDetail??1;
@@ -168,14 +128,19 @@ function engine(seed,W=480,H=160){
  const pitch=scale*Math.pow(ratio,.35),unit=Math.max(1,Math.round(pitch*.79)),phase=0;
  const step=Math.max(3,Math.round(pitch*(4+L%7))),reg=Math.max(6,Math.round(pitch*(8+((L>>4)%12))));
  const ink=cl(4+L%3+Math.round((contrast-.65)*4),2,6),mid=cl(p.tone===0?2:p.tone+1,1,ink),bg=p.tone===0?0:1;
- const family=p.g%Math.round(5+6*variation);
+ // Select the extra families independently of the partition RNG.
+ const variant=h32(L^0x6cb38f29);
+ const family=variant%100<35*variation?11+((variant>>>8)%9):p.g%Math.round(5+6*variation);
  // Only larger fields have a companion strip. Keep the same pitch
  // through the joint, changing the direction or spacing of the weave.
  const vertical=w>h,span=vertical?w:h;
- const split=p.area>420&&L%5!==0&&variation>.2?Math.round(span*(.72+(L%4)*.04)):span;
- const partner=[1,0,7,9,5,4,10,2,3,6,7][family];
+ const split=p.area>345&&L%6!==0&&variation>.2?Math.round(span*(.72+(L%4)*.04)):span;
+ const partner=[1,0,7,9,5,4,10,2,3,6,7,16,3,5,0,4,2,1,7,14][family];
+ const paired=split<span&&L%3===0,margin=span-split;
+ const returnBand=split<span&&L%3===1&&p.area>740;
  for(let t=0;t<h;t++)for(let u=0;u<w;u++){
- const along=vertical?u:t,mode=along<split?family:partner;
+ const along=vertical?u:t,mode=paired&&along<margin?partner:
+   along<split||returnBand&&along>=span-Math.floor(margin/3)?family:partner;
  const dist=Math.min(u,t,w-1-u,h-1-t),ux=(u+(L&15))%reg,uy=(t+((L>>4)&15))%reg,ax=u%step,ay=t%step,col=Math.floor(u/reg),row=Math.floor(t/reg);
  let z=bg;
  if(dist<unit){z=(L&3)===0?mid:0;}
@@ -189,6 +154,56 @@ function engine(seed,W=480,H=160){
  else if(mode===7){if((ux<unit||ux>reg-unit-1)&&uy<reg*.75)z=ink;else if(uy<unit&&ux<reg*.65)z=mid;else if(ux<reg*.4&&uy>reg*.65)z=mid;}
  else if(mode===8){const a=mod(u+phase,reg*2),b=mod(t,reg*2);if(a<reg&&b<reg)z=ink;else if(a<reg+unit&&b<reg*1.65)z=mid;else if(b<unit)z=mid;}
  else if(mode===9){if(ay<unit&&ux<reg*.7)z=mid;if(ax<unit&&uy<reg*.32)z=ink;if((row+L)%4===0&&uy<2*unit)z=ink;}
+ else if(mode===11){ // Opposing stepped corners
+ const a=(row+col)&1?reg-1-ux:ux,b=(row+col)&1?reg-1-uy:uy;
+ const d=Math.min(a,b),bar=Math.max(a,b);
+ if(bar<reg*.8&&d<unit)z=ink;
+ else if(bar<reg*.58&&d>=reg*.22)z=mid;
+ }
+ else if(mode===12){ // Over-under bands
+ const a=ux<reg*.32,b=uy<reg*.32,over=(row+col+L)&1;
+ if(a||b)z=(over?a:!b)?mid:ink;
+ if((over?uy:ux)<unit&&(over?a:b))z=bg;
+ }
+ else if(mode===13){ // Pairs of offset apertures
+ const a=mod(ux+((row&1)?reg>>1:0),reg);
+ if(a<reg*.76&&uy<reg*.83){
+ z=mid;if(a>=unit&&a<reg*.76-unit&&uy>=unit&&uy<reg*.83-unit)z=bg;
+ if(a<reg*.34&&uy>=reg*.42&&uy<reg*.42+unit)z=ink;
+ }
+ }
+ else if(mode===14){ // Alternating banks of louvers
+ const length=reg*(.34+.14*((Math.floor(t/step)+col)%4));
+ if(((col&1)?reg-1-ux:ux)<length)z=ay<unit?ink:ay<step*.48?mid:bg;
+ }
+ else if(mode===15){ // Terraces
+ const rise=Math.max(1,reg>>2),a=((col+L)&1)?reg-1-ux:ux;
+ const d=uy-(Math.floor(a/rise)%4)*rise;
+ if(d>=0&&d<unit)z=ink;else if(d>0&&d<=rise&&a<reg-unit)z=mid;
+ }
+ else if(mode===16){ // Deep rectangular wells
+ const r=Math.min(ux,uy,reg-1-ux,reg-1-uy);
+ if(r===0)z=mid;else if(r>=reg*.2&&r<reg*.2+unit)z=ink;
+ else if(r>reg*.35&&((col+row)&1))z=mid;
+ }
+ else if(mode===17){ // Staggered piers and lintels
+ const b=mod(uy+((col&1)?reg>>1:0),reg);
+ if(ux<reg*.28&&b<reg*.82)z=mid;
+ if(b<unit&&ux<reg*.75)z=ink;
+ if(ux<unit&&b>reg*.37&&b<reg*.65)z=bg;
+ }
+ else if(mode===18){ // Uneven window mullions
+ const splitX=Math.floor(reg*((row&1)?.32:.64));
+ if(ux<unit||uy<unit)z=mid;
+ else if(ux>=splitX&&ux<splitX+unit)z=ink;
+ else if(uy>reg*.65&&ux<splitX&&((col+row)%3===0))z=mid;
+ }
+ else if(mode===19){ // Recessed combs
+ const a=(row&1)?reg-1-uy:uy;
+ if(a<unit)z=mid;
+ else if(a<reg*.58&&ax<unit)z=ink;
+ else if(a<reg*.32&&ax<step*.55)z=mid;
+ }
  else {if(ux<unit&&uy<reg*.55)z=mid;else if(ay<unit&&(u+L)%Math.max(2,unit*3)===0)z=mid;if(ux<2*unit&&uy<2*unit&&((row+col+L)&3)===0)z=ink;}
  if(p.density<.46&&u>p.w*.55&&t>p.h*.42)z=bg;
  if((L&7)===2&&((u===2*unit&&t<reg)||(t===2*unit&&u<reg)))z=6;
@@ -198,7 +213,7 @@ function engine(seed,W=480,H=160){
  // Subdivide selected repeats into finer combs, windows and slots.
  // The threshold varies per repeat, avoiding a simultaneous jump in detail.
  let nodes=0,depth=0;
- const growth=detail*Math.pow(ratio,1.15)*.32;
+ const growth=detail*Math.pow(ratio,1.22)*.35;
  function inset(x,y,size,key,d){
  if(size<5||d>4||growth<(d-1)*.77+(key&1023)/1024)return;
  nodes++;depth=Math.max(d,depth);
@@ -222,89 +237,90 @@ function engine(seed,W=480,H=160){
  if(p.density<.46&&x+reg>w*.55&&y+reg>h*.42)continue;
  inset(x,y,reg,h32(L^Math.imul(x,73856093)^Math.imul(y,19349663)),1);
  }
+ // Group the native repeats into a few slow-moving registers.
+ p.horizontal=[0,4,6,7,9,13,18,19].includes(family)||(![1,5,14,17].includes(family)&&(L&1)===0);
+ p.bands=cl(Math.round((p.horizontal?h:w)/reg),1,16);
+ p.rim=unit;p.ground=bg;
+ p.travel=Math.max(1,Math.min(Math.round(reg*.48),Math.floor((p.horizontal?w:h)*.14)));
+ // At higher densities cut progressively finer, registered openings in the
+ // existing ink. Preserve the blank ground, the margins and the main repeat.
+ const fine=cl((ratio-1)*detail,0,4);
+ if(fine>0){
+   const period=Math.max(6,Math.round(reg/(1+fine*.55)));
+   for(let y=unit;y<h-unit;y++)for(let x=unit;x<w-unit;x++){
+     const i=y*w+x,z=out[i];
+     if(z===bg||z===0)continue;
+     const a=p.horizontal?x:y,b=p.horizontal?y:x;
+     const row=Math.floor(b/period),col=Math.floor(a/period);
+     if(((row+2*col+L)%7+.5)>fine*4)continue;
+     const u=a%period,v=b%period;
+     if((v===1&&u>1&&u<period-1)||(fine>1&&u===2&&v>1&&v<=period/2)){
+       out[i]=z===ink?mid:bg;
+     }else if(fine>1.7&&v===period-2&&u>=period/2&&u<period-1){
+       out[i]=z===mid?ink:bg;
+     }
+   }
+ }
  out.nodes=nodes;out.depth=depth;return out;
  }
- function rebuildPlate(){
- detailNodes=0;detailDepth=0;
- for(const p of panels){const st=stamp(p);detailNodes+=st.nodes||0;detailDepth=Math.max(detailDepth,st.depth||0);
- for(let y=0;y<p.h;y++)plate.set(st.subarray(y*p.w,(y+1)*p.w),(p.y+y)*W+p.x);}
-
- for(const c of cells){c.baseTone=plate[cl(c.cy,0,H-1)*W+cl(c.cx,0,W-1)];c.dirty=true;}
- for(const e of edges){const a=cells[e.a],b=cells[e.b];e.ink=(a.baseTone+b.baseTone>=6)?(e.key%3===0?1:0):(e.key%4===0?4:6);if((material?.bgInk??.65)<.35)e.ink=e.ink>=4?4:2;}
- }
- function drawCell(c){
- const x=c.x,y=c.y,w=c.w,h=c.h,key=c.key,stage=c.stage,form=c.event?.form??c.form;
- const link=material?.bgLink??.8,detail=material?.bgDetail??1,contrast=material?.bgInk??.65,scale=material?.bgScale??1;
- // Replace only this cell's native raster. Neighbouring untouched cells are not copied.
- for(let yy=y;yy<y+h;yy++){const a=yy*W+x;last.set(screen.subarray(a,a+w),a);screen.set(plate.subarray(a,a+w),a);}
- const rect=(xx,yy,ww,hh,z)=>{const a=cl(Math.round(xx),x,x+w),b=cl(Math.round(xx+ww),x,x+w),v=cl(Math.round(yy),y,y+h),u=cl(Math.round(yy+hh),y,y+h);if(a>=b||v>=u)return;for(let j=v;j<u;j++)screen.fill(z,j*W+a,j*W+b);};
- const frame=(xx,yy,ww,hh,t,z)=>{rect(xx,yy,ww,t,z);rect(xx,yy+hh-t,ww,t,z);rect(xx,yy,t,hh,z);rect(xx+ww-t,yy,t,hh,z);};
- const cx=c.cx,cy=c.cy,base=c.baseTone,bright=base<3?(contrast>.55?6:4):0,shadow=base<3?Math.max(1,base):Math.max(1,base-2),mid=base<3?3:Math.min(5,base+1);
- const u=Math.max(1,Math.round(Math.min(w,h)*.065*scale)),reach=.28+stage*.095,bw=Math.max(u*2,Math.round(w*reach)),bh=Math.max(u*2,Math.round(h*reach));
- const ox=cl(cx-(bw>>1),x+u,x+w-u),oy=cl(cy-(bh>>1),y+u,y+h-u);
- // Internal primitives have fixed anchor points. Activity changes their form, extent and negative space.
- // Some cells are intentionally quiet, preventing a screen-wide moving grid.
- if(stage>0){
- const z=bright,sub=shadow,edge=u,part=.42+stage*.10,fw=Math.max(u*2,Math.round(bw*part)),fh=Math.max(u*2,Math.round(bh*part));
- if(form===0){rect(ox,oy,fw,edge,z);rect(ox,oy,edge,fh,z);rect(ox+fw*.58,oy+fh*.34,fw*.42,fh*.50,sub);}
- else if(form===1){rect(ox,oy,fw*.36,fh,z);for(let j=0;j<2+stage;j++)rect(ox+fw*.25,oy+j*fh/(2+stage),fw*(.4+(j%2)*.25),edge,z);}
- else if(form===2){rect(ox,oy,fw,fh,z);rect(ox+edge,oy+edge,Math.max(1,fw-edge*2),Math.max(1,fh-edge*2),sub);rect(ox+fw*.42,oy,edge,fh*.64,base);}
- else if(form===3){rect(ox,oy,fw*.48,fh*.68,z);rect(ox+fw*.48,oy+fh*.38,fw*.52,fh*.56,z);rect(ox+fw*.32,oy+fh*.18,edge,fh*.65,sub);}
- else if(form===4){rect(ox,oy,fw,fh*.34,sub);rect(cx,oy,edge,fh,z);rect(ox+fw*.13,oy+fh*.62,fw*.68,fh*.38,z);}
- else if(form===5){frame(ox,oy,fw,fh,edge,z);rect(ox+fw*.25,oy+fh*.25,fw*.5,fh*.5,sub);rect(ox+fw*.42,oy+fh*.4,edge,edge,z);}
- else if(form===6){const n=2+stage;for(let j=0;j<n;j++){const a=fw/n;rect(ox+j*a,oy+(j%2)*fh*.24,Math.max(1,a*.52),fh*.72,j%2?sub:z);}}
- else if(form===7){rect(ox,oy,fw*.65,fh*.45,z);rect(ox+fw*.27,oy+fh*.45,fw*.73,fh*.55,sub);rect(ox+fw*.48,oy,edge,fh,z);}
- else if(form===8){rect(ox,oy,edge,fh,z);rect(ox,oy+fh*.37,fw,edge,z);rect(ox+fw*.58,oy+fh*.37,fw*.42,fh*.63,sub);}
- else if(form===9){rect(ox,oy,fw,edge,z);rect(ox+fw*.28,oy+fh*.20,fw*.42,fh*.72,z);rect(ox+fw*.40,oy+fh*.34,edge,fh*.36,sub);}
- else if(form===10){rect(ox,oy,fw*.42,fh,sub);rect(ox+fw*.35,oy+fh*.15,fw*.65,fh*.24,z);rect(ox+fw*.35,oy+fh*.65,fw*.65,fh*.24,z);}
- else {rect(ox,oy,fw,fh*.25,z);rect(ox,oy+fh*.70,fw,fh*.25,sub);rect(ox+fw*.42,oy+fh*.25,edge,fh*.45,z);}
- // Fine, anchored teeth multiply with raster density; these are not noise.
- if(detail>.4&&Math.min(w,h)>18){const n=cl(Math.floor(Math.min(w,h)*.16*detail),2,12),pitch=Math.max(2,Math.round(fw/n));for(let j=0;j<n;j++){const xx=ox+j*pitch;if(xx>=ox+fw)break;rect(xx,oy+fh*.73,1,Math.max(1,Math.round(u*(1+(j%3)*.5))),j%3?mid:z);}}
- }
- // A shared port is the same shape, tone and aperture on both sides of the contact.
- // It enters the interior perpendicularly, never runs along a section boundary.
- if(link>0)for(const id of c.edges){const e=edges[id],level=e.level;if(!level)continue;
- const span=e.hi-e.lo,center=Math.round(e.lo+span*(.36+((e.key>>>8)%29)/100)),thickness=cl(Math.round(span*(.05+level*.07)),1,Math.max(1,Math.floor(span*.66))),lo=cl(center-(thickness>>1),e.lo,e.hi-thickness),hi=lo+thickness;
- const mean=Math.round((cells[e.a].baseTone+cells[e.b].baseTone)*.5),tone=level===1?cl(mean+(e.ink>=4?1:-1),1,5):e.ink,inner=tone>=4?1:5;
- if(e.axis===0){const left=c.x+c.w===e.line,dir=left?-1:1,depth=Math.max(1,Math.round(w*(.13+level*.10))),end=e.line+dir*depth,neck=Math.max(1,Math.round(thickness*.55)),hub=cl(cy,y+1,y+h-1);
- rect(Math.min(e.line,end),lo,depth,thickness,tone);
- if(level>=2){const ix=left?end:end-neck,sy=Math.min(center,hub);rect(ix,sy,neck,Math.max(neck,Math.abs(hub-center)+neck),tone);rect(left?ix-neck:ix+neck,hub-neck/2,neck*2,neck,tone);if(thickness>=7&&level===3)rect(Math.min(e.line,end),lo+Math.floor(thickness*.37),depth,Math.max(1,Math.floor(thickness*.20)),inner);}
- }else{const top=c.y+c.h===e.line,dir=top?-1:1,depth=Math.max(1,Math.round(h*(.13+level*.10))),end=e.line+dir*depth,neck=Math.max(1,Math.round(thickness*.55)),hub=cl(cx,x+1,x+w-1);
- rect(lo,Math.min(e.line,end),thickness,depth,tone);
- if(level>=2){const iy=top?end:end-neck,sx=Math.min(center,hub);rect(sx,iy,Math.max(neck,Math.abs(hub-center)+neck),neck,tone);rect(hub-neck/2,top?iy-neck:iy+neck,neck,neck*2,tone);if(thickness>=7&&level===3)rect(lo+Math.floor(thickness*.37),Math.min(e.line,end),Math.max(1,Math.floor(thickness*.20)),depth,inner);}
- }
- }
- let diff=0,coverage=0,prior=0;for(let yy=y;yy<y+h;yy+=2)for(let xx=x;xx<x+w;xx+=2){const i=yy*W+xx;diff+=screen[i]!==last[i];coverage+=screen[i]!==0;prior+=last[i]!==0;}
- active=cl(active+4*(coverage-prior),0,P);c.dirty=false;return diff*4;
- }
+ // Each band samples its original pixels, so a completed cycle restores the
+ // exact plate. Integer offsets retain the hard edges even at low density.
  function raster(){
- const key=[material?.bgScale??1,material?.bgVar??1,material?.bgInk??.65,material?.bgDetail??1].join("/");
- const link=material?.bgLink??.8;
- if(key!==styleKey){styleKey=key;forceRaster=true;}
- if(forceRaster){rebuildPlate();for(const e of edges)setLevel(e,link<=0?0:Math.max(restLevel(e,link),e.charge>.72?3:e.charge>.29?2:e.charge>.035?1:0));}
- // Connectivity control can change even while motion is stopped.
- for(const e of edges)setLevel(e,link<=0?0:Math.max(restLevel(e,link),e.charge>.72?3:e.charge>.29?2:e.charge>.035?1:0));
- changed=0;dirtyCount=0;dirtyArea=0;
- for(const c of cells){if(!c.dirty)continue;dirtyCount++;dirtyArea+=c.w*c.h;changed+=drawCell(c);}
- if(forceRaster){active=0;for(let i=0;i<P;i++)active+=screen[i]!==0;}
- else peakDirtyArea=Math.max(peakDirtyArea,dirtyArea/P);
- connectedPorts=0;crossPorts=0;for(const e of edges)if(e.level){connectedPorts++;if(e.cross)crossPorts++;}
- changes+=changed;forceRaster=false;return dirtyCount>0;
+   const key=[material?.bgScale??1,material?.bgVar??1,material?.bgInk??.65,material?.bgDetail??1].join("/");
+   const rebuild=key!==styleKey;styleKey=key;
+   changed=dirtyArea=0;
+   if(rebuild)detailNodes=detailDepth=0;
+   for(const p of panels){
+     if(rebuild){
+       p.plate=stamp(p);detailNodes+=p.plate.nodes;detailDepth=Math.max(detailDepth,p.plate.depth);
+       p.offsets=new Int16Array(p.bands);
+     }
+     const m=p.motion;
+     if(!rebuild&&!m&&!p.moving)continue;
+     p.moving=!!m;
+     const {w,h,plate,horizontal,bands,rim}=p;
+     const across=horizontal?h:w,along=horizontal?w:h;
+     const time=m?(bgClock-m.start)/(m.end-m.start):0;
+     for(let j=0;j<bands;j++){
+       const lo=Math.floor(j*across/bands),hi=Math.floor((j+1)*across/bands);
+       let shift=0;
+       if(m){
+         const distance=Math.abs((j+.5)/bands-(horizontal?m.y:m.x));
+         const t=cl((time-distance*.32)/.68,0,1);
+         // A long outward stroke followed by a smaller returning wave.
+         const wave=Math.sin(Math.PI*t)**2*Math.sin(Math.PI*(1.5*t+.08));
+         shift=Math.round(m.direction*m.gain*wave*p.travel*(1-.35*distance));
+       }
+       if(!rebuild&&p.offsets[j]===shift)continue;
+       p.offsets[j]=shift;dirtyArea+=(hi-lo)*along;
+       const x0=horizontal?0:lo,x1=horizontal?w:hi,y0=horizontal?lo:0,y1=horizontal?hi:h;
+       const stride=horizontal?1:w;
+       for(let y=y0;y<y1;y++){
+         let dst=(p.y+y)*W+p.x+x0,src=y*w+x0;
+         for(let x=x0;x<x1;x++,dst++,src++){
+           const u=horizontal?x:y;
+           const z=!shift||x<rim||y<rim||x>=w-rim||y>=h-rim?plate[src]:
+             u-shift<rim||u-shift>=along-rim?p.ground:plate[src-shift*stride];
+           const old=screen[dst];
+           if(old!==z){active+=(z!==0)-(old!==0);changed++;screen[dst]=z;}
+         }
+       }
+     }
+   }
+   if(rebuild){active=0;for(let i=0;i<P;i++)active+=screen[i]!==0;}
+   changes+=changed;return rebuild||changed>0;
  }
- function step(dt=1){tick++;if(tick>=nextEvent)transition();advance((material?.activity??.75)*dt*.22);return raster();}
-  function nudge(x,y,k=1,strength=1){let xx=x/4,yy=y/4;pulse(xx,yy,k%4,strength);let n=sources.reduce((a,s,i)=>Math.abs(s.x-xx)+Math.abs(s.y-yy)<Math.abs(sources[a].x-xx)+Math.abs(sources[a].y-yy)?i:a,0);let s=sources[n];s.ox=cl(xx,8,C-9);s.oy=cl(yy,6,R-7);if(k===0)s.vx=-s.vx;if(k===2)s.freq=8+ri(17);if(k===3){s.phase+=15;gene.twist=(gene.twist+1)%4}if(k===4){s.vy=-s.vy;s.phase+=8}if(k===5&&history.length){memory.set(history[history.length-1].field)}}
+ function step(dt=1){tick++;if(tick>=nextEvent)transition();advance((material?.activity??.75)*dt/18);return raster();}
+ function nudge(x,y,k=1,strength=1){let xx=x/4,yy=y/4;pulse(xx,yy,k%4,strength);let n=sources.reduce((a,s,i)=>Math.abs(s.x-xx)+Math.abs(s.y-yy)<Math.abs(sources[a].x-xx)+Math.abs(sources[a].y-yy)?i:a,0);let s=sources[n];s.ox=cl(xx,8,C-9);s.oy=cl(yy,6,R-7);if(k===0)s.vx=-s.vx;if(k===2)s.freq=8+ri(17);if(k===3){s.phase+=15;gene.twist=(gene.twist+1)%4}if(k===4){s.vy=-s.vy;s.phase+=8}if(k===5&&history.length){memory.set(history[history.length-1].field)}}
  function render(out){let p=palettes[palette],b=new Uint8Array(words.buffer);for(let i=0;i<12;i++){b[i*4]=p[i][0];b[i*4+1]=p[i][1];b[i*4+2]=p[i][2];b[i*4+3]=255}let dest=new Uint32Array(out.buffer,out.byteOffset,P);for(let i=0;i<P;i++)dest[i]=words[screen[i]]}
- function snapshot(){return {W,H,rs,gene:{...gene},sources:sources.map(o=>({...o})),pulses:pulses.map(o=>({...o})),history,tick,bgClock,bgRandom,nextPhrase,phraseId,transmissions,crossTransmissions,completed,branches,mutualExchanges,recurrences,graph:{map:cellMap.slice(),cells:cells.map(c=>({form:c.form,remembered:c.remembered,energy:c.energy,need:c.need,rest:c.rest,stage:c.stage,event:c.event?{...c.event,from:-1}:null})),edges:edges.map(e=>({a:e.a,b:e.b,charge:e.charge,uses:e.uses,conductance:e.conductance}))},epoch,mode,nextEvent,changes,collisions,stitches,couplings,goal,palette,drive,screen,pigment,memory,wave,wavePrev,scar,state,tension}}
- function restore(q){const sx=W/q.W,sy=H/q.H,copy=(src,dst,pixel=false)=>resampleField(src,pixel?q.W:q.W/4,pixel?q.H:q.H/4,dst,pixel?W:C,pixel?H:R);rs=q.rs;bgClock=q.bgClock??0;bgRandom=q.bgRandom??bgRandom;nextPhrase=q.nextPhrase??bgClock+1;phraseId=q.phraseId??0;transmissions=q.transmissions??0;crossTransmissions=q.crossTransmissions??0;completed=q.completed??0;branches=q.branches??0;mutualExchanges=q.mutualExchanges??0;recurrences=q.recurrences??0;
- if(q.graph){const oldC=q.W/4,oldR=q.H/4,oldIds=new Uint16Array(cells.length),edgeState=new Map(q.graph.edges.map(e=>[Math.min(e.a,e.b)+":"+Math.max(e.a,e.b),e]));
- const claimed=new Set();for(const c of cells){const ox=cl(Math.floor(c.cx/W*oldC),0,oldC-1),oy=cl(Math.floor(c.cy/H*oldR),0,oldR-1),id=q.graph.map[oy*oldC+ox],old=q.graph.cells[id];oldIds[c.id]=id;if(old){const keep=old.event&&!claimed.has(id);if(keep)claimed.add(id);Object.assign(c,old,{stage:keep?old.stage:0,event:keep?{...old.event,from:-1}:null,dirty:true});}}
- for(const e of edges){const a=oldIds[e.a],b=oldIds[e.b],old=edgeState.get(Math.min(a,b)+":"+Math.max(a,b));if(old){e.charge=old.charge;e.uses=old.uses;e.conductance=old.conductance;}}
- }
- lastEpoch=q.epoch??0;forceRaster=true;gene={...q.gene};sources=q.sources.map(o=>({...o,x:cl(o.x*sx,9,C-10),y:cl(o.y*sy,7,R-8),ox:cl(o.ox*sx,9,C-10),oy:cl(o.oy*sy,7,R-8)}));pulses=q.pulses.map(o=>({...o,x:cl(o.x*sx,0,C-1),y:cl(o.y*sy,0,R-1)}));
+ function snapshot(){return {W,H,rs,gene:{...gene},sources:sources.map(o=>({...o})),pulses:pulses.map(o=>({...o})),history,tick,bgClock,transmissions,mutualExchanges,registers:panels.map(p=>({due:p.due,previous:p.previous,motion:p.motion&&{...p.motion}})),epoch,mode,nextEvent,changes,collisions,stitches,couplings,goal,palette,drive,screen,pigment,memory,wave,wavePrev,scar,state,tension}}
+ function restore(q){const sx=W/q.W,sy=H/q.H,copy=(src,dst,pixel=false)=>resampleField(src,pixel?q.W:q.W/4,pixel?q.H:q.H/4,dst,pixel?W:C,pixel?H:R);rs=q.rs;bgClock=q.bgClock??0;transmissions=q.transmissions;mutualExchanges=q.mutualExchanges;
+ for(const p of panels)if(q.registers?.[p.id])Object.assign(p,q.registers[p.id]);
+ styleKey=""; gene={...q.gene};sources=q.sources.map(o=>({...o,x:cl(o.x*sx,9,C-10),y:cl(o.y*sy,7,R-8),ox:cl(o.ox*sx,9,C-10),oy:cl(o.oy*sy,7,R-8)}));pulses=q.pulses.map(o=>({...o,x:cl(o.x*sx,0,C-1),y:cl(o.y*sy,0,R-1)}));
   history=q.history.map(o=>({...o,sources:o.sources.map(v=>({...v,x:v.x*sx,y:v.y*sy,ox:v.ox*sx,oy:v.oy*sy})),field:copy(o.field,new Int16Array(N))}));({tick,epoch,mode,nextEvent,changes,collisions,stitches,couplings,goal,palette,drive}=q);
  for(const [src,dst] of [[q.memory,memory],[q.wave,wave],[q.wavePrev,wavePrev],[q.scar,scar],[q.state,state],[q.tension,tension]])copy(src,dst);
  copy(q.screen,screen,true);last.set(screen);copy(q.pigment,pigment,true);raster();}
- geometry();raster();return {W,H,screen,step,render,nudge,transition,snapshot,restore,setInfluence,setMaterial,fields:{code,tension,wave,state,memory},setPalette(n){palette=cl(n|0,0,4)},setDensity(n){drive=cl(+n,.5,2.5)},get palette(){return palettes[palette]},get stats(){return{tick,epoch,mode:names[mode],active:active/P,events:pulses.length,topples:collisions,reactions:changes,changed:changed/P,couplings,stitches,territories:panels.length,structuralFronts:activeFronts,structuralTransmissions:transmissions,structuralCompletions:completed,structuralBranches:branches,mutualExchanges,recurrences,detailNodes,detailDepth,localCells:cells.length,connectedPorts,crossPorts,crossTransmissions,dirtyCount,dirtyArea:dirtyArea/P,peakDirtyArea}}}
+ geometry();raster();return {W,H,screen,step,render,nudge,transition,snapshot,restore,setInfluence,setMaterial,fields:{code,tension,wave,state,memory},setPalette(n){palette=cl(n|0,0,4)},setDensity(n){drive=cl(+n,.5,2.5)},get palette(){return palettes[palette]},get stats(){return{tick,epoch,mode:names[mode],active:active/P,events:pulses.length,topples:collisions,reactions:changes,changed:changed/P,couplings,stitches,territories:panels.length,structuralFronts:activeFronts,crossTransmissions:transmissions,mutualExchanges,detailNodes,detailDepth,localCells:panels.length,crossPorts,dirtyArea:dirtyArea/P}}}
 }
 
 function interactiveEngine(seed,W=480,H=160,previous=null){
@@ -515,7 +531,7 @@ function interactiveEngine(seed,W=480,H=160,previous=null){
  function apply(){if(compute)compute.postMessage({type:"settings",density:+$("density").value,palette:+$("palette").value});else{sim.setDensity(+$("density").value);sim.setPalette(+$("palette").value);}}
  function requestCompute(args=null){if(!compute||computeBusy)return false;computeBusy=true;const m={type:"frame",generation:computeGeneration,args,profile:profile(),buffer:recycled};if(recycled){const buffer=recycled;recycled=null;compute.postMessage(m,[buffer]);}else compute.postMessage(m);return true;}
  function draw(){if(compute){requestCompute();return;}sim.render(img.data,profile());ctx.putImageData(img,0,0)}$("lighting").onchange=()=>{dirty=true};
- function report(){let s=sim.stats;if(!s)return;$("status").textContent=s.mode+" / "+String(s.epoch).padStart(3,"0");$("detail").textContent=`${Math.round(s.active*100)}% material · ${s.topples.toLocaleString("en-GB")} phase intersections · ${s.reactions.toLocaleString("en-GB")} pixel transitions · ${s.structuralFronts} local exchanges · ${s.crossPorts} cross-region junctions · ${s.crossTransmissions} cross-region transmissions · ${s.localCells} structural compartments · ${s.detailNodes} recursive details / ${s.detailDepth} levels · ${s.mutualExchanges} reciprocal exchanges · ${Math.round(s.altered*100)}% material restructured · ${s.phaseRewrites} phase rewrites · ${s.routed.toLocaleString("en-GB")} recurrent pixels · ${s.operatorDiversity}/16 current families · ${s.historyRoutes.toLocaleString("en-GB")} memory pixels · ${Math.round(s.globalTension*100)}% field tension · ${s.echoes} echoes · ${Math.round(s.gestureCoverage*100)}% gesture field · ${Math.round(s.stress*100)}% stress · ${s.bridges.toLocaleString("en-GB")} shared wake cells · ${s.gestureTransfers.toLocaleString("en-GB")} inherited transfers · ${compute?"worker · "+Math.round(renderFPS)+" fps · "+Math.round(lastComputeMs)+" ms":"main thread fallback"}`;}
+ function report(){let s=sim.stats;if(!s)return;$("status").textContent=s.mode+" / "+String(s.epoch).padStart(3,"0");$("detail").textContent=`${Math.round(s.active*100)}% material · ${s.topples.toLocaleString("en-GB")} phase intersections · ${s.reactions.toLocaleString("en-GB")} pixel transitions · ${s.structuralFronts} local exchanges · ${s.crossPorts} linked sections · ${s.crossTransmissions} cross-region transmissions · ${s.localCells} structural compartments · ${s.detailNodes} recursive details / ${s.detailDepth} levels · ${s.mutualExchanges} return exchanges · ${Math.round(s.altered*100)}% material restructured · ${s.phaseRewrites} phase rewrites · ${s.routed.toLocaleString("en-GB")} recurrent pixels · ${s.operatorDiversity}/16 current families · ${s.historyRoutes.toLocaleString("en-GB")} memory pixels · ${Math.round(s.globalTension*100)}% field tension · ${s.echoes} echoes · ${Math.round(s.gestureCoverage*100)}% gesture field · ${Math.round(s.stress*100)}% stress · ${s.bridges.toLocaleString("en-GB")} shared wake cells · ${s.gestureTransfers.toLocaleString("en-GB")} inherited transfers · ${compute?"worker · "+Math.round(renderFPS)+" fps · "+Math.round(lastComputeMs)+" ms":"main thread fallback"}`;}
  function inputPoints(stamp){let p=(tracking&&stamp-lastHands<280?handsPoints:[]).slice();if(mouse&&(pointerHeld||stamp-mouse.time<450))p.push(mouse);return p.map(q=>({x:clamp(q.x/30+.5,0,1),y:clamp(.5-q.z/10,0,1),vx:q.vx*Math.exp(-Math.max(0,stamp-q.time)/170),vy:-q.vz*Math.exp(-Math.max(0,stamp-q.time)/170),turn:q.turn*Math.exp(-Math.max(0,stamp-q.time)/190),r:q.r,power:q.power,grip:q.grip,crowd:q.crowd,person:q.person,key:q.key}));}
  function gestureArgs(stamp){return [inputPoints(stamp),+$('strength').value,+$('reach').value,+$('memory').value,+$('interaction').value,+$('feedbackGain').value,+$('evolution').value,speed,+$('transform').value,+$('fade').value,+$('eventComplexity').value,+$('coupling').value,+$('echo').value,+$('depth').value,+$('circulation').value,+ $('feedbackVariance').value,+$('accent').value,+$('bgLink').value,+$('bgScale').value,+ $('bgVar').value,+$('bgInk').value,+$('travel').value,+$('ribbonScale').value,+$('historyMix').value,+ $('folding').value,+$('spread').value,+$('bgDetail').value,+$('bgSymbiosis').value,+$('bgMemory').value];}
  function frame(stamp){requestAnimationFrame(frame);let dt=Math.min(75,stamp-(last||stamp));last=stamp;if(resizeAt&&stamp>=resizeAt){resizeAt=0;resizeWorld()}if(!paused&&visible&&!document.hidden){if(compute){if(!computeBusy&&stamp-lastDispatch>=33.333){const args=gestureArgs(stamp);lastDispatch=stamp;requestCompute(args);dirty=false;}}else{acc=Math.min(100,acc+dt);if(acc>=33.333){sim.gesture(...gestureArgs(stamp));sim.step();acc-=33.333;dirty=true;}if(dirty){draw();dirty=false;}}}else if(dirty&&(!compute||!computeBusy)){draw();dirty=false;}if(stamp-reportTime>350){report();reportTime=stamp}}
