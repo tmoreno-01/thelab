@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>Rheon pressure input test</title>
 <h1>Rheon pressure sources</h1><pre id="status">Starting…</pre><canvas id="canvas" width="256" height="128"></canvas>
 <script type="module">
-import {createRheonGPU} from '../rheon-webgpu-0.17.js?v=1';
+import {createRheonGPU} from '../rheon-webgpu-0.18.js?v=1';
 const status=document.querySelector('#status'), canvas=document.querySelector('#canvas');
 function shell(x) {
  const points=[-.08,-.06,-.04,.08,-.06,-.04,0,.08,-.04,0,0,.12];
@@ -26,7 +26,7 @@ async function trace(fieldMode,push){
  try{
   for(let frame=0;frame<92;frame++){
    const field=fieldMode?{enabled:true,clock:frame*.16,seed:14671,collapse:.9,frequency:1}:null;
-   if(!fieldMode&&frame)point.x=result.at(-1)[0].x/.06;
+   if(!fieldMode&&frame){const center=result.at(-1)[0];point.x=center.x/.06;point.z=center.y/.06;}
    const touch=push&&frame<52?[point]:[];
    if(!engine.frame({...cfg,field,time:frame/60},touch))throw Error('No GPU submission');
    const data=await engine.snapshot();
@@ -34,7 +34,7 @@ async function trace(fieldMode,push){
    const offset=48;
    result.push(objs.map((_,i)=>{
      const k=offset+i*36;
-     return {x:data[k],scale:data[k+3],drive:data[k+7]};
+     return {x:data[k],y:data[k+1],scale:data[k+3],drive:data[k+7]};
    }));
   }
  }finally{engine.destroy()}
@@ -48,7 +48,7 @@ try{
    if(i>0&&(row[0].scale-local[i-1][0].scale)*(i<52?1:-1)<-1e-5)throw Error('Pressure reversal '+i);
  }
  if(local[51][0].scale<1.1||local.at(-1)[0].scale>=local[51][0].scale)throw Error('Missing pressure response');
- point.x=0;const field=await trace(true,false),sweep=await trace(true,true);
+ point.x=point.z=0;const field=await trace(true,false),sweep=await trace(true,true);
  let displacement=0;
  for(const [i,row] of field.entries()){
    for(let k=0;k<3;k++){
