@@ -1,0 +1,63 @@
+<!doctype html><meta charset="utf-8"><title>Rheon pressure input test</title>
+<h1>Rheon pressure sources</h1><pre id="status">Starting…</pre><canvas id="canvas" width="256" height="128"></canvas>
+<script type="module">
+import {createRheonGPU} from '../rheon-webgpu-0.17.js?v=1';
+const status=document.querySelector('#status'), canvas=document.querySelector('#canvas');
+function shell(x) {
+ const points=[-.08,-.06,-.04,.08,-.06,-.04,0,.08,-.04,0,0,.12];
+ const rest=Float32Array.from(points),pos=Float32Array.from(points.map((p,i)=>p+(i%3===0?x:0)));
+ const surface=[0,2,1,0,1,3,0,3,2,1,2,3], edges=[];
+ for(let a=0;a<4;a++)for(let b=a+1;b<4;b++)edges.push({a,b,rest:Math.hypot(...[0,1,2].map(k=>rest[a*3+k]-rest[b*3+k]))});
+ const volume=.16*.14*.16/6;
+ return {shell:{n:4,center:[x,0,0],scale:1,min:[x-.08,-.06,-.04],max:[x+.08,.08,.12],structure:1,surfaceVertices:[0,1,2,3],surfaceEdges:edges.map(e=>[e.a,e.b]),surface,edges,tets:Uint32Array.of(0,1,2,3),tetRest:[volume],pos,rest,meanRestRadius:.1,restVolume:volume,invMass:Float32Array.of(1,1,1,1)},skin:{offsets:Uint32Array.of(0,1,2,3,4),indices:Uint32Array.of(0,1,2,3),weights:Float32Array.of(1,1,1,1),faces:Uint32Array.from(surface)}};
+}
+const options={dt:1/60,time:0,wx:1,wy:.5,wz:.5,packing:1,idle:.5,pressure:1,rate:1,movement:1,mode:'both',viscosity:.2,soft:1.6,bulk:.3,reach:2,strength:1,iterations:2,strict:true};
+
+// Run identical clocks with different input. A gesture can displace the
+// Pressure Field cage but cannot change its commanded size.
+const lost=[];
+const point={x:0,z:0,key:'mouse',r:1};
+const cfg={...options,strict:false,movement:0,soft:3.3,reach:1.6,pressure:1,transfer:1};
+async function trace(fieldMode,push){
+ const objs=[shell(.018),shell(.23),shell(.48)];
+ const engine=await createRheonGPU(canvas,objs,e=>lost.push(e),true);
+ engine.resize(90,45);
+ const result=[];
+ try{
+  for(let frame=0;frame<92;frame++){
+   const field=fieldMode?{enabled:true,clock:frame*.16,seed:14671,collapse:.9,frequency:1}:null;
+   if(!fieldMode&&frame)point.x=result.at(-1)[0].x/.06;
+   const touch=push&&frame<52?[point]:[];
+   if(!engine.frame({...cfg,field,time:frame/60},touch))throw Error('No GPU submission');
+   const data=await engine.snapshot();
+   if(!data.every(Number.isFinite)||lost.length)throw Error('Invalid frame '+lost);
+   const offset=48;
+   result.push(objs.map((_,i)=>{
+     const k=offset+i*36;
+     return {x:data[k],scale:data[k+3],drive:data[k+7]};
+   }));
+  }
+ }finally{engine.destroy()}
+ return result;
+}
+try{
+ const local=await trace(false,true);
+ for(const [i,row] of local.entries()){
+   if(row.slice(1).some(p=>p.drive!==0))throw Error('Remote inflation '+i);
+   if(i<52&&row[0].drive!==1)throw Error('Lost local input '+i);
+   if(i>0&&(row[0].scale-local[i-1][0].scale)*(i<52?1:-1)<-1e-5)throw Error('Pressure reversal '+i);
+ }
+ if(local[51][0].scale<1.1||local.at(-1)[0].scale>=local[51][0].scale)throw Error('Missing pressure response');
+ point.x=0;const field=await trace(true,false),sweep=await trace(true,true);
+ let displacement=0;
+ for(const [i,row] of field.entries()){
+   for(let k=0;k<3;k++){
+     if(row[k].drive!==sweep[i][k].drive)throw Error('Pointer changed pressure at '+i);
+     displacement=Math.max(displacement,Math.abs(row[k].x-sweep[i][k].x));
+   }
+ }
+ const drives=field.flat().map(b=>b.drive);
+ if(displacement<.005||Math.max(...drives)-Math.min(...drives)<.4)throw Error('Missing field response');
+ status.textContent='PASS local hold, release and independent pressure. Push displacement '+displacement.toFixed(4);
+}catch(e){status.textContent='FAIL '+e.message;console.error(e)}
+</script>
