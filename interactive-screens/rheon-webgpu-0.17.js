@@ -1,0 +1,801 @@
+/* Rheon WebGPU 0.17 — experimental GPU-resident tetrahedral Jacobi solver.
+   Positions, previous positions, body AABBs, elastic constraints, contact corrections
+   and indexed surface rendering stay on the device. No mapAsync/readback in frame loop.
+   Critical Mass uses WebGPU for both physics and display. */
+export async function createRheonGPU(canvas, objects, onLost=()=>{}, diagnostics=false) {
+ if(!navigator.gpu)throw Error('WebGPU is not available');
+ let adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});if(!adapter)adapter=await navigator.gpu.requestAdapter();if(!adapter)throw Error('No WebGPU adapter. Enable browser graphics acceleration and check chrome://gpu.');
+ const requested={};for(const key of ['maxBufferSize','maxStorageBufferBindingSize','maxStorageBuffersPerShaderStage']){if(adapter.limits?.[key])requested[key]=adapter.limits[key];}let device;try{device=await adapter.requestDevice({requiredLimits:requested});}catch(first){adapter=await navigator.gpu.requestAdapter();if(!adapter)throw first;device=await adapter.requestDevice();}const adapterLabel=adapter.info?.description||adapter.info?.device||adapter.info?.vendor||'WebGPU adapter';
+ let disposed=false,depth=null,msColor=null,width=0,height=0,samples=1,context=null,initializing=true,firstFailure='',scopeOpen=false;
+ function reportFailure(reason){if(disposed||firstFailure)return;firstFailure=String(reason||'WebGPU failure');if(!initializing)onLost(firstFailure);}
+ device.addEventListener('uncapturederror',e=>{reportFailure(e.error?.message||'WebGPU validation error')});
+ device.lost.then(info=>{if(!disposed)reportFailure(info.message||'WebGPU device lost')});
+ try {
+ device.pushErrorScope('validation');scopeOpen=true;
+ context=canvas.getContext('webgpu');if(!context)throw Error('WebGPU canvas is unavailable');
+ const format=navigator.gpu.getPreferredCanvasFormat();
+ context.configure({device,format,alphaMode:'opaque'});
+ const B=objects.length,N=objects.reduce((a,o)=>a+o.shell.n,0);
+ const pos=new Float32Array(N*4),bodyStats=new Float32Array(B*36);
+ const meta=Array(N*8+B*14).fill(0),indices=[],surfaceEdges=[],renderHeaders=[],renderTerms=[],materialCoords=[],materialAccents=[];let renderBase=0;
+ const f32=new Float32Array(1),u32=new Uint32Array(f32.buffer),bits=f=>{f32[0]=f;return u32[0]};
+ let base=0;
+ for(let j=0;j<B;j++){
+   const o=objects[j],b=o.shell,n=b.n,head=N*8+j*8,adj=Array.from({length:n},()=>[]);
+   const home=o.home||b.center,profile=N*8+B*10+j*4;meta[profile]=bits(home[0]);meta[profile+1]=bits(home[1]);meta[profile+2]=bits(home[2]);meta[profile+3]=bits(b.structure||0);const surface=new Set(b.surfaceVertices);const edgeHead=N*8+B*8+j*2;meta[edgeHead]=meta.length;meta[edgeHead+1]=b.surfaceEdges.length;for(const [a,c] of b.surfaceEdges){meta.push(base+a,base+c);surfaceEdges.push(base+a,base+c,j);}
+   meta[head]=base;meta[head+1]=n;
+   meta[head+2]=meta.length;meta[head+3]=b.surface.length/3;
+   const col=o.color||[.6,.3,.85];const accent=o.accent||col;materialAccents.push(...accent.map(bits));meta[head+4]=bits(col[0]);meta[head+5]=bits(col[1]);meta[head+6]=bits(col[2]);meta[head+7]=o.pattern||0;
+   for(let k=0;k<b.surface.length;k+=3){
+     const ids=[b.surface[k],b.surface[k+1],b.surface[k+2]];
+     meta.push(...ids.map(x=>x+base));
+     for(const v of ids)adj[v].push([2,...ids.map(x=>x+base),0,0,0,0]);
+   }
+   for(const e of b.edges){
+     adj[e.a].push([0,base+e.a,base+e.b,0,0,bits(e.rest),0,e.brace?1:e.radial?2:0]);
+     adj[e.b].push([0,base+e.a,base+e.b,0,0,bits(e.rest),1,e.brace?1:e.radial?2:0]);
+   }
+   for(let t=0;t<b.tets.length;t+=4){
+     const ids=Array.from(b.tets.subarray(t,t+4));
+     ids.forEach((v,k)=>adj[v].push([1,...ids.map(x=>x+base),bits(b.tetRest[t/4]),k,0]));
+   }
+   for(let k=0;k<n;k++){
+     const i=base+k,h=i*8,scale=Math.max(.0001,b.meanRestRadius);
+     pos.set([b.pos[k*3],b.pos[k*3+1],b.pos[k*3+2],b.invMass[k]],i*4);
+     meta[h]=j;meta[h+1]=meta.length;meta[h+2]=adj[k].length;meta[h+3]=surface.has(k)?1:0;
+     meta[h+4]=bits(b.rest[k*3]/scale);meta[h+5]=bits(b.rest[k*3+1]/scale);meta[h+6]=bits(b.rest[k*3+2]/scale);meta[h+7]=bits(scale);for(let a=0;a<3;a++)materialCoords.push(bits(o.materialRest?.[k*3+a]??b.rest[k*3+a]/scale));
+     for(const c of adj[k])meta.push(...c);
+   }
+   const skin=o.skin;if(!skin)throw Error('Missing subdivision skin');for(let v=0;v<skin.offsets.length-1;v++){const start=renderTerms.length;for(let k=skin.offsets[v];k<skin.offsets[v+1];k++)renderTerms.push(base+skin.indices[k],bits(skin.weights[k]));renderHeaders.push(j,start,(renderTerms.length-start)/2);}for(const idx of skin.faces)indices.push(renderBase+idx);renderBase+=skin.offsets.length-1;
+   bodyStats.set([b.center[0],b.center[1],b.center[2],b.scale,...b.min,0,...b.max,1,1,0,0,0,0,1,0,b.scale,0,0,1,1,0,0,0,0,0,0,0,b.restVolume],j*36);
+   base+=n;
+ }
+ const edgeOffset=meta.length;meta.push(surfaceEdges.length/3);for(const e of surfaceEdges)meta.push(e);const skinHead=meta.length;for(const v of renderHeaders)meta.push(v);const skinTerms=meta.length;for(const v of renderTerms)meta.push(v);const materialHead=meta.length;for(const v of materialCoords)meta.push(v);const accentHead=meta.length;for(const v of materialAccents)meta.push(v);const U=GPUBufferUsage,ST=GPUShaderStage;
+ const make=(data,usage)=>{if(device.limits?.maxBufferSize&&data.byteLength>device.limits.maxBufferSize)throw Error('GPU buffer exceeds device limit');if((usage&U.STORAGE)&&device.limits?.maxStorageBufferBindingSize&&data.byteLength>device.limits.maxStorageBufferBindingSize)throw Error('GPU storage buffer exceeds device limit; reduce mesh quality');const buffer=device.createBuffer({size:Math.max(16,Math.ceil(data.byteLength/4)*4),usage:usage|U.COPY_DST,mappedAtCreation:true});new Uint8Array(buffer.getMappedRange()).set(new Uint8Array(data.buffer,data.byteOffset,data.byteLength));buffer.unmap();return buffer};
+ const positionUsage=U.STORAGE|(diagnostics?U.COPY_SRC:0);const positions=[make(pos,positionUsage),make(pos,positionUsage)],previous=make(pos,U.STORAGE);
+ const staticData=make(Uint32Array.from(meta),U.STORAGE),stats=make(bodyStats,positionUsage),index=make(Uint32Array.from(indices),U.INDEX);
+ const normals=device.createBuffer({size:N*16,usage:U.STORAGE});const corrections=device.createBuffer({size:N*16+B*(B+5)*4,usage:U.STORAGE|U.COPY_DST}),uniform=device.createBuffer({size:50*16,usage:U.UNIFORM|U.COPY_DST});
+ const common=`
+ struct Params { v: array<vec4<f32>,50> };
+ struct Body { center:vec4<f32>, low:vec4<f32>, high:vec4<f32>, rot0:vec4<f32>, rot1:vec4<f32>, rot2:vec4<f32>, escape:vec4<f32>, pressure:vec4<f32>, impact:vec4<f32> };
+ @group(0) @binding(0) var<uniform> u:Params;
+ @group(0) @binding(1) var<storage,read> src:array<vec4<f32>>;
+ @group(0) @binding(2) var<storage,read_write> dst:array<vec4<f32>>;
+ @group(0) @binding(3) var<storage,read_write> prev:array<vec4<f32>>;
+ @group(0) @binding(4) var<storage,read> m:array<u32>;
+ @group(0) @binding(5) var<storage,read_write> stats:array<Body>;
+ @group(0) @binding(6) var<storage,read_write> corr:array<atomic<i32>>;
+ @group(0) @binding(7) var<storage,read_write> normals:array<vec4<f32>>;
+ fn nverts()->u32 {return u32(u.v[0].x);}
+ fn nbodies()->u32 {return u32(u.v[0].y);}
+ fn dt()->f32 {return u.v[0].z;}
+ fn room()->vec3<f32>{return u.v[1].xyz;}
+ fn bh(b:u32)->u32{return nverts()*8u+b*8u;}
+ fn profile(b:u32)->vec4<f32>{let h=nverts()*8u+nbodies()*10u+b*4u;return vec4<f32>(bitcast<f32>(m[h]),bitcast<f32>(m[h+1u]),bitcast<f32>(m[h+2u]),bitcast<f32>(m[h+3u]));}
+ fn cap(v:vec3<f32>,lim:f32)->vec3<f32>{return v*min(1.,lim/max(length(v),1e-8));}
+ fn gesture(p:vec3<f32>)->vec3<f32>{
+   var q=0.;var f=vec2<f32>(0.);
+   for(var i=0u;i<u32(u.v[3].w);i++){
+     let g=u.v[5u+i];let start=u.v[28u+i].xy;let sweep=g.xy-start;
+     let t=clamp(dot(p.xy-start,sweep)/max(dot(sweep,sweep),1e-8),0.,1.);
+     let d=p.xy-start-t*sweep;let w=exp(-dot(d,d)/max(g.z*g.z,1e-6))*g.w;
+     q=max(q,w);
+     let velocity=cap(vec3<f32>(sweep/max(.004,dt()*g.z*6.),0.),1.).xy;
+     // A stationary inflation gesture must not keep kicking the piece away.
+     let radialGain=select(.09+.74*length(velocity),1.,u.v[3].z>1.5);
+     f+=(d/max(length(d),.012)*radialGain+velocity)*w;
+   }return vec3<f32>(cap(vec3<f32>(f,0.),1.5).xy,q);
+ }
+ // Continuous blend between local tet stiffness and whole-piece pressure.
+ fn compliance()->f32{return u.v[49].x;}
+ fn floppy()->f32{return smoothstep(0.,1.,u.v[4].y);}
+ fn memoryWeight(b:u32)->f32{
+   let k=1.-u.v[4].y;
+   return (.46+.54*profile(b).w)*(.022+.978*k*k);
+ }
+ fn restVector(i:u32)->vec3<f32>{let h=i*8u;return vec3<f32>(bitcast<f32>(m[h+4u]),bitcast<f32>(m[h+5u]),bitcast<f32>(m[h+6u]))*bitcast<f32>(m[h+7u]);}
+ fn rotateAxis(v:vec3<f32>,axis:vec3<f32>,co:f32,si:f32)->vec3<f32>{return v*co+cross(axis,v)*si+axis*dot(axis,v)*(1.-co);}
+ fn volumeGradient(i:u32,c:vec3<f32>)->vec3<f32>{
+   let h=i*8u;var grad=vec3<f32>(0.);
+   for(var j=0u;j<m[h+2u];j++){let a=m[h+1u]+j*8u;if(m[a]!=2u){break;}let v0=m[a+1u];let v1=m[a+2u];let v2=m[a+3u];let x=src[v0].xyz-c;let y=src[v1].xyz-c;let z=src[v2].xyz-c;if(i==v0){grad+=cross(y,z)/6.;}else if(i==v1){grad+=cross(z,x)/6.;}else{grad+=cross(x,y)/6.;}}
+   return grad;
+ }
+ fn measureBody(b:u32,drive:bool,fit:bool){
+   let h=bh(b);let first=m[h];let count=m[h+1u];
+   var c=vec3<f32>(0.);var lo=vec3<f32>(1e6);var hi=vec3<f32>(-1e6);var n=0.;
+   for(var i=0u;i<count;i++){let v=first+i;if(m[v*8u+3u]==0u){continue;}let p=src[v].xyz;c+=p;lo=min(lo,p);hi=max(hi,p);n+=1.;}
+   c/=max(n,1.);var scale=stats[b].center.w;var charge=stats[b].low.w;var ratio=1.;
+   if(drive){
+     let isField=u.v[48].x>.5;
+     let q=stats[b].rot0.w;
+     // A held contact stays on a plateau. Decay only starts outside its release radius.
+     let fade=u.v[25].z*(.96+.58*u.v[47].y);
+     charge=select(select(charge*exp(-dt()*fade),1.,q>.5),q,isField);
+     let idleScale=.32+u.v[2].y*.185;
+     let full=clamp((1.16+.18*u.v[2].z)*u.v[2].x,1.15,2.55);
+     var goal=mix(idleScale,full*stats[b].escape.x,charge);
+     if(q>.5){goal=max(scale,goal);}
+     else if(scale>idleScale){goal=select(idleScale,scale,charge>.91);}
+     if(isField){goal=q;}
+     let oldScale=scale;stats[b].rot1.w=oldScale;
+     // Throttle growth in a jam. Unloading still works at full speed.
+     let restVol=stats[b].pressure.w*scale*scale*scale;
+     let fill=stats[b].pressure.z/max(restVol,1e-12);
+     let roomToGrow=select(.10+.90*smoothstep(.64,.96,fill),1.,stats[b].pressure.y==0.);
+     let limit=oldScale*min(.076,3.55*dt()*u.v[3].x)*mix(1.,.45,smoothstep(.65,1.45,scale))*roomToGrow*(.25+.75*stats[b].rot2.w);
+     let approach=select(1.65*u.v[25].z,6.8,goal>scale);
+     let change=(goal-scale)*(1.-exp(-dt()*select(approach,11.,isField)));
+     scale+=clamp(change,-oldScale*min(.12,dt()*select(2.4*u.v[25].z,4.,isField)),limit);
+     ratio=scale/max(.25,oldScale);
+   }
+   if(fit){
+   var a0=vec3<f32>(0.);var a1=vec3<f32>(0.);var a2=vec3<f32>(0.);
+   for(var i=0u;i<count;i++){let v=first+i;if(m[v*8u+3u]==0u){continue;}let d=src[v].xyz-c;let r=restVector(v);a0+=d*r.x;a1+=d*r.y;a2+=d*r.z;}
+   var r0=stats[b].rot0.xyz;var r1=stats[b].rot1.xyz;var r2=stats[b].rot2.xyz;
+   for(var j=0u;j<5u;j++){let omega=(cross(r0,a0)+cross(r1,a1)+cross(r2,a2))/(abs(dot(r0,a0)+dot(r1,a1)+dot(r2,a2))+1e-10);let l=length(omega);if(l<1e-5){break;}let axis=omega/l;let angle=min(l,.65);let co=cos(angle);let si=sin(angle);r0=rotateAxis(r0,axis,co,si);r1=rotateAxis(r1,axis,co,si);r2=rotateAxis(r2,axis,co,si);}
+   stats[b].rot0=vec4<f32>(r0,0.);stats[b].rot1=vec4<f32>(r1,stats[b].rot1.w);stats[b].rot2=vec4<f32>(r2,stats[b].rot2.w);
+   }
+   if(fit&&floppy()>.001){
+     var vol=0.;var den=0.;
+     for(var j=0u;j<count;j++){let i=first+j;if(m[i*8u+3u]==0u){continue;}let grad=volumeGradient(i,c);vol+=dot(src[i].xyz-c,grad)/3.;den+=src[i].w*dot(grad,grad);}
+     let desired=stats[b].pressure.w*scale*scale*scale;
+     let lambda=(desired-vol)/max(den,1e-20)*sqrt(floppy())*(.16+.54*u.v[4].z);
+     stats[b].pressure=vec4<f32>(lambda,max(.00012,length(hi-lo)*.016),vol,stats[b].pressure.w);
+   }
+   stats[b].center=vec4<f32>(c,scale);stats[b].low=vec4<f32>(lo,charge);stats[b].high=vec4<f32>(hi,ratio);
+ }
+ // Pressure Field uses a separate clock and seed. No gesture, contact or
+ // position enters the pressure envelope. Each cycle draws a new duration
+ // fraction, amplitude and release time from the body and cycle number.
+ fn random01(v:u32)->f32{
+   var h=v*747796405u+2891336453u;
+   h=((h>>((h>>28u)+4u))^h)*277803737u;
+   return f32((h>>22u)^h)/4294967296.;
+ }
+ fn autonomousScale(a:u32)->f32{
+   let seed=a*7853u+u32(u.v[48].w);
+   let clock=u.v[48].y/(3.6+5.6*random01(seed))+random01(seed+1u);
+   let k=seed+u32(floor(clock))*17u;
+   let t=fract(clock);
+   let start=.04+.24*random01(k+2u);
+   let duration=.14+.17*random01(k+3u);
+   let burst=smoothstep(start,start+duration,t)*(1.-smoothstep(.67,.98,t));
+   let drop=smoothstep(start,start+.065,t)*(1.-smoothstep(start+.17,start+.46,t));
+   let inflate=.72+burst*(.22+.44*random01(k+4u))*u.v[2].z;
+   let puncture=.72*(1.-.79*u.v[48].z*drop);
+   return clamp(select(inflate,puncture,random01(k+5u)<u.v[49].y*.38),.25,1.65);
+ }
+ @compute @workgroup_size(64) fn rawCharge(@builtin(global_invocation_id) id:vec3<u32>){
+   let a=id.x;if(a>=nbodies()){return;}
+   if(u.v[48].x>.5){
+     stats[a].escape.w=select(.72,autonomousScale(a),u.v[48].x>1.5);
+     return;
+   }
+   var hit=0.;
+   if(u.v[3].z<1.5){
+     let h=bh(a);let c=stats[a].center.xy;
+     for(var j=0u;j<u32(u.v[3].w);j++){
+       let g=u.v[5u+j];if(g.w<=0.){continue;}
+       let start=u.v[28u+j].xy;let sweep=g.xy-start;
+       let inv=1./max(dot(sweep,sweep),1e-9);
+       let radius=g.z*select(.84,1.,stats[a].low.w>.86);
+       let delta=c-start-sweep*clamp(dot(c-start,sweep)*inv,0.,1.);
+       if(length(delta)<=radius){hit=1.;break;}
+       // Allow a fingertip to stay on a long arm after the centre moves away.
+       if(length(delta)>radius+length(stats[a].high.xy-stats[a].low.xy)){continue;}
+       for(var k=0u;k<m[h+1u];k++){
+         let v=m[h]+k;if(m[v*8u+3u]==0u){continue;}
+         let d=src[v].xy-start;
+         if(length(d-sweep*clamp(dot(d,sweep)*inv,0.,1.))<radius*.52){hit=1.;break;}
+       }
+       if(hit>.5){break;}
+     }
+   }
+   stats[a].escape.w=hit;
+ }
+ @compute @workgroup_size(64) fn budgetCharge(@builtin(global_invocation_id) id:vec3<u32>){
+   let a=id.x;if(a>=nbodies()){return;}
+   stats[a].rot0.w=stats[a].escape.w;
+   if(u.v[48].x>.5){stats[a].escape.x=1.;return;}
+   let full=clamp((1.16+.18*u.v[2].z)*u.v[2].x,1.15,2.55);
+   var demand=0.;
+   for(var j=0u;j<nbodies();j++){
+     let s=mix(.32+.185*u.v[2].y,full,max(stats[j].low.w,stats[j].escape.w));
+     demand+=stats[j].pressure.w*s*s*s;
+   }
+   let capacity=8.*room().x*room().y*room().z*(.52+.12*floppy());
+   stats[a].escape.x=pow(min(1.,capacity/max(1e-10,demand)),1./3.);
+ }
+ @compute @workgroup_size(64) fn drive(@builtin(global_invocation_id) id:vec3<u32>){if(id.x<nbodies()){measureBody(id.x,true,false);}}
+ @compute @workgroup_size(64) fn measure(@builtin(global_invocation_id) id:vec3<u32>){if(id.x<nbodies()){measureBody(id.x,false,true);}}
+ @compute @workgroup_size(64) fn boundsOnly(@builtin(global_invocation_id) id:vec3<u32>){if(id.x<nbodies()){measureBody(id.x,false,false);}}
+ @compute @workgroup_size(64) fn predict(@builtin(global_invocation_id) id:vec3<u32>){
+   let i=id.x;if(i>=nverts()){return;}let p=src[i];let b=m[i*8u];let c=stats[b].center.xyz;let g=gesture(c);
+   let phase=f32(b)*2.39996;let time=u.v[0].w;let roomSize=room();let xy=c.xy/max(roomSize.xy,vec2<f32>(.01));
+   // Incompressible-inspired, travelling currents plus independent, aperiodic body steering.
+   // No attraction to spawn positions or depth planes.
+   let tide=vec3<f32>(sin(xy.y*3.3+time*.49)+.55*cos(xy.y*6.1-time*.23),-sin(xy.x*3.1-time*.37)+.48*cos(xy.x*5.7+time*.19),sin(xy.x*2.9+xy.y*1.8+time*.41));
+   let wander=vec3<f32>(sin(time*(.41+.31*fract(sin(phase+2.)*1873.7))+phase)+.53*cos(time*.97-phase*1.7),cos(time*(.34+.39*fract(sin(phase+4.)*927.1))+phase*1.41)+.50*sin(time*1.13+phase),sin(time*.53+phase*2.3));
+   let mobility=.83+.34*fract(sin(phase+1.)*1437.2);
+   let motion=u.v[3].y*mobility;
+   let flowVelocity=(tide*vec3<f32>(.060,.037,.027)+wander*vec3<f32>(.084,.062,.047))*motion;
+   let bounds=stats[b];let pad=max(vec3<f32>(.012),roomSize*.14);
+   let towardCenter=(smoothstep(vec3<f32>(0.),pad,max(vec3<f32>(0.),-roomSize-bounds.low.xyz+pad))-smoothstep(vec3<f32>(0.),pad,max(vec3<f32>(0.),bounds.high.xyz-roomSize+pad)))*vec3<f32>(.32,.27,.19);
+   let drift=flowVelocity*2.0+towardCenter*motion;
+   var push=vec2<f32>(0.);
+   if(u.v[3].z>.5&&u.v[3].w>.5){
+     let local=gesture(p.xyz);
+     push=mix(g.xy,local.xy,.16+.41*compliance())*select(.68,1.7,u.v[48].x>.5);
+   }
+   let grown=c+(p.xyz-c)*stats[b].high.w;let offset=grown-c;
+   let speed=max(.22*max(.35,u.v[3].y),length(stats[b].high.xyz-stats[b].low.xyz)*select(2.,1.3,floppy()>.5));let rawVelocity=(p.xyz-prev[i].xyz)*u.v[47].z*exp(-dt()*(1.1-.54*compliance()+u.v[4].x*4.+3.*u.v[47].x));let radial=offset*dot(rawVelocity,offset)/max(dot(offset,offset),1e-8);let tangential=rawVelocity-radial;let velocity=cap(radial+tangential*exp(-dt()*clamp(u.v[27].x,0.,1.)*3.4),dt()*speed);
+   // Rotation follows the current. Only loads and contacts drive deformation.
+   let turn=cross(vec3<f32>(sin(time*.62+phase),cos(time*.47-phase*1.3),sin(time*.38+phase*2.1)),offset)*motion*.90;
+   prev[i]=vec4<f32>(grown,p.w);dst[i]=vec4<f32>(clamp(grown+velocity+(drift+vec3<f32>(push,0.)+turn)*dt()*dt(),-room(),room()),p.w);
+ }
+ // The preceding contact pass left its bilateral displacements in corr.
+ // Reuse these impulses as a patch load without another collision search.
+ fn contactLoad(i:u32)->vec3<f32>{
+   let k=i*4u;let n=atomicLoad(&corr[k+3u]);
+   if(n==0){return vec3<f32>(0.);}
+   let d=vec3<f32>(f32(atomicLoad(&corr[k])),f32(atomicLoad(&corr[k+1u])),f32(atomicLoad(&corr[k+2u])));
+   return d/(1e6*max(1.,f32(n)*.55));
+ }
+ @compute @workgroup_size(64) fn elastic(@builtin(global_invocation_id) id:vec3<u32>){
+   let i=id.x;if(i>=nverts()){return;}let p=src[i];let h=i*8u;let scale=stats[m[h]].center.w;
+   var patchLoad=vec3<f32>(0.);var edge=vec3<f32>(0.);var tet=vec3<f32>(0.);var ne=0.;var nt=0.;var inversion=vec3<f32>(0.);var ni=0.;var curvature=vec3<f32>(0.);var nc=0.;var avgEdge=0.;let flop=floppy();
+   for(var j=0u;j<m[h+2u];j++){
+     let a=m[h+1u]+j*8u;let kind=m[a];if(kind==2u){continue;}
+     let q0=src[m[a+1u]];let q1=src[m[a+2u]];let rest=bitcast<f32>(m[a+5u]);let slot=m[a+6u];
+     if(kind==0u){
+       let d=q1.xyz-q0.xyz;let l=max(length(d),1e-8);
+       let keep=memoryWeight(m[h]);let rel=(1.+1.8*compliance())*.003*exp(log(2.35/.003)*u.v[4].y)/(3600.*dt()*dt());let edgeType=m[a+7u];let relax=select(select(1.6,3.1,edgeType==2u),4.2,edgeType==1u);let den=(q0.w+q1.w)*(1.+rel*select(1.-.65*keep,.25+5.*(1.-keep),edgeType==1u)*(1.+flop*relax));
+       let excess=max(0.,l-rest*scale*(1.33+.30*(1.-memoryWeight(m[h]))+.10*flop-.34*compliance()));let oldLen=length(prev[m[a+2u]].xyz-prev[m[a+1u]].xyz);let compression=select(1.,1.-flop*select(select(.40,.58,edgeType==2u),.64,edgeType==1u),l<rest*scale);let delta=-((l-rest*scale)*compression+excess*(1.8+16.*compliance())+(.045+.18*u.v[4].x+.045*u.v[4].y*u.v[4].y)*(l-oldLen))/max(den,1e-8);
+       edge+=select(-1.,1.,slot==1u)*p.w*delta*d/l;ne+=1.;if(edgeType==0u){patchLoad+=contactLoad(select(m[a+2u],m[a+1u],slot==1u));curvature+=select(d,-d,slot==1u);nc+=1.;avgEdge+=l;}
+     }else{
+       let q2=src[m[a+3u]];let q3=src[m[a+4u]];
+       let x=q1.xyz-q0.xyz;let y=q2.xyz-q0.xyz;let z=q3.xyz-q0.xyz;
+       let g1=cross(y,z)/6.;let g2=cross(z,x)/6.;let g3=cross(x,y)/6.;let g0=-g1-g2-g3;
+       let vol=dot(x,cross(y,z))/6.;
+       let desiredVolume=rest*scale*scale*scale;
+       let grad=q0.w*dot(g0,g0)+q1.w*dot(g1,g1)+q2.w*dot(g2,g2)+q3.w*dot(g3,g3);let den=grad*(1.+(.004+(1.-u.v[4].z)*.075)*(1.+12.*flop)/(3600.*dt()*dt()));
+       var g=g0;if(slot==1u){g=g1;}else if(slot==2u){g=g2;}else if(slot==3u){g=g3;}
+       let floorVolume=desiredVolume*(.32-.04*flop);if(vol<floorVolume){inversion+=cap(p.w*g*((floorVolume-vol)/max(grad,1e-20)),.012);ni+=1.;}else{tet+=cap(p.w*g*((desiredVolume-vol)/max(den,1e-20)),.012)*(1.-.82*flop-.095*compliance());nt+=1.;}
+     }
+   }
+   let restRad=length(vec3<f32>(bitcast<f32>(m[h+4u]),bitcast<f32>(m[h+5u]),bitcast<f32>(m[h+6u])));let radial=p.xyz-stats[m[h]].center.xyz;let keep=memoryWeight(m[h]);let roundWeight=clamp((scale-1.)*.5,0.,1.)*u.v[24].z*.008*(1.-.8*flop)*(1.-.94*profile(m[h]).w)*(1.-.75*keep);let rounding=radial*(1.-restRad)*roundWeight;let rest=restVector(i)*scale;let b=stats[m[h]];let fit=b.rot0.xyz*rest.x+b.rot1.xyz*rest.y+b.rot2.xyz*rest.z;// Restoring spring in the co-rotating frame. Low shear stiffness at small
+   // strains permits flattening, but large excursions always recover.
+   let residual=b.center.xyz+fit-p.xyz;
+   let extent=max(.0002,bitcast<f32>(m[h+7u])*scale);
+   let strain=length(residual)/extent;
+   let stiffen=smoothstep(.26,.85,strain);
+   let spring=(106.-72.*compliance()+490.*stiffen)*dt()*dt()/max(2.,u.v[27].w);
+   let memory=cap(residual*max(.20*keep,flop*min(.16,spring)),extent*.055);
+   var pressure=vec3<f32>(0.);var spreadLoad=vec3<f32>(0.);
+   if(flop>.001&&m[h+3u]!=0u){
+     let load=contactLoad(i);
+     let normal=load/max(length(load),1e-8);
+     pressure=cap(volumeGradient(i,b.center.xyz)*p.w*b.pressure.x,b.pressure.y);
+     // A compressed patch resists reinflation into the neighbour. The
+     // remaining volume error drives the unblocked surface on the next solve.
+     pressure-=normal*min(0.,dot(pressure,normal))*.92;
+     spreadLoad=cap(patchLoad/max(1.,nc)*((.52+.70*u.v[25].w)*flop),extent*.036);
+   }
+   let bend=select(vec3<f32>(0.),curvature/max(nc,1.)*.006*flop,length(curvature)>avgEdge*.19);let localCap=clamp(length(b.high.xyz-b.low.xyz)*.065,.0003,.012);let displacement=cap(edge/max(ne,1.)*.98+tet/max(nt,1.)*1.15+inversion/max(ni,1.)*1.30+rounding+memory+pressure+spreadLoad+bend,localCap);
+   dst[i]=vec4<f32>(clamp(p.xyz+displacement,-room(),room()),p.w);
+ }
+ // Exact closest point and barycentric weights for a nondegenerate triangle.
+ fn closest(p:vec3<f32>,a:vec3<f32>,b:vec3<f32>,c:vec3<f32>)->vec3<f32>{
+   let ab=b-a;let ac=c-a;let ap=p-a;let d1=dot(ab,ap);let d2=dot(ac,ap);
+   if(d1<=0.&&d2<=0.){return vec3<f32>(1.,0.,0.);}
+   let bp=p-b;let d3=dot(ab,bp);let d4=dot(ac,bp);
+   if(d3>=0.&&d4<=d3){return vec3<f32>(0.,1.,0.);}
+   let vc=d1*d4-d3*d2;
+   if(vc<=0.&&d1>=0.&&d3<=0.){let v=d1/max(d1-d3,1e-12);return vec3<f32>(1.-v,v,0.);}
+   let cp=p-c;let d5=dot(ab,cp);let d6=dot(ac,cp);
+   if(d6>=0.&&d5<=d6){return vec3<f32>(0.,0.,1.);}
+   let vb=d5*d2-d1*d6;
+   if(vb<=0.&&d2>=0.&&d6<=0.){let w=d2/max(d2-d6,1e-12);return vec3<f32>(1.-w,0.,w);}
+   let va=d3*d6-d5*d4;
+   if(va<=0.&&d4-d3>=0.&&d5-d6>=0.){let w=(d4-d3)/max(d4-d3+d5-d6,1e-12);return vec3<f32>(0.,1.-w,w);}
+   let denom=max(va+vb+vc,1e-12);let v=vb/denom;let w=vc/denom;return vec3<f32>(1.-v-w,v,w);
+ }
+ fn rayHit(p:vec3<f32>,a:vec3<f32>,b:vec3<f32>,c:vec3<f32>,d:vec3<f32>)->bool{
+   let e1=b-a;let e2=c-a;let h=cross(d,e2);let det=dot(e1,h);
+   if(abs(det)<1e-10){return false;}let s=p-a;let uu=dot(s,h)/det;if(uu<=1e-7||uu>=1.-1e-7){return false;}
+   let q=cross(s,e1);let vv=dot(d,q)/det;if(vv<=1e-7||uu+vv>=1.-1e-7){return false;}return dot(e2,q)/det>1e-7;
+ }
+ fn rayParity(p:vec3<f32>,first:u32,count:u32,d:vec3<f32>)->bool{
+   var hits=0u;for(var j=0u;j<count;j++){let t=first+j*3u;if(rayHit(p,src[m[t]].xyz,src[m[t+1u]].xyz,src[m[t+2u]].xyz,d)){hits+=1u;}}return (hits&1u)==1u;
+ }
+ fn pointInside(p:vec3<f32>,first:u32,count:u32)->bool{
+   let a=rayParity(p,first,count,vec3<f32>(1.,.371390676,.217129272));let b=rayParity(p,first,count,vec3<f32>(.217129272,1.,.413271));if(a==b){return a;}let c=rayParity(p,first,count,vec3<f32>(.331271,.179317,1.));var votes=0u;if(a){votes+=1u;}if(b){votes+=1u;}if(c){votes+=1u;}return votes>=2u;
+ }
+ fn connected(a:u32,b:u32)->bool{if(a==b){return true;}let h=a*8u;for(var k=0u;k<m[h+2u];k++){let q=m[h+1u]+k*8u;if(m[q]==0u&&(m[q+1u]==b||m[q+2u]==b)){return true;}}return false;}
+ // Store one strongest closing impact per body. A symmetric strain
+ // pulse uses the same axis on both sides, so its sign is immaterial.
+ fn recordHit(body:u32,axis:vec3<f32>,closing:f32){
+   let size=max(.002,length(stats[body].high.xyz-stats[body].low.xyz)*.5);
+   let speed=clamp(closing/max(size*dt(),1e-7)-.06,0.,4.);
+   if(speed<=0.){return;}
+   let q=vec3<u32>(round(clamp(axis*.5+vec3<f32>(.5),vec3<f32>(0.),vec3<f32>(1.))*127.));
+   let packedHit=(u32(round(speed*255.))<<21u)|(q.x<<14u)|(q.y<<7u)|q.z;
+   atomicMax(&corr[nverts()*4u+body],i32(packedHit));
+ }
+ fn scatter(i:u32,d:vec3<f32>){
+   let k=i*4u;let v=vec3<i32>(round(cap(d,.025)*1000000.));
+   atomicAdd(&corr[k],v.x);atomicAdd(&corr[k+1u],v.y);atomicAdd(&corr[k+2u],v.z);atomicAdd(&corr[k+3u],1);
+ }
+ // Compact the possible body pairs once per projection pass. Dense scenes
+ // then scan the local list per edge/vertex instead of the entire field.
+ fn list(b:u32)->u32{return 4u*nverts()+nbodies()*4u+b*(nbodies()+1u);}
+ fn candidate(b:u32,k:u32)->u32{return u32(atomicLoad(&corr[list(b)+k]));}
+ @compute @workgroup_size(64) fn neighbours(@builtin(global_invocation_id) id:vec3<u32>){
+   let b=id.x;if(b>=nbodies()){return;}
+   let pad=vec3<f32>(u.v[4].w*3.);
+   var count=0u;
+   for(var j=0u;j<nbodies();j++){
+     if(j==b||any(stats[j].low.xyz>stats[b].high.xyz+pad)||any(stats[j].high.xyz<stats[b].low.xyz-pad)){continue;}
+     count++;atomicStore(&corr[list(b)+count],i32(j));
+   }
+   atomicStore(&corr[list(b)],i32(count));
+ }
+ @compute @workgroup_size(64) fn contacts(@builtin(global_invocation_id) id:vec3<u32>){
+   let i=id.x;if(i>=nverts()||m[i*8u+3u]==0u){return;}
+   let owner=m[i*8u];let p=src[i];let margin=max(.00035,u.v[4].w);
+   for(var idx=1u;idx<=candidate(owner,0u);idx++){
+     let b=candidate(owner,idx);
+     let lo=stats[b].low.xyz;let hi=stats[b].high.xyz;
+     if(any(p.xyz<lo-vec3<f32>(margin))||any(p.xyz>hi+vec3<f32>(margin))){continue;}
+     let head=bh(b);let first=m[head+2u];let count=m[head+3u];
+     let insideBox=all(p.xyz>=lo)&&all(p.xyz<=hi);
+     var best=select(margin*margin,1e6,insideBox);var bary=vec3<f32>(0.);var d=vec3<f32>(0.);var normal=vec3<f32>(0.);var tri=vec3<u32>(0u);var hit=false;
+     for(var j=0u;j<count;j++){
+       let t=first+j*3u;let a=src[m[t]].xyz;let q=src[m[t+1u]].xyz;let c=src[m[t+2u]].xyz;
+       let lb=min(a,min(q,c));let hb=max(a,max(q,c));let box=max(max(lb-p.xyz,p.xyz-hb),vec3<f32>(0.));
+       if(dot(box,box)>best){continue;}let raw=cross(q-a,c-a);if(dot(raw,raw)<1e-18){continue;}
+       let w=closest(p.xyz,a,q,c);let delta=p.xyz-(a*w.x+q*w.y+c*w.z);let d2=dot(delta,delta);
+       if(d2<best){best=d2;bary=w;d=delta;normal=normalize(raw);tri=vec3<u32>(m[t],m[t+1u],m[t+2u]);hit=true;}
+     }
+     if(!hit){continue;}
+     var inside=false;
+     if(insideBox&&(dot(d,normal)<0.||min(bary.x,min(bary.y,bary.z))<.035||u.v[24].y>.5)){
+       let side=dot(d,normal);
+       if(best<4.*margin*margin&&abs(side)>1e-7){inside=side<0.;}
+       else{inside=pointInside(p.xyz,first,count);}
+     }
+     let dist=sqrt(best);if(!inside&&dist>=margin){continue;}
+     let nn=select(normal,d/max(dist,1e-9)*select(1.,-1.,inside),dist>1e-8);
+     let weights=vec3<f32>(src[tri.x].w,src[tri.y].w,src[tri.z].w);
+     let den=p.w+dot(bary*bary,weights);
+     let penetration=min(select(margin-dist,margin+dist,inside),.05);let contactMove=(p.xyz-prev[i].xyz)-((src[tri.x].xyz-prev[tri.x].xyz)*bary.x+(src[tri.y].xyz-prev[tri.y].xyz)*bary.y+(src[tri.z].xyz-prev[tri.z].xyz)*bary.z);let closing=max(0.,-dot(contactMove,nn));recordHit(owner,nn,closing);recordHit(b,nn,closing);let tangent=contactMove-nn*dot(contactMove,nn);let delta=(nn*(penetration+min(penetration,closing)*u.v[27].y)-cap(tangent,penetration*u.v[24].x)*.65)/max(den,1e-8)*.95;
+     scatter(i,delta*p.w);scatter(tri.x,-delta*bary.x*weights.x);scatter(tri.y,-delta*bary.y*weights.y);scatter(tri.z,-delta*bary.z*weights.z);
+   }
+ }
+ // Surface edges are checked independently so a crossing with no penetrating vertex
+ // still produces a mass-weighted correction on all four endpoints.
+ fn segmentPair(a:vec3<f32>,b:vec3<f32>,c:vec3<f32>,d:vec3<f32>)->vec2<f32>{
+   let x=b-a;let y=d-c;let z=a-c;let aa=dot(x,x);let bb=dot(x,y);let cc=dot(y,y);let dd=dot(x,z);let ee=dot(y,z);let den=aa*cc-bb*bb;
+   var ss=0.;if(den>1e-12){ss=clamp((bb*ee-cc*dd)/den,0.,1.);}
+   var tt=clamp((bb*ss+ee)/max(cc,1e-12),0.,1.);
+   ss=clamp((bb*tt-dd)/max(aa,1e-12),0.,1.);tt=clamp((bb*ss+ee)/max(cc,1e-12),0.,1.);return vec2<f32>(ss,tt);
+ }
+ @compute @workgroup_size(64) fn edgeContacts(@builtin(global_invocation_id) id:vec3<u32>){
+   let offset=u32(u.v[1].w);let count=m[offset];if(id.x>=count){return;}
+   let h=offset+1u+id.x*3u;let ai=m[h];let aj=m[h+1u];let owner=m[h+2u];let a=src[ai];let b=src[aj];let lo=min(a.xyz,b.xyz);let hi=max(a.xyz,b.xyz);let margin=u.v[4].w;
+   let pad=vec3<f32>(margin*3.);
+   for(var idx=0u;idx<=candidate(owner,0u);idx++){
+     let body=select(candidate(owner,idx),owner,idx==0u);
+     if(body<owner||(body==owner&&u.v[24].y<.5)){continue;}
+     if(any(lo>stats[body].high.xyz+pad)||any(hi<stats[body].low.xyz-pad)){continue;}
+     let eh=nverts()*8u+nbodies()*8u+body*2u;let start=m[eh];let len=m[eh+1u];
+     for(var j=0u;j<len;j++){
+       let k=start+j*2u;let ci=m[k];let cj=m[k+1u];
+       if(body==owner&&(ci<ai||(ci==ai&&cj<=aj))){continue;}
+       let c=src[ci];let d=src[cj];if(any(lo>max(c.xyz,d.xyz)+pad)||any(hi<min(c.xyz,d.xyz)-pad)){continue;}
+       if(body==owner&&(connected(ai,ci)||connected(ai,cj)||connected(aj,ci)||connected(aj,cj))){continue;}let st=segmentPair(a.xyz,b.xyz,c.xyz,d.xyz);let diff=mix(a.xyz,b.xyz,st.x)-mix(c.xyz,d.xyz,st.y);let dist=length(diff);if(dist>=margin*3.){continue;}
+       // The growth-adjusted velocity buffer is already on the far side
+       // after rapid expansion. Test against the last accepted cage.
+       let old=mix(normals[ai].xyz,normals[aj].xyz,st.x)-mix(normals[ci].xyz,normals[cj].xyz,st.y);
+       if(dist>=margin&&(dot(old,diff)>=0.||min(min(st.x,st.y),min(1.-st.x,1.-st.y))<.002)){continue;}
+       var nn=diff/max(dist,1e-9);if(dist<1e-8){let raw=cross(b.xyz-a.xyz,d.xyz-c.xyz);nn=raw/max(length(raw),1e-9);if(dot(nn,old)<0.){nn=-nn;}}
+       if(dot(nn,nn)<.25){continue;}
+       let w=vec4<f32>(1.-st.x,st.x,1.-st.y,st.y);let mass=vec4<f32>(a.w,b.w,c.w,d.w);
+       if(body!=owner){let closing=max(0.,dot(old-diff,nn));recordHit(owner,nn,closing);recordHit(body,nn,closing);}let crossed=dot(nn,old)<0.;if(crossed){nn=-nn;}let den=dot(w*w,mass);let delta=nn*select(margin-dist,margin+dist,crossed)/max(den,1e-8)*.92;
+       scatter(ai,delta*w.x*mass.x);scatter(aj,delta*w.y*mass.y);scatter(ci,-delta*w.z*mass.z);scatter(cj,-delta*w.w*mass.w);
+     }
+   }
+ }
+ // Low-cost convex support fallback for smooth lobes when parallel face patches overlap
+ // without a penetrating vertex or crossing edge. Structured crosses/tubes use exact surface contacts.
+ @compute @workgroup_size(64) fn supportContacts(@builtin(global_invocation_id) id:vec3<u32>){
+   let pair=id.x;let total=nbodies()*nbodies();if(pair>=total){return;}let a=pair/nbodies();let b=pair%nbodies();if(b<=a){return;}
+   if(profile(a).w>.90||profile(b).w>.90){return;}
+   let margin=u.v[4].w;let aa=stats[a];let bb=stats[b];
+   if(any(aa.low.xyz>bb.high.xyz+vec3<f32>(margin))||any(bb.low.xyz>aa.high.xyz+vec3<f32>(margin))){return;}
+   let delta=bb.center.xyz-aa.center.xyz;let dist=length(delta);var dir=vec3<f32>(1.,0.,0.);if(dist>1e-7){dir=delta/dist;}
+   let ha=bh(a);let hb=bh(b);let fa=m[ha];let fb=m[hb];let na=m[ha+1u];let nb=m[hb+1u];
+   var ia0=fa;var ia1=fa;var ib0=fb;var ib1=fb;var ra0=-1e6;var ra1=-1e6;var rb0=-1e6;var rb1=-1e6;
+   for(var k=0u;k<na;k++){let v=fa+k;if(m[v*8u+3u]==0u){continue;}let q=dot(src[v].xyz-aa.center.xyz,dir);if(q>ra0){ra1=ra0;ia1=ia0;ra0=q;ia0=v;}else if(q>ra1){ra1=q;ia1=v;}}
+   for(var k=0u;k<nb;k++){let v=fb+k;if(m[v*8u+3u]==0u){continue;}let q=dot(bb.center.xyz-src[v].xyz,dir);if(q>rb0){rb1=rb0;ib1=ib0;rb0=q;ib0=v;}else if(q>rb1){rb1=q;ib1=v;}}
+   if(ra0<0.||ra1<0.||rb0<0.||rb1<0.){return;}
+   let penetration=ra0+rb0-dist;if(penetration<=margin*.15){return;}
+   let wa0=src[ia0].w;let wa1=src[ia1].w;let wb0=src[ib0].w;let wb1=src[ib1].w;let den=(wa0+wa1+wb0+wb1)*.25;
+   let sizeA=length(aa.high.xyz-aa.low.xyz)*.5;let sizeB=length(bb.high.xyz-bb.low.xyz)*.5;
+   let correction=min(penetration*.55,max(margin*.9,min(sizeA,sizeB)*.035));let contactDelta=dir*(correction/max(den,1e-8));
+   scatter(ia0,-contactDelta*wa0*.5);scatter(ia1,-contactDelta*wa1*.5);scatter(ib0,contactDelta*wb0*.5);scatter(ib1,contactDelta*wb1*.5);
+ }
+ // Near non-neighbouring faces within the same body are treated as contact.
+ @compute @workgroup_size(64) fn selfContacts(@builtin(global_invocation_id) id:vec3<u32>){
+   let i=id.x;if(i>=nverts()||m[i*8u+3u]==0u){return;}let p=src[i];let body=m[i*8u];if(u.v[24].y<.5&&stats[body].low.w<.08&&stats[body].center.w<.62){return;}let h=bh(body);let start=m[h+2u];let len=m[h+3u];let margin=u.v[4].w*min(.65,stats[body].center.w*.65);
+   var best=margin*margin;var tri=vec3<u32>(0u);var bary=vec3<f32>(0.);var delta=vec3<f32>(0.);var norm=vec3<f32>(0.);var found=false;
+   for(var j=0u;j<len;j++){
+     let k=start+j*3u;let a=m[k];let b=m[k+1u];let c=m[k+2u];
+     let aa=src[a].xyz;let bb=src[b].xyz;let cc=src[c].xyz;let lo=min(aa,min(bb,cc));let hi=max(aa,max(bb,cc));let box=max(max(lo-p.xyz,p.xyz-hi),vec3<f32>(0.));
+     if(dot(box,box)>best||connected(i,a)||connected(i,b)||connected(i,c)){continue;}
+     let w=closest(p.xyz,aa,bb,cc);let d=p.xyz-(aa*w.x+bb*w.y+cc*w.z);let d2=dot(d,d);let raw=cross(bb-aa,cc-aa);
+     if(d2<best&&dot(raw,raw)>1e-18){best=d2;tri=vec3<u32>(a,b,c);bary=w;delta=d;norm=normalize(raw);found=true;}
+   }
+   if(!found){return;}let dist=sqrt(best);var nn=delta/max(dist,1e-9);if(dist<1e-8){nn=norm;}
+   let old=prev[i].xyz-(prev[tri.x].xyz*bary.x+prev[tri.y].xyz*bary.y+prev[tri.z].xyz*bary.z);
+   if(dot(old,nn)<0.){nn=-nn;}
+   let weights=vec3<f32>(src[tri.x].w,src[tri.y].w,src[tri.z].w);let den=p.w+dot(bary*bary,weights);let d=nn*(margin-dist)/max(den,1e-8)*.8;
+   scatter(i,d*p.w);scatter(tri.x,-d*bary.x*weights.x);scatter(tri.y,-d*bary.y*weights.y);scatter(tri.z,-d*bary.z*weights.z);
+ }
+ fn veto(b:u32,other:u32){
+   atomicMax(&corr[nverts()*4u+b],i32(other+1u));
+ }
+ @compute @workgroup_size(64) fn guardEdges(@builtin(global_invocation_id) id:vec3<u32>){
+   let offset=u32(u.v[1].w);if(id.x>=m[offset]){return;}
+   let h=offset+1u+id.x*3u;let ai=m[h];let aj=m[h+1u];let owner=m[h+2u];
+   let p=src[ai].xyz;let q=src[aj].xyz;let lo=min(p,q);let hi=max(p,q);
+   for(var idx=1u;idx<=candidate(owner,0u);idx++){
+     let b=candidate(owner,idx);
+     if(any(lo>stats[b].high.xyz)||any(hi<stats[b].low.xyz)){continue;}
+     let head=bh(b);let start=m[head+2u];
+     for(var j=0u;j<m[head+3u];j++){
+       let k=start+j*3u;let a=src[m[k]].xyz;let c=src[m[k+1u]].xyz;let d=src[m[k+2u]].xyz;
+       if(any(lo>max(a,max(c,d)))||any(hi<min(a,min(c,d)))){continue;}
+       let n=cross(c-a,d-a);
+       if(dot(p-a,n)*dot(q-a,n)>0.){continue;}
+       let e=q-p;let x=dot(e,cross(a-p,c-p));let y=dot(e,cross(c-p,d-p));let z=dot(e,cross(d-p,a-p));
+       if((min(x,min(y,z))>=0.||max(x,max(y,z))<=0.)&&abs(x+y+z)>1e-13){
+         veto(owner,b);veto(b,owner);break;
+       }
+     }
+   }
+ }
+ @compute @workgroup_size(64) fn restorePose(@builtin(global_invocation_id) id:vec3<u32>){
+   let i=id.x;if(i>=nverts()){return;}let b=m[i*8u];
+   let flag=atomicLoad(&corr[nverts()*4u+b]);dst[i]=src[i];
+   if(flag==0){return;}
+   let axis=stats[b].center.xyz-stats[u32(flag-1)].center.xyz;
+   dst[i]=normals[i];
+   prev[i]=vec4<f32>(normals[i].xyz-cap(axis,dt()*.12),normals[i].w);
+ }
+ @compute @workgroup_size(64) fn restoreScale(@builtin(global_invocation_id) id:vec3<u32>){
+   let b=id.x;if(b>=nbodies()){return;}
+   if(atomicLoad(&corr[nverts()*4u+b])!=0){
+     stats[b].center.w=stats[b].rot1.w;stats[b].rot2.w=0.;
+   }
+ }
+ @compute @workgroup_size(64) fn makeNormals(@builtin(global_invocation_id) id:vec3<u32>){let i=id.x;if(i>=nverts()){return;}let h=i*8u;if(m[h+3u]==0u){normals[i]=vec4<f32>(0.);return;}var n=vec3<f32>(0.);for(var j=0u;j<m[h+2u];j++){let a=m[h+1u]+j*8u;if(m[a]==2u){let q=src[m[a+1u]].xyz;let r=src[m[a+2u]].xyz;let t=src[m[a+3u]].xyz;n+=cross(r-q,t-q);}}let nn=n/max(length(n),1e-8);var occ=0.;if(m[h+3u]!=0u){let p=src[i].xyz;let owner=m[h];for(var b=0u;b<nbodies();b++){if(b==owner){continue;}let center=stats[b].center.xyz;let radii=max((stats[b].high.xyz-stats[b].low.xyz)*.5,vec3<f32>(.002));let d=center-p;let dist=max(length(d),.001);let facing=max(0.,dot(nn,d/dist));if(facing<.02){continue;}let ray=d/dist;let radius=1./max(length(ray/radii),.001);if(dist>radius*3.+.012){continue;}let gap=max(0.,dist-radius);let influence=radius/(dist+.5*radius);occ+=facing*influence*influence*exp(-gap/max(.008,radius*.6));}}normals[i]=vec4<f32>(nn,clamp(occ*1.55,0.,.8));}
+ @compute @workgroup_size(64) fn findEscape(@builtin(global_invocation_id) id:vec3<u32>){
+   let a=id.x;if(a>=nbodies()){return;}let p=stats[a].center.xyz;let innerLo=stats[a].low.xyz;let innerHi=stats[a].high.xyz;var shift=vec3<f32>(0.);let radius=length(innerHi-innerLo)*.5;
+   for(var b=0u;b<nbodies();b++){if(a==b){continue;}let outerLo=stats[b].low.xyz;let outerHi=stats[b].high.xyz;if(any(innerLo<outerLo-vec3<f32>(.0012))||any(innerHi>outerHi+vec3<f32>(.0012))||radius>length(outerHi-outerLo)*.46){continue;}
+     let h=bh(b);let first=m[h+2u];let count=m[h+3u];if(!pointInside(p,first,count)){continue;}var best=1e6;var outward=vec3<f32>(0.);
+     for(var j=0u;j<count;j++){let k=first+j*3u;let x=src[m[k]].xyz;let y=src[m[k+1u]].xyz;let z=src[m[k+2u]].xyz;let w=closest(p,x,y,z);let d=x*w.x+y*w.y+z*w.z-p;let d2=dot(d,d);if(d2<best){best=d2;outward=d;}}
+     if(best>1e-12){let d=sqrt(best);let escape=outward/d*min(d+radius*.45,max(.003,radius*.55));if(length(escape)>length(shift)){shift=escape;}}
+   }stats[a].escape=vec4<f32>(shift,0.);
+ }
+ @compute @workgroup_size(64) fn applyEscape(@builtin(global_invocation_id) id:vec3<u32>){let i=id.x;if(i>=nverts()){return;}let p=src[i];let delta=stats[m[i*8u]].escape.xyz;let next=clamp(p.xyz+delta,-room(),room());prev[i]=vec4<f32>(prev[i].xyz+next-p.xyz,p.w);dst[i]=vec4<f32>(next,p.w);}
+ // Save the last accepted mesh before prediction. A body-wide line search checks
+ // signed tetrahedral volumes against the proposed mesh and its pressure scale.
+ @compute @workgroup_size(64) fn checkpointGel(@builtin(global_invocation_id) id:vec3<u32>){if(id.x<nverts()){normals[id.x]=src[id.x];}}
+ // Repair locally before asking the whole body to shorten its step.
+ @compute @workgroup_size(64) fn untangle(@builtin(global_invocation_id) id:vec3<u32>){
+   let i=id.x;if(i>=nverts()){return;}
+   let h=i*8u;let p=src[i];let sc=stats[m[h]].center.w;
+   var sum=vec3<f32>(0.);var count=0.;
+   for(var j=0u;j<m[h+2u];j++){
+     let a=m[h+1u]+j*8u;
+     if(m[a]==0u&&m[a+7u]==0u){
+       let other=src[select(m[a+2u],m[a+1u],m[a+6u]==1u)];
+       let edge=other.xyz-p.xyz;let len=length(edge);
+       let excess=len-1.62*sc*bitcast<f32>(m[a+5u]);
+       if(excess>0.){
+         sum+=edge*(excess/len*p.w/max(1e-8,p.w+other.w));
+         count+=1.;
+       }
+     }
+     if(m[a]!=1u){continue;}
+     let v0=src[m[a+1u]];let v1=src[m[a+2u]];let v2=src[m[a+3u]];let v3=src[m[a+4u]];
+     let x=v1.xyz-v0.xyz;let y=v2.xyz-v0.xyz;let z=v3.xyz-v0.xyz;
+     let gz=cross(x,y);let deficit=bitcast<f32>(m[a+5u])*sc*sc*sc*1.8-dot(gz,z);
+     if(deficit<=0.){continue;}
+     let gx=cross(y,z);let gy=cross(z,x);let go=-gx-gy-gz;
+     let denom=v0.w*dot(go,go)+v1.w*dot(gx,gx)+v2.w*dot(gy,gy)+v3.w*dot(gz,gz);
+     let slot=m[a+6u];var grad=go;
+     if(slot==1u){grad=gx;}else if(slot==2u){grad=gy;}else if(slot==3u){grad=gz;}
+     sum+=grad*(p.w*deficit/max(denom,1e-20));count+=1.;
+   }
+   let delta=cap(sum/max(count,1.),bitcast<f32>(m[h+7u])*sc*.08);
+   dst[i]=vec4<f32>(clamp(p.xyz+delta,-room(),room()),p.w);
+ }
+ fn trialPos(i:u32,f:f32)->vec3<f32>{return mix(normals[i].xyz,src[i].xyz,f);}
+ @compute @workgroup_size(64) fn acceptGel(@builtin(global_invocation_id) id:vec3<u32>){
+   let b=id.x;if(b>=nbodies()){return;}let h=bh(b);let first=m[h];let count=m[h+1u];
+   let eventBits=u32(atomicLoad(&corr[nverts()*4u+b]));
+   let cooldown=max(0.,stats[b].impact.w-dt());
+   var pulse=vec3<f32>(0.);var hold=cooldown;
+   if(eventBits>0u&&cooldown<=0.){
+     let encoded=vec3<u32>((eventBits>>14u)&127u,(eventBits>>7u)&127u,eventBits&127u);
+     let normal=normalize(vec3<f32>(encoded)/63.5-vec3<f32>(1.));
+     let intensity=f32(eventBits>>21u)/255.;
+     let amplitude=min(2.4,intensity*(.24+u.v[27].z+3.*u.v[27].y))*(.66+.57*compliance());
+     pulse=normal*amplitude*smoothstep(.24,1.,u.v[4].y);
+     hold=.19;
+   }
+   stats[b].impact=vec4<f32>(pulse,hold);
+   let oldScale=stats[b].rot1.w;let newScale=stats[b].center.w;var accepted=0.;
+   var fractions=array<f32,9>(1.,.75,.5,.25,.125,.0625,.03125,.015625,0.);
+   for(var trial=0u;trial<9u;trial++){
+     let f=fractions[trial];let sc=mix(oldScale,newScale,f);let sc3=sc*sc*sc;var valid=true;
+     for(var k=0u;k<count;k++){let v=first+k;let vh=v*8u;
+       for(var j=0u;j<m[vh+2u];j++){let a=m[vh+1u]+j*8u;if(m[a+6u]!=0u){continue;}
+         if(m[a]==0u&&m[a+7u]==0u){
+           let edgeVec=trialPos(m[a+2u],f)-trialPos(m[a+1u],f);
+           let limit=bitcast<f32>(m[a+5u])*sc*1.85;
+           if(dot(edgeVec,edgeVec)>limit*limit){valid=false;break;}
+         }
+         if(m[a]!=1u){continue;}
+         let p=trialPos(m[a+1u],f);let x=trialPos(m[a+2u],f)-p;let y=trialPos(m[a+3u],f)-p;let z=trialPos(m[a+4u],f)-p;
+         let signedVol=dot(x,cross(y,z))/6.;let floorVol=bitcast<f32>(m[a+5u])*sc3*.16;
+         if(!(signedVol>=floorVol)){valid=false;break;}
+       }
+       if(!valid){break;}
+     }
+     if(valid){accepted=f;break;}
+   }
+   // Translation does not change signed volumes. Preserve safe centre motion independently.
+   var oldCenter=vec3<f32>(0.);var newCenter=vec3<f32>(0.);var n=0.;var lo=vec3<f32>(1e6);var hi=vec3<f32>(-1e6);
+   for(var k=0u;k<count;k++){let i=first+k;let q=trialPos(i,accepted);lo=min(lo,q);hi=max(hi,q);if(m[i*8u+3u]!=0u){oldCenter+=normals[i].xyz;newCenter+=src[i].xyz;n+=1.;}}
+   let desired=cap((newCenter-oldCenter)/max(n,1.)*(1.-accepted),min(.0025,length(hi-lo)*.045));
+   let lower=-room()-lo;let upper=room()-hi;let shift=clamp(desired,min(lower,upper),max(lower,upper));
+   // A rejected distortion must never lock a piece at its inflated size.
+   // Contract the validated cage and its scale together around the previous
+   // centre. This preserves all dimensionless edge and volume bounds.
+   var shrink=1.;
+   if(accepted<.25){
+     // Never deflate a held shape to pay for a rejected distortion.
+     shrink=min(1.,newScale/max(.25,mix(oldScale,newScale,accepted)));
+   }
+   stats[b].escape=vec4<f32>(shift,shrink);
+   stats[b].center=vec4<f32>(oldCenter/max(n,1.),mix(oldScale,newScale,accepted)*shrink);
+   stats[b].rot2.w=accepted;
+ }
+ @compute @workgroup_size(64) fn applyGel(@builtin(global_invocation_id) id:vec3<u32>){
+   let i=id.x;if(i>=nverts()){return;}let p=src[i];let f=stats[m[i*8u]].rot2.w;
+   let body=stats[m[i*8u]];
+   let trial=trialPos(i,f);
+   let q=mix(body.center.xyz,trial,body.escape.w)+body.escape.xyz;
+   let pulse=body.impact.xyz;let strength=length(pulse);
+   let axis=pulse/max(1e-7,strength);
+   let r=q-body.center.xyz;
+   // Compress along impact and expand in both perpendicular directions.
+   // Feed velocity into the next solve so every deformation is validated.
+   let kick=(.5*r-1.5*axis*dot(axis,r))*strength*dt();
+   // Subtract imposed growth even on a shortened step.
+   let retained=(trial-mix(normals[i].xyz,prev[i].xyz,f)+body.escape.xyz)*mix(.48,1.,f);
+   prev[i]=vec4<f32>(q-retained-kick*f,p.w);
+   dst[i]=vec4<f32>(q,p.w);
+ }
+ @compute @workgroup_size(64) fn transmit(@builtin(global_invocation_id) id:vec3<u32>){
+   let b=id.x;if(b>=nbodies()){return;}
+   let h=bh(b);var sum=vec3<f32>(0.);var n=0.;
+   for(var k=0u;k<m[h+1u];k++){
+     let d=contactLoad(m[h]+k);sum+=d;n+=select(0.,1.,dot(d,d)>1e-14);
+   }
+   let pushOffset=cap(sum/max(4.,n),u.v[4].w)*(.36*u.v[25].w);
+   stats[b].escape=vec4<f32>(pushOffset,1.);
+ }
+ @compute @workgroup_size(64) fn applyContacts(@builtin(global_invocation_id) id:vec3<u32>){
+   let i=id.x;if(i>=nverts()){return;}let k=i*4u;let p=src[i];let n=f32(atomicLoad(&corr[k+3u]));
+   let d=vec3<f32>(f32(atomicLoad(&corr[k])),f32(atomicLoad(&corr[k+1u])),f32(atomicLoad(&corr[k+2u])))/1000000.;
+   dst[i]=vec4<f32>(clamp(p.xyz+stats[m[i*8u]].escape.xyz+cap(d/max(1.,n*.55),clamp(length(stats[m[i*8u]].high.xyz-stats[m[i*8u]].low.xyz)*.13,.0004,.026)),-room(),room()),p.w);
+ }
+ `;
+ const renderCode=`
+ struct Params{v:array<vec4<f32>,50>};
+ @group(0) @binding(0) var<uniform> u:Params;
+ @group(0) @binding(1) var<storage,read> pos:array<vec4<f32>>;
+ @group(0) @binding(2) var<storage,read> m:array<u32>;
+ @group(0) @binding(3) var<storage,read> normals:array<vec4<f32>>;
+ struct VOut{@builtin(position) clip:vec4<f32>,@location(0) normal:vec3<f32>,@location(1) rest:vec3<f32>,@location(2) color:vec3<f32>,@location(3) @interpolate(flat) pattern:u32,@location(4) ao:f32,@location(5) accent:vec3<f32>,@location(6) world:vec3<f32>};
+ @vertex fn vertexMain(@builtin(vertex_index) i:u32)->VOut{
+   let h=u32(u.v[25].x)+i*3u;let body=m[h];let b=u32(u.v[0].x)*8u+body*8u;let start=u32(u.v[25].y)+m[h+1u];let count=m[h+2u];var p=vec3<f32>(0.);var n=vec3<f32>(0.);var rest=vec3<f32>(0.);var ao=0.;
+   for(var j=0u;j<count;j++){let k=start+j*2u;let v=m[k];let w=bitcast<f32>(m[k+1u]);p+=pos[v].xyz*w;n+=normals[v].xyz*w;ao+=normals[v].w*w;let mh=u32(u.v[26].z)+v*3u;rest+=vec3<f32>(bitcast<f32>(m[mh]),bitcast<f32>(m[mh+1u]),bitcast<f32>(m[mh+2u]))*w;}
+   var o:VOut;o.clip=vec4<f32>(p.x/u.v[1].x,p.y/u.v[1].y,.5-p.z/(max(.02,u.v[1].z)*2.2),1.);
+   o.normal=n/max(length(n),1e-8);o.rest=rest;o.ao=ao;o.world=p;
+   o.color=vec3<f32>(bitcast<f32>(m[b+4u]),bitcast<f32>(m[b+5u]),bitcast<f32>(m[b+6u]));o.pattern=m[b+7u];let ah=u32(u.v[26].w)+body*3u;o.accent=vec3<f32>(bitcast<f32>(m[ah]),bitcast<f32>(m[ah+1u]),bitcast<f32>(m[ah+2u]));return o;
+ }
+ fn hash(p:vec3<f32>)->f32{return fract(sin(dot(p,vec3<f32>(127.1,311.7,74.7)))*43758.5453);}
+ fn softbox(r:vec3<f32>,d:vec3<f32>,w:f32,h:f32)->f32{let z=normalize(d);var x=cross(vec3<f32>(0.,1.,0.),z);if(length(x)<.001){x=cross(vec3<f32>(1.,0.,0.),z);}x=normalize(x);let y=cross(z,x);let front=max(.001,dot(r,z));let uv=abs(vec2<f32>(dot(r,x),dot(r,y))/front);return smoothstep(.0,.15,front)*(1.-smoothstep(w,w+.18,uv.x))*(1.-smoothstep(h,h+.15,uv.y));}
+ fn fresnelSchlick(cosTheta:f32,f0:vec3<f32>)->vec3<f32>{return f0+(vec3<f32>(1.)-f0)*pow(1.-clamp(cosTheta,0.,1.),5.);}
+ fn distributionGGX(nh:f32,rough:f32)->f32{let a=max(.045,rough);let a2=a*a*a*a;let d=nh*nh*(a2-1.)+1.;return a2/max(3.14159265*d*d,.00001);}
+ fn geometrySchlick(nv:f32,rough:f32)->f32{let k=(rough+1.)*(rough+1.)/8.;return nv/max(nv*(1.-k)+k,.0001);}
+ fn evaluateLight(n:vec3<f32>,v:vec3<f32>,l:vec3<f32>,albedo:vec3<f32>,f0:vec3<f32>,rough:f32,metal:f32,radiance:vec3<f32>)->vec3<f32>{
+   let nl=max(dot(n,l),0.);let nv=max(dot(n,v),.001);if(nl<=0.){return vec3<f32>(0.);}
+   let h=normalize(v+l);let f=fresnelSchlick(max(dot(h,v),0.),f0);let d=distributionGGX(max(dot(n,h),0.),rough);let g=geometrySchlick(nv,rough)*geometrySchlick(nl,rough);let spec=d*g*f/max(4.*nv*nl,.0001);let kd=(vec3<f32>(1.)-f)*(1.-metal);let diffuse=kd*albedo/3.14159265;return (diffuse+spec)*radiance*nl;
+ }
+ fn aces(x:vec3<f32>)->vec3<f32>{return clamp((x*(2.51*x+vec3<f32>(.03)))/(x*(2.43*x+vec3<f32>(.59))+vec3<f32>(.14)),vec3<f32>(0.),vec3<f32>(1.));}
+ @fragment fn fragmentMain(i:VOut)->@location(0) vec4<f32>{
+   let high=u.v[26].y>.5;let n=normalize(i.normal);let v=normalize(vec3<f32>(0.,0.,2.4)-i.world);let mode=u32(u.v[2].w);
+   var keyDir=normalize(vec3<f32>(-.55,.78,1.));var fillDir=normalize(vec3<f32>(.85,.12,.65));var rimDir=normalize(vec3<f32>(.25,-.72,.58));
+   var keyColor=vec3<f32>(1.,.91,.82);var fillColor=vec3<f32>(.53,.70,1.);var rimColor=vec3<f32>(1.,.82,.88);
+   var keyPower=2.65;var fillPower=.85;var rimPower=.55;var ambientPower=.48;var envPower=.82;var exposure=1.;
+   var sky=vec3<f32>(.58,.68,.86);var ground=vec3<f32>(.105,.078,.12);var metallic=.025;
+   switch mode{
+     case 1u:{keyPower=2.15;fillPower=1.25;rimPower=.48;ambientPower=.68;envPower=.90;sky=vec3<f32>(.76,.79,.86);ground=vec3<f32>(.19,.16,.16);keyColor=vec3<f32>(1.,.96,.89);fillColor=vec3<f32>(.72,.82,1.);}
+     case 2u:{keyDir=normalize(vec3<f32>(-.9,.55,.8));keyPower=4.2;fillPower=.24;rimPower=1.45;ambientPower=.18;envPower=.58;sky=vec3<f32>(.34,.40,.55);ground=vec3<f32>(.045,.035,.055);}
+     case 3u:{keyDir=normalize(vec3<f32>(-.5,1.,.9));fillDir=normalize(vec3<f32>(1.,.35,.85));keyPower=2.8;fillPower=1.45;rimPower=1.05;ambientPower=.38;envPower=1.35;keyColor=vec3<f32>(1.,.96,.88);fillColor=vec3<f32>(.66,.82,1.);}
+     case 4u:{keyDir=normalize(vec3<f32>(-.8,.75,.9));fillDir=normalize(vec3<f32>(.8,.15,.9));rimDir=normalize(vec3<f32>(.95,-.35,.72));keyPower=1.75;fillPower=.38;rimPower=3.0;ambientPower=.25;envPower=1.05;rimColor=vec3<f32>(.86,.92,1.);}
+     case 5u:{keyPower=2.35;fillPower=.12;rimPower=.48;ambientPower=.105;envPower=.42;exposure=.90;sky=vec3<f32>(.25,.28,.38);ground=vec3<f32>(.025,.022,.035);keyColor=vec3<f32>(1.,.79,.62);}
+     case 6u:{keyPower=3.5;fillPower=1.8;rimPower=2.0;ambientPower=.38;envPower=1.48;metallic=.36;keyColor=vec3<f32>(1.,1.,1.);fillColor=vec3<f32>(.56,.78,1.);rimColor=vec3<f32>(1.,.62,.82);}
+     default:{}
+   }
+   let detail=u.v[26].x;let p=i.rest;var c=i.color;let accent=i.accent;
+   // Surface prints use rest-space phases and a pixel footprint. Periodic
+   // marks fade before their wavelength falls below two screen pixels.
+   let pixel=max(.0002,length(fwidth(p)));
+   let phase=p.y*12.+1.55*sin(3.1*p.x+2.4*p.z)+.48*sin(5.7*p.z-2.*p.x);
+   let curl=sin(p.x*4.+p.z*3.)+cos(p.y*5.-p.x*1.7)+.65*sin(p.z*5.6-p.y*2.);
+   let waves=sin(phase);
+   let silk=sin(phase*4.+curl*2.)*(1.-smoothstep(.025,.083,pixel));
+   let edge=clamp(pixel*6.,.018,.82);
+   let q=p*5.8;let cell=floor(q);let spot=length(fract(q)-vec3<f32>(.5));
+   let dots=(1.-smoothstep(.228-edge*.55,.228+edge*.55,spot))*(1.-smoothstep(.07,.18,pixel));
+   let fleck=length(fract(p*14.)-vec3<f32>(.5));
+   let sparkle=(1.-smoothstep(.16-edge,.16+edge,fleck))*(1.-smoothstep(.026,.081,pixel));
+   let vein=sin(4.2*curl+sin(phase*.7));
+   let pearl=.5+.5*cos(4.4*dot(n,v)+1.7*curl);
+   let plaid=sin(13.*p.x+4.*p.z)*cos(13.*p.y-5.*p.z);
+   let petals=sin(8.*p.x)*cos(8.*p.y)+sin(8.*p.y)*cos(8.*p.z)+sin(8.*p.z)*cos(8.*p.x);
+   var finish=.29;var pigment=c;
+   switch i.pattern{
+     case 0u:{pigment=mix(c,mix(accent,vec3<f32>(1.,.94,.83),.76),dots);}
+     case 1u:{pigment=mix(c,accent,smoothstep(-.12-edge,.32+edge,vein)*.8);pigment+=vec3<f32>(.06)*smoothstep(.80,1.,vein);}
+     case 3u:{pigment=mix(c,mix(accent,vec3<f32>(1.,.83,.64),.67),sparkle*.95);finish=.24;}
+     case 4u:{pigment=mix(c,accent,smoothstep(.12-edge,.12+edge,curl));}
+     case 5u:{pigment=c*(.96+.045*silk)+vec3<f32>(.08)*pow(1.-clamp(dot(n,v),0.,1.),2.);finish=.48;}
+     case 6u:{pigment=mix(c,accent,smoothstep(-edge,edge,waves));}
+     case 7u:{pigment=mix(c,accent,pearl*.62)+vec3<f32>(.055,.045,.08)*pearl;finish=.23;}
+     case 8u:{pigment=mix(c,accent,smoothstep(-edge,edge,plaid)*.82);finish=.39;}
+     case 9u:{pigment=mix(c,accent,1.-smoothstep(.22-edge,.22+edge,abs(petals)));}
+     case 10u:{pigment=mix(c,accent,.5+.48*sin(phase*.39+curl*.5));}
+     default:{}
+   }
+   c=mix(c,pigment,detail);
+   let rough=clamp((finish+u.v[49].w)*select(1.,.92,high),.17,.82);
+   let metal=select(metallic,.015,i.pattern==5u);let f0=mix(vec3<f32>(.04),c,metal);let nv=max(dot(n,v),0.);let reflection=reflect(-v,n);let spread=.035+rough*.34;
+   let panelA=softbox(reflection,vec3<f32>(-.55,.65,1.),.11+spread,.045+spread*.42)*vec3<f32>(1.,.92,.83)*1.35;
+   let panelB=softbox(reflection,vec3<f32>(.68,.15,1.),.08+spread*.75,.16+spread*.55)*vec3<f32>(.55,.72,1.)*.88;
+   let panelC=softbox(reflection,vec3<f32>(-.15,-.8,.48),.32+spread,.05+spread*.35)*vec3<f32>(1.,.72,.78)*.44;
+   let fresnel=fresnelSchlick(nv,f0);let envSpec=(panelA+panelB+panelC)*fresnel*envPower*(.30+1.05*(1.-rough));
+   let ao=clamp(i.ao,0.,.85);let ambientOcclusion=1.-ao*.84;let directOcclusion=1.-ao*.16;let hemi=mix(ground,sky,clamp(n.y*.5+.5,0.,1.));let ambient=c*(1.-metal)*hemi*ambientPower*ambientOcclusion;
+   let direct=(evaluateLight(n,v,keyDir,c,f0,rough,metal,keyColor*keyPower)+evaluateLight(n,v,fillDir,c,f0,rough,metal,fillColor*fillPower)+evaluateLight(n,v,rimDir,c,f0,rough,metal,rimColor*rimPower))*directOcclusion;
+   let backscatter=c*keyColor*pow(max(dot(-n,keyDir),0.),2.)*keyPower*.055;let highDetail=select(0.,(silk*.002)*detail,high);
+   let lit=(ambient+direct+envSpec+backscatter+vec3<f32>(highDetail))*exposure;let mapped=aces(lit);return vec4<f32>(pow(mapped,vec3<f32>(1./2.2)),1.);
+ }
+ `;
+
+ const module=device.createShaderModule({code:common}),renderModule=device.createShaderModule({code:renderCode});
+ for(const mod of [module,renderModule]){const info=await mod.getCompilationInfo();const errors=info.messages.filter(x=>x.type==='error');if(errors.length){throw Error((mod===module?'Compute shader: ':'Render shader: ')+errors.map(x=>x.lineNum+': '+x.message).join('; '));}}
+ const layout=device.createBindGroupLayout({entries:[{binding:0,visibility:ST.COMPUTE,buffer:{type:'uniform'}},...[1,2,3,4,5,6,7].map(binding=>({binding,visibility:ST.COMPUTE,buffer:{type:[1,4].includes(binding)?'read-only-storage':'storage'}}))]});
+ const pipeLayout=device.createPipelineLayout({bindGroupLayouts:[layout]});
+ const pipes={};for(const entryPoint of ['neighbours','transmit','guardEdges','restorePose','restoreScale','untangle','checkpointGel','acceptGel','applyGel','rawCharge','budgetCharge','drive','measure','boundsOnly','predict','elastic','contacts','edgeContacts','supportContacts','selfContacts','findEscape','applyEscape','applyContacts','makeNormals']){try{pipes[entryPoint]=await device.createComputePipelineAsync({layout:pipeLayout,compute:{module,entryPoint}})}catch(e){throw Error('Compute pipeline '+entryPoint+': '+e.message)}}
+ const groups=positions.map((p,i)=>device.createBindGroup({layout,entries:[uniform,p,positions[1-i],previous,staticData,stats,corrections,normals].map((buffer,binding)=>({binding,resource:{buffer}}))}));
+ const rlayout=device.createBindGroupLayout({entries:[{binding:0,visibility:ST.VERTEX|ST.FRAGMENT,buffer:{type:'uniform'}},{binding:1,visibility:ST.VERTEX,buffer:{type:'read-only-storage'}},{binding:2,visibility:ST.VERTEX,buffer:{type:'read-only-storage'}},{binding:3,visibility:ST.VERTEX,buffer:{type:'read-only-storage'}}]});
+ const renderPipe=await device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[rlayout]}),vertex:{module:renderModule,entryPoint:'vertexMain'},fragment:{module:renderModule,entryPoint:'fragmentMain',targets:[{format}]},primitive:{topology:'triangle-list',cullMode:'none'},depthStencil:{format:'depth24plus',depthWriteEnabled:true,depthCompare:'less'}});
+ let highPipe=null;try{highPipe=await device.createRenderPipelineAsync({layout:device.createPipelineLayout({bindGroupLayouts:[rlayout]}),vertex:{module:renderModule,entryPoint:'vertexMain'},fragment:{module:renderModule,entryPoint:'fragmentMain',targets:[{format}]},primitive:{topology:'triangle-list',cullMode:'none'},depthStencil:{format:'depth24plus',depthWriteEnabled:true,depthCompare:'less'},multisample:{count:4}})}catch(e){console.warn('Rheon high-quality MSAA unavailable',e)}
+ const renderGroups=positions.map(p=>device.createBindGroup({layout:rlayout,entries:[uniform,p,staticData,normals].map((buffer,binding)=>({binding,resource:{buffer}}))}));
+ let lastPoints=new Map(),lastDt=0;
+ let read=0,busy=false,redraw=true;const params=new Float32Array(50*4);
+ function resize(w,h,high=false){const dpr=high?Math.min(2.25,Math.max(1.5,(devicePixelRatio||1)*1.2)):Math.min(1.25,devicePixelRatio||1),nw=Math.max(1,Math.round(w*dpr)),nh=Math.max(1,Math.round(h*dpr));const nextSamples=high&&highPipe?4:1;if(nw===width&&nh===height&&samples===nextSamples)return;canvas.width=width=nw;canvas.height=height=nh;samples=nextSamples;redraw=true;depth?.destroy();msColor?.destroy();msColor=samples===4?device.createTexture({size:[width,height],format,sampleCount:4,usage:GPUTextureUsage.RENDER_ATTACHMENT}):null;depth=device.createTexture({size:[width,height],format:'depth24plus',sampleCount:samples,usage:GPUTextureUsage.RENDER_ATTACHMENT});}
+ function frame(options,points,advance=true){
+   if(disposed||busy||!depth)return false;if(!advance&&!redraw)return false;redraw=false;
+   const o=options,dt=Math.min(.022,Math.max(.004,o.dt));params.fill(0);
+   params.set([N,B,dt,o.time],0);params.set([o.wx,o.wy,o.wz,edgeOffset],4);params.set([o.packing,o.idle,o.pressure,o.lighting||0],8);
+   params.set([o.rate,o.movement,o.field||o.mode==='press'?2:o.mode==='both'?1:0,Math.min(19,points.length)],12);
+   params.set([o.viscosity,Math.min(1,o.soft/2.2),Math.min(1,Math.max(0,(o.bulk-.16)/.315)),o.margin??.0034],16);
+   params.set([o.friction??.6,o.strict?1:0,o.rounding??.55,o.glob??.4],96);params.set([skinHead,skinTerms,o.relaxation??.65,o.transfer??.75],100);params.set([o.detail??1,o.highQuality?1:0,materialHead,accentHead],104);params.set([o.spin??.5,o.restitution??.02,o.rebound??.75,Math.max(2,Math.min(10,o.iterations|0))],108);
+   const nextPoints=new Map();
+   points.slice(0,19).forEach((p,i)=>{
+     const key=p.key??('pointer'+i), x=p.x*.06, y=p.z*.06;
+     const reach=Math.max(.004,o.reach*.06*(.55+.45*(p.r??1)));
+     const gain=Math.max(0,o.strength)*(p.crowd?Math.max(.1,p.crowdGain??1):1);
+     const prior=lastPoints.get(key);
+     const valid=prior && (p.time==null || p.time-prior.time<180) && (p.key==null || Math.hypot(x-prior.x,y-prior.y)<reach*3);
+     params.set([x,y,reach,gain],20+i*4);
+     params.set(valid?[prior.x,prior.y]:[x,y],112+i*4);
+     nextPoints.set(key,{x,y,time:p.time});
+   });
+   if(advance)lastPoints=nextPoints;
+   params.set([o.drag??.06,o.release??.55,lastDt?dt/lastDt:1],188);
+   // A field with random pressure disabled keeps a fixed base size.
+   const field=o.field;
+   params.set([field?(field.enabled?2:1):0,field?.clock??0,field?.collapse??.9,field?.seed??1],192);
+   params.set([Math.max(0,Math.min(1,(o.soft-2.2)/1.1)),field?.frequency??1,o.lightBg?1:0,o.roughness??0],196);
+   if(advance)lastDt=dt;
+   device.queue.writeBuffer(uniform,0,params);
+   const encoder=device.createCommandEncoder();
+   function pass(name,count,swap=false){const p=encoder.beginComputePass();p.setPipeline(pipes[name]);p.setBindGroup(0,groups[read]);p.dispatchWorkgroups(Math.ceil(count/64));p.end();if(swap)read=1-read;}
+   if(advance){
+     const it=Math.max(2,Math.min(10,o.iterations|0));
+     encoder.clearBuffer(corrections);
+     pass('checkpointGel',N);pass('rawCharge',B);pass('budgetCharge',B);pass('drive',B);pass('predict',N,true);
+     function resolveContacts(edges,self,support){
+       encoder.clearBuffer(corrections,0,N*16);
+       pass('neighbours',B);pass('contacts',N);
+       if(edges)pass('edgeContacts',surfaceEdges.length/3);
+       if(self)pass('selfContacts',N);
+       if(support)pass('supportContacts',B*B);
+       pass('transmit',B);pass('applyContacts',N,true);
+     }
+     for(let i=0;i<it;i++){
+       // Measure the compressed pose, not the pose before the contacts.
+       pass('measure',B);pass('elastic',N,true);pass('boundsOnly',B);
+       resolveContacts(o.strict||i===it-1||(o.soft>1.35&&i===0),o.strict,false);
+     }
+     pass('boundsOnly',B);pass('findEscape',B);pass('applyEscape',N,true);
+     for(let j=0;j<2;j++){
+       pass('boundsOnly',B);resolveContacts(true,o.strict||(j===1&&o.soft>1.05),true);
+     }
+     pass('untangle',N,true);pass('untangle',N,true);pass('acceptGel',B);pass('applyGel',N,true);
+     if(o.guard!==false){
+       encoder.clearBuffer(corrections,N*16,B*4);
+       // Recheck after rollback in case a third body entered a vacated gap.
+       for(let i=0;i<2;i++){
+         pass('boundsOnly',B);pass('neighbours',B);
+         pass('guardEdges',surfaceEdges.length/3);pass('restorePose',N,true);
+       }
+       pass('restoreScale',B);
+     }
+   }
+   pass('boundsOnly',B);pass('makeNormals',N);const screenView=context.getCurrentTexture().createView();const p=encoder.beginRenderPass({colorAttachments:[{view:msColor?msColor.createView():screenView,...(msColor?{resolveTarget:screenView}:{}),clearValue:o.lightBg?{r:1,g:1,b:1,a:1}:{r:0,g:0,b:0,a:1},loadOp:'clear',storeOp:'store'}],depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});
+   p.setPipeline(samples===4?highPipe:renderPipe);p.setBindGroup(0,renderGroups[read]);p.setIndexBuffer(index,'uint32');p.drawIndexed(indices.length);p.end();
+   busy=true;device.queue.submit([encoder.finish()]);device.queue.onSubmittedWorkDone().catch(e=>{reportFailure(e.message||String(e))}).finally(()=>busy=false);return true;
+ }
+ async function validateFirstFrame(options,points=[]){
+   device.pushErrorScope('validation');let thrown=null,submitted=false;
+   try{submitted=frame(options,points,false);if(!submitted)throw Error('Initial GPU render did not submit');await device.queue.onSubmittedWorkDone();busy=false;if(!frame(options,points,true))throw Error('Initial GPU physics did not submit');await device.queue.onSubmittedWorkDone();busy=false;}catch(e){thrown=e;}
+   const validation=await device.popErrorScope();if(thrown)throw thrown;if(validation)throw Error(validation.message);
+   if(firstFailure)throw Error(firstFailure);if(disposed)throw Error('GPU device was lost during startup');return true;
+ }
+ function destroy(){if(disposed)return;disposed=true;depth?.destroy();msColor?.destroy();for(const b of [...positions,previous,staticData,stats,index,corrections,uniform,normals])b.destroy();context.unconfigure();device.destroy();}
+ const startupValidation=await device.popErrorScope();scopeOpen=false;
+ if(startupValidation)throw Error('WebGPU initialization: '+startupValidation.message);
+ if(firstFailure)throw Error(firstFailure);
+ initializing=false;
+ async function snapshot(){
+   const bytes=N*16+B*144;
+   const staging=device.createBuffer({size:bytes,usage:U.MAP_READ|U.COPY_DST});
+   try{
+     const enc=device.createCommandEncoder();
+     enc.copyBufferToBuffer(positions[read],0,staging,0,N*16);
+     enc.copyBufferToBuffer(stats,0,staging,N*16,B*144);
+     device.queue.submit([enc.finish()]);
+     await staging.mapAsync(GPUMapMode.READ);
+     return new Float32Array(staging.getMappedRange().slice(0));
+   }finally{staging.destroy();}
+ }
+ return {...(diagnostics?{snapshot}:{}),frame,validateFirstFrame,resize,invalidate:()=>{redraw=true},destroy,vertices:N,bodies:B,adapterLabel,backend:'webgpu-jacobi'};
+ }catch(error){
+   // Preserve the original compilation/validation exception; cleanup must never emit a second loss callback.
+   disposed=true;
+   if(scopeOpen){try{await device.popErrorScope();}catch{}}
+   try{context?.unconfigure();}catch{}
+   try{device.destroy();}catch{}
+   throw error;
+ }
+}
