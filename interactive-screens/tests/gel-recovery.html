@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>Rheon WebGPU preflight</title>
 <h1>Rheon GPU smoke test</h1><pre id="status">Starting…</pre><canvas id="canvas" width="256" height="128"></canvas>
 <script type="module">
-import {createRheonGPU} from '../rheon-webgpu-0.15.js?v=1';
+import {createRheonGPU} from '../rheon-webgpu-0.16.js?v=1';
 const status=document.querySelector('#status'), canvas=document.querySelector('#canvas');
 function shell(x) {
  const points=[-.08,-.06,-.04,.08,-.06,-.04,0,.08,-.04,0,0,.12];
@@ -56,6 +56,6 @@ try{
  }
  const metrics=JSON.stringify({minVolume,maxEdge,impacts,startError,worst,finalError});
  if(minVolume<.159||maxEdge>1.851||!impacts||finalError>.12||finalError>=startError)throw Error(metrics);
- status.textContent='PASS: 18 compute pipelines, render, 10 startup pairs and 240 compression/release frames '+metrics;
+ status.textContent='PASS: 19 compute pipelines, render, 10 startup pairs and 240 compression/release frames '+metrics;
 } catch(e) {status.textContent='FAIL: '+e.message;console.error(e);}
 </script>
