@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>In Passing · lifeafterlogic</title>
+<style>
+*{box-sizing:border-box}body{background:#101010;color:#eee;font:14px Arial,sans-serif;margin:auto;width:min(94%,1250px)}header,nav,footer,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;padding:21px 0}h1{font-size:24px;letter-spacing:-1px;margin:0}a{color:inherit}header a{text-decoration:none}button,label,footer a{font:inherit;color:inherit;background:transparent;border:1px solid #494949;padding:10px 15px;border-radius:24px;cursor:pointer;text-decoration:none}button:hover,label:hover{border-color:white}[aria-pressed=true],footer a{background:#eee;color:#111}main{background:black;display:grid;place-items:center;height:69svh}canvas{height:100%;width:100%;object-fit:contain;min-height:0;min-width:0;cursor:pointer}main{grid-template:100% / 100%}section{margin:15px 0 30px}input[type=range]{flex:1;min-width:60px;accent-color:white}p,footer{color:#aaa;line-height:1.55;font-size:13px}footer{margin:24px 0;border-top:1px solid #343434;padding:18px 0}nav{gap:6px}video{display:none}#msg{color:#ffcba0}label:focus-within{outline:2px solid white}input[type=file]{position:absolute;width:1px;opacity:0}button,label{font-size:13px}small{font-variant-numeric:tabular-nums}
+@media(max-width:680px){header{padding:12px 0}nav{width:100%}main{height:min(62svh,148vw)}button,label{padding:9px 11px}section{gap:6px}small{display:none}}
+</style>
+<header><a id="home">← Lab</a><h1>In Passing</h1><nav><button id="run">01 &nbsp; Last across</button><button id="ice">02 &nbsp; Thin ice</button><label>Load film<input id="file" type="file" accept="video/*"></label></nav></header>
+<main><canvas width="1080" height="1500" aria-label="Silent film study"></canvas></main>
+<section><button id="pause">Pause</button><input id="bar" type="range" min="0" max="1000" value="0" aria-label="Film position"><small></small><button id="full">Fullscreen</button></section>
+<p id="msg" role="status"></p>
+<p>Load a film to try the ice cut on your own footage. It stays on this device.</p>
+<details><summary>Film credits</summary>
+<p>01 &nbsp; <a href="https://commons.wikimedia.org/wiki/File:Shibuya_Crossing,_Tokyo,_Japan_(video).webm">Shibuya Crossing, Tokyo, Japan</a> by Basile Morin. Isolated stride, cropped streetscape and animated collage by lifeafterlogic. Original and adaptation under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+<p>02 &nbsp; <a href="https://www.loc.gov/item/00694380/">Skating on Lake, Central Park</a>. Library of Congress, Motion Picture, Broadcasting and Recorded Sound Division. Recut from the Lab's silent reel.</p></details>
+<footer><a id="version" aria-current="page">v.01</a>Two silent loops. The runner repeats a single stride. The rink resets after twelve seconds.</footer>
+<video muted playsinline preload="none"></video>
+<script>
+const $=s=>document.querySelector(s),c=$('canvas'),ctx=c.getContext('2d'),v=$('video'),bar=$('#bar'),msg=$('#msg')
+const base=location.pathname.includes('/versions/')?'../../':'./',assets=base+'versions/v.01/'
+$('#home').href=base+'../';$('#version').href=assets
+const [stride,road,city]=['stride','road','city'].map(name=>{let im=new Image;im.src=assets+name+'.webp';return im})
+const layer=document.createElement('canvas');layer.width=1080;layer.height=1500
+const g=layer.getContext('2d'),clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
+function cut(points,fn){
+ g.save();g.beginPath();points.forEach(([x,y])=>g.lineTo(x,y));g.closePath();g.clip();fn();g.restore()
+}
+function street(t){
+ const f=Math.floor(t*16)%16,x=338+404*ease(t/10),y=1000
+ const a=ease((t-1)/2)*ease((8.8-t)/2),b=ease((t-3)/1.8)*ease((8-t)/1.5)
+ const w=162+148*a,h=370*a
+ // A narrow fragment of the opposite pavement rises behind the crossing.
+ if(h>0){
+ const left=758-22*t
+ cut([[left,925],[left,925-h],[left+100,905-h],[left+100,905]],()=>g.drawImage(city,100,0,164,620,left,534,100,391))
+ }
+ const dx=(t*256)%295
+ cut([[x-w-55,y-53],[x+w-55,y-53],[x+w+55,y+53],[x-w+55,y+53]],()=>{
+ for(let j=-2;j<=3;j++)g.drawImage(road,0,40,295,180,x+j*295-dx,y-53,296,126)
+ })
+ if(b>0)cut([[210,635],[210,635-418*b],[244,625-418*b],[244,625]],()=>g.drawImage(city,210,0,50,620,210,207,34,428))
+ const person=()=>g.drawImage(stride,f%4*300,Math.floor(f/4)*400,300,400,-150,-378,300,400)
+ g.save();g.translate(x,y);g.transform(1,0,-.59,.062,0,0);g.filter='brightness(0)';g.globalAlpha=.68;person();g.restore()
+ g.save();g.translate(x,y);person();g.restore()
+}
+function lake(t){
+ const a=ease(t/4)*ease((12-t)/3.4), b=ease((t-2)/3)*ease((11-t)/2.6)
+ const w=75+285*a,top=770-445*b
+ const draw=()=>{let s=Math.max(900/v.videoWidth,760/v.videoHeight);g.drawImage(v,540-v.videoWidth*s/2,708-v.videoHeight*s/2,v.videoWidth*s,v.videoHeight*s)}
+ cut([[540-w,770],[540+w,770],[540+w,1010],[540-w,1010]],draw)
+ cut([[481,772],[481,top],[598,top-36],[598,772]],draw)
+ cut([[540-w,1009],[540+w,1009],[540+w-108*a,1074],[540-w-108*a,1074]],draw)
+ if(b>0)cut([[758,771],[758,771-420*b],[786,762-420*b],[786,771]],draw)
+}
+let mode=0,playing=true,t=0,last=performance.now(),url='',start=0,len=10,ready=false
+function paint(){
+ g.clearRect(0,0,1080,1500)
+ if(!mode&&stride.naturalWidth)street(t);else if(v.readyState>=2)lake(t*12/len)
+ ctx.fillStyle='black';ctx.fillRect(0,0,1080,1500);ctx.drawImage(layer,0,0)
+ ctx.save();ctx.globalCompositeOperation='lighter';ctx.filter='blur(19px)';ctx.globalAlpha=.32;ctx.drawImage(layer,0,0);ctx.restore()
+ bar.value=t/len*1000;$('small').textContent=t.toFixed(1)+' / '+len.toFixed(1)+' s'
+}
+function play(on){
+ playing=on;$('#pause').textContent=on?'Pause':'Play'
+ if(mode&&on&&ready)v.play().catch(e=>{if(e.name==='NotAllowedError')play(false)})
+ else v.pause()
+}
+let filmURL,serial=0
+async function select(n){
+ const token=++serial
+ mode=n;ready=false;t=0;msg.textContent='';start=n===1?12:0;len=n===0?10:11.8
+ $('#run').setAttribute('aria-pressed',n===0);$('#ice').setAttribute('aria-pressed',n===1)
+ v.pause();play(true)
+ if(n){
+ msg.textContent='Loading film…'
+ v.onloadedmetadata=()=>{if(n===2)len=v.duration;v.currentTime=start}
+ v.onseeked=()=>{if(!ready){ready=true;msg.textContent='';play(playing)}paint()}
+ v.onerror=()=>{msg.textContent='Film unavailable. Try a local MP4.';play(false)}
+ if(n===1&&!filmURL){
+  try{
+   const res=await fetch(base+'../everything-that-left-the-frame/versions/v.01/media/reel.mp4')
+   if(!res.ok)throw Error()
+   const blob=await res.blob()
+   if(token!==serial)return
+   filmURL=URL.createObjectURL(blob)
+  }catch{if(token===serial)v.onerror();return}
+ }
+ v.src=n===1?filmURL:url;v.load()
+ }else if(stride.naturalWidth)paint()
+}
+function frame(now){
+ if(playing&&ready&&now-last>=32){
+ if(!mode)t=(t+Math.min(.1,(now-last)/1000))%len
+ else if(v.currentTime>=start+len-.01||v.ended){v.currentTime=start;t=0;play(true)}
+ else t=Math.max(0,v.currentTime-start)
+ paint()
+ }
+ if(now-last>=32)last=now;requestAnimationFrame(frame)
+}
+$('#run').onclick=()=>{select(0);init()}
+$('#ice').onclick=()=>select(1)
+$('#file').onchange=e=>{const film=e.target.files[0];if(!film)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(film);select(2);e.target.value=''}
+$('#pause').onclick=c.onclick=()=>play(!playing)
+bar.oninput=()=>{t=bar.value*len/1000;if(mode)v.currentTime=start+t;else paint()}
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('main').requestFullscreen?.()
+document.onkeydown=e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();play(!playing)}}
+async function init(){await Promise.all([stride,road,city].map(i=>i.decode()));if(!mode){ready=true;paint()}}
+select(0);init();requestAnimationFrame(frame)
+</script></html>
