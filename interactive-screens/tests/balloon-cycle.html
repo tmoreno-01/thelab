@@ -1,0 +1,58 @@
+<!doctype html><meta charset="utf-8"><title>Pressure Field membrane cycle</title>
+<h1>Pressure Field membrane cycle</h1>
+<canvas width="320" height="160"></canvas>
+<pre id="status">Running…</pre>
+<script type="module">
+import '../rheon-0.15.js?v=1';
+const {Rheon}=globalThis;
+import {createRheonGPU} from '../rheon-webgpu-0.19.js?v=1';
+const status=document.querySelector('#status');
+// A low-resolution round-ended tube, as used at full population.
+const points=[-.12,0,0],faces=[],rings=[[-.114,.026],[-.088,.040],[-.054,.040],[0,.040],[.054,.040],[.088,.040],[.114,.026]];
+for(const [x,r] of rings)for(let j=0;j<8;j++){
+ const a=j*Math.PI/4;points.push(x,r*Math.cos(a),r*Math.sin(a));
+}
+const end=points.length/3;points.push(.12,0,0,0,0,0);
+for(let j=0;j<8;j++){
+ const k=(j+1)%8;
+ faces.push(0,1+k,1+j);
+ for(let i=0;i<6;i++){
+   const a=1+i*8+j,b=1+i*8+k;faces.push(a,b,a+8,b,b+8,a+8);
+ }
+ faces.push(49+j,49+k,end);
+}
+const tets=[];
+for(let i=0;i<faces.length;i+=3)tets.push(faces[i],faces[i+2],faces[i+1],end+1);
+let engine;
+try{
+ const shell=Rheon.configureInflation(Rheon.createBody(Float32Array.from(points),Uint32Array.from(tets),Uint32Array.from(faces)),{scale:.72,structure:1});
+ const skin=Rheon.buildSkin(shell.surface,end+1,1,.96);
+ engine=await createRheonGPU(document.querySelector('canvas'),[{shell,skin}],e=>{throw Error(e)},true);
+ engine.resize(320,160);
+ function rnd(i){
+   let h=Math.imul(i,747796405)+2891336453>>>0;
+   h=Math.imul(h>>>((h>>>28)+4)^h,277803737)>>>0;return ((h>>>22^h)>>>0)/2**32;
+ }
+ const seed=14671,period=7.7+4.7*rnd(seed);
+ const start=period*(1-rnd(seed+1))+.16+(period-3.2)*rnd(seed+19);
+ let thin=0,blocked=0,longest=0,firstRefill=-1,filled=-1,ratio=1;
+ for(let i=0;i<126;i++){
+   const time=start-.4+.02*i;
+   const field={enabled:true,clock:time,seed,collapse:1,frequency:1};
+   if(!engine.frame({time,dt:.02,wx:.27,wy:.135,wz:.2,field,soft:3.3,bulk:.45,viscosity:.085,drag:.068,spin:.155,movement:0,iterations:3,pressure:1,rate:1,packing:1,mode:'press'},[]))throw Error('Rejected frame');
+   const a=await engine.snapshot(),k=a.length-36;
+   if(!a.every(Number.isFinite))throw Error('Non-finite position');
+   const sc=a[k+3];
+   if(sc<.29){
+     thin++;
+     ratio=Math.min(ratio,(a[k+9]-a[k+5])/(a[k+8]-a[k+4]));
+     blocked=a[k+23]===0?blocked+1:0;longest=Math.max(longest,blocked);
+   }
+   if(thin&&sc>.3&&firstRefill===-1)firstRefill=i;
+   if(firstRefill!==-1&&sc>.9&&filled===-1)filled=i;
+ }
+ const summary=JSON.stringify({thin,longest,ratio,firstRefill,filled});
+ if(thin<20||longest>3||ratio>.22||filled===-1||filled-firstRefill>20)throw Error(summary);
+ status.textContent='PASS '+summary;
+}catch(e){status.textContent='FAIL '+e.message;console.error(e)}finally{engine?.destroy()}
+</script>
