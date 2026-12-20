@@ -292,7 +292,7 @@ async function startGPU(){
    $('retryGPU').hidden=true;$('error').hidden=true;
    $('status').textContent='Preparing Rheon WebGPU…';
    if(!navigator.gpu)throw Error('WebGPU is unavailable. Enable hardware acceleration in a browser with WebGPU.');
-   rheonModule ||= await import(new URL(folder+'interactive-screens/rheon-webgpu-0.21.js?v=1',location.href).href);
+   rheonModule ||= await import(new URL(folder+'interactive-screens/rheon-webgpu-0.22.js?v=1',location.href).href);
    gpu?.destroy();gpu=null;
    // Changes made during a build stay queued until the next animation frame.
    const objects=buildFlock();
