@@ -762,9 +762,14 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}, diagnostics
    if(field){
      // On a balloon the tuck forms where the stretched face meets the
      // loose lip. Follow the measured strain contour across that rim.
-     seam=vec3<f32>(rms-.43,.11*length(gradient),0.);
+     // Increasing transverse slack moves the instability from the
+     // rim into the unloaded face. Use the gradient of measured strain
+     // to locate the wrinkle, with no periodic texture or phase.
+     let side=cross(ventNormal(m[h]),fibre(m[h]));
+     let compression=dot(gradient,side);
+     seam=vec3<f32>((rms-.36)*.76+.96*compression,.08*length(gradient),0.);
    }
-   let limit=select(min(.20*concavity,.023*radius),min(.34*span,.19*radius),field);
+   let limit=select(min(.20*concavity,.023*radius),min(.25*span,.13*radius),field);
    let previous=normals[tail];
    let depth=limit*gate*contrast;
    let follow=select(1.-exp(-dt()*select(14.,30.,depth>previous.w)),1.,last.w==0.);
@@ -951,7 +956,7 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}, diagnostics
  // Restrict the pressure-field fold to a narrow range of compression.
  // For other skins the measured local concavity sets the full depth.
  fn foldsAt(t:vec4<f32>)->f32{
-   let g=1.+108.*dot(t.xyz,t.xyz);
+   let g=1.+72.*dot(t.xyz,t.xyz);
    return t.w/(g*g);
  }
  @vertex fn vertexMain(@builtin(vertex_index) i:u32)->VOut{
