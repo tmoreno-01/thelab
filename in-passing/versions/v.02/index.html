@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>In Passing · LifeAfterLogic</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;width:min(94%,1440px);background:#101010;color:#eee;font:14px Arial,sans-serif}
+header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;padding:20px 0}h1{font-size:24px;letter-spacing:-1px;margin:0}a,button{color:inherit;text-decoration:none;font:inherit}button,footer a{cursor:pointer;background:transparent;border:1px solid #555;border-radius:30px;padding:10px 15px}button:hover,footer a:hover{border-color:white}[aria-pressed=true],[aria-current]{background:#eee;color:#111}
+video{display:block;background:#000;width:100%;height:73svh;object-fit:contain}footer{margin:19px 0;color:#aaa;font-size:13px}footer span{margin-right:auto}footer a{white-space:nowrap}
+@media(max-width:720px){nav{width:100%;gap:5px}button{flex:auto;padding:10px 5px;font-size:12px}video{height:63svh}footer span{width:100%}}
+</style>
+<header><a id="home">← Lab</a><h1>In Passing</h1><nav aria-label="Films"><button data-film="exchange">01　Exchange</button><button data-film="return">02　Return</button><button data-film="below">03　Below</button></nav></header>
+<video controls autoplay loop muted playsinline></video>
+<footer><span>v.01　Last across / Thin ice　 ·　 v.02　Three silent films</span><a>v.01</a><a aria-current="page">v.02</a></footer>
+<script>
+const root=location.pathname.includes('/versions/')?'../../':'./'
+document.querySelector('#home').href=root+'../'
+document.querySelectorAll('footer a').forEach(a=>a.href=root+'versions/'+a.textContent+'/index.html')
+const video=document.querySelector('video'), films=document.querySelectorAll('button')
+for(const button of films) button.onclick=()=>{
+ for(const other of films) other.setAttribute('aria-pressed',other===button)
+ video.setAttribute('aria-label',button.textContent)
+ video.src=root+'versions/v.02/'+button.dataset.film+'.mp4'
+ video.play().catch(()=>{})
+}
+films[0].click()
+</script></html>
