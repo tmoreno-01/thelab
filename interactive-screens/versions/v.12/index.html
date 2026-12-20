@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en"><head><base href="../../">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aiming to Present — LifeAfterLogic Lab</title>
+<link rel="stylesheet" href="./ui.css?v=5">
+<link rel="stylesheet" href="../shared/lal-loader.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#111;color:#eee;font-family:Arial,Helvetica,sans-serif}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline}
+[hidden]{display:none!important}
+.title{display:flex;justify-content:space-between;align-items:end;gap:18px;padding:6px 0 14px}
+.title h1{margin:4px 0 0}
+.title p,.versions p{color:var(--ui-muted);font-size:12px;line-height:1.55;max-width:57ch;margin:0}
+.screens-ui .switch{gap:14px;align-items:end;padding:12px 0;margin-bottom:12px}
+.switch label{flex:0 1 190px;min-width:0;display:grid;gap:5px}
+.switch label:first-child{flex-basis:244px}
+.switch label#formatField{flex-basis:112px}
+.screens-ui .switch select,.screens-ui .switch button,.switch a{font-size:13px;height:38px;width:100%;padding-inline:10px}
+.switch .actions{display:flex;align-items:center;gap:12px;margin-left:auto}
+.screens-ui .switch button{display:flex;align-items:center;gap:8px;color:#19161a;background:#e5dbe8;border:0;width:auto;padding-inline:15px}
+.screens-ui .switch button:hover{background:white}
+.switch button:disabled{opacity:.45}
+.switch a{display:flex;align-items:center;justify-content:center;white-space:nowrap;width:auto}
+#mount{position:relative;isolation:isolate}
+#mount .frame{display:block;width:100%;border:0;height:max(360px,calc(100dvh - 218px))}
+#mount.expanded{position:fixed;inset:0;z-index:20;background:#000}
+#mount.expanded .frame{height:100dvh!important}
+body:has(#mount.expanded){overflow:hidden}
+.versions{border-top:1px solid var(--ui-line);margin-top:20px;padding-top:18px}
+.versions nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.versions .version{display:flex;align-items:center;gap:7px;font-size:12px;min-height:44px;padding:8px 12px;border:1px solid var(--ui-border);border-radius:3px}
+.versions a:hover{border-color:var(--ui-accent);text-decoration:none}
+@media(max-width:930px){
+ .title{display:block}.title p{margin-top:6px;max-width:none}
+ .screens-ui .switch{gap:8px}
+ .switch label:first-child,.switch label{flex:1}
+ .switch .actions{gap:2px}
+}
+@media(max-width:690px){
+ .title{padding-bottom:10px}
+ .title p{font-size:11px}
+ .screens-ui .switch{display:grid;grid-template-columns:1.15fr 1fr;padding:10px 0;margin-bottom:10px}
+ .switch .actions{grid-column:2;justify-self:end}
+ .screens-ui .switch select,.screens-ui .switch button,.switch a{font-size:12px;padding-inline:6px}
+ .switch button svg{display:none}
+ .versions nav{display:grid;grid-template-columns:1fr 1fr}
+ .versions .version{padding:6px 8px;font-size:11px}
+}
+@media(max-width:390px){
+ .screens-ui .switch{grid-template-columns:1fr 1fr}
+ .screens-ui .switch a,.screens-ui .switch button{font-size:11px}
+ .switch .actions{gap:0}
+}
+</style>
+</head>
+<body class="screens-ui" data-hub>
+<header><a href="../">lab</a><a href="https://lifeafterlogic.com/">LifeAfterLogic</a></header>
+<main>
+<div class="title">
+  <div><div class="eyebrow">Interactive installations / V.12</div><h1>Aiming to Present</h1></div>
+  <p id="guide">Choose an artwork, then move your pointer or enable camera tracking in its controls.</p>
+</div>
+<div class="switch">
+  <label>Artwork<select id="work">
+    <option value="flock" data-name="Flock" data-version="42">Flock · V.42</option>
+    <option value="pressure-field" data-name="Pressure Field" data-version="27">Pressure Field · V.27</option>
+    <option value="critical-mass" data-name="Critical Mass" data-version="44">Critical Mass · V.44</option>
+    <option value="unbound" data-name="Unbound">Unbound</option>
+    <option value="pixel-matter" data-name="Pixel Matter">Pixel Matter</option>
+    <option value="chromatic-reef" data-name="Chromatic Reef">Chromatic Reef</option>
+    <option value="soft-contact" data-name="Soft Contact">Soft Contact</option>
+    <option value="nobody-lives-forever" data-name="Nobody Lives Forever">Nobody Lives Forever</option></select></label>
+  <label id="materialField" hidden>Material<select id="material"></select></label>
+  <label id="formatField" hidden>Display<select id="format">
+    <option value="3">3:1</option><option value="4">4:1</option><option value="fill">Fill display</option>
+  </select></label>
+  <div class="actions">
+    <a id="standalone" href="../flock/versions/v.42/" target="_blank" rel="noopener">Standalone ↗</a>
+    <button type="button" id="present" disabled><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 5V1h4m4 0h4v4m0 4v4H9m-4 0H1V9"/></svg>Fullscreen</button>
+  </div>
+</div>
+<div id="mount">
+  <div id="loading" class="lal-loader" role="status" aria-label="Loading artwork" hidden>
+    <img src="https://lifeafterlogic.com/loader-logo-dark-v5.gif" width="76" height="76" alt="" decoding="sync" fetchpriority="high" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+    <span class="lal-loader-fallback" hidden>Loading artwork</span>
+  </div>
+</div>
+<noscript><p><a href="../flock/versions/v.42/">Flock</a></p><p><a href="../pressure-field/versions/v.27/">Pressure Field</a></p><p><a href="../critical-mass/versions/v.44/">Critical Mass</a></p><p><a href="../unbound/">Unbound</a></p><p><a href="../pixel-matter/">Pixel Matter</a></p><p><a href="../chromatic-reef/">Chromatic Reef</a></p><p><a href="../soft-contact/">Soft Contact</a></p><p><a href="../nobody-lives-forever/">Nobody Lives Forever</a></p></noscript>
+<section class="versions">
+<div class="eyebrow">Playable versions</div>
+<nav aria-label="Presentation versions">
+  <a class="version" href="versions/v.03/">V.03 — seven works</a>
+  <a class="version" href="versions/v.04/">V.04 — eight works</a>
+  <a class="version" href="versions/v.05/">V.05 — shared display formats</a>
+  <a class="version" href="versions/v.06/">V.06 — responsive rendering</a>
+  <a class="version" href="versions/v.07/">V.07 — aligned controls &amp; lighting</a>
+  <a class="version" href="versions/v.08/">V.08 — shared presence tracking</a>
+  <a class="version" href="versions/v.09/">V.09 — crowd tracking</a>
+  <a class="version" href="versions/v.10/">V.10 — localised crowd fields</a>
+  <a class="version" href="versions/v.11/">V.11 — live artwork version</a>
+  <a class="version" aria-current="page" href="versions/v.12/">V.12 — shared Rheon materials · Selected</a>
+</nav>
+<p>V.12 pairs Flock v.42, Pressure Field v.27 and Critical Mass v.44 with shared Rheon materials. These three require WebGPU. The other five artworks open their current builds.</p>
+</section>
+</main>
+<script type="module">
+import {materials, populateMaterials} from './rheon-materials-0.21.js?v=1';
+
+const byId = id => document.getElementById(id);
+const work = byId('work'), material = byId('material'), format = byId('format');
+const mount = byId('mount'), loading = byId('loading'), present = byId('present');
+const standalone = byId('standalone'), guide = byId('guide');
+const defaultGuide = guide.textContent;
+const works = new Map(Array.from(work.options, option => [option.value, option]));
+const isRheon = key => Boolean(works.get(key).dataset.version);
+populateMaterials(material);
+material.querySelector('option[value="custom"]').disabled = true;
+let frame, active, observer, ready = false, preset = material.value;
+
+function resizeFrame() {
+  if (!frame || document.fullscreenElement || mount.classList.contains('expanded')) return;
+  const top = frame.getBoundingClientRect().top + window.scrollY;
+  frame.style.height = Math.max(360, window.innerHeight - top - 8) + 'px';
+}
+window.addEventListener('resize', resizeFrame);
+new ResizeObserver(resizeFrame).observe(document.querySelector('.switch'));
+
+function target(key) {
+  const version = works.get(key).dataset.version;
+  const url = new URL('../' + key + '/' + (version ? 'versions/v.' + version + '/' : ''), document.baseURI);
+  if (version) url.searchParams.set('material', preset);
+  return url;
+}
+function syncURL(push = false) {
+  const url = new URL(location.href);
+  url.searchParams.set('work', active);
+  url.searchParams.set('material', preset);
+  url.searchParams.set('format', format.value);
+  standalone.href = target(active);
+  history[push ? 'pushState' : 'replaceState'](null, '', url);
+}
+
+// Apply native controls so the current mesh, velocity and camera stay alive.
+function applyChoices() {
+  if (!ready || !isRheon(active)) return;
+  const doc = frame.contentDocument;
+  const select = doc.getElementById('jellyPreset');
+  if (select && material.value !== 'custom' && select.value !== preset) {
+    select.value = preset;
+    select.dispatchEvent(new Event('change', {bubbles:true}));
+  }
+  doc.querySelector('[data-screen-format="' + format.value + '"][aria-pressed="false"]')?.click();
+}
+function fromArtwork() {
+  const value = frame.contentDocument?.getElementById('jellyPreset')?.value;
+  if (!value || value === material.value) return;
+  // Custom slider edits belong to their artwork. Only named presets travel.
+  if (value === 'custom') material.value = value;
+  if (Object.hasOwn(materials, value)) {
+    material.value = preset = value;
+    syncURL();
+  }
+}
+
+function openWork(key) {
+  if (!works.has(key)) key = 'flock';
+  if (active === key) { applyChoices(); return; }
+  const option = works.get(key);
+  const shared = isRheon(key);
+  active = work.value = key;
+  material.value = preset;
+  guide.textContent = shared
+    ? 'Switch between the three Rheon works to compare the same material. Custom settings stay in the current work.'
+    : defaultGuide;
+  byId('materialField').hidden = byId('formatField').hidden = !shared;
+  standalone.href = target(key);
+  ready = false;
+  present.disabled = true;
+  observer?.disconnect();
+  frame?.remove();
+  mount.classList.remove('expanded');
+  loading.hidden = false;
+  const child = document.createElement('iframe');
+  frame = child;
+  child.className = 'frame';
+  child.title = option.textContent + ' — interactive artwork';
+  child.allow = 'camera; fullscreen; autoplay';
+  child.allowFullscreen = true;
+  child.addEventListener('load', () => {
+    if (child !== frame) return;
+    loading.hidden = true;
+    const doc = child.contentDocument;
+    if (!doc?.body) return;
+    const stage = doc.getElementById('stage');
+    if (!stage) return;
+    const full = doc.getElementById('full');
+    if (!shared) {
+      const version = doc.querySelector('.versions [aria-current="page"]')?.textContent.match(/v[0-9.-]+/i)?.[0];
+      if (version) option.textContent = option.dataset.name + ' · ' + version;
+      child.title = option.textContent + ' — interactive artwork';
+    }
+    const style = doc.createElement('style');
+    style.textContent = `
+      body>header,main>h1,main>.eyebrow{display:none!important}
+      body{min-height:0!important}
+      body>main{margin:0 auto!important;padding:0!important;max-width:none!important}
+      #stage:fullscreen :is(.overlay,.display-tools,.screen-format,#exit,#full){display:none!important}
+      #stage:not(.expanded) #full{display:none!important}
+      ${shared ? '#stage .screen-format{display:none!important}' : ''}
+    `;
+    doc.head.append(style);
+    // Earlier artwork versions are standalone pages, outside this fixed set.
+    for (const a of doc.querySelectorAll('.versions a')) {
+      a.target = '_blank';
+      a.rel = 'noopener';
+    }
+    const expanded = () => {
+      mount.classList.toggle('expanded', stage.classList.contains('expanded'));
+      resizeFrame();
+    };
+    observer = new MutationObserver(expanded);
+    observer.observe(stage, {attributes:true,attributeFilter:['class']});
+    doc.addEventListener('fullscreenchange', () => requestAnimationFrame(resizeFrame));
+    if (shared) {
+      doc.addEventListener('input', fromArtwork);
+      doc.addEventListener('change', fromArtwork);
+    }
+    ready = true;
+    present.disabled = !full;
+    resizeFrame();
+    applyChoices();
+  });
+  const destination = target(key);
+  destination.searchParams.set('tracking','2.1');
+  child.src = destination;
+  mount.append(child);
+  resizeFrame();
+}
+function restore() {
+  const params = new URL(location.href).searchParams;
+  populateMaterials(material);
+  material.querySelector('option[value="custom"]').disabled = true;
+  preset = material.value;
+  format.value = ['3','4','fill'].includes(params.get('format')) ? params.get('format') : '3';
+  openWork(params.get('work'));
+  standalone.href = target(active);
+}
+work.onchange = () => { openWork(work.value); syncURL(true); };
+material.onchange = () => { preset = material.value; syncURL(); applyChoices(); };
+format.onchange = () => { syncURL(); applyChoices(); };
+present.onclick = () => frame.contentDocument?.getElementById('full')?.click();
+window.addEventListener('popstate', restore);
+restore();
+</script>
+</body></html>
