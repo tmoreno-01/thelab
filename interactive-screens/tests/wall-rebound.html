@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><title>Rheon wall restitution</title>
+<h1>Rheon wall restitution</h1><pre id="status">Starting…</pre><canvas id="canvas" width="256" height="128"></canvas>
+<script type="module">
+import {createRheonGPU} from '../rheon-webgpu-0.20.js?v=1';
+const status=document.querySelector('#status'), canvas=document.querySelector('#canvas');
+function shell(x) {
+ const points=[-.08,-.06,-.04,.08,-.06,-.04,0,.08,-.04,0,0,.12];
+ const rest=Float32Array.from(points,(v,k)=>k%3===1?v+.01:v),pos=Float32Array.from(points.map((p,i)=>p+(i%3===0?x:0)));
+ const surface=[0,2,1,0,1,3,0,3,2,1,2,3], edges=[];
+ for(let a=0;a<4;a++)for(let b=a+1;b<4;b++)edges.push({a,b,rest:Math.hypot(...[0,1,2].map(k=>rest[a*3+k]-rest[b*3+k]))});
+ const volume=.16*.14*.16/6;
+ return {shell:{n:4,center:[x,-.01,0],scale:1,min:[x-.08,-.06,-.04],max:[x+.08,.08,.12],structure:1,surfaceVertices:[0,1,2,3],surfaceEdges:edges.map(e=>[e.a,e.b]),surface,edges,tets:Uint32Array.of(0,1,2,3),tetRest:[volume],pos,rest,meanRestRadius:.1,restVolume:volume,invMass:Float32Array.of(1,1,1,1)},skin:{offsets:Uint32Array.of(0,1,2,3,4),indices:Uint32Array.of(0,1,2,3),weights:Float32Array.of(1,1,1,1),faces:Uint32Array.from(surface)}};
+}
+
+// Equal incoming horizontal speed, with a smaller tangential component.
+// Only the horizontal component should reverse at the wall.
+async function trace(side,wallBounce){
+ const obj=shell(.206*side);
+ obj.velocity=Float32Array.from({length:12},(_,k)=>[side*.34,.052,0][k%3]);
+ const sim=await createRheonGPU(null,[obj]);
+ let peak=0,inward=0,slide=0,worst=0;
+ try{
+   for(let i=0;i<38;i++){
+     const q=await sim.step({dt:1/60,wx:.30,wy:.40,wz:.30,wallBounce,soft:3.30,bulk:.45,viscosity:.09,drag:.06,friction:.015,spin:.14,rebound:.85,jelly:1.26,iterations:4});
+     if(!q.every(Number.isFinite))throw Error('Non-finite state');
+     let vx=0,vy=0;
+     for(let j=0;j<q.length;j+=6){
+       peak=Math.max(peak,side*q[j]);vx+=q[j+3]/4;vy+=q[j+4]/4;
+     }
+     if(i>=4){inward=Math.max(inward,-side*vx);slide+=vy;worst=Math.max(worst,side*vx);}
+   }
+   return {peak,inward,slide,worst};
+ }finally{sim.destroy()}
+}
+try{
+ const off=await trace(1,0),right=await trace(1,.68),left=await trace(-1,.68);
+ const result=JSON.stringify({off,right,left});
+ for(const m of [left,right]){
+   if(m.peak>.30001||m.peak<.294||m.inward<.09||m.inward<off.inward+.045||m.slide<.55)throw Error(result);
+ }
+ status.textContent='PASS '+result;
+}catch(e){status.textContent='FAIL '+e.message;console.error(e)}
+</script>
