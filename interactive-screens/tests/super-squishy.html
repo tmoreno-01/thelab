@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8"><title>Rheon · Super squishy response</title>
+<canvas width="120" height="60"></canvas><pre id="status"></pre><script type="module">
+import '../rheon-0.15.js?v=1';
+const {Rheon}=globalThis;
+import {createRheonGPU} from '../rheon-webgpu-0.21.js?v=1';
+const status=document.querySelector('#status'),canvas=document.querySelector('canvas');
+try{
+const TAU=2*Math.PI;
+let NX=12,NY=11,NODE=110;const LAY=6,topologyLevels=[[12,11],[20,17],[28,23],[36,29]];
+const vec=(x=0,y=0,z=0)=>[x,y,z],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>Math.hypot(...a),unit=a=>{let l=norm(a)||1;return a.map(x=>x/l)},mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+let grid,dirs,faces,neighbors,inc;
+function buildTopology(nx,ny){NX=nx;NY=ny;NODE=NX*(NY-2)+2;grid=new Int32Array(NX*NY);dirs=[vec(0,1,0)];faces=[];neighbors=[];inc=[];
+for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){let i=y*NX+x;if(y===0)grid[i]=0;else if(y===NY-1)grid[i]=NODE-1;else{grid[i]=dirs.length;let t=y*Math.PI/(NY-1),p=x*TAU/NX;dirs.push(vec(Math.sin(t)*Math.cos(p),Math.cos(t),Math.sin(t)*Math.sin(p)))}}
+dirs.push(vec(0,-1,0));
+for(let y=0;y<NY-1;y++)for(let x=0;x<NX;x++){let a=grid[y*NX+x],b=grid[y*NX+(x+1)%NX],c=grid[(y+1)*NX+x],d=grid[(y+1)*NX+(x+1)%NX];for(let tri of [[a,b,c],[d,c,b]]){if(new Set(tri).size!==3)continue;if(dot(dirs[tri[0]],cross(dirs[tri[1]],dirs[tri[2]]))<0)tri=[tri[0],tri[2],tri[1]];faces.push(tri)}}
+for(let i=0;i<NODE;i++){neighbors.push([]);inc.push([])}
+for(let t=0;t<faces.length;t++){const a=faces[t];for(let k=0;k<3;k++){let i=a[k],j=a[(k+1)%3],l=a[(k+2)%3];inc[i].push([t,j,l]);for(const n of [j,l])if(!neighbors[i].includes(n))neighbors[i].push(n)}}
+}
+buildTopology(12,11);
+const NN=NODE*2+1,CENTRE=NN-1,tet=[];
+for(const tri of faces){const [a,b,c]=tri.slice().sort((x,y)=>x-y),A=a+NODE,B=b+NODE,C=c+NODE;tet.push([a,b,c,C],[a,b,B,C],[a,A,B,C],[A,B,C,CENTRE])}
+const points=Float32Array.from([...dirs,...dirs.map(p=>mul(p,.48)),vec()].flat(),x=>x*.12);
+const triangles=faces.flat(),indices=Uint32Array.from(tet.flat());
+// Normalised width measured at 60 Hz in NeDO Web Sim 0.5.0 at softness 1.40.
+// The rest geometry and impulsive, volume-neutral initial strain are identical.
+const reference=[0.95098, 0.90492, 0.86338, 0.82747, 0.79794, 0.77514, 0.75902, 0.74937, 0.746, 0.74927, 0.75959, 0.77704, 0.80127, 0.83152, 0.86677, 0.90589, 0.9477, 0.99096, 1.03439, 1.07661, 1.11635, 1.15241, 1.1838, 1.20966, 1.22941, 1.24268, 1.2493, 1.24917, 1.24238, 1.22916, 1.2099, 1.18529, 1.15611, 1.12327, 1.08781, 1.05084, 1.01351, 0.97695, 0.9422, 0.91019, 0.88178, 0.85767, 0.83836, 0.82417, 0.81527, 0.8117, 0.81346, 0.82039, 0.83218, 0.84855, 0.86905, 0.89311, 0.92006, 0.94914, 0.97952, 1.01031, 1.04058, 1.06943, 1.09602, 1.11961];
+const rheon=[];
+function width(a,stride){const x=Array.from({length:NODE},(_,i)=>a[stride*i]);return (Math.max(...x)-Math.min(...x))/.24}
+
+const shell=Rheon.createBody(points,indices,triangles);
+const velocity=points.map((x,i)=>x*(i%3===0?-3:1.5));
+const engine=await createRheonGPU(null,[{shell,velocity}],e=>console.error(e));
+const opts={substeps:2,dt:1/60,wx:1,wy:1,wz:.6,soft:3.3,bulk:.45,viscosity:.09,spin:.2,friction:.012,drag:.07,release:.8,rebound:.8,iterations:6,strict:false,jelly:1.34};
+for(let frame=0;frame<60;frame++){
+ const a=await engine.step(opts);
+ if(!a.every(Number.isFinite))throw Error('Nonfinite');
+ rheon.push(+width(a,6).toFixed(5));
+}
+engine.destroy();
+const min=Math.min(...rheon),max=Math.max(...rheon);
+const squash=rheon.indexOf(min)+1,rebound=rheon.indexOf(max)+1;
+const rms=Math.sqrt(rheon.reduce((err,x,i)=>err+(x-reference[i])**2,0)/60);
+const result=JSON.stringify({min,max,squash,rebound,rms});
+console.log(JSON.stringify(result));if(Math.abs(min-.746)>.025||Math.abs(max-1.2493)>.025||Math.abs(squash-9)>1||Math.abs(rebound-27)>1||rms>.03)throw Error(result);
+status.textContent='PASS '+result;
+}catch(e){status.textContent='FAIL '+e.message;console.error(e)}
+</script>

@@ -1,0 +1,133 @@
+<!doctype html><meta charset="utf-8"><title>Rheon · Weight and contact transfer</title>
+<h1>Weight and contact transfer</h1>
+<pre id="status">Running…</pre><canvas width="240" height="120"></canvas>
+<script type="module">
+import '../rheon-0.15.js?v=1';
+const {Rheon}=globalThis;
+import {createRheonGPU} from '../rheon-webgpu-0.21.js?v=1';
+const status=document.querySelector('#status');
+const dt=1/60;
+const options={dt,wx:1,wy:1,wz:.5,soft:3.3,bulk:.45,jelly:1.26,spin:.14,drag:0,
+  friction:.015,rebound:.85,restitution:.08,viscosity:.09,iterations:4,transfer:.8};
+
+// A regular icosahedron with a central node. Equal geometry isolates the effect
+// of changing mass, independently of vertex count, curvature and contact area.
+const phi=(1+Math.sqrt(5))/2,verts=[],faces=[],cells=[];
+for(const a of [-1,1])for(const b of [-phi,phi])verts.push([0,a,b],[a,b,0],[b,0,a]);
+function edge(i,j){return Math.abs(Math.hypot(...verts[i].map((x,k)=>x-verts[j][k]))-2)<1e-6}
+for(let i=0;i<12;i++)for(let j=0;j<i;j++)if(edge(i,j))for(let k=0;k<j;k++){
+  if(!edge(i,k)||!edge(j,k))continue;
+  const [x,y,z]=verts[i],[u,v,w]=verts[j],[a,b,c]=verts[k];
+  const det=x*(v*c-w*b)-y*(u*c-w*a)+z*(u*b-v*a);
+  faces.push(...(det>0?[i,j,k]:[i,k,j]));
+  cells.push(12,i,j,k);
+}
+verts.push([0,0,0]);
+const half=.075;
+function body(x,y,vx,mass){
+  const points=Float32Array.from(verts.flat(),(v,k)=>v*half/phi+[x,y,0][k%3]);
+  const shell=Rheon.createBody(points,cells,faces);
+  const masses=Float32Array.from(shell.invMass,w=>mass/w);
+  return {shell,masses,velocity:Float32Array.from(points,(_,k)=>k%3===0?vx:0)};
+}
+function read(q,idx,obj){
+  let v=0,vy=0,vz=0,m=0,lo=Infinity,hi=-Infinity;
+  const n=obj.shell.n;
+  for(let j=0;j<n;j++){
+    const k=6*(idx*n+j),w=obj.masses[j];
+    v+=w*q[k+3];vy+=w*q[k+4];vz+=w*q[k+5];m+=w;
+    lo=Math.min(lo,q[k]);hi=Math.max(hi,q[k]);
+  }
+  return {v:v/m,vy:vy/m,vz:vz/m,m,lo,hi,speed2:(v*v+vy*vy+vz*vz)/(m*m)};
+}
+async function pairs(){
+  // Three independent lanes share one GPU dispatch. The last is an
+  // overtaking collision. Both bodies there already move to the right.
+  const specs=[[3,1,.32,0],[1,3,.32,0],[1,1,.40,.08]];
+  const objs=specs.flatMap(([a,b,u,v],i)=>[body(-.09,(i-1)*.44,u,a),body(.09,(i-1)*.44,v,b)]);
+  // A fourth lane contains an unopposed body. Normalise by its velocity
+  // to factor out the drag affecting even a freely translating cage.
+  objs.push(body(-.09,.78,.32,1));
+  const sim=await createRheonGPU(null,objs);
+  const rows=specs.map(()=>({peakEnergy:0,momentumError:0,stuck:0}));
+  try{
+    for(let frame=0;frame<43;frame++){
+      const q=await sim.step(options);
+      if(!q.every(Number.isFinite))throw Error('Non-finite impact state');
+      const free=read(q,6,objs[6]).v/.32;
+      if(!(free>.25))throw Error('Excessive drag or failed free-flight control');
+      for(const [i,r] of rows.entries()){
+        const a=read(q,2*i,objs[2*i]),b=read(q,2*i+1,objs[2*i+1]);
+        // Compare centre momentum and translational kinetic energy to
+        // the analytical incoming values. Elastic strain can store energy.
+        const [m1,m2,u,v]=specs[i],p0=(m1*u+m2*v)*free;
+        const error=Math.hypot(a.m*a.v+b.m*b.v-p0,a.m*a.vy+b.m*b.vy,a.m*a.vz+b.m*b.vz);
+        r.momentumError=Math.max(r.momentumError,error/p0);
+        const ratio=(a.m*a.speed2+b.m*b.speed2)/((m1*u*u+m2*v*v)*free*free);
+        r.peakEnergy=Math.max(r.peakEnergy,ratio);
+        if(Math.abs(a.v)+Math.abs(b.v)<.002)r.stuck++;
+        r.source=a.v;r.target=b.v;r.gap=b.lo-a.hi;
+      }
+    }
+    return rows;
+  }finally{sim.destroy()}
+}
+
+// The left shell inflates against a wall. Only that shell receives input.
+// The two neighbours must travel under contact forces alone and keep moving
+// as the driver deflates. The pointer follows the centre, with no push.
+async function expansion(){
+  const x0=-.265,spacing=.066,scale=.4;
+  const objects=[0,1,2].map(i=>{
+    const {shell}=body(x0+i*spacing,0,0,1);
+    Rheon.configureInflation(shell,{scale,structure:.4});
+    return {shell,skin:Rheon.buildSkin(shell.surface,shell.n,1,.90)};
+  });
+  const sim=await createRheonGPU(document.querySelector('canvas'),objects,console.error,true);
+  const config={...options,wx:.30,wy:.15,wz:.15,dt:.022,packing:1.25,idle:(scale-.32)/.185,
+    rate:1,movement:0,mode:'inflate',pressure:1.15,strength:1,reach:.56,release:1};
+  let x=x0,previous,stalled=0,blocked=0;
+  const r={peak:0,overrun:0,stalled:0,blocked:0,push:0};
+  sim.resize(96,48);
+  try{
+    for(let frame=0;frame<96;frame++){
+      const held=frame<70;
+      const point={x:x/.06,z:0,key:'tip'};
+      if(!sim.frame({...config,time:frame*config.dt},held?[point]:[]))throw Error('Rejected frame');
+      const data=await sim.snapshot();
+      if(!data.every(Number.isFinite))throw Error('Non-finite expansion state');
+      const k=data.length-36*objects.length;
+      x=data[k];
+      const s=data[k+3],positions=objects.map((_,i)=>data[k+i*36]);
+      if(data[k+43]||data[k+79])throw Error('Indirect inflation');
+      r.peak=Math.max(r.peak,s);
+      r.overrun=Math.max(r.overrun,-config.wx-data[k+4]);
+      r.push=Math.max(r.push,positions[2]-(x0+2*spacing));
+      if(previous){
+        const distance=Math.max(...positions.map((v,i)=>Math.abs(v-previous[i])));
+        stalled=frame>=8&&distance<1e-5?stalled+1:0;
+        blocked=held&&s<1.45&&Math.abs(s-r.scale)<1e-5?blocked+1:0;
+        r.stalled=Math.max(stalled,r.stalled);
+        r.blocked=Math.max(blocked,r.blocked);
+      }
+      previous=positions;r.scale=s;
+    }
+    return r;
+  }finally{sim.destroy()}
+}
+
+try{
+  const result={pairs:await pairs(),expansion:await expansion()};
+  const report=JSON.stringify(result,(_,n)=>typeof n==='number'?+n.toFixed(5):n);
+  const [heavy,light,chase]=result.pairs;
+  if(result.pairs.some(r=>r.peakEnergy>1.12||r.momentumError>.15||r.stuck>0))
+    throw Error('Excessive energy, momentum drift or lost motion '+report);
+  if(heavy.target<1.6*light.target||light.target<.025||chase.target<.11)
+    throw Error('Expected mass-dependent contact transfer '+report);
+  if(result.pairs.some(r=>r.gap<.001))throw Error('Bodies did not separate '+report);
+  const r=result.expansion;
+  if(r.peak<1.4||r.scale>r.peak*.85||r.overrun>.0001||r.push<.07||r.stalled>3||r.blocked>3)
+    throw Error('Expansion or release failed '+report);
+  status.textContent='PASS '+report;
+}catch(e){status.textContent='FAIL '+e.message;console.error(e)}
+</script>
