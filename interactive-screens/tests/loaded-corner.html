@@ -5,7 +5,7 @@ import '../rheon-0.15.js?v=1';
 const {Rheon}=globalThis;
 import {materials} from '../rheon-materials-0.21.js?v=1';
 
-import {createRheonGPU} from '../rheon-webgpu-0.22.js?v=1';
+import {createRheonGPU} from '../rheon-webgpu-0.23.js?v=1';
 const status=document.querySelector('#status')
 let seed=1733;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2**32);
 const vals={"population": "64", "variance": ".68", "glob": ".40", "rounding": ".55", "formMix": ".72", "sculptural": ".65", "lobes": ".65", "asymmetry": ".40", "waist": ".45", "twist": ".40", "armLength": "1", "tubeBend": ".65", "elongation": "1", "thickness": "1", "complexity": ".85", "packing": "1.12", "detail": "1", "idle": ".30", "relaxation": ".85", "transfer": ".65", "pressure": "4", "rate": "1", "movement": "1.05", "weight": "1.15", "squish": "3.3", "bulk": ".45", "viscosity": ".09", "spinDamp": ".14", "friction": ".015", "restitution": ".08", "wallBounce": ".64", "iterations": "4", "gesture": "1.2", "reach": "3.6"},$=k=>({value:vals[k]})
