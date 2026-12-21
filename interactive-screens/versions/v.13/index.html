@@ -59,7 +59,7 @@ body:has(#mount.expanded){overflow:hidden}
 @media(max-width:900px){
  .screens-ui .rail{display:none}
  .screens-ui .switch #workField{display:grid}
- .screens-ui .switch{border-top:1px solid var(--ui-line);display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}
+ .screens-ui .switch{border-top:1px solid var(--ui-line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
  .actions{grid-column:1/-1}
  .switch .actions button{flex:1}
  .screens-ui .actions{margin:0}
@@ -69,7 +69,7 @@ body:has(#mount.expanded){overflow:hidden}
 }
 @media(max-width:570px){
  .screens-ui .switch,.screens-ui .switch:has(#materialField[hidden]){grid-template-columns:1fr 1fr}
- .switch:has(#materialField[hidden]) #workField{grid-column:1/-1}
+ .switch:not(:has(#materialField[hidden])) #workField,.switch:has(#lightField[hidden]) #workField{grid-column:1/-1}
  .actions a{padding-inline:6px;font-size:11px}
  .actions svg,.edition{display:none}
  .screens-ui .actions{gap:4px}
@@ -104,6 +104,7 @@ body:has(#mount.expanded){overflow:hidden}
     <option value="soft-contact" data-name="Soft Contact" data-version="v.15">Soft Contact</option>
     <option value="nobody-lives-forever" data-name="Nobody Lives Forever" data-version="v3-27">Nobody Lives Forever</option></select></label>
   <label id="materialField" hidden><span>Material</span><select id="material"></select></label>
+  <label id="lightField" hidden><span>Lighting</span><select id="sceneLight"></select></label>
   <label id="formatField" hidden><span>Display</span><select id="format">
     <option value="3">3:1</option><option value="4">4:1</option><option value="fill">Fill display</option>
   </select></label>
@@ -216,6 +217,8 @@ function openWork(key) {
   if (active === key) { applyChoices(); return; }
   const option = works.get(key);
   const shared = isRheon(key);
+  byId('lightField').hidden = true;
+  byId('sceneLight').onchange = null;
   active = work.value = key;
   material.value = preset;
   buttons.forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.key === key)));
@@ -248,6 +251,21 @@ function openWork(key) {
     if (!stage) { byId("version").textContent = "Artwork unavailable"; return; }
     const full = doc.getElementById('full');
     dispose = attachRuntime(child);
+    // Mirror the work's native lights. Keep each scene's authored palette.
+    const lights = doc.querySelector('select#lighting');
+    if (lights) {
+      const menu = byId('sceneLight');
+      menu.replaceChildren(...Array.from(lights.options,o=>new Option(o.text,o.value)));
+      const reflect = () => { if(child===frame) menu.value=lights.value; };
+      reflect();
+      lights.addEventListener('input',reflect);
+      lights.addEventListener('change',reflect);
+      menu.onchange = () => {
+        lights.value=menu.value;
+        for(const type of ['input','change']) lights.dispatchEvent(new Event(type,{bubbles:true}));
+      };
+      byId('lightField').hidden = false;
+    }
     const version = (archived && option.dataset.version) || doc.querySelector('.versions [aria-current="page"]')?.textContent.match(/v[0-9.-]+/i)?.[0];
     byId('version').textContent = (archived ? 'Archive' : 'Latest') + (version ? ' / ' + version.toUpperCase() : '');
     child.title = option.dataset.name + ' — interactive artwork';
