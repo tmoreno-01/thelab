@@ -63,12 +63,13 @@ body:has(#mount.expanded){overflow:hidden}
  .actions{grid-column:1/-1}
  .switch .actions button{flex:1}
  .screens-ui .actions{margin:0}
- .screens-ui .switch:has(#materialField[hidden]){grid-template-columns:1fr 1fr 1fr}
+ .screens-ui .switch:has(#materialField[hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .screens-ui .switch:has(#lightField[hidden]):has(#materialField[hidden]){grid-template-columns:1fr 1fr 1fr}
  .brand{gap:9px}.brand a{padding-right:9px}
  #guide{display:none}
 }
 @media(max-width:570px){
- .screens-ui .switch,.screens-ui .switch:has(#materialField[hidden]){grid-template-columns:1fr 1fr}
+ .screens-ui .switch,.screens-ui .switch:has(#materialField[hidden]),.screens-ui .switch:has(#lightField[hidden]):has(#materialField[hidden]){grid-template-columns:1fr 1fr}
  .switch:not(:has(#materialField[hidden])) #workField,.switch:has(#lightField[hidden]) #workField{grid-column:1/-1}
  .actions a{padding-inline:6px;font-size:11px}
  .actions svg,.edition{display:none}
@@ -77,42 +78,58 @@ body:has(#mount.expanded){overflow:hidden}
  .versions nav{display:grid;grid-template-columns:1fr 1fr}
  .versions .version{padding:6px 8px;font-size:11px}
 }
+.screens-ui .switch{border-top:1px solid var(--ui-line)}
+.screens-ui .switch #workField{display:grid;gap:5px;min-width:0;flex:0 0 194px}
+#workLabel{color:#b6b7bc;font-size:10px;text-transform:uppercase;letter-spacing:.1em}
+.screens-ui #pick{display:flex;align-items:center;justify-content:space-between;background:#212327;border:1px solid #494b53;border-radius:6px;color:white;height:44px;font-size:14px;padding:0 12px;gap:5px;white-space:nowrap}
+#picked{display:flex;align-items:center;gap:9px}
+#picked svg{color:var(--shade);width:23px;height:23px}
+.screens-ui #choices{display:none;position:fixed;inset:auto;margin:0;padding:6px;width:min(320px,calc(100vw - 24px));overflow:auto;overscroll-behavior:contain;border:1px solid #474950;border-radius:12px;background:#191b20;color:white;box-shadow:0 16px 38px #0009}
+.screens-ui #choices:popover-open{display:grid;gap:3px}
+.screens-ui #choices button{display:flex;justify-content:start;width:100%;padding:0 14px;font-size:14px;height:46px;gap:14px}
+#choices button[aria-pressed=true]::after{content:"✓";margin-left:auto;color:var(--shade)}
+#workField:has(:popover-open) #pick{border-color:var(--shade)}
+@media(min-width:901px) and (max-width:1210px){.screens-ui .switch{flex-wrap:wrap}.screens-ui .switch label{flex:1 1 120px}}
+@media(max-width:900px){.screens-ui .switch,.screens-ui .switch:has(#materialField[hidden]),.screens-ui .switch:has(#lightField[hidden]):has(#materialField[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+.screens-ui .switch #workField{grid-column:1/-1}}
 </style>
 </head>
 <body class="screens-ui" data-hub>
 <main>
 <div class="top">
-<div class="brand"><a href="../" aria-label="Back to Lab">lab</a><h1>Aiming to Present</h1><span class="edition">V.13</span></div>
+<div class="brand"><a href="../" aria-label="Back to Lab">lab</a><h1>Aiming to Present</h1><span class="edition">V.14</span></div>
 <p id="guide">Move your pointer or enable camera tracking.</p>
 <span id="version" role="status">Latest releases</span>
 </div>
-<div class="rail" role="group" aria-label="Choose artwork">
-<button data-key="flock" type="button" style="--shade:#c4abff"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><circle cx="11" cy="14" r="8"/><circle cx="23" cy="8" r="5"/><circle cx="22" cy="22" r="6"/></svg>Flock</button>
-<button data-key="pressure-field" type="button" style="--shade:#62d6e6"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><rect x="3" y="8" width="14" height="20" rx="6" transform="rotate(-18 10 18)"/><rect x="19" y="3" width="10" height="19" rx="5" transform="rotate(18 24 12)"/></svg>Pressure Field</button>
-<button data-key="critical-mass" type="button" style="--shade:#ff9d70"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M11 4Q16 0 21 4L22 10L28 11Q32 16 28 21L22 22L21 28Q16 32 11 28L10 22L4 21Q0 16 4 11L10 10Z" transform="rotate(23 16 16)"/></svg>Critical Mass</button>
-<button data-key="unbound" type="button" style="--shade:#ecc372"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M2 5L14 9V29L2 25ZM17 9L29 5V25L17 29Z"/></svg>Unbound</button>
-<button data-key="chromatic-reef" type="button" style="--shade:#f286b5"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M16 27V12M16 19Q6 19 6 11M16 23Q26 23 26 14M16 13Q20 12 20 5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5"/></svg>Chromatic Reef</button>
-<button data-key="soft-contact" type="button" style="--shade:#d7dade"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M4 26Q4 6 12 5M11 26Q11 9 19 6M18 26Q18 11 26 7M25 26Q25 16 30 13" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.4"/></svg>Soft Contact</button>
-<button data-key="nobody-lives-forever" type="button" style="--shade:#c3ef92"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M3 16H29M16 3V29M7 7L25 25M7 25L25 7" stroke="currentColor" stroke-linecap="round" stroke-width="4"/></svg>Nobody Lives Forever</button></div>
 <div class="switch">
-  <label id="workField"><span>Artwork</span><select id="work">
-    <option value="flock" data-name="Flock" data-version="v.43">Flock</option>
-    <option value="pressure-field" data-name="Pressure Field" data-version="v.28">Pressure Field</option>
-    <option value="critical-mass" data-name="Critical Mass" data-version="v.45">Critical Mass</option>
-    <option value="unbound" data-name="Unbound" data-version="v.42">Unbound</option>
-    <option value="chromatic-reef" data-name="Chromatic Reef" data-version="v.16">Chromatic Reef</option>
-    <option value="soft-contact" data-name="Soft Contact" data-version="v.15">Soft Contact</option>
-    <option value="nobody-lives-forever" data-name="Nobody Lives Forever" data-version="v3-27">Nobody Lives Forever</option></select></label>
+  <div id="workField"><span id="workLabel">Artwork</span>
+  <button type="button" id="pick" popovertarget="choices" aria-labelledby="workLabel picked" hidden><span id="picked"></span><svg width="15" height="10" aria-hidden="true" viewBox="0 0 16 10"><path d="m2 2 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
+  <div class="rail" id="choices" popover="auto" role="group" aria-label="Choose artwork">
+<button data-key="soft-orbit" title="Brush a floating cluster of furry bodies." type="button" style="--shade:#c4abff"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><circle cx="11" cy="14" r="8"/><circle cx="23" cy="8" r="5"/><circle cx="22" cy="22" r="6"/></svg>Soft Orbit</button>
+<button data-key="breathing-room" title="Move through shapes that swell and collapse on their own." type="button" style="--shade:#62d6e6"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><rect x="3" y="8" width="14" height="20" rx="6" transform="rotate(-18 10 18)"/><rect x="19" y="3" width="10" height="19" rx="5" transform="rotate(18 24 12)"/></svg>Breathing Room</button>
+<button data-key="swell" title="Hold near a shape to inflate it and push its neighbours." type="button" style="--shade:#ff9d70"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M11 4Q16 0 21 4L22 10L28 11Q32 16 28 21L22 22L21 28Q16 32 11 28L10 22L4 21Q0 16 4 11L10 10Z" transform="rotate(23 16 16)"/></svg>Swell</button>
+<button data-key="loose-leaves" title="Scatter and tumble stacks of books." type="button" style="--shade:#ecc372"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M2 5L14 9V29L2 25ZM17 9L29 5V25L17 29Z"/></svg>Loose Leaves</button>
+<button data-key="coral-current" title="Sweep through a field of curling coral." type="button" style="--shade:#f286b5"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M16 27V12M16 19Q6 19 6 11M16 23Q26 23 26 14M16 13Q20 12 20 5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5"/></svg>Coral Current</button>
+<button data-key="velvet-tides" title="Bend a bed of fine tendrils with a gesture." type="button" style="--shade:#d7dade"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M4 26Q4 6 12 5M11 26Q11 9 19 6M18 26Q18 11 26 7M25 26Q25 16 30 13" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.4"/></svg>Velvet Tides</button>
+<button data-key="aftergrid" title="Disturb a grid of interlocking forms and pixel trails." type="button" style="--shade:#c3ef92"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M3 16H29M16 3V29M7 7L25 25M7 25L25 7" stroke="currentColor" stroke-linecap="round" stroke-width="4"/></svg>Aftergrid</button></div>
+<select id="work" aria-labelledby="workLabel">
+    <option value="soft-orbit" data-name="Soft Orbit" data-version="v.44">Soft Orbit</option>
+    <option value="breathing-room" data-name="Breathing Room" data-version="v.29">Breathing Room</option>
+    <option value="swell" data-name="Swell" data-version="v.46">Swell</option>
+    <option value="loose-leaves" data-name="Loose Leaves" data-version="v.43">Loose Leaves</option>
+    <option value="coral-current" data-name="Coral Current" data-version="v.17">Coral Current</option>
+    <option value="velvet-tides" data-name="Velvet Tides" data-version="v.16">Velvet Tides</option>
+    <option value="aftergrid" data-name="Aftergrid" data-version="v3-28">Aftergrid</option></select></div>
   <label id="materialField" hidden><span>Material</span><select id="material"></select></label>
   <label id="lightField" hidden><span>Lighting</span><select id="sceneLight"></select></label>
   <label id="formatField" hidden><span>Display</span><select id="format">
     <option value="3">3:1</option><option value="4">4:1</option><option value="fill">Fill display</option>
   </select></label>
-  <label><span>Rendering</span><select id="quality"><option value="native">Artwork default</option><option value="responsive">Responsive</option><option value="detail">High detail</option></select></label>
+  <label><span>Rendering</span><select id="quality"><option value="exhibition">Exhibition</option><option value="native">Artwork default</option><option value="responsive">Responsive</option><option value="detail">High detail</option></select></label>
   <div class="actions">
     <button type="button" disabled id="pause">Pause</button>
     <button type="button" disabled id="camera" aria-label="Toggle camera tracking">Tracking</button>
-    <a id="standalone" aria-label="Open artwork in a new tab" href="../flock/" target="_blank" rel="noopener">Open</a>
+    <a id="standalone" aria-label="Open artwork in a new tab" href="../soft-orbit/" target="_blank" rel="noopener">Open</a>
     <button type="button" id="present" disabled><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 5V1h4m4 0h4v4m0 4v4H9m-4 0H1V9"/></svg>Fullscreen</button>
   </div>
 </div>
@@ -122,7 +139,7 @@ body:has(#mount.expanded){overflow:hidden}
     <span class="lal-loader-fallback" hidden>Loading artwork</span>
   </div>
 </div>
-<noscript><p><a href="../flock/">Flock</a></p><p><a href="../pressure-field/">Pressure Field</a></p><p><a href="../critical-mass/">Critical Mass</a></p><p><a href="../unbound/">Unbound</a></p><p><a href="../chromatic-reef/">Chromatic Reef</a></p><p><a href="../soft-contact/">Soft Contact</a></p><p><a href="../nobody-lives-forever/">Nobody Lives Forever</a></p></noscript>
+<noscript><p><a href="../soft-orbit/">Soft Orbit</a></p><p><a href="../breathing-room/">Breathing Room</a></p><p><a href="../swell/">Swell</a></p><p><a href="../loose-leaves/">Loose Leaves</a></p><p><a href="../coral-current/">Coral Current</a></p><p><a href="../velvet-tides/">Velvet Tides</a></p><p><a href="../aftergrid/">Aftergrid</a></p></noscript>
 <section class="versions">
 <div class="eyebrow">Playable versions</div>
 <nav aria-label="Presentation versions">
@@ -136,24 +153,50 @@ body:has(#mount.expanded){overflow:hidden}
   <a class="version" href="versions/v.10/">V.10 — localised crowd fields</a>
   <a class="version" href="versions/v.11/">V.11 — live artwork version</a>
   <a class="version" href="versions/v.12/">V.12 — shared Rheon materials</a>
-  <a class="version" aria-current="page" href="versions/v.13/">V.13 — presentation controls · Selected</a>
+  <a class="version" href="versions/v.13/">V.13 — presentation controls</a>
+  <a class="version" aria-current="page" href="versions/v.14/">V.14 — seven new titles · Selected</a>
 </nav>
-<p>V.13 brings seven works into one control panel. The main page follows the latest releases. This version’s archive keeps a fixed selection. The three Rheon works require WebGPU.</p>
+<p>V.14 gives each artwork a new title and address. Previous links still open the same work. Exhibition mode keeps adaptive rendering where available and uses performance settings elsewhere. The main page follows the latest releases. This version’s archive keeps a fixed selection. The three Rheon works require WebGPU.</p>
 </section>
 </main>
 <script type="module">
 import {materials, populateMaterials} from './rheon-materials-0.21.js?v=1';
 
-import {prepareFrame, attachRuntime, setQuality} from './presentation-runtime-0.1.js';
+import {prepareFrame, attachRuntime, setQuality, canonicalWork} from './presentation-runtime-0.2.js';
 const archived = Boolean(document.querySelector('base'));
 const byId = id => document.getElementById(id);
 const work = byId('work'), material = byId('material'), format = byId('format');
 const mount = byId('mount'), loading = byId('loading'), present = byId('present');
 const standalone = byId('standalone');
 const works = new Map(Array.from(work.options, option => [option.value, option]));
-const isRheon = key => ['flock','critical-mass','pressure-field'].includes(key);
+const isRheon = key => ['soft-orbit','swell','breathing-room'].includes(key);
 const quality = byId('quality'), pause = byId('pause'), camera = byId('camera');
 const buttons = document.querySelectorAll('[data-key]');
+const pick=byId('pick'), choices=byId('choices');
+if (typeof choices.showPopover==='function') {
+  pick.hidden=false;
+  work.hidden=true;
+  const place=()=>{
+    const rect=pick.getBoundingClientRect();
+    const below=innerHeight-rect.bottom;
+    const up=below<265 && rect.top>below;
+    choices.style.left=Math.max(12,Math.min(rect.left,innerWidth-332))+'px';
+    choices.style.maxHeight=Math.max(80,(up?rect.top:below)-18)+'px';
+    choices.style.top=up?'auto':rect.bottom+6+'px';
+    choices.style.bottom=up?innerHeight-rect.top+6+'px':'auto';
+  };
+  choices.addEventListener('beforetoggle',e=>{if(e.newState==='open')place()});
+  choices.addEventListener('toggle',e=>{
+    if(e.newState==='open') choices.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+  });
+  addEventListener('resize',place);
+  addEventListener('scroll',()=>{if(choices.matches(':popover-open'))place()},{passive:true});
+  choices.addEventListener('keydown',e=>{
+    const i=Array.from(buttons).indexOf(document.activeElement);
+    const next={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:buttons.length-1}[e.key];
+    if(next!==undefined){e.preventDefault();buttons[(next+buttons.length)%buttons.length].focus()}
+  });
+}
 let dispose, controlObserver;
 populateMaterials(material);
 material.querySelector('option[value="custom"]').disabled = true;
@@ -213,13 +256,19 @@ function fromArtwork() {
 }
 
 function openWork(key) {
-  if (!works.has(key)) key = 'flock';
+  if (!works.has(key)) key = 'soft-orbit';
   if (active === key) { applyChoices(); return; }
   const option = works.get(key);
   const shared = isRheon(key);
   byId('lightField').hidden = true;
   byId('sceneLight').onchange = null;
   active = work.value = key;
+  const current=Array.from(buttons).find(b=>b.dataset.key===key);
+  pick.style.setProperty('--shade',current?.style.getPropertyValue('--shade')||'#c5ef90');
+  byId('picked').replaceChildren(...Array.from(current?.childNodes||[],n=>n.cloneNode(true)));
+  if(!current)byId('picked').textContent=option.textContent;
+  standalone.setAttribute('aria-label', 'Open ' + option.dataset.name + ' in a new tab');
+  standalone.title = 'Open ' + option.dataset.name;
   material.value = preset;
   buttons.forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.key === key)));
   byId('version').textContent = 'Loading…';
@@ -336,12 +385,16 @@ function restore() {
   material.querySelector('option[value="custom"]').disabled = true;
   preset = material.value;
   format.value = ['3','4','fill'].includes(params.get('format')) ? params.get('format') : '3';
-  quality.value = ['responsive','detail'].includes(params.get('quality')) ? params.get('quality') : 'native';
-  openWork(params.get('work'));
+  quality.value = ['responsive','detail','native'].includes(params.get('quality')) ? params.get('quality') : 'exhibition';
+  const requested = params.get('work');
+  openWork(canonicalWork(requested));
+  if (requested && active !== requested) syncURL();
   if (ready) setQuality(frame,quality.value);
   standalone.href = target(active);
 }
 for (const button of buttons) button.onclick = () => {
+  choices.hidePopover?.();
+  pick.focus({preventScroll:true});
   if (button.dataset.key === active) return;
   openWork(button.dataset.key); syncURL(true);
 };
