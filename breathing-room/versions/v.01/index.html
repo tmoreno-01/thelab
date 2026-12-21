@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pressure Field — LifeAfterLogic Lab</title><style>
+:root{color-scheme:light dark;font-family:Poppins,Helvetica,Arial,sans-serif;background:#fff;color:#161616;font-synthesis:none}*{box-sizing:border-box}body{margin:0}header,main,footer{max-width:1800px;margin:auto}header{height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,3vw,48px);border-bottom:1px solid #ddd}a{color:inherit;text-decoration:none}header a:first-child{font-weight:700;font-size:21px;letter-spacing:-.06em}header a:last-child{font-size:10px;letter-spacing:.1em;text-transform:uppercase}main{padding:25px clamp(16px,3vw,48px) 60px}.eyebrow{font-size:10px;letter-spacing:.13em;text-transform:uppercase;opacity:.65}h1{font-size:clamp(28px,4vw,54px);font-weight:400;letter-spacing:-.065em;margin:6px 0 20px}.stage{background:#000;position:relative;width:100%;aspect-ratio:4096/1052;display:grid;place-items:center;overflow:hidden}.stage canvas{display:block;width:100%;height:100%;touch-action:pan-y}.stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto}.stage:fullscreen canvas{width:min(100vw,389.35vh);height:auto;aspect-ratio:4096/1052}.stage:fullscreen #full{position:absolute;right:12px;bottom:12px}.stage.expanded{position:fixed;inset:0;width:100vw;height:100dvh;z-index:10;aspect-ratio:auto}.stage.expanded canvas{width:min(100vw,389.35dvh);height:auto;aspect-ratio:4096/1052}button,input{font:inherit}button{background:transparent;color:inherit;border:1px solid #8886;min-height:40px;padding:9px 14px;cursor:pointer}button:hover{border-color:currentColor}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #a58cff;outline-offset:3px}.full{position:absolute;right:8px;bottom:8px;background:#1119;color:#fff;border:1px solid #fff4;min-height:32px;font-size:12px;padding:5px 10px}.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;padding:15px 0;border-bottom:1px solid #8883;font-size:11px}.controls label{display:grid;gap:4px;min-width:112px;flex:1;max-width:190px}.controls input{width:100%;accent-color:#777}.controls .buttons{display:flex;gap:6px}.meta{margin:30px 0 56px;display:grid;grid-template-columns:1fr 1fr;gap:24px}.meta p{max-width:510px;font-size:13px;line-height:1.7;margin:0}.status{font-variant-numeric:tabular-nums;opacity:.65;font-size:10px}.versions{border-top:1px solid #8883;padding-top:16px}.versions a{display:inline-block;border:1px solid currentColor;padding:10px 18px;margin:12px 0;font-size:12px}.versions p{font-size:12px;opacity:.65}.error{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:white;padding:16px;font-size:12px}.error[hidden]{display:none}@media(prefers-color-scheme:dark){:root{background:#101010;color:#eee}header{border-color:#333}}@media(max-width:650px){header{height:62px}main{padding-top:20px}.meta{grid-template-columns:1fr;gap:12px}.controls{gap:12px}.controls label{max-width:none;flex-basis:42%}.full{min-height:36px}.stage{min-height:85px}}
+</style></head><body><header><a id="home" href="../">lab</a><a href="https://lifeafterlogic.com/">LifeAfterLogic</a></header><main><div class="eyebrow">Material simulation / V.01</div><h1>Pressure Field</h1><div class="stage" id="stage"><canvas id="view" aria-label="Live field of inflated colourful elastic bodies"></canvas><div class="error" id="error" hidden></div><button class="full" id="full" aria-label="Fullscreen">Fullscreen</button></div><div class="controls"><label>Population <output id="countOut"></output><input id="count" type="range" min="45" max="148" step="1" value="126"></label><label>Pressure variation<input id="pressure" type="range" min="0.15" max="1.8" step=".05" value="1"></label><label>Agitation<input id="motion" type="range" min="0.1" max="2" step=".05" value="1"></label><label>Time scale<input id="speed" type="range" min=".15" max="1.5" step=".05" value="1"></label><div class="buttons"><button id="pause">Pause</button><button id="reset">New seed</button></div><span class="status" id="status">Initialising</span></div><div class="meta"><p>Hundreds of elastic volumes compete for space inside an invisible chamber. Internal pressure continuously rises and falls, altering how neighbouring bodies compress, bend and displace one another.</p><p>Real-time WebGL. Independent stochastic pressure cycles, deformable particle chains, iterative contact constraints and procedural glossy polymer lighting. No prerecorded footage.</p></div><section class="versions"><div class="eyebrow">Playable versions</div><a id="version" aria-current="page" href="../v.01/"><span>V.01</span></a><a href="../v.02/"><span>V.02</span></a><a href="../v.03/"><span>V.03</span></a><a href="../v.04/"><span>V.04</span></a><a href="../v.05/"><span>V.05</span></a><a href="../v.06/"><span>V.06</span></a><a href="../v.07/"><span>V.07</span></a><a href="../v.08/"><span>V.08</span></a><a href="../v.09/"><span>V.09</span></a><a href="../v.10/"><span>V.10</span></a><a href="../v.11/"><span>V.11</span></a><a href="../v.12/"><span>V.12</span></a><a href="../v.13/"><span>V.13</span></a><a href="../v.14/"><span>V.14</span></a><a href="../v.15/"><span>V.15</span></a><a href="../v.16/"><span>V.16</span></a><a href="../v.17/"><span>V.17</span></a><a href="../v.18/"><span>V.18</span></a><a href="../v.19/"><span>V.19</span></a><a href="../v.20/"><span>V.20</span></a><a href="../v.21/"><span>V.21</span></a><a href="../v.22/"><span>V.22</span></a><a href="../v.23/"><span>V.23</span></a><a href="../v.24/"><span>V.24</span></a><a href="../v.25/"><span>V.25</span></a><a href="../v.26/"><span>V.26</span></a><a href="../v.27/"><span>V.27</span></a><a href="../v.28/"><span>V.28</span></a><a href="../v.29/"><span>V.29 — Current</span></a><p>V.29 — Breathing Room, formerly Pressure Field. Pressure changes and collisions ripple the inflated skins, with deeper crumples where bodies press together. Requires WebGPU.</p><p>V.28 — Rheon 0.22 refines slack membrane folds with more visible surface triangles in adaptive mode. Requires WebGPU.</p><p>V.27 — Rheon 0.21 adds adjustable weight, shared material presets and revised wall and body contacts. Requires WebGPU.</p><p>V.26 — Rheon 0.20 adds momentum during pressure loss, strain-driven folds, wall rebound and adjustable subdivision. Requires WebGPU.</p><p>V.25 — Rheon 0.19 bends and wrinkles slack balloons before they refill. Gestures move the crowd independently of pressure. Requires WebGPU.</p><p>V.24 — Thin, prolonged collapses, quick refills and Living jelly with continued motion at blocked contacts. Requires WebGPU.</p><p>V.23 — Rheon WebGPU, rounded cubes, independent inflation and collapse cycles, push-only input and adjustable gel response. V.22 preserves the NeDO build and glass finishes.</p><p>V.23 — Rheon WebGPU, independent inflation and collapse cycles, push-only input and adjustable gel response. V.22 preserves the NeDO build and glass finishes.</p><p>V.01 — initial solver. V.02 — elastic impacts. V.03 — wrinkles and tracking. V.04 — improved separation. V.05 — dense contacts. V.06 — membranes. V.07 — layered depth. V.08 — frosted glass. V.09 — quality presets. V.10 — lighting. V.11 — matte capture. V.12 — Gaussian glass blur. V.13 — initial NeDO. V.14 — Flock v.16 double-shell physics and independent random pressure cycles. V.15 — angular damping, curved skins and independent volume feedback. V.16 — separated spawn, pressure-safe jelly presets and cage recovery.</p></section></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('view'),stage=$('stage');
+const archived=location.pathname.includes('/versions/v.01');$('home').href=archived?'../../../':'../';$('version').href=archived?'./':'./versions/v.01/';
+$('full').onclick=async()=>{if(document.fullscreenElement){await document.exitFullscreen();return}if(stage.classList.contains('expanded')){stage.classList.remove('expanded');$('full').textContent='Fullscreen';return}try{if(stage.requestFullscreen){await stage.requestFullscreen();return}}catch(e){}stage.classList.add('expanded');$('full').textContent='Exit fullscreen'};
+document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';resize()});
+const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true,powerPreference:'high-performance'});
+function fail(message){$('error').hidden=false;$('error').textContent=message;$('status').textContent='Unavailable'}
+if(!gl){fail('WebGL is unavailable on this browser. Enable hardware acceleration and reload.');}else start();
+function start(){
+const V='attribute vec3 p;attribute vec3 n;attribute vec3 c;uniform vec2 extent;varying vec3 N;varying vec3 C;varying vec3 P;void main(){N=n;C=c;P=p;gl_Position=vec4(p.x/extent.x,p.y/extent.y,-p.z/8.0,1.0);}';
+const F='precision highp float;varying vec3 N;varying vec3 C;varying vec3 P;float box(vec3 r,vec3 l,float sharp){return pow(max(dot(r,l),0.0),sharp);}void main(){vec3 n=normalize(N);vec3 v=vec3(0.,0.,1.);vec3 key=normalize(vec3(-.55,.8,1.0));vec3 fill=normalize(vec3(.9,.1,.65));vec3 rim=normalize(vec3(.15,-.8,-.35));float d=max(dot(n,key),0.);float f=max(dot(n,fill),0.);float b=max(dot(n,rim),0.);vec3 R=reflect(-v,n);float fres=pow(1.-max(dot(n,v),0.),4.);float soft=box(R,key,14.);float white=box(R,key,80.);float strip=box(R,normalize(vec3(.6,.62,.7)),38.);float back=box(R,normalize(vec3(-.85,-.35,.5)),19.);float grain=sin(P.x*27.+sin(P.y*19.)*2.)*sin(P.z*35.+P.y*26.)*.009;vec3 diffuse=C*(.34+.86*d+.36*f+.18*b+grain);vec3 sss=sqrt(max(C,vec3(0.)))*(.12*b+.08*fres);vec3 col=diffuse+sss+vec3(.98,.99,1.)*(.32*soft+.48*white+.22*strip+.10*back+.075*fres);col=col/(1.+.20*col);gl_FragColor=vec4(pow(max(col,0.),vec3(.4545)),1.);}';
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+let prog;try{prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,V));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,F));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));}catch(e){fail('Shader error: '+e.message);return}
+gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,1);
+const rings=18,sides=22,verts=(rings+1)*(sides+1),MAX=148; // 64,676 vertices, fits Uint16
+const data=new Float32Array(MAX*verts*9),idx=new Uint16Array(MAX*rings*sides*6);
+let ip=0;for(let k=0;k<MAX;k++)for(let i=0;i<rings;i++)for(let j=0;j<sides;j++){let a=k*verts+i*(sides+1)+j,b=a+sides+1;idx[ip++]=a;idx[ip++]=b;idx[ip++]=a+1;idx[ip++]=a+1;idx[ip++]=b;idx[ip++]=b+1}
+const vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
+for(const [a,off] of [['p',0],['n',12],['c',24]]){const loc=gl.getAttribLocation(prog,a);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,off)}
+const extent=gl.getUniformLocation(prog,'extent');gl.uniform2f(extent,20,20*1052/4096);
+let bodies=[],nodes=[],time=0,paused=false,last=performance.now(),acc=0,frames=0,stat=last;
+const W=19.6,H=4.78,D=2.05,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const palette=['ff415f','ff8caa','ffb0cb','fb593f','ffb34d','ffdc69','dafa4d','9cf52f','2cff44','55fca5','0df7e3','00d9ff','7ce6ff','99b8ff','bda3ff','b54bff','d91aff','f56cdb','e9c8ff','b9ffe5'];
+const color=h=>[0,2,4].map(i=>Math.pow(parseInt(h.slice(i,i+2),16)/255,2.2));
+function reset(){
+ bodies=[];nodes=[];time=0;acc=0;
+ const count=+$('count').value;$('countOut').value=count;
+ // Stratified random packing, with independent front/back depth.
+ const cols=Math.ceil(Math.sqrt(count*3.8)),rows=Math.ceil(count/cols),cells=[];
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)cells.push([x,y]);
+ for(let i=cells.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}
+ for(let k=0;k<count;k++){
+ const [gx,gy]=cells[k],x=(gx+.5)/cols*2*W-W+rand(-.45,.45),y=(gy+.5)/rows*2*H-H+rand(-.36,.36),z=rand(-1.5,1.5);
+ const type=Math.random(),kind=type<.30?'cube':type<.55?'ball':type<.70?'bean':type<.85?'tube':'worm';
+ const r=rand(.39,.72)*(Math.random()<.17?.72:1),n=kind==='cube'||kind==='ball'?1:kind==='bean'?3:kind==='tube'?4:5;
+ const angle=rand(0,Math.PI*2),tilt=rand(-.65,.65),spacing=r*rand(.87,1.38),bend=kind==='worm'?rand(.4,.95):kind==='bean'?rand(.15,.48):rand(-.15,.20);
+ const body={kind,r,n,spacing,bend,angle,tilt,spin:rand(-.025,.025),roll:rand(-.8,.8),p:rand(.72,1.18),target:rand(.66,1.34),pv:0,change:rand(.2,4),phase:rand(0,6.28),freq:rand(.55,1.4),col:color(palette[Math.floor(Math.random()*palette.length)]),ns:[],aspect:rand(.83,1.12)};
+ const vx=rand(-.025,.025),vy=rand(-.025,.025),vz=rand(-.012,.012);
+ for(let j=0;j<n;j++){const t=j-(n-1)/2,offset=bend*r*(t*t/Math.max(1,(n-1)*.5));const px=x+Math.cos(angle)*t*spacing-Math.sin(angle)*offset,py=y+Math.sin(angle)*t*spacing+Math.cos(angle)*offset,pz=z+t*spacing*tilt;const a={x:px,y:py,z:pz,ox:px-vx,oy:py-vy,oz:pz-vz,body,rad:r,dx:0,dy:0,dz:0,hit:0};body.ns.push(a);nodes.push(a)}
+ bodies.push(body);
+ }
+}
+function constrain(a,b,target,stiff){let dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.hypot(dx,dy,dz)||.0001;let q=(d-target)/d*stiff*.5;dx*=q;dy*=q;dz*=q;a.x+=dx;a.y+=dy;a.z+=dz;b.x-=dx;b.y-=dy;b.z-=dz}
+function boundary(a){const r=a.rad;for(const [axis,max] of [['x',W],['y',H],['z',D]]){let old=a[axis];a[axis]=clamp(old,-max+r,max-r);if(old!==a[axis]){let delta=old-a[axis];a['d'+axis]+=Math.sign(delta)*Math.min(.35,Math.abs(delta)*2);a.hit+=Math.abs(delta);a['o'+axis]+=(a[axis]-old)*.82}}}
+function simulate(dt){
+ time+=dt/60;const pressure=+$('pressure').value,motion=+$('motion').value;
+ for(const b of bodies){if(time>b.change){b.change=time+rand(.75,4.2);b.target=Math.random()<.23?rand(.38,.68):rand(.87,1.62)}
+ const target=clamp(1+(b.target-1)*pressure+.09*Math.sin(time*b.freq+b.phase),.38,1.68);
+ b.pv=(b.pv+(target-b.p)*.023*dt)*Math.pow(.88,dt);b.p=clamp(b.p+b.pv*dt,.35,1.72);b.angle+=b.spin*dt;b.roll+=.007*Math.sin(time+b.phase)*dt;
+ for(const a of b.ns){a.rad=b.r*b.p*(b.kind==='cube'?1.1:1);a.dx*=.82;a.dy*=.82;a.dz*=.82;a.hit*=.75;
+ let vx=(a.x-a.ox)*.982,vy=(a.y-a.oy)*.982,vz=(a.z-a.oz)*.977;a.ox=a.x;a.oy=a.y;a.oz=a.z;
+ const flow=Math.sin(a.x*.25+time*.65+b.phase*.15);const ax=.0017*Math.sin(a.y*.6+time*.8+b.phase)+.0008*Math.cos(a.x*.35-time),ay=.0025*flow+.0015*Math.cos(time*.95+b.phase),az=.0014*Math.sin(a.x*.4+time+b.phase);
+ a.x+=clamp(vx,-.13,.13)+ax*motion*dt*dt;a.y+=clamp(vy,-.13,.13)+ay*motion*dt*dt;a.z+=clamp(vz,-.11,.11)+az*motion*dt*dt;
+ }
+ }
+ for(let it=0;it<5;it++){
+ for(const b of bodies){let s=b.spacing*(.75+.25*b.p);for(let i=1;i<b.n;i++)constrain(b.ns[i-1],b.ns[i],s,.77);for(let i=2;i<b.n;i++)constrain(b.ns[i-2],b.ns[i],s*(1.84-.24*Math.abs(b.bend)),.24)}
+ // A spatial hash keeps contacts local, even in dense clusters.
+ const grid=new Map(),cell=2.4,key=(x,y,z)=>((x+32)*256+(y+16))*64+z+16;
+ for(const a of nodes){const ix=Math.floor(a.x/cell),iy=Math.floor(a.y/cell),iz=Math.floor(a.z/cell);
+ for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){const list=grid.get(key(ix+dx,iy+dy,iz+dz));if(!list)continue;for(const b of list){if(a.body===b.body)continue;let x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,min=a.rad+b.rad,dd=x*x+y*y+z*z;if(dd>=min*min)continue;let d=Math.sqrt(dd);if(d<.00001){x=.001;y=0;z=0;d=.001}x/=d;y/=d;z/=d;let penetration=min-d,move=penetration*.46;const wa=b.rad/(a.rad+b.rad),wb=1-wa;a.x-=x*move*2*wa;a.y-=y*move*2*wa;a.z-=z*move*2*wa;b.x+=x*move*2*wb;b.y+=y*move*2*wb;b.z+=z*move*2*wb;let dent=Math.min(.16,penetration*.45);a.dx+=x*dent;a.dy+=y*dent;a.dz+=z*dent;b.dx-=x*dent;b.dy-=y*dent;b.dz-=z*dent;a.hit+=dent;b.hit+=dent;}}
+ const k=key(ix,iy,iz);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(a);
+ }
+ for(const a of nodes)boundary(a)
+ }
+}
+const S=(x,e)=>Math.sign(x)*Math.pow(Math.abs(x),e),norm=(x,y,z)=>{let d=Math.hypot(x,y,z)||1;return [x/d,y/d,z/d]}, cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function sample(ns,t){let q=clamp(t,0,ns.length-1),i=Math.min(ns.length-2,Math.floor(q)),f=q-i,a=ns[Math.max(0,i-1)],b=ns[i],c=ns[i+1],d=ns[Math.min(ns.length-1,i+2)];return ['x','y','z'].map(k=>.5*((2*b[k])+(-a[k]+c[k])*f+(2*a[k]-5*b[k]+4*c[k]-d[k])*f*f+(-a[k]+3*b[k]-3*c[k]+d[k])*f*f*f))}
+const angles=Array.from({length:sides+1},(_,j)=>[Math.cos(j/sides*Math.PI*2),Math.sin(j/sides*Math.PI*2)]);
+function mesh(){
+ let off=0;
+ for(const b of bodies){
+ const start=off,r=b.r*b.p,ns=b.ns,single=b.n===1,e=b.kind==='cube'?.35:1;
+ for(let i=0;i<=rings;i++){
+ let u=i/rings,center,T,U,B,rr=1,base=ns[0],localX=0;
+ if(single){let th=Math.PI*(1-u);localX=S(Math.cos(th),e)*r*(b.kind==='cube'?.79:1.02)*b.aspect;rr=Math.pow(Math.sin(th),e)*r*(b.kind==='cube'?.79:1);T=norm(Math.cos(b.angle)*Math.cos(b.roll),Math.sin(b.angle)*Math.cos(b.roll),Math.sin(b.roll));U=norm(-Math.sin(b.angle),Math.cos(b.angle),0);B=cross(T,U);center=[base.x+T[0]*localX,base.y+T[1]*localX,base.z+T[2]*localX]}
+ else{const cap=.20;let t=clamp((u-cap)/(1-2*cap),0,1)*(b.n-1);center=sample(ns,t);let aa=sample(ns,t-.06),bb=sample(ns,t+.06);T=norm(bb[0]-aa[0],bb[1]-aa[1],bb[2]-aa[2]);U=norm(-T[1],T[0],0);if(Math.abs(T[2])>.98)U=norm(0,-T[2],T[1]);B=cross(T,U);base=ns[Math.round(t)];rr=r*(.95+.05*Math.sin(t*2.3+b.phase));
+ if(u<cap){const a=(u/cap)*Math.PI/2;rr*=Math.sin(a);const h=-r*Math.cos(a);center=center.map((v,k)=>v+T[k]*h)}else if(u>1-cap){const a=(1-u)/cap*Math.PI/2;rr*=Math.sin(a);const h=r*Math.cos(a);center=center.map((v,k)=>v+T[k]*h)}}
+ for(let j=0;j<=sides;j++){
+ const [co,si]=angles[j],cx=single?S(co,e):co,sy=single?S(si,e):si;
+ let nx=U[0]*cx+B[0]*sy,ny=U[1]*cx+B[1]*sy,nz=U[2]*cx+B[2]*sy;
+ let direction=norm(nx,ny,nz);if(single){direction=norm(nx*rr+T[0]*localX,ny*rr+T[1]*localX,nz*rr+T[2]*localX)}
+ const contact=clamp(direction[0]*base.dx+direction[1]*base.dy+direction[2]*base.dz,0,.52);
+ const squash=1-.38*contact;const bulge=1+.045*Math.min(base.hit,1)-.035*Math.cos(u*8+b.phase+time*1.8)*Math.min(base.hit,1);
+ const ripple=1+.026*Math.sin(u*12+j/sides*6.283+b.phase+time*.8)*Math.sin(j/sides*6.283*2+b.phase);
+ let radius=rr*squash*bulge*ripple;
+ data[off]=center[0]+nx*radius;data[off+1]=center[1]+ny*radius;data[off+2]=center[2]+nz*radius;data[off+3]=direction[0];data[off+4]=direction[1];data[off+5]=direction[2];data[off+6]=b.col[0];data[off+7]=b.col[1];data[off+8]=b.col[2];off+=9;
+ }}
+ // Smooth surface normals derived from deformed geometry, including rounded edges.
+ for(let i=1;i<rings;i++)for(let j=0;j<=sides;j++){let a=start+(i*(sides+1)+j)*9,l=start+(i*(sides+1)+(j===0||j===sides?sides-1:j-1))*9,h=start+(i*(sides+1)+(j===sides?1:j+1))*9,lo=a-(sides+1)*9,hi=a+(sides+1)*9;let dx=data[hi]-data[lo],dy=data[hi+1]-data[lo+1],dz=data[hi+2]-data[lo+2],ex=data[h]-data[l],ey=data[h+1]-data[l+1],ez=data[h+2]-data[l+2];let xx=ey*dz-ez*dy,yy=ez*dx-ex*dz,zz=ex*dy-ey*dx,mag=Math.hypot(xx,yy,zz)||1;let sign=xx*data[a+3]+yy*data[a+4]+zz*data[a+5]<0?-1:1;data[a+3]=xx/mag*sign;data[a+4]=yy/mag*sign;data[a+5]=zz/mag*sign}
+ // Endcap normals use the adjacent ring average to avoid a visible pole seam.
+ for(const i of [0,rings]){let k=i===0?1:rings-1,xx=0,yy=0,zz=0;for(let j=0;j<sides;j++){let a=start+(k*(sides+1)+j)*9;xx+=data[a+3];yy+=data[a+4];zz+=data[a+5]}let d=Math.hypot(xx,yy,zz)||1;for(let j=0;j<=sides;j++){let a=start+(i*(sides+1)+j)*9;data[a+3]=xx/d;data[a+4]=yy/d;data[a+5]=zz/d}}
+ }
+ gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferSubData(gl.ARRAY_BUFFER,0,data.subarray(0,off));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,bodies.length*rings*sides*6,gl.UNSIGNED_SHORT,0);
+}
+function resizeLocal(){let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const scale=Math.min(devicePixelRatio||1,2,4096/w,1600/h);let ww=Math.max(1,Math.round(w*scale)),hh=Math.max(1,Math.round(h*scale));if(canvas.width!==ww||canvas.height!==hh){canvas.width=ww;canvas.height=hh;gl.viewport(0,0,ww,hh)}}
+window.resize=resizeLocal;new ResizeObserver(resizeLocal).observe(canvas);reset();for(let i=0;i<28;i++)simulate(1);resizeLocal();mesh();
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
+$('reset').onclick=()=>{reset();for(let i=0;i<20;i++)simulate(1);mesh()};$('count').oninput=()=>{$('countOut').value=$('count').value};$('count').onchange=$('reset').onclick;
+canvas.addEventListener('pointerdown',e=>{let rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width*40-20,y=(.5-(e.clientY-rect.top)/rect.height)*40*1052/4096;for(const a of nodes){let dx=a.x-x,dy=a.y-y,d=Math.hypot(dx,dy);if(d<4&&d>.02){a.ox-=dx/d*(1-d/4)*.22;a.oy-=dy/d*(1-d/4)*.22}}});
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();paused=true;fail('Graphics context lost. Reload to restart the simulation.')});
+function tick(now){requestAnimationFrame(tick);let elapsed=Math.min(50,now-last);last=now;if(document.hidden)return;resizeLocal();if(!paused){acc+=elapsed*(+$('speed').value);let steps=0;while(acc>=16.666&&steps<3){simulate(1);acc-=16.666;steps++}if(steps===3)acc=0;mesh()}else mesh();frames++;if(now-stat>1000){$('status').textContent=bodies.length+' bodies · '+nodes.length+' particles · '+Math.round(frames*1000/(now-stat))+' fps';frames=0;stat=now}}
+requestAnimationFrame(tick);
+}
+function resize(){if(typeof window.resize==='function'&&window.resize!==resize)window.resize()}
+</script></body></html>
