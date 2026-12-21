@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pressure Field — LifeAfterLogic Lab</title>
+<style>
+.screens-ui[data-artwork="pressure-field"] .control-grid>#shuffle{align-self:end;justify-self:start;width:auto;min-width:150px;max-width:190px;margin:0 0 0;white-space:nowrap}
+*{box-sizing:border-box}:root{font-family:Arial,Helvetica,sans-serif;color:#171717;background:#fff;color-scheme:light dark}body{margin:0}a{color:inherit;text-decoration:none}header,main{max-width:1800px;margin:auto}header{height:76px;border-bottom:1px solid #8883;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,3vw,48px)}header a:first-child{font-size:22px;font-weight:bold;letter-spacing:-.06em}header a:last-child,.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:.12em;opacity:.7}main{padding:25px clamp(16px,3vw,48px) 55px}h1{font-size:clamp(30px,4vw,54px);font-weight:400;letter-spacing:-.06em;margin:7px 0 22px}.stage{position:relative;aspect-ratio:4096/1052;background:black;overflow:hidden;display:grid;place-items:center}.stage canvas{display:block;width:100%;height:100%;touch-action:pan-y}.stage:fullscreen,.stage.expanded{width:100vw;height:100dvh;aspect-ratio:auto;background:#000}.stage.expanded{position:fixed;inset:0;z-index:100}.stage:fullscreen canvas,.stage.expanded canvas{width:min(100vw,389.35dvh);height:auto;aspect-ratio:4096/1052}.full{position:absolute;bottom:8px;right:8px;color:white;background:#0008;border:1px solid #fff5;padding:7px 10px;min-height:36px;font-size:11px}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:16px 22px;padding:16px 0;border-bottom:1px solid #8883;font-size:12px}.controls label{display:grid;gap:5px;min-width:100px;flex:1;max-width:170px}.controls input{width:100%;accent-color:#777}.buttons{display:flex;gap:6px}button{font:inherit;color:inherit;background:transparent;border:1px solid #8887;min-height:40px;padding:8px 13px;cursor:pointer}button:hover{border-color:currentColor}a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #ad7bf4;outline-offset:3px}.status{font-size:10px;opacity:.65}.meta{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:30px 0 55px;font-size:13px;line-height:1.65}.meta p{max-width:560px;margin:0}.versions{border-top:1px solid #8883;padding-top:17px}.versions a{display:inline-block;border:1px solid currentColor;padding:10px 18px;margin:12px 0;font-size:12px}.versions p{font-size:12px;opacity:.7}.error{position:absolute;inset:0;display:grid;place-items:center;color:#fff;text-align:center;padding:14px;font-size:12px}.error[hidden]{display:none}@media(prefers-color-scheme:dark){:root{background:#101010;color:#eee}}@media(max-width:650px){header{height:62px}main{padding-top:20px}.meta{grid-template-columns:1fr;gap:12px}.controls{gap:10px 14px}.controls label{min-width:40%;max-width:none}.full{bottom:4px;right:4px}}
+.tracking-panel{margin:12px 0 22px;display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}.tracking-panel[hidden]{display:none}.camera-box{position:relative;width:min(100%,256px);aspect-ratio:4/3;overflow:hidden;background:#141414;border:1px solid #8885}.camera-box video,.camera-box canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;cursor:default;pointer-events:none}.camera-box video{transform:scaleX(-1)}.camera-box video.unmirrored{transform:none}.camera-box canvas{background:transparent}.tracking-info{font-size:11px;line-height:1.7;max-width:270px;display:grid;gap:5px}.tracking-info strong{font-size:12px;font-weight:600}.tracking-info strong[data-active="true"]{color:#18a95b}.versions a{margin-right:8px}.versions a[aria-current="page"]{background:#8883;font-weight:700}.stage canvas{touch-action:none;cursor:crosshair}.stage:fullscreen canvas,.stage.expanded canvas{cursor:none}.controls label{min-width:110px}@media(max-width:650px){.controls label{min-width:42%}}.stage:fullscreen .full,.stage.expanded .full{opacity:0}.stage:fullscreen:hover .full,.stage.expanded:hover .full,.full:focus-visible{opacity:1}.controls select{font:inherit;color:inherit;background:transparent;border:1px solid #8887;min-height:35px;padding:6px}.controls option{background:#eee;color:#171717}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));align-items:end;gap:14px 16px}.controls label{min-width:0;max-width:none;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:4px}.controls label input,.controls label select{grid-column:1/-1;min-width:0;width:100%}.controls output{font-size:10px;opacity:.7;justify-self:end}.controls .buttons{align-self:end}.controls .status{grid-column:1/-1}.controls button{min-width:0}.controls select{min-height:35px}@media(max-width:650px){.controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.controls label{min-width:0}}</style><script src="../../../interactive-screens/crowd-tracking.js?v=2"></script><script src="../../../interactive-screens/presence-tracking.js?v=5"></script><link rel="stylesheet" href="../../../interactive-screens/ui.css?v=5"></head><body class="screens-ui" data-artwork="pressure-field"><header><a id="home" href="../../../">lab</a><a href="https://lifeafterlogic.com/">LifeAfterLogic</a></header><main><div class="eyebrow">Material simulation / V.25 · Rheon WebGPU</div><h1>Pressure Field</h1><div class="stage" id="stage" data-responsive-frame><canvas id="view" aria-label="Live colourful inflated shapes growing and shrinking inside a panoramic black field"></canvas><div id="error" class="error" hidden></div><button class="full" id="full">Fullscreen</button></div><div class="controls">
+<section class="control-group"><h2>Population & shape</h2><div class="control-grid"><label>Population <output id="countOut">288</output><input id="count" type="range" min="60" max="480" step="1" value="288"></label><label>Blob size <output id="blobSizeOut">100%</output><input id="blobSize" type="range" min=".45" max="2" step=".025" value="1"></label><label>Size variance <output id="sizeVarOut">65%</output><input id="sizeVar" type="range" min="0" max="2" step=".05" value=".65"></label><label>Packing<input id="packing" type="range" min=".82" max="1.28" step=".01" value="1.08"></label><label>Depth layers<select id="layers"><option>2</option><option selected>3</option><option>4</option></select></label>
+<label>Shapes<select id="shapeFamily"><option value="mix">Panoramic mix</option><option value="cube">Rounded cubes</option><option value="round">Pebbles &amp; cushions</option><option value="tube">Pipes &amp; bends</option><option value="garden">Beans &amp; blossoms</option></select></label>
+<label>Rounded cubes in mix <output id="cubeShareOut">18%</output><input id="cubeShare" type="range" min="0" max="1" step=".01" value=".18"></label>
+<label>Corner radius <output id="cornerOut">38%</output><input id="corner" type="range" min=".18" max=".70" step=".01" value=".38"></label>
+<label>Tube curvature <output id="tubeBendOut">85%</output><input id="tubeBend" type="range" min="0" max="1" step=".025" value=".85"></label>
+<label>Organic rounding <output id="roundingOut">65%</output><input id="rounding" type="range" min="0" max="1" step=".01" value=".65"></label></div></section>
+<section class="control-group"><h2>Pressure & movement</h2><div class="control-grid"><label class="check"><input id="randomPressure" type="checkbox" checked>Random pressure</label><label>Pressure variation<input id="pressure" type="range" min="0" max="2.4" step=".05" value="1.05"></label><label>Collapse depth <output id="collapseOut">100%</output><input id="collapseDepth" type="range" min="0" max="1" step=".025" value="1"></label><label>Puncture frequency<input id="punctureFrequency" type="range" min="0" max="2" step=".05" value="1"></label><label>Pressure cycle speed<input id="cycleSpeed" type="range" min=".2" max="2" step=".05" value="1"></label><label>Agitation<input id="motion" type="range" min="0.1" max="2" step=".05" value="1.25"></label><label>Time scale<input id="speed" type="range" min=".15" max="1.5" step=".05" value="1"></label></div></section>
+<section class="control-group"><h2>Material & physics</h2><div class="control-grid"><label>Physics engine<output id="engineActive" style="grid-column:1/-1;justify-self:start;opacity:.8;overflow-wrap:anywhere;white-space:normal">Initialising Rheon</output><button type="button" id="retryGPU" style="grid-column:1/-1" hidden>Retry WebGPU</button></label><label>Mesh quality<select id="meshQuality"><option value="auto">Adaptive</option><option value="fine">Fine</option><option value="fast">Economy</option></select></label><label>Material response<select id="jellyPreset"><option value="custom">Custom</option><option value="original">Firm rubber</option><option value="alien">Soft silicone</option><option value="jelly">Elastic gel</option><option value="ultra">Supple gel</option><option value="extreme" selected>Super squishy</option></select></label><label>Squishiness <output id="squishOut">100%</output><input id="squish" type="range" min="0" max="3.3" step=".01" value="3.3"></label><label>Volume retention<input id="bulk" type="range" min=".16" max=".475" step=".001" value=".456"></label><label>Viscosity<input id="viscosity" type="range" min="0" max="1" step=".005" value=".11"></label><label>Spin damping<input id="spinDamp" type="range" min="0" max="1" step=".01" value="1"></label><label>Contact friction <output id="frictionOut">62%</output><input id="friction" type="range" min="0" max="1" step=".01" value=".62"></label><label>Contact rebound <output id="restitutionOut">2%</output><input id="restitution" type="range" min="0" max=".12" step=".005" value=".02"></label><label>Contact mode<select id="contactMode"><option value="substep">Responsive</option><option value="dat-exact">Strict contact</option></select></label><label>Solver iterations<input id="iterations" type="range" min="2" max="8" step="1" value="3"></label></div></section>
+<section class="control-group"><h2>Rendering & colour</h2><div class="control-grid"><label>Palette<select id="palette"><option value="reference" selected>Prismatic acid</option><option value="original">Candy spectrum</option><option value="toxic">Toxic milk</option><option value="bruise">Bruised fruit</option><option value="industrial">Industrial sweets</option><option value="petrol">Petrol &amp; pearl</option><option value="lichen">Lichen &amp; lipstick</option><option value="signal">Signal interference</option><option value="bone">Bone &amp; cobalt</option><option value="mutant">Mutant nursery</option><option value="acid">Acid primaries</option><option value="lagoon">Lagoon</option><option value="heat">Heatwave</option><option value="orchid">Orchid</option><option value="citrus">Citrus</option><option value="mono">Monochrome</option><option value="earth">Earth &amp; clay</option></select></label><label>Finish<select id="surfaceFinish"><option value="plain">Candy gloss</option><option value="mixed">Gloss &amp; satin</option><option value="satin">Soft satin</option><option value="pearl">Opal</option><option value="dip">Dip dye</option></select></label>
+<label>Roughness<input id="roughness" type="range" min="-.10" max=".30" step=".01" value="0"></label><label class="check"><input id="lightBg" type="checkbox">White background</label><button id="shuffle">Shuffle colours</button><label>Render quality<select id="renderQuality"><option value="standard" selected>Standard</option><option value="high">Super high quality</option></select></label><label>Lighting<select id="lighting"><option value="0">Softbox studio</option><option value="1">Balanced studio</option><option value="2">Dramatic key</option><option value="3">Glossy studio</option><option value="4">Rim-lit studio</option><option value="5">Low-key gallery</option><option value="6">Chrome studio</option></select></label></div></section>
+<section class="control-group"><h2>Interaction</h2><div class="control-grid"><button id="cam">Enable tracking</button><button id="mirror" aria-pressed="true">Mirror: on</button><label>Interaction reach<input id="reach" type="range" min=".6" max="5.0" step=".1" value="2.65"></label><label>Hand force<input id="force" type="range" min=".4" max="3" step=".05" value="1.65"></label></div></section>
+<section class="control-group"><h2>Session</h2><div class="control-grid"><button id="pause">Pause</button><button id="reset">New seed</button><span id="fps" class="status" aria-live="off">Initialising</span></div></section>
+</div><p class="status" id="status" aria-live="polite">Swipe to move the field. Each form inflates and deflates on its own.</p><section id="trackingPanel" class="tracking-panel" hidden aria-label="Live hand tracking preview"><div class="camera-box" id="cameraBox"><video id="camera" autoplay playsinline muted></video><canvas id="landmarks" aria-label="Green hand tracking landmarks"></canvas></div><div class="tracking-info"><span class="eyebrow">Camera / hand landmarks</span><strong id="trackingState" data-active="false">Camera starting</strong><span id="trackingStats">0 hands · waiting for frames</span><span>Move your open hand across the camera view. Green lines indicate detected joints. The preview stays outside fullscreen.</span></div></section>
+<div class="meta"><p>Each shape has its own rhythm. Watch the sides fold in as each balloon loses pressure, then spring open as it refills. Adjust Collapse depth and Puncture frequency to change the effect.</p><p>Drag, sweep or move a hand to push the field. Switch off Random pressure to leave the shapes at their resting size while you move them around.</p></div><section class="versions"><div class="eyebrow">Playable versions</div><a id="v1" href="../v.01/"><span>V.01</span></a><a id="v2" href="../v.02/"><span>V.02</span></a><a id="v3" href="../v.03/"><span>V.03</span></a><a id="v4" href="../v.04/"><span>V.04</span></a><a id="v5" href="../v.05/"><span>V.05</span></a><a id="v6" href="../v.06/"><span>V.06</span></a><a id="v7" href="../v.07/"><span>V.07</span></a><a id="v8" href="../v.08/"><span>V.08</span></a><a id="v9" href="../v.09/"><span>V.09</span></a><a id="v10" href="../v.10/"><span>V.10</span></a><a id="v11" href="../v.11/"><span>V.11</span></a><a id="v12" href="../v.12/"><span>V.12</span></a><a id="v13" href="../v.13/"><span>V.13</span></a><a id="v14" href="../v.14/"><span>V.14</span></a><a id="v15" href="../v.15/"><span>V.15</span></a><a id="v16" href="../v.16/"><span>V.16</span></a><a id="v17" href="../v.17/"><span>V.17</span></a><a id="v18" href="../v.18/"><span>V.18</span></a><a id="v19" href="../v.19/"><span>V.19</span></a><a id="v20" href="../v.20/"><span>V.20</span></a><a id="v21" href="../v.21/"><span>V.21</span></a><a id="v22" href="../v.22/"><span>V.22</span></a><a href="../v.23/"><span>V.23</span></a><a href="../v.24/"><span>V.24</span></a><a aria-current="page" href="../v.25/"><span>V.25</span></a><a href="../v.26/"><span>V.26</span></a><a href="../v.27/"><span>V.27</span></a><a href="../v.28/"><span>V.28</span></a><a href="../v.29/"><span>V.29 — Current</span></a><p>V.29 — Breathing Room, formerly Pressure Field. Pressure changes and collisions ripple the inflated skins, with deeper crumples where bodies press together. Requires WebGPU.</p><p>V.28 — Rheon 0.22 refines slack membrane folds with more visible surface triangles in adaptive mode. Requires WebGPU.</p><p>V.27 — Rheon 0.21 adds adjustable weight, shared material presets and revised wall and body contacts. Requires WebGPU.</p><p>V.26 — Rheon 0.20 adds momentum during pressure loss, strain-driven folds, wall rebound and adjustable subdivision. Requires WebGPU.</p><p>V.25 — Rheon 0.19 bends and wrinkles slack balloons before they refill. Gestures move the crowd independently of pressure. Requires WebGPU.</p><p>V.24 — Thin, prolonged collapses, quick refills and Living jelly with continued motion at blocked contacts. Requires WebGPU.</p><p>V.23 — Rheon WebGPU, rounded cubes, independent inflation and collapse cycles, push-only input and adjustable gel response. V.22 preserves the NeDO build and glass finishes.</p><p>V.01 — initial solver. V.02 — elastic impacts. V.03 — wrinkles and tracking. V.04 — improved geometry. V.05 — dense contacts. V.06 — coupled membranes. V.07 — layered depth. V.08 — frosted glass. V.09 — quality presets. V.10 — lighting. V.11 — matte capture. V.12 — Gaussian glass blur. V.13 — initial NeDO integration. V.14 — Flock v.16 double-shell tetrahedra, contact, rebound and stabilisation with independent pressure cycles. V.15 — damped rotation, smooth organic skins and closed-loop independent inflation/deflation. V.16 — clearance-checked spawn. V.17 — shared strain guard. V.18 — persistent bodies, continuous in-place recovery, independent pressure cycles and adjustable subdivisions and seed size variance. V.19 — curvature-compensated spline skins, adaptive rendering, material-specific draw passes and live blob size. V.20 — responsive projection and adaptive rendering. V.21 — independent puncture, collapse, dwell and reinflation cycles, inward folded skins and softer reference colours. WebGPU required for NeDO.</p></section></main>
+<script src="../../../interactive-screens/rheon-0.15.js?v=1"></script><script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('view'),stage=$('stage'),video=$('camera');
+const now=()=>performance.now(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));function say(s){$('status').textContent=s}
+const archive=location.pathname.includes('/versions/v.25');$('home').href=archive?'../../../':'../';
+let resize=()=>{};function expanded(on){stage.classList.toggle('expanded',on);$('full').textContent=on?'Exit fullscreen':'Fullscreen';resize()}
+$('full').onclick=async()=>{if(document.fullscreenElement){await document.exitFullscreen();return}if(stage.classList.contains('expanded')){expanded(false);return}try{if(stage.requestFullscreen){await stage.requestFullscreen();return}}catch(e){}expanded(true)};
+document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';resize()});addEventListener('keydown',e=>{if(e.key==='Escape')expanded(false)});
+function fail(e){$('error').hidden=false;$('error').textContent=e;$('fps').textContent='Unavailable'}
+let mirror=true,handsPoints=[],lastHands=0,stream=null,tracker=null,tracking=false,loading=false,session=0,libPromise,frameCount=0,started=0,lastResult=0,rawHands=[],watchdog=0;
+const overlay=$('landmarks'),ctx=overlay.getContext('2d'),panel=$('trackingPanel'),box=$('cameraBox');
+const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+function diagnostic(label,active=false,detail=''){ $('trackingState').textContent=label;$('trackingState').dataset.active=String(active);$('trackingStats').textContent=detail; }
+function drawHands(hands){const w=video.videoWidth||640,h=video.videoHeight||480;box.style.aspectRatio=w+'/'+h;if(overlay.width!==w||overlay.height!==h){overlay.width=w;overlay.height=h}ctx.clearRect(0,0,w,h);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#39ff88';ctx.fillStyle='#b2ffb9';ctx.lineWidth=Math.max(2,w/220);ctx.shadowColor='#16ff65';ctx.shadowBlur=3;
+for(const hand of hands){const x=i=>(mirror?1-hand[i].x:hand[i].x)*w,y=i=>hand[i].y*h;ctx.beginPath();for(const [a,b] of links){ctx.moveTo(x(a),y(a));ctx.lineTo(x(b),y(b))}ctx.stroke();for(let i=0;i<hand.length;i++){ctx.beginPath();ctx.arc(x(i),y(i),Math.max(2.8,w/150),0,Math.PI*2);ctx.fill()}}}
+$('mirror').onclick=()=>{mirror=!mirror;$('mirror').textContent='Mirror: '+(mirror?'on':'off');$('mirror').setAttribute('aria-pressed',String(mirror));video.classList.toggle('unmirrored',!mirror);handsPoints=[];drawHands(rawHands)};
+let frameX=15,frameY=5;function point(x,y,old,stamp,r=1){const gx=(x-.5)*2*frameX,gz=(.5-y)*2*frameY;const elapsed=old?Math.max(16,stamp-old.time):32;const a=old?1-Math.exp(-elapsed/32):1;const px=old?old.x+(gx-old.x)*a:gx,pz=old?old.z+(gz-old.z)*a:gz;return{x:px,z:pz,vx:old?clamp((px-old.x)*32/elapsed,-3.8,3.8):0,vz:old?clamp((pz-old.z)*32/elapsed,-3.8,3.8):0,time:stamp,r}}
+const pointers=new Map();
+function pointer(e){
+ const b=canvas.getBoundingClientRect();
+ if(e.target?.closest?.('button,input,select,a,.screen-format,.display-tools')||
+    !b.width||!b.height||e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom){
+   pointers.delete(e.pointerId);return;
+ }
+ const p=point((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,null,now());
+ p.key='pointer-'+e.pointerId;pointers.set(e.pointerId,p);
+}
+stage.style.touchAction='none';
+for(const event of ['pointermove','pointerdown'])window.addEventListener(event,pointer,{capture:true,passive:true});
+window.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')pointers.delete(e.pointerId)},{capture:true,passive:true});
+window.addEventListener('pointercancel',e=>pointers.delete(e.pointerId),{capture:true,passive:true});
+window.addEventListener('blur',()=>pointers.clear());
+stage.addEventListener('pointerleave',e=>pointers.delete(e.pointerId));
+const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/';
+function deadline(p,ms,message){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms)})]).finally(()=>clearTimeout(timer))}
+function loadHands(){if(window.Hands)return Promise.resolve();if(!libPromise)libPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=CDN+'hands.js';s.onload=()=>window.Hands?resolve():reject(Error('Hand tracking library did not initialise'));s.onerror=()=>{libPromise=null;s.remove();reject(Error('Hand tracking library could not load'))};document.head.appendChild(s)});return libPromise}
+function stopCamera(keepPanel=false){session++;tracking=false;loading=false;clearInterval(watchdog);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;handsPoints=[];rawHands=[];drawHands([]);panel.hidden=!keepPanel;$('cam').textContent='Enable tracking';$('cam').disabled=false;const previous=tracker;tracker=null;if(previous)Promise.resolve().then(()=>previous.close()).catch(()=>{})}
+function cameraError(e){stopCamera(true);diagnostic('Tracking unavailable',false,e.message||String(e));say('Camera / tracking error: '+(e.message||String(e))+'. Mouse and touch remain active.')}
+$('cam').onclick=async()=>{if(tracking||loading){stopCamera();say('Camera off. Mouse and touch remain active.');return}loading=true;const id=++session;panel.hidden=false;$('cam').textContent='Cancel tracking';diagnostic('Requesting camera access',false,'Allow camera access in your browser.');say('Requesting camera access…');try{
+if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost');
+const incoming=await window.LALTracking.acquireCamera({video:{width:{ideal:640},height:{ideal:480},facingMode:'user'},audio:false});if(id!==session){incoming.getTracks().forEach(t=>t.stop());return}stream=incoming;video.srcObject=stream;await deadline(video.play(),12000,'Camera did not start');if(id!==session)return;
+diagnostic('Loading hand model',false,'Camera connected · loading local model');say('Camera active. Loading hand landmark model…');if(['hands','combined'].includes(document.getElementById('lal-tracking-mode')?.value||'hands'))await deadline(loadHands(),25000,'Hand model script timed out');if(id!==session)return;
+const model=new window.LALTracking({locateFile:file=>CDN+file});tracker=model;model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.45,minTrackingConfidence:.45,selfieMode:false});
+model.onResults(results=>{if(id!==session||!tracking)return;const stamp=now(),previous=handsPoints.filter(p=>!p.body),next=[];rawHands=results.multiHandLandmarks||[];drawHands(rawHands);for(let j=0;j<rawHands.length;j++){const hand=rawHands[j];for(const [k,r] of [[9,1],[0,.8],[4,.58],[8,.72],[12,.68],[16,.60],[20,.56]]){const x=mirror?1-hand[k].x:hand[k].x,y=hand[k].y;const key=(results.handIds?.[j]??j)*21+k,old=previous.find(p=>p.key===key);const p=point(x,y,old,stamp,r);p.key=key;next.push(p)}}handsPoints=next.concat(model.mapBody((x,y,old,t,r,q)=>{const p=point(x,y,old,t,r);p.key=q.key;p.power=1;p.grip=0;return p},mirror,stamp));lastHands=stamp;lastResult=stamp;frameCount++;const n=rawHands.length,hz=Math.round(frameCount*1000/Math.max(1,stamp-started));diagnostic(n?n+' hand'+(n===1?'':'s')+' tracked':'Camera active — no hands detected',n>0,n+' / 2 hands · '+hz+' tracking fps');});
+await deadline(model.initialize(),35000,'Hand model initialisation timed out');if(id!==session)return;
+tracking=true;loading=false;started=now();lastResult=started;frameCount=0;$('cam').textContent='Disable tracking';diagnostic('Looking for hands',false,'Camera connected · waiting for landmarks');say('Camera active. Hold an open hand within the preview, then wave.');
+let lastVideo=-1;
+async function track(){if(!tracking||id!==session)return;if(!document.hidden&&video.readyState>=2&&video.currentTime!==lastVideo){lastVideo=video.currentTime;try{await deadline(model.send({image:video}),8000,'Hand model stopped responding')}catch(e){if(id===session)cameraError(e);return}}if(tracking&&id===session)setTimeout(track,45)}track();
+watchdog=setInterval(()=>{if(id!==session||!tracking||document.hidden)return;if(now()-lastResult>2200){handsPoints=[];drawHands([]);diagnostic('Waiting for tracking results',false,'Camera is connected but the model is not returning landmarks.')}},1000);
+incoming.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{if(id===session)cameraError(Error('Camera disconnected'))}));
+}catch(e){if(id===session)cameraError(e)}};
+window.addEventListener('pagehide',()=>stopCamera());
+
+start().catch(e=>fail('Rheon: '+(e.message||String(e))));
+async function start(){
+const TAU=Math.PI*2,rand=(a,b)=>a+Math.random()*(b-a);
+// Welded geodesic sphere: no duplicated poles or longitude seam; all shapes are smooth functions of direction.
+function ico(level){const g=(1+Math.sqrt(5))/2;let p=[[-1,g,0],[1,g,0],[-1,-g,0],[1,-g,0],[0,-1,g],[0,1,g],[0,-1,-g],[0,1,-g],[g,0,-1],[g,0,1],[-g,0,-1],[-g,0,1]].map(unit),f=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+for(let l=0;l<level;l++){const cache=new Map(),next=[];function mid(a,b){let key=Math.min(a,b)+':'+Math.max(a,b);if(cache.has(key))return cache.get(key);let q=unit(p[a].map((x,i)=>x+p[b][i])),i=p.push(q)-1;cache.set(key,i);return i}for(const [a,b,c] of f){let ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);next.push([a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca])}f=next}return {p,f,level}}
+function unit(v){let l=Math.hypot(...v)||1;return v.map(x=>x/l)}
+function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+const palettes={reference:['01edee','29adff','22e97a','c5ec47','ffcf67','ff9b60','fa6b87','ed70d8','9833ed','83ddcf','c3a9f3','a6cefa','f59dcf','f56b48','0db8e1','57f2bc'],toxic:['d7ec16','eae7da','f02d4d','1c4542','b3c0a8','7257a5','f36a19'],bruise:['281631','52314e','85445f','c44c62','edaa75','d8cb8e','91a96b'],industrial:['f3ac00','c24f3c','a8b8a5','264d63','f4d9ae','8b778d','dbe3d2'],petrol:['102e35','277375','00aeb3','b5ddd2','e9e6d8','ad9db8','d99459'],lichen:['707b35','b3ad60','d7d3bc','e7366b','9b144c','304f51','f2a88b'],signal:['ff3e15','e8ef2a','2029a8','c0d4c8','fa7bc7','1d1e22','f6f3e8'],bone:['efead9','c9bdae','1734ad','4269dc','f2a61b','34313b','a6c8c9'],mutant:['bcd4f5','d2ed94','e3b6df','f6d993','ff5c49','5e514d','787cbd'],original:['ff415f','ff8caa','ffb0cb','fb593f','ffb34d','ffdc69','dafa4d','9cf52f','2cff44','55fca5','0df7e3','00d9ff','7ce6ff','99b8ff','bda3ff','b54bff','d91aff','f56cdb','e9c8ff','b9ffe5'],acid:['ff003b','ff5500','fff000','3aff00','00d9ff','0058ff','f000ed'],lagoon:['003e6b','0084ad','00b4b8','29e6cf','8ce4fb','c1fff0'],heat:['ff250b','ff662c','ffab25','ffd05e','ed387d','9b1745'],orchid:['5d27a1','963aff','ca86fd','edb0e7','ff5e9c','fad9f2'],citrus:['b9ef18','f6ed00','ffac05','ff6c00','49b936','e7ff9e'],mono:['30343a','777d88','b0b6c0','e3e6eb','ffffff'],earth:['994b37','c36a43','e4a478','d7c19b','777d56','544e43']};
+const rgb=h=>[0,2,4].map(i=>Math.pow(parseInt(h.slice(i,i+2),16)/255,2.2));
+
+
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+
+function deformShape(d,kind,seed){
+ const [x,y,z]=d;
+ if(kind===2)return [x*1.36,y*.81,z*.82];
+ if(kind===3){const r=1+.16*y;return [x*r,y*1.16,z*r*.88]}
+ if(kind===6||kind===8){
+   const r=Math.pow(x**6+y**6+z**6,-1/6);
+   return [x*r*(kind===8?1.3:1),y*r,z*r*.96];
+ }
+ if(kind===29)return [x*1.24,y*(.74+.14*x)+.45*(x*x-.30),z*.78];
+ if(kind===30){const r=1+.23*(x*x*x-3*x*y*y);return [x*r,y*r,z*.82]}
+ if(kind===31){const r=.84+.16*Math.cos(z*7);return [x*r+.22*Math.sin(3*z),y*r,z*1.25]}
+ const r=1+.042*Math.sin(x*4+seed)*Math.cos(3*y+z);
+ return [x*r,y*r,z*r];
+}
+function orient(v,seed){let a=seed*2.173,b=.38*Math.sin(seed*5.1),c=.40*Math.cos(seed*3.7),[x,y,z]=v;let yy=y*Math.cos(b)-z*Math.sin(b),zz=y*Math.sin(b)+z*Math.cos(b),xx=x*Math.cos(c)+zz*Math.sin(c);zz=-x*Math.sin(c)+zz*Math.cos(c);return [xx*Math.cos(a)-yy*Math.sin(a),xx*Math.sin(a)+yy*Math.cos(a),zz]}
+// Build the offset surface of an inset cube. Adjacent faces share one
+// vertex index at every seam. Face panels stay flat between the fillets.
+function roundedCube(fine){
+ const r=+$('corner').value,extent=1-r;
+ const grid=fine?[-1,-extent,0,extent,1]:[-1,-extent,extent,1];
+ const p=[],f=[],ids=new Map(),last=grid.length-1;
+ function vertex(axis,side,i,j){
+   const v=[];
+   v[axis]=side;v[(axis+1)%3]=i;v[(axis+2)%3]=j;
+   const key=v.join('/');
+   if(ids.has(key))return ids.get(key);
+   const point=v.map(k=>grid[k]);
+   const core=point.map(x=>clamp(x,-extent,extent));
+   const normal=unit(point.map((x,k)=>x-core[k]));
+   const index=p.push(core.map((x,k)=>x+r*normal[k]))-1;
+   ids.set(key,index);return index;
+ }
+ for(let axis=0;axis<3;axis++)for(const side of [0,last]){
+   const at=(i,j)=>vertex(axis,side,i,j);
+   for(let i=0;i<last;i++)for(let j=0;j<last;j++){
+     const corners=[at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1)];
+     if((i+j)%2)corners.push(corners.shift());
+     if(side===0)corners.reverse();
+     const [a,b,c,d]=corners;
+     f.push([a,b,c],[a,c,d]);
+   }
+ }
+ return {p,f};
+}
+function materialCoordinates(positions,center,radius,seed){const out=new Float32Array(positions.length),axes=[[1,0,0],[0,1,0],[0,0,1]].map(v=>orient(v,seed));for(let i=0;i<positions.length;i+=3){const p=[positions[i]-center[0],positions[i+1]-center[1],positions[i+2]-center[2]];for(let k=0;k<3;k++)out[i+k]=dot3(p,axes[k])/Math.max(.001,radius)}return out}
+function cage(kind,radius,center,seed,fine=true){
+let base,local;
+if(kind===33){
+ base=roundedCube(fine||($('meshQuality').value==='auto'&&+$('count').value<=160));
+ local=base.p;
+}else if(kind===11||kind===12){
+ const p=[],f=[],sides=fine?12:$('meshQuality').value==='fast'?6:8,L=rand(1.23,1.58),R=rand(.40,.56),bevel=R*.78;
+ const rings=fine?[[-L+bevel*.13,R*.36],[-L+bevel*.38,R*.78],[-L+bevel,R],[-L*.48,R],[0,R],[L*.48,R],[L-bevel,R],[L-bevel*.38,R*.78],[L-bevel*.13,R*.36]]:[[-L+bevel*.2,R*.65],[-L+bevel,R],[-L*.45,R],[0,R],[L*.45,R],[L-bevel,R],[L-bevel*.2,R*.65]];
+ const bend=x=>kind===12?Math.min(R*.80,.06+.32*Number($('tubeBend')?.value??.65))*(x*x/(L*L)-.45):0;
+ p.push([-L,bend(-L),0]);
+ for(const [x,r] of rings)for(let j=0;j<sides;j++){const a=TAU*j/sides;p.push([x,bend(x)+r*Math.cos(a),r*Math.sin(a)])}
+ const last=p.push([L,bend(L),0])-1;
+ for(let j=0;j<sides;j++){let k=(j+1)%sides;f.push([0,1+k,1+j]);for(let i=0;i<rings.length-1;i++){let a=1+i*sides+j,b=1+i*sides+k,c=a+sides,d=b+sides;f.push([a,b,c],[b,d,c])}let a=1+(rings.length-1)*sides+j,b=1+(rings.length-1)*sides+k;f.push([a,b,last])}
+ // Ensure consistent outward winding; tube radius and length remain independent.
+ let sign=0;for(const [a,b,c] of f)sign+=dot3(p[a],cross(p[b],p[c]));if(sign<0)for(const t of f)[t[1],t[2]]=[t[2],t[1]];
+ base={p:p.map(unit),f,level:2};local=p;
+}else{
+ base=ico(fine?2:1);
+ const round=+$('rounding').value;
+ local=base.p.map(d=>{
+   const v=deformShape(d,kind,seed);
+   return v.map((x,i)=>x+(d[i]-x)*round*.24);
+ });
+}
+local=local.map(v=>orient(v,seed));
+const n=base.p.length;
+const max=Math.max(...local.map(v=>Math.hypot(...v)));const q=new Float32Array((n+1)*3);
+for(let i=0;i<n;i++)for(let j=0;j<3;j++)q[i*3+j]=center[j]+local[i][j]*radius/max;
+q.set(center,n*3);
+const t=[],mass=new Float32Array(n+1),outer=[];
+function tet(a,b,c,d){const A=a*3,B=b*3,C=c*3,D=d*3,ax=q[B]-q[A],ay=q[B+1]-q[A+1],az=q[B+2]-q[A+2],bx=q[C]-q[A],by=q[C+1]-q[A+1],bz=q[C+2]-q[A+2],cx=q[D]-q[A],cy=q[D+1]-q[A+1],cz=q[D+2]-q[A+2],det=ax*(by*cz-bz*cy)+ay*(bz*cx-bx*cz)+az*(bx*cy-by*cx);if(!Number.isFinite(det)||Math.abs(det)<1e-12)throw Error('Degenerate organic tetrahedron');if(det<0)[b,c]=[c,b];t.push(a,b,c,d);const m=Math.abs(det)/24;for(const i of [a,b,c,d])mass[i]+=m}
+for(const face of base.f){tet(face[0],face[1],face[2],n);outer.push(...face)}
+return {positions:q,materialRest:materialCoordinates(q,center,radius,seed),tetrahedra:new Uint32Array(t),surface:new Uint32Array(outer),mass,n,center,radius,kind,seed,scale:radius/max,base};
+}
+let bodies=[],running=true,active=true,rebuilding=false,epoch=0;
+let last=performance.now(),clock=0,stat=last,frames=0;
+let gpuEngine=null,gpuModule=null,gpuReady=false,gpuDebt=0,resetQueued=false;
+function patternFor(p){const mode=$('surfaceFinish').value;return ({speckled:0,marbled:1,plain:2,glitter:3,patches:4,satin:5,ribbon:6,pearl:7,check:8,lace:9,dip:10})[mode]??p.pattern;}
+// Presets tune shell compliance, volume retention, damping, rebound and contact release.
+const jellyPresets={
+ original:{soft:.22,bulk:.47,viscosity:.10,spin:.82,drag:.06,rebound:.86,release:.90,friction:.42,bounce:.090},
+ alien:   {soft:.64,bulk:.46,viscosity:.16,spin:.70,drag:.08,rebound:.66,release:.74,friction:.55,bounce:.055},
+ jelly:   {soft:2.20,bulk:.42,viscosity:.27,spin:.36,drag:.12,rebound:.24,release:.32,friction:.46,bounce:.010},
+ ultra:   {soft:2.75,bulk:.437,viscosity:.17,spin:.29,drag:.09,rebound:.52,release:.46,friction:.20,bounce:.035},
+ extreme: {soft:3.30,bulk:.45,viscosity:.085,spin:.155,drag:.068,rebound:.84,release:.84,friction:.01,bounce:.072}
+};
+let motionDrag,rebound,releaseStrength,pressureSeed=1,cycleClock=0,cycleDebt=0;
+function setMaterial(){ $('squishOut').textContent=Math.round(+$('squish').value/3.3*100)+'%' }
+function applyPreset(){
+ const p=jellyPresets[$('jellyPreset').value];if(!p)return;
+ $('squish').value=p.soft;$('bulk').value=p.bulk;$('viscosity').value=p.viscosity;
+ $('spinDamp').value=p.spin;$('friction').value=p.friction;$('restitution').value=p.bounce;
+ $('frictionOut').textContent=Math.round(p.friction*100)+'%';
+ $('restitutionOut').textContent=Math.round(p.bounce*100)+'%';
+ motionDrag=p.drag;rebound=p.rebound;releaseStrength=p.release;
+ setMaterial();
+}
+function chooseKind(){
+ const pool={cube:[33],round:[0,2,3,6,8],garden:[29,30,31],tube:[11,12,12]}[$('shapeFamily').value];
+ if(pool)return pool[Math.floor(Math.random()*pool.length)];
+ const u=Math.random();
+ return u<.30?0:u<.46?2:u<.55?3:u<.62?8:u<.74?29:u<.87?11:12;
+}
+function structureFor(kind){return kind===11||kind===12?1:kind===0?.32:.74}
+let roomX=.896,roomY=.296,roomZ=.20,frameResetAt=0;function layout(n){
+ const layers=+$('layers').value,out=[],placed=[],idle=.73,margin=.0028;
+ roomZ=clamp(Math.sqrt(roomX*roomY/Math.max(1,n/layers))*(1.02+layers*.20),.12,.72);
+ const pitch=Math.sqrt(4*roomX*roomY/Math.max(1,n/Math.min(4,layers))),specs=[];
+ const multiplier=+$('blobSize').value* +$('packing').value,variance=+$('sizeVar').value;
+ for(let i=0;i<n;i++){
+   const kind=$('shapeFamily').value==='mix'&&i<Math.round(n* +$('cubeShare').value)?33:chooseKind(),tube=kind===11||kind===12;
+   const size=(tube?.65:kind===33?.57:kind===0?.432:.51)*Math.exp(rand(-1,1)*variance*.5);
+   specs.push({i,layer:i%layers,kind,radius:pitch*size*multiplier});
+ }
+ // Irregular 3D placement: rejection sampling, not a perturbed row/column grid.
+ for(const p of specs.sort((a,b)=>b.radius-a.radius)){
+   p.radius=Math.min(p.radius,(Math.min(roomX,roomY,roomZ)-margin)/idle);let chosen=null,rad=p.radius*idle;
+   for(let pass=0;pass<24&&!chosen;pass++){
+     let score=-Infinity,best=null;
+     for(let j=0;j<96;j++){
+       const z0=((p.layer+.5)/layers*2-1)*roomZ;
+       const bounds=[roomX,roomY,roomZ].map(x=>Math.max(0,x-rad-margin));
+       const q=[rand(-bounds[0],bounds[0]),rand(-bounds[1],bounds[1]),clamp(z0+rand(-.94,.94)*roomZ/layers,-bounds[2],bounds[2])];
+       let clear=true,near=Infinity;
+       for(const o of placed){const d=Math.hypot(q[0]-o.center[0],q[1]-o.center[1],q[2]-o.center[2]);if(d<rad+o.r+margin){clear=false;break;}near=Math.min(near,Math.hypot(q[0]-o.center[0],q[1]-o.center[1]));}
+       if(!clear)continue;
+       // Mild coverage preference, but never enforce equal spacing.
+       const merit=Math.min(near,pitch*.45)*(rand(.2,1.4));if(merit>score){score=merit;best=q;}
+       if(j>=5&&best&&Math.random()<.22)break;
+     }
+     if(best)chosen=best;else{p.radius*=.88;rad*=.88;}
+   }
+   if(!chosen)throw Error('This layout is full. Reduce blob size or choose a new seed.');
+   p.center=chosen;placed.push({center:chosen,r:rad});out.push(p);
+ }
+ return out.sort((a,b)=>a.i-b.i);
+}
+function stopGPU(reason){
+ gpuReady=false;gpuEngine?.destroy();gpuEngine=null;
+ $('retryGPU').hidden=false;
+ $('engineActive').textContent='Rheon WebGPU unavailable';
+ say('WebGPU is required. Enable hardware acceleration in a WebGPU browser and retry.');
+ fail(String(reason));
+}
+async function reset(){
+ if(rebuilding){resetQueued=true;return}
+ rebuilding=true;resetQueued=false;
+ const gen=++epoch;
+ $('engineActive').textContent='Initialising Rheon WebGPU';
+ $('retryGPU').hidden=true;$('error').hidden=true;
+ try{
+   gpuReady=false;gpuEngine?.destroy();gpuEngine=null;
+   bodies=[];clock=gpuDebt=frames=0;
+   if(!navigator.gpu)throw Error('WebGPU is unavailable in this browser.');
+   pressureSeed=Math.floor(Math.random()*16000000);cycleClock=cycleDebt=0;
+   const n=+$('count').value,quality=$('meshQuality').value;
+   const pal=palettes[$('palette').value]||palettes.reference;
+   // Bake the cage and sparse skin once. All simulation, skinning and drawing
+   // after upload stay on the WebGPU device.
+   for(const {i,center,radius,kind} of layout(n)){
+     const seed=rand(0,TAU);
+     const fine=quality==='fine'&&n<=120;
+     const data=cage(kind,radius,center,seed,fine);
+     const shell=Rheon.configureInflation(Rheon.createBody(data.positions,data.tetrahedra,data.surface),
+       {scale:.72,structure:structureFor(kind)});
+     const levels=quality==='fast'||(quality==='auto'&&n>160)||data.n>160?1:2;
+     const skin=Rheon.buildSkin(data.surface,data.n,levels,kind===33?.67:.96);
+     const colour=()=>rgb(pal[Math.floor(rand(0,pal.length))]);
+     const color=colour();let accent=colour();
+     for(let j=0;j<5&&Math.hypot(...color.map((x,k)=>x-accent[k]))<.47;j++)accent=colour();
+     bodies.push({shell,skin,home:center,collapseAxis:orient([1,0,0],seed),materialRest:data.materialRest,color,accent,pattern:patternFor({pattern:i%3?2:5})});
+   }
+   running=true;$('pause').textContent='Pause';$('fps').textContent='Starting WebGPU';
+   say('Compiling Rheon WebGPU physics and rendering pipelines…');
+   gpuModule ||= await import(new URL((archive?'../../../':'../')+'interactive-screens/rheon-webgpu-0.19.js?v=1',location.href).href);
+   gpuEngine=await gpuModule.createRheonGPU(canvas,bodies,reason=>{if(gen===epoch)stopGPU(reason)});
+   gpuReady=true;await gpuFrame(1/60,[],true);
+   if(!gpuEngine)return;
+   $('engineActive').textContent='Rheon WebGPU · '+gpuEngine.adapterLabel;
+   say('Sweep to push. Pressure changes independently for each shape.');
+   last=stat=performance.now();
+ }catch(e){console.error('Pressure Field setup',e);stopGPU(e.message||String(e))}
+ finally{rebuilding=false;if(resetQueued)queueMicrotask(reset)}
+}
+function gpuFrame(dt,pts,validate=false){if(!gpuReady||!gpuEngine)return false;const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h){if(validate)throw Error('GPU canvas has no display dimensions');return false}const highQuality=$('renderQuality').value==='high';gpuEngine.resize(w,h,highQuality);const opts={dt,time:clock,wx:roomX,wy:roomY,wz:roomZ,packing:1,idle:0,pressure:+$('pressure').value,rate:1,
+ field:{enabled:$('randomPressure').checked,clock:cycleClock,seed:pressureSeed,collapse:+$('collapseDepth').value,frequency:+$('punctureFrequency').value},
+ margin:.0024,lightBg:$('lightBg').checked,roughness:+$('roughness').value,
+ movement:+$('motion').value,mode:'press',viscosity:+$('viscosity').value,spin:+$('spinDamp').value,soft:+$('squish').value,bulk:+$('bulk').value,reach:+$('reach').value,strength:+$('force').value,iterations:+$('iterations').value,lighting:+$('lighting').value,detail:1,highQuality,friction:+$('friction').value,strict:$('contactMode').value==='dat-exact',rounding:+$('rounding').value,glob:.5,relaxation:1,transfer:.8,restitution:+$('restitution').value,rebound,drag:motionDrag,release:releaseStrength};return validate?gpuEngine.validateFirstFrame(opts,pts):gpuEngine.frame(opts,pts,running);}
+resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const a=w/h,hy=Math.sqrt(.896*.296/a),hx=hy*a;if(Math.abs(hx-roomX)+Math.abs(hy-roomY)>.001){roomX=hx;roomY=hy;frameX=hx/.06;frameY=hy/.06;pointers.clear();handsPoints=[];if(gpuReady)frameResetAt=performance.now()+180;}};const displayObserver=new ResizeObserver(resize);displayObserver.observe(stage);displayObserver.observe(canvas);new IntersectionObserver(e=>{active=e[0].isIntersecting},{threshold:0}).observe(stage);resize();
+$('retryGPU').onclick=reset;
+for(const key of ['meshQuality','palette','surfaceFinish'])$(key).onchange=reset;
+$('shuffle').onclick=reset;
+for(const key of ['lighting','renderQuality','roughness','lightBg'])$(key).onchange=()=>gpuEngine?.invalidate();
+$('squish').oninput=()=>{$('jellyPreset').value='custom';setMaterial()};$('jellyPreset').onchange=applyPreset;$('spinDamp').oninput=()=>{$('jellyPreset').value='custom'};$('viscosity').oninput=()=>{$('jellyPreset').value='custom';setMaterial()};$('bulk').oninput=()=>{$('jellyPreset').value='custom';setMaterial()};for(const id of ['count','blobSize','sizeVar','cubeShare','corner','collapseDepth','tubeBend','rounding']){
+ const read=()=>$(id==='collapseDepth'?'collapseOut':id+'Out').value=id==='count'?$(id).value:Math.round(+$(id).value*100)+'%';
+ $(id).oninput=read;read();
+}
+for(const id of ['count','blobSize','sizeVar','cubeShare','corner','packing','tubeBend','rounding','layers','shapeFamily'])$(id).onchange=reset;
+$('friction').oninput=()=>{$('jellyPreset').value='custom';$('frictionOut').textContent=Math.round(+$('friction').value*100)+'%'};$('restitution').oninput=()=>{$('jellyPreset').value='custom';$('restitutionOut').textContent=Math.round(+$('restitution').value*100)+'%'};$('reset').onclick=reset;$('pause').onclick=()=>{running=!running;$('pause').textContent=running?'Pause':'Play'};
+applyPreset();await reset();
+function frame(now){requestAnimationFrame(frame);if(rebuilding||!gpuReady||document.hidden||(!active&&!stage.classList.contains('expanded')&&!document.fullscreenElement)){last=now;return}const dt=Math.min(.044,Math.max(.001,(now-last)/1000));last=now;try{
+ if(frameResetAt){if(now<frameResetAt)return;frameResetAt=0;const wasRunning=running;reset().then(()=>{running=wasRunning;$('pause').textContent=running?'Pause':'Play'});return;}
+ const pts=[...pointers.values()];if(tracking&&now-lastHands<500)pts.push(...handsPoints);
+ if(gpuReady){
+   // Keep pressure timing separate from the short stable physics step.
+   // Discard long hidden-tab gaps and pause time.
+   cycleDebt=running?Math.min(.12,cycleDebt+dt* +$('speed').value):0;
+   gpuDebt=running?Math.min(.022,gpuDebt+dt* +$('speed').value):0;
+   if(gpuFrame(gpuDebt,pts)){clock+=gpuDebt;if($('randomPressure').checked)cycleClock+=cycleDebt* +$('cycleSpeed').value;cycleDebt=0;gpuDebt=0;frames++;}
+ }
+ if(now-stat>1000){
+   $('fps').textContent=(running?Math.round(frames*1000/(now-stat))+' submitted fps':'Paused')+' · '+bodies.length+' bodies · Rheon WebGPU · '+gpuEngine.vertices+' resident vertices';
+   stat=now;frames=0;
+ }
+ }catch(e){stopGPU(e.message||String(e))}
+}
+requestAnimationFrame(frame);
+}
+</script><script src="../../../interactive-screens/display.js?v=5"></script></body></html>
