@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pressure Field — LifeAfterLogic Lab</title><style>
+:root{color-scheme:light dark;font-family:Poppins,Helvetica,Arial,sans-serif;background:#fff;color:#161616;font-synthesis:none}*{box-sizing:border-box}body{margin:0}header,main,footer{max-width:1800px;margin:auto}header{height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,3vw,48px);border-bottom:1px solid #ddd}a{color:inherit;text-decoration:none}header a:first-child{font-weight:700;font-size:21px;letter-spacing:-.06em}header a:last-child{font-size:10px;letter-spacing:.1em;text-transform:uppercase}main{padding:25px clamp(16px,3vw,48px) 60px}.eyebrow{font-size:10px;letter-spacing:.13em;text-transform:uppercase;opacity:.65}h1{font-size:clamp(28px,4vw,54px);font-weight:400;letter-spacing:-.065em;margin:6px 0 20px}.stage{background:#000;position:relative;width:100%;aspect-ratio:4096/1052;display:grid;place-items:center;overflow:hidden}.stage canvas{display:block;width:100%;height:100%;touch-action:pan-y}.stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto}.stage:fullscreen canvas{width:min(100vw,389.35vh);height:auto;aspect-ratio:4096/1052}.stage:fullscreen #full{position:absolute;right:12px;bottom:12px}.stage.expanded{position:fixed;inset:0;width:100vw;height:100dvh;z-index:10;aspect-ratio:auto}.stage.expanded canvas{width:min(100vw,389.35dvh);height:auto;aspect-ratio:4096/1052}button,input{font:inherit}button{background:transparent;color:inherit;border:1px solid #8886;min-height:40px;padding:9px 14px;cursor:pointer}button:hover{border-color:currentColor}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #a58cff;outline-offset:3px}.full{position:absolute;right:8px;bottom:8px;background:#1119;color:#fff;border:1px solid #fff4;min-height:32px;font-size:12px;padding:5px 10px}.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;padding:15px 0;border-bottom:1px solid #8883;font-size:11px}.controls label{display:grid;gap:4px;min-width:112px;flex:1;max-width:190px}.controls input{width:100%;accent-color:#777}.controls .buttons{display:flex;gap:6px}.meta{margin:30px 0 56px;display:grid;grid-template-columns:1fr 1fr;gap:24px}.meta p{max-width:510px;font-size:13px;line-height:1.7;margin:0}.status{font-variant-numeric:tabular-nums;opacity:.65;font-size:10px}.versions{border-top:1px solid #8883;padding-top:16px}.versions a{display:inline-block;border:1px solid currentColor;padding:10px 18px;margin:12px 0;font-size:12px}.versions p{font-size:12px;opacity:.65}.error{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:white;padding:16px;font-size:12px}.error[hidden]{display:none}@media(prefers-color-scheme:dark){:root{background:#101010;color:#eee}header{border-color:#333}}@media(max-width:650px){header{height:62px}main{padding-top:20px}.meta{grid-template-columns:1fr;gap:12px}.controls{gap:12px}.controls label{max-width:none;flex-basis:42%}.full{min-height:36px}.stage{min-height:85px}}
+
+/* The canvas is out of normal flow: intrinsic backing-store dimensions must never
+   participate in the CSS grid sizing algorithm. Same composition at every width. */
+.stage{display:block;isolation:isolate;min-height:0;aspect-ratio:4096/1052}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain}
+.stage:fullscreen,.stage.expanded{display:block;aspect-ratio:auto}
+.stage:fullscreen canvas,.stage.expanded canvas{inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(100vw,389.3536vh);height:min(100vh,25.68359375vw);aspect-ratio:auto}
+.stage.expanded canvas{width:min(100vw,389.3536dvh);height:min(100dvh,25.68359375vw)}
+.full{z-index:2}.versions a{margin-right:8px}.versions a[aria-current="page"]{background:currentColor;position:relative}.versions a[aria-current="page"] span{color:var(--paper,#fff)}
+@media(prefers-color-scheme:dark){:root{--paper:#101010}}
+.stage canvas{touch-action:none;cursor:crosshair}.tracking-panel{margin-top:18px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}.tracking-panel[hidden]{display:none}.camera-box{width:min(230px,100%);aspect-ratio:4/3;background:#121212;position:relative;overflow:hidden}.camera-box video,.camera-box canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.camera-box video{transform:scaleX(-1)}.camera-box video.unmirrored{transform:none}.tracking-info{display:grid;gap:6px;font-size:11px;max-width:450px}.tracking-info strong{font-size:13px;font-weight:500}.tracking-info strong[data-active="true"]{color:#359b61}.versions a[aria-current="page"] span{color:var(--paper,#fff)}.interaction-help{font-size:11px;line-height:1.6;opacity:.8;margin:10px 0 0}
+</style></head><body><header><a id="home" href="../">lab</a><a href="https://lifeafterlogic.com/">LifeAfterLogic</a></header><main><div class="eyebrow">Material simulation / V.03</div><h1>Pressure Field</h1><div class="stage" id="stage"><canvas id="view" aria-label="Live field of inflated colourful elastic bodies"></canvas><div class="error" id="error" hidden></div><button class="full" id="full" aria-label="Fullscreen">Fullscreen</button></div><div class="controls"><label>Population <output id="countOut"></output><input id="count" type="range" min="60" max="200" step="1" value="194"></label><label>Pressure variation<input id="pressure" type="range" min="0.15" max="1.8" step=".05" value="1.15"></label><label>Agitation<input id="motion" type="range" min="0.1" max="2" step=".05" value="1.25"></label><label>Interaction reach<input id="reach" type="range" min=".6" max="3.4" step=".1" value="1.7"></label><label>Elasticity<input id="elastic" type="range" min=".4" max="1.5" step=".05" value="1"></label><label>Time scale<input id="speed" type="range" min=".15" max="1.5" step=".05" value="1"></label><div class="buttons"><button id="cam">Enable hand tracking</button><button id="mirror" aria-pressed="true">Mirror: on</button><button id="pause">Pause</button><button id="reset">New seed</button></div><span class="status" id="status">Initialising</span></div><p class="interaction-help" id="interactionStatus" aria-live="polite">Sweep the cursor across the forms, drag a finger, or enable hand tracking. The camera is optional.</p><section id="trackingPanel" class="tracking-panel" hidden aria-label="Hand tracking preview"><div class="camera-box" id="cameraBox"><video id="camera" autoplay playsinline muted></video><canvas id="landmarks"></canvas></div><div class="tracking-info"><span class="eyebrow">Camera / local landmarks</span><strong id="trackingState" data-active="false">Camera starting</strong><span id="trackingStats"></span><span>Wave an open hand across the camera. Green landmarks show tracking. All camera frames stay in the browser.</span></div></section><div class="meta"><p>Hundreds of elastic volumes compete for space inside an invisible chamber. Internal pressure continuously rises and falls, altering how neighbouring bodies compress, bend and displace one another.</p><p>Real-time WebGL. Rounded high-resolution meshes, spring-coupled deformation modes, local collision dents, compression wrinkles and pressure recovery. Cursor, touch or optional two-hand landmark tracking disrupt the field. No prerecorded footage.</p></div><section class="versions"><div class="eyebrow">Playable versions</div><a id="v1" href="../v.01/"><span>V.01</span></a><a id="v2" href="../v.02/"><span>V.02</span></a><a id="v3" aria-current="page" href="../v.03/"><span>V.03</span></a><a href="../v.04/"><span>V.04</span></a><a href="../v.05/"><span>V.05</span></a><a href="../v.06/"><span>V.06</span></a><a href="../v.07/"><span>V.07</span></a><a href="../v.08/"><span>V.08</span></a><a href="../v.09/"><span>V.09</span></a><a href="../v.10/"><span>V.10</span></a><a href="../v.11/"><span>V.11</span></a><a href="../v.12/"><span>V.12</span></a><a href="../v.13/"><span>V.13</span></a><a href="../v.14/"><span>V.14</span></a><a href="../v.15/"><span>V.15</span></a><a href="../v.16/"><span>V.16</span></a><a href="../v.17/"><span>V.17</span></a><a href="../v.18/"><span>V.18</span></a><a href="../v.19/"><span>V.19</span></a><a href="../v.20/"><span>V.20</span></a><a href="../v.21/"><span>V.21</span></a><a href="../v.22/"><span>V.22</span></a><a href="../v.23/"><span>V.23</span></a><a href="../v.24/"><span>V.24</span></a><a href="../v.25/"><span>V.25</span></a><a href="../v.26/"><span>V.26</span></a><a href="../v.27/"><span>V.27</span></a><a href="../v.28/"><span>V.28</span></a><a href="../v.29/"><span>V.29 — Current</span></a><p>V.29 — Breathing Room, formerly Pressure Field. Pressure changes and collisions ripple the inflated skins, with deeper crumples where bodies press together. Requires WebGPU.</p><p>V.28 — Rheon 0.22 refines slack membrane folds with more visible surface triangles in adaptive mode. Requires WebGPU.</p><p>V.27 — Rheon 0.21 adds adjustable weight, shared material presets and revised wall and body contacts. Requires WebGPU.</p><p>V.26 — Rheon 0.20 adds momentum during pressure loss, strain-driven folds, wall rebound and adjustable subdivision. Requires WebGPU.</p><p>V.25 — Rheon 0.19 bends and wrinkles slack balloons before they refill. Gestures move the crowd independently of pressure. Requires WebGPU.</p><p>V.24 — Thin, prolonged collapses, quick refills and Living jelly with continued motion at blocked contacts. Requires WebGPU.</p><p>V.23 — Rheon WebGPU, rounded cubes, independent inflation and collapse cycles, push-only input and adjustable gel response. V.22 preserves the NeDO build and glass finishes.</p><p>V.23 — Rheon WebGPU, independent inflation and collapse cycles, push-only input and adjustable gel response. V.22 preserves the NeDO build and glass finishes.</p><p>V.01 — initial solver. V.02 — elastic impacts. V.03 — wrinkles and tracking. V.04 — improved separation. V.05 — dense contacts. V.06 — membranes. V.07 — layered depth. V.08 — frosted glass. V.09 — quality presets. V.10 — lighting. V.11 — matte capture. V.12 — Gaussian glass blur. V.13 — initial NeDO. V.14 — Flock v.16 double-shell physics and independent random pressure cycles. V.15 — angular damping, curved skins and independent volume feedback. V.16 — separated spawn, pressure-safe jelly presets and cage recovery.</p></section></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('view'),stage=$('stage');
+const archived=location.pathname.includes('/versions/v.03');$('home').href=archived?'../../../':'../';$('v1').href=archived?'../v.01/':'./versions/v.01/';$('v2').href=archived?'../v.02/':'./versions/v.02/';$('v3').href=archived?'./':'./versions/v.03/';
+$('full').onclick=async()=>{if(document.fullscreenElement){await document.exitFullscreen();return}if(stage.classList.contains('expanded')){stage.classList.remove('expanded');$('full').textContent='Fullscreen';return}try{if(stage.requestFullscreen){await stage.requestFullscreen();return}}catch(e){}stage.classList.add('expanded');$('full').textContent='Exit fullscreen'};
+document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';resize()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&stage.classList.contains('expanded')){stage.classList.remove('expanded');$('full').textContent='Fullscreen';resize()}});
+const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true,powerPreference:'high-performance'});
+function fail(message){$('error').hidden=false;$('error').textContent=message;$('status').textContent='Unavailable'}
+if(!gl){fail('WebGL is unavailable on this browser. Enable hardware acceleration and reload.');}else start();
+function start(){
+const V='attribute vec3 p;attribute vec3 n;attribute vec3 c;uniform vec2 extent;varying vec3 N;varying vec3 C;varying vec3 P;void main(){N=n;C=c;P=p;gl_Position=vec4(p.x/extent.x,p.y/extent.y,-p.z/8.0,1.0);}';
+const F='precision highp float;varying vec3 N;varying vec3 C;varying vec3 P;float box(vec3 r,vec3 l,float sharp){return pow(max(dot(r,l),0.0),sharp);}void main(){vec3 n=normalize(N);vec3 v=vec3(0.,0.,1.);vec3 key=normalize(vec3(-.55,.8,1.0));vec3 fill=normalize(vec3(.9,.1,.65));vec3 rim=normalize(vec3(.15,-.8,-.35));float d=max(dot(n,key),0.);float f=max(dot(n,fill),0.);float b=max(dot(n,rim),0.);vec3 R=reflect(-v,n);float fres=pow(1.-max(dot(n,v),0.),4.);float soft=box(R,key,14.);float white=box(R,key,80.);float strip=box(R,normalize(vec3(.6,.62,.7)),38.);float back=box(R,normalize(vec3(-.85,-.35,.5)),19.);float grain=sin(P.x*27.+sin(P.y*19.)*2.)*sin(P.z*35.+P.y*26.)*.009;vec3 diffuse=C*(.24+.82*d+.30*f+.17*b+grain);vec3 sss=sqrt(max(C,vec3(0.)))*(.18*b+.14*fres+.035);vec3 col=diffuse+sss+vec3(.98,.99,1.)*(.24*soft+.57*white+.28*strip+.12*back+.055*fres);col=col/(1.+.20*col);gl_FragColor=vec4(pow(max(col,0.),vec3(.4545)),1.);}';
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+let prog;try{prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,V));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,F));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));}catch(e){fail('Shader error: '+e.message);return}
+gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,1);
+const rings=30,sides=36,verts=(rings+1)*(sides+1),MAX=200,BATCH=Math.floor(65535/verts); // 1,147 vertices per body, batched 16-bit indices
+const data=new Float32Array(MAX*verts*9),idx=new Uint16Array(BATCH*rings*sides*6);
+let ip=0;for(let k=0;k<BATCH;k++)for(let i=0;i<rings;i++)for(let j=0;j<sides;j++){let a=k*verts+i*(sides+1)+j,b=a+sides+1;idx[ip++]=a;idx[ip++]=b;idx[ip++]=a+1;idx[ip++]=a+1;idx[ip++]=b;idx[ip++]=b+1}
+const vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
+const attrs=[['p',0],['n',12],['c',24]].map(([a,off])=>[gl.getAttribLocation(prog,a),off]);for(const [loc,off] of attrs){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,off)}
+const extent=gl.getUniformLocation(prog,'extent');gl.uniform2f(extent,20,20*1052/4096);
+let bodies=[],nodes=[],time=0,paused=false,last=performance.now(),acc=0,frames=0,stat=last,dirty=true,lastMesh=-Infinity;
+const W=19.36,H=4.65,D=1.44,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let viewX=20,viewY=20*1052/4096;const now=()=>performance.now(),video=$('camera');function say(s){$('interactionStatus').textContent=s}
+let mirror=true,mouse=null,handsPoints=[],lastHands=0,stream=null,tracker=null,tracking=false,loading=false,session=0,libPromise,frameCount=0,started=0,lastResult=0,rawHands=[],watchdog=0;
+const overlay=$('landmarks'),ctx=overlay.getContext('2d'),panel=$('trackingPanel'),box=$('cameraBox');
+const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+function diagnostic(label,active=false,detail=''){ $('trackingState').textContent=label;$('trackingState').dataset.active=String(active);$('trackingStats').textContent=detail; }
+function drawHands(hands){const w=video.videoWidth||640,h=video.videoHeight||480;box.style.aspectRatio=w+'/'+h;if(overlay.width!==w||overlay.height!==h){overlay.width=w;overlay.height=h}ctx.clearRect(0,0,w,h);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#39ff88';ctx.fillStyle='#b2ffb9';ctx.lineWidth=Math.max(2,w/220);ctx.shadowColor='#16ff65';ctx.shadowBlur=3;
+for(const hand of hands){const x=i=>(mirror?1-hand[i].x:hand[i].x)*w,y=i=>hand[i].y*h;ctx.beginPath();for(const [a,b] of links){ctx.moveTo(x(a),y(a));ctx.lineTo(x(b),y(b))}ctx.stroke();for(let i=0;i<hand.length;i++){ctx.beginPath();ctx.arc(x(i),y(i),Math.max(2.8,w/150),0,Math.PI*2);ctx.fill()}}}
+$('mirror').onclick=()=>{mirror=!mirror;$('mirror').textContent='Mirror: '+(mirror?'on':'off');$('mirror').setAttribute('aria-pressed',String(mirror));video.classList.toggle('unmirrored',!mirror);handsPoints=[];drawHands(rawHands)};
+function point(x,y,old,stamp,r=1){const gx=(x-.5)*2*viewX,gz=(.5-y)*2*viewY;const elapsed=old?Math.max(16,stamp-old.time):32;return{x:gx,z:gz,vx:old?clamp((gx-old.x)*32/elapsed,-3.8,3.8):0,vz:old?clamp((gz-old.z)*32/elapsed,-3.8,3.8):0,time:stamp,r,px:old?old.x:gx,pz:old?old.z:gz}}
+function pointer(e){const b=canvas.getBoundingClientRect();mouse=point(clamp((e.clientX-b.left)/b.width,0,1),clamp((e.clientY-b.top)/b.height,0,1),mouse,now())}
+canvas.addEventListener('pointermove',pointer);canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointer(e)});canvas.addEventListener('pointerleave',()=>mouse=null);canvas.addEventListener('pointercancel',()=>mouse=null);canvas.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')mouse=null});
+const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/';
+function deadline(p,ms,message){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms)})]).finally(()=>clearTimeout(timer))}
+function loadHands(){if(window.Hands)return Promise.resolve();if(!libPromise)libPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=CDN+'hands.js';s.onload=()=>window.Hands?resolve():reject(Error('Hand tracking library did not initialise'));s.onerror=()=>{libPromise=null;s.remove();reject(Error('Hand tracking library could not load'))};document.head.appendChild(s)});return libPromise}
+function stopCamera(keepPanel=false){session++;tracking=false;loading=false;clearInterval(watchdog);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;handsPoints=[];rawHands=[];drawHands([]);panel.hidden=!keepPanel;$('cam').textContent='Enable hand tracking';$('cam').disabled=false;const previous=tracker;tracker=null;if(previous)Promise.resolve().then(()=>previous.close()).catch(()=>{})}
+function cameraError(e){stopCamera(true);diagnostic('Tracking unavailable',false,e.message||String(e));say('Camera / tracking error: '+(e.message||String(e))+'. Mouse and touch remain active.')}
+$('cam').onclick=async()=>{if(tracking||loading){stopCamera();say('Camera off. Mouse and touch remain active.');return}loading=true;const id=++session;panel.hidden=false;$('cam').textContent='Cancel hand tracking';diagnostic('Requesting camera access',false,'Allow camera access in your browser.');say('Requesting camera access…');try{
+if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost');
+const incoming=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},facingMode:'user'},audio:false});if(id!==session){incoming.getTracks().forEach(t=>t.stop());return}stream=incoming;video.srcObject=stream;await deadline(video.play(),12000,'Camera did not start');if(id!==session)return;
+diagnostic('Loading hand model',false,'Camera connected · loading local model');say('Camera active. Loading hand landmark model…');await deadline(loadHands(),25000,'Hand model script timed out');if(id!==session)return;
+const model=new window.Hands({locateFile:file=>CDN+file});tracker=model;model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.45,minTrackingConfidence:.45,selfieMode:false});
+model.onResults(results=>{if(id!==session||!tracking)return;const stamp=now(),previous=handsPoints,next=[];rawHands=results.multiHandLandmarks||[];drawHands(rawHands);for(let j=0;j<rawHands.length;j++){const hand=rawHands[j];for(const [k,r] of [[9,1],[0,.8],[4,.58],[8,.72],[12,.68],[16,.60],[20,.56]]){const x=mirror?1-hand[k].x:hand[k].x,y=hand[k].y;const key=j*21+k,old=previous.find(p=>p.key===key);const p=point(x,y,old,stamp,r);p.key=key;next.push(p)}}handsPoints=next;lastHands=stamp;lastResult=stamp;frameCount++;const n=rawHands.length,hz=Math.round(frameCount*1000/Math.max(1,stamp-started));diagnostic(n?n+' hand'+(n===1?'':'s')+' tracked':'Camera active — no hands detected',n>0,n+' / 2 hands · '+hz+' tracking fps');});
+await deadline(model.initialize(),35000,'Hand model initialisation timed out');if(id!==session)return;
+tracking=true;loading=false;started=now();lastResult=started;frameCount=0;$('cam').textContent='Disable hand tracking';diagnostic('Looking for hands',false,'Camera connected · waiting for landmarks');say('Camera active. Hold an open hand within the preview, then wave.');
+let lastVideo=-1;
+async function track(){if(!tracking||id!==session)return;if(!document.hidden&&video.readyState>=2&&video.currentTime!==lastVideo){lastVideo=video.currentTime;try{await deadline(model.send({image:video}),8000,'Hand model stopped responding')}catch(e){if(id===session)cameraError(e);return}}if(tracking&&id===session)setTimeout(track,45)}track();
+watchdog=setInterval(()=>{if(id!==session||!tracking||document.hidden)return;if(now()-lastResult>2200){handsPoints=[];drawHands([]);diagnostic('Waiting for tracking results',false,'Camera is connected but the model is not returning landmarks.')}},1000);
+incoming.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{if(id===session)cameraError(Error('Camera disconnected'))}));
+}catch(e){if(id===session)cameraError(e)}};
+window.addEventListener('pagehide',()=>stopCamera());
+function contactPoints(){const stamp=now(),pts=tracking&&stamp-lastHands<550?handsPoints.slice():[];if(mouse&&stamp-mouse.time<1300)pts.push({...mouse,r:1.12,key:-1});return pts.map(p=>{const age=stamp-p.time,decay=Math.exp(-age/180);return {...p,vx:p.vx*decay,vz:p.vz*decay,px:age<130?p.px:p.x,pz:age<130?p.pz:p.z}})}
+const palette=['ff415f','ff8caa','ffb0cb','fb593f','ffb34d','ffdc69','dafa4d','9cf52f','2cff44','55fca5','0df7e3','00d9ff','7ce6ff','99b8ff','bda3ff','b54bff','d91aff','f56cdb','e9c8ff','b9ffe5'];
+const color=h=>[0,2,4].map(i=>Math.pow(parseInt(h.slice(i,i+2),16)/255,2.2));
+
+const TAU=Math.PI*2;
+function reset(){
+ bodies=[];nodes=[];time=0;acc=0;
+ const count=+$('count').value;$('countOut').value=count;
+ const cols=Math.ceil(Math.sqrt(count*3.8)),rows=Math.ceil(count/cols),cells=[];
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)cells.push([x,y]);
+ for(let i=cells.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}
+ for(let k=0;k<count;k++){
+ const [gx,gy]=cells[k];const cx=(gx+.5)/cols*2*W-W;
+ const x=clamp(cx+rand(-.55,.55)+.38*Math.sin(cx*.67),-W+.7,W-.7),y=(gy+.5)/rows*2*H-H+rand(-.49,.49),z=rand(-.9,.9);
+ const type=Math.random(),kind=type<.27?'ball':type<.47?'oval':type<.59?'pear':type<.76?'bean':type<.90?'tube':'worm';
+ const r=rand(.42,.70)*(Math.random()<.14?.66:1),n=['ball','oval','pear'].includes(kind)?1:kind==='bean'?3:kind==='tube'?5:7;
+ const angle=rand(0,TAU),tilt=rand(-.40,.40),spacing=r*rand(.69,1.02),bend=kind==='worm'?rand(.42,1.05):kind==='bean'?rand(.28,.75):rand(-.12,.28);
+ const body={kind,r,n,spacing,bend,angle,tilt,spin:rand(-.027,.027),omega:rand(-.025,.025),roll:rand(-.85,.85),rollV:0,p:rand(.78,1.2),target:rand(.72,1.38),pv:0,change:rand(.05,3),phase:rand(0,TAU),phase2:rand(0,TAU),freq:rand(.45,1.6),k:rand(.026,.064),damp:rand(.93,.966),col:color(palette[Math.floor(Math.random()*palette.length)]),ns:[],aspect:kind==='oval'?rand(1.15,1.63):kind==='pear'?rand(1.03,1.3):rand(.86,1.12),wrinkle:0,wv:0,fold:rand(.7,1.3),twist:rand(-1.2,1.2),fx:rand(-.007,.007),fy:rand(-.006,.006),fz:rand(-.002,.002),wander:rand(.05,.8),turn:rand(-.06,.06)};
+ const vx=rand(-.055,.055),vy=rand(-.055,.055),vz=rand(-.028,.028);
+ for(let j=0;j<n;j++){const t=j-(n-1)/2,offset=bend*r*t*t/Math.max(1,(n-1)*.5);const px=x+Math.cos(angle)*t*spacing-Math.sin(angle)*offset,py=y+Math.sin(angle)*t*spacing+Math.cos(angle)*offset,pz=z+t*spacing*tilt;
+ const a={x:px,y:py,z:pz,ox:px-vx,oy:py-vy,oz:pz-vz,body,rad:r,j,q:new Float32Array(6),qv:new Float32Array(6),hit:0,ring:0,rv:0,dents:Array.from({length:4},()=>({x:0,y:1,z:0,a:0,v:0}))};body.ns.push(a);nodes.push(a)}
+ bodies.push(body);
+ }
+}
+function constrain(a,b,target,stiff){let dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.hypot(dx,dy,dz)||.0001;let q=(d-target)/d*stiff*.5;dx*=q;dy*=q;dz*=q;a.x+=dx;a.y+=dy;a.z+=dz;b.x-=dx;b.y-=dy;b.z-=dz}
+function excite(a,x,y,z,amount){
+ const q=a.qv, m=clamp(amount,0,.25); let d=a.dents.reduce((best,p)=>{const score=t=>t.a<.012?.45:t.x*x+t.y*y+t.z*z;return score(p)>score(best)?p:best});const alignment=d.x*x+d.y*y+d.z*z;if(alignment<.64){d=a.dents.reduce((u,v)=>Math.abs(u.a)+Math.abs(u.v)<Math.abs(v.a)+Math.abs(v.v)?u:v);d.x=x;d.y=y;d.z=z;d.a=0;d.v=0}d.v=clamp(d.v+m*.38,-.09,.10);
+ q[0]+=m*(x*x-1/3);q[1]+=m*(y*y-1/3);q[2]+=m*(z*z-1/3);q[3]+=m*x*y;q[4]+=m*x*z;q[5]+=m*y*z;
+ a.rv+=m*.25;a.hit=Math.min(1.8,a.hit+m*2);
+}
+function boundary(a,first){
+ const r=a.rad;
+ for(const [axis,max,k] of [['x',W,0],['y',H,1],['z',D,2]]){
+ const old=a[axis],v=old-a['o'+axis],p=clamp(old,-max+r,max-r);
+ if(p!==old){const sign=Math.sign(old),impact=Math.max(0,sign*v);a[axis]=p;a['o'+axis]+=p-old;
+ if(first&&impact>0){a['o'+axis]+=sign*impact*1.67;excite(a,k===0?sign:0,k===1?sign:0,k===2?sign:0,Math.min(.17,.4*impact+.10*Math.abs(old-p)))}
+ }
+ }
+}
+function collide(a,b,first){
+ let x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,min=a.rad+b.rad,dd=x*x+y*y+z*z;if(dd>=min*min)return;
+ let d=Math.sqrt(dd);if(d<.00001){x=.001;y=0;z=0;d=.001}x/=d;y/=d;z/=d;
+ const avx=a.x-a.ox,avy=a.y-a.oy,avz=a.z-a.oz,bvx=b.x-b.ox,bvy=b.y-b.oy,bvz=b.z-b.oz;
+ const closing=(avx-bvx)*x+(avy-bvy)*y+(avz-bvz)*z,penetration=min-d;
+ const wa=b.rad/(a.rad+b.rad),wb=1-wa,move=penetration*(first?.48:.64);
+ const ax=x*move*wa,ay=y*move*wa,az=z*move*wa,bx=x*move*wb,by=y*move*wb,bz=z*move*wb;
+ // Move the history with the projection: penetration correction is not extra kinetic energy.
+ a.x-=ax;a.y-=ay;a.z-=az;a.ox-=ax;a.oy-=ay;a.oz-=az;b.x+=bx;b.y+=by;b.z+=bz;b.ox+=bx;b.oy+=by;b.oz+=bz;
+ if(first){
+ const impulse=clamp(closing,0,.25)*1.58;
+ a.ox+=x*impulse*wa;a.oy+=y*impulse*wa;a.oz+=z*impulse*wa;b.ox-=x*impulse*wb;b.oy-=y*impulse*wb;b.oz-=z*impulse*wb;
+ const kick=clamp(.52*penetration+.54*Math.max(0,closing),0,.21);
+ excite(a,x,y,z,kick);excite(b,x,y,z,kick);
+ const torque=(x*avy-y*avx)*.16;a.body.omega-=torque;b.body.omega+=torque;
+ }
+}
+function simulate(dt){
+ time+=dt/60;const pressure=+$('pressure').value,motion=+$('motion').value,elastic=+$('elastic').value||1,reach=+$('reach').value||1.7,points=contactPoints();
+ for(const b of bodies){
+ if(time>b.change){
+ const q=Math.random();
+ b.change=time+(q<.23?rand(.25,.72):rand(.65,3.4));
+ b.target=q<.18?rand(.26,.54):q<.48?rand(1.25,1.69):rand(.72,1.18);
+ // A short internal pressure pulse sets off a damped ringing response.
+ b.pv+=rand(-.025,.025);
+ }
+ if(time>b.wander){b.wander=time+rand(.14,1.4);b.fx=rand(-.0075,.0075);b.fy=rand(-.007,.007);b.fz=rand(-.0024,.0024);b.turn=rand(-.045,.045)}
+ const target=clamp(1+(b.target-1)*pressure+.085*Math.sin(time*b.freq*2+b.phase),.26,1.72);
+ b.pv=clamp((b.pv+(target-b.p)*b.k*elastic*dt)*Math.pow(b.damp,dt),-.16,.16);
+ b.p+=b.pv*dt;if(b.p<.23||b.p>1.92){b.p=clamp(b.p,.23,1.92);b.pv*=-.43}
+ const foldTarget=clamp((.87-b.p)*1.12+Math.max(0,-b.pv)*2.8,0,.80);b.wv=(b.wv+(foldTarget-b.wrinkle)*.10)*.88;b.wrinkle=clamp(b.wrinkle+b.wv,0,.85);
+ b.omega=clamp((b.omega+(b.turn-b.omega)*.025)*.993,-.075,.075);b.angle+=b.omega*dt;
+ b.rollV=(b.rollV+(.68*Math.sin(time*b.freq+b.phase2)-b.roll)*.008)*.96;b.roll+=b.rollV*dt;
+ for(const a of b.ns){
+ for(let k=0;k<6;k++){a.qv[k]=clamp((a.qv[k]-.078*elastic*a.q[k])* .925,-.18,.18);a.q[k]=clamp(a.q[k]+a.qv[k],-.52,.52)}for(const d of a.dents){d.v=(d.v-d.a*.085*elastic)*.90;d.a=clamp(d.a+d.v,-.13,.32)}
+ a.rv=(a.rv-.10*a.ring)*.91;a.ring=clamp(a.ring+a.rv,-.18,.18);a.hit*=.91;
+ a.rad=Math.min(D-.06,b.r*b.p*(b.kind==='oval'?1.12:1)*clamp(1-.11*a.hit,.78,1));
+ let vx=(a.x-a.ox)*.976,vy=(a.y-a.oy)*.976,vz=(a.z-a.oz)*.969;a.ox=a.x;a.oy=a.y;a.oz=a.z;
+ const f1=Math.sin(a.x*.31-a.y*.65+time*.72+b.phase*.4),f2=Math.cos(a.x*.25+time*.61+b.phase2);
+ const curl=.0031*Math.sin(time*2.1+b.phase+a.j*1.3);
+ let ax=b.fx+.0038*f1+curl*Math.cos(b.angle),ay=b.fy+.0038*f2+curl*Math.sin(b.angle),az=b.fz+.0015*Math.sin(a.x*.4+time+b.phase);let strongest=0,contact=null;for(const p of points){let sx=p.x-p.px,sy=p.z-p.pz,t=clamp(((a.x-p.px)*sx+(a.y-p.pz)*sy)/(sx*sx+sy*sy+.0001),0,1),cx=p.px+t*sx,cy=p.pz+t*sy,dx=a.x-cx,dy=a.y-cy,d=Math.hypot(dx,dy),radius=reach*p.r+a.rad*.65;if(d<radius){let fall=(1-d/radius)**2;if(fall>strongest){strongest=fall;contact={dx,dy,d,p}}}}if(contact){let {dx,dy,d,p}=contact,nx=d>.02?dx/d:Math.cos(b.phase),ny=d>.02?dy/d:Math.sin(b.phase);ax+=strongest*(nx*.060+p.vx*.022);ay+=strongest*(ny*.060+p.vz*.022);az+=strongest*(a.z>0?.008:-.008);excite(a,-nx,-ny,0,strongest*(.035+.016*Math.min(3,Math.hypot(p.vx,p.vz))));b.omega=clamp(b.omega+strongest*(nx*p.vz-ny*p.vx)*.009,-.10,.10)}
+ a.x+=clamp(vx,-.17,.17)+ax*motion*dt*dt;a.y+=clamp(vy,-.17,.17)+ay*motion*dt*dt;a.z+=clamp(vz,-.10,.10)+az*motion*dt*dt;
+ }
+ }
+ for(let it=0;it<5;it++){
+ for(const b of bodies){let len=b.spacing*(.80+.20*b.p),bend=clamp(Math.abs(b.bend)+.18*Math.sin(time*1.3+b.phase),.05,1.15);
+ for(let i=1;i<b.n;i++)constrain(b.ns[i-1],b.ns[i],len,.54);
+ for(let i=2;i<b.n;i++)constrain(b.ns[i-2],b.ns[i],len*(1.96-.37*bend),.19);
+ }
+ const cell=2.9,grid=new Map(),key=(x,y,z)=>((x+32)*256+(y+16))*64+z+16;
+ for(const a of nodes){const ix=Math.floor(a.x/cell),iy=Math.floor(a.y/cell),iz=Math.floor(a.z/cell);
+ for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){const list=grid.get(key(ix+dx,iy+dy,iz+dz));if(list)for(const b of list)if(a.body!==b.body)collide(a,b,it===0);else if(Math.abs(a.j-b.j)>3){let min=(a.rad+b.rad)*.67;let dx=a.x-b.x,dy=a.y-b.y,dz=a.z-b.z,dist=Math.hypot(dx,dy,dz);if(dist<min&&dist>.001){const q=(min-dist)/dist*.18;a.x+=dx*q;a.y+=dy*q;a.z+=dz*q;b.x-=dx*q;b.y-=dy*q;b.z-=dz*q}}}
+ const k=key(ix,iy,iz);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(a);
+ }
+ for(const a of nodes)boundary(a,it===0);
+ }
+}
+const S=(x,e)=>Math.sign(x)*Math.pow(Math.abs(x),e),norm=(x,y,z)=>{let d=Math.hypot(x,y,z)||1;return [x/d,y/d,z/d]}, cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function sample(ns,t){let q=clamp(t,0,ns.length-1),i=Math.min(ns.length-2,Math.floor(q)),f=q-i,a=ns[Math.max(0,i-1)],b=ns[i],c=ns[i+1],d=ns[Math.min(ns.length-1,i+2)];return ['x','y','z'].map(k=>.5*((2*b[k])+(-a[k]+c[k])*f+(2*a[k]-5*b[k]+4*c[k]-d[k])*f*f+(-a[k]+3*b[k]-3*c[k]+d[k])*f*f*f))}
+const angles=Array.from({length:sides+1},(_,j)=>{let t=j===sides?0:j/sides*TAU;return [Math.cos(t),Math.sin(t),t]});
+function mesh(){
+ let off=0;
+ for(const b of bodies){
+ const start=off,r=b.r*b.p,ns=b.ns,single=b.n===1,e=1;
+ for(let i=0;i<=rings;i++){
+ let u=i/rings,center,T,U,B,rr=1,base=ns[0],next=base,mix=0,localX=0,capMask=1;
+ if(single){let th=Math.PI*(1-u);localX=Math.cos(th)*r*b.aspect;rr=Math.sin(th)*r*(b.kind==='pear'?1+.30*Math.cos(th):b.kind==='oval'?.86:1);capMask=Math.sin(th);T=norm(Math.cos(b.angle)*Math.cos(b.roll),Math.sin(b.angle)*Math.cos(b.roll),Math.sin(b.roll));U=norm(-Math.sin(b.angle),Math.cos(b.angle),0);B=cross(T,U);center=[base.x+T[0]*localX,base.y+T[1]*localX,base.z+T[2]*localX]}
+ else{const cap=.20;let t=clamp((u-cap)/(1-2*cap),0,1)*(b.n-1);center=sample(ns,t);let aa=sample(ns,t-.06),bb=sample(ns,t+.06);T=norm(bb[0]-aa[0],bb[1]-aa[1],bb[2]-aa[2]);U=norm(-T[1],T[0],0);if(Math.abs(T[2])>.98)U=norm(0,-T[2],T[1]);B=cross(T,U);base=ns[Math.floor(t)];next=ns[Math.min(ns.length-1,Math.floor(t)+1)];mix=t-Math.floor(t);rr=r*(.94+.11*Math.sin(t*1.7+b.phase)+.04*Math.cos(t*3.2+b.phase2));
+ if(u<cap){const a=(u/cap)*Math.PI/2;rr*=Math.sin(a);capMask=Math.sin(a);const h=-r*Math.cos(a);center=center.map((v,k)=>v+T[k]*h)}else if(u>1-cap){const a=(1-u)/cap*Math.PI/2;rr*=Math.sin(a);capMask=Math.sin(a);const h=r*Math.cos(a);center=center.map((v,k)=>v+T[k]*h)}}
+ const q=new Float32Array(6);for(let k=0;k<6;k++)q[k]=base.q[k]*(1-mix)+next.q[k]*mix;
+ const ring=base.ring*(1-mix)+next.ring*mix,wr=clamp(b.wrinkle+.16*(base.hit*(1-mix)+next.hit*mix),0,.95);
+ const localDents=base.dents.map(d=>[d,1-mix]);if(mix>.001)for(const d of next.dents)localDents.push([d,mix]);
+ const wrinkleAmp=wr*b.fold*capMask;
+ for(let j=0;j<=sides;j++){
+ const [co,si,phi]=angles[j],cx=co,sy=si;
+ let nx=U[0]*cx+B[0]*sy,ny=U[1]*cx+B[1]*sy,nz=U[2]*cx+B[2]*sy;
+ let dx=nx,dy=ny,dz=nz;if(single){dx=nx*rr+T[0]*localX;dy=ny*rr+T[1]*localX;dz=nz*rr+T[2]*localX;let d=Math.hypot(dx,dy,dz)||1;dx/=d;dy/=d;dz/=d}
+ const directionX=dx,directionY=dy,directionZ=dz;
+ const compression=q[0]*dx*dx+q[1]*dy*dy+q[2]*dz*dz+2*(q[3]*dx*dy+q[4]*dx*dz+q[5]*dy*dz);
+ let dent=0,lip=0;for(const [d,w] of localDents){if(Math.abs(d.a)<.003)continue;const dot=dx*d.x+dy*d.y+dz*d.z;const core=clamp((dot-.47)/.53,0,1),edge=clamp(1-Math.abs(dot-.53)*4.3,0,1);dent+=d.a*core*core*w;lip+=d.a*edge*edge*w*.30}
+ // Deflating membranes buckle into broad irregular folds; circumferential
+ // and longitudinal waves are periodic and fade smoothly at each pole.
+ const wave=6*phi+u*12+b.twist*Math.sin(u*TAU)+b.phase;
+ const secondary=9*phi-u*16+b.phase2;
+ const fold=-.25*wrinkleAmp*(.55+.45*Math.cos(u*TAU+b.phase2))*Math.pow(.5+.5*Math.cos(wave),2)+.09*wrinkleAmp*Math.sin(secondary)+.073*wrinkleAmp*Math.sin(3*phi+u*27+b.phase)+.044*clamp(Math.abs(dent)*3,0,1)*capMask*Math.sin(8*phi+u*18+b.phase);
+ const wobble=.025*capMask*Math.sin(time*4.5+b.phase+u*6)+ring*capMask*Math.cos(u*7+phi*2+b.phase);
+ const breathing=Math.min(.10,Math.abs(b.pv)*.9)*capMask*Math.sin(u*9+phi*2+b.phase2);
+ const deform=clamp(1-compression*.92-dent+lip+fold+wobble+breathing,.48,1.55);
+ let radius=rr*deform;
+ if(single){data[off]=base.x+(center[0]-base.x+nx*rr)*deform;data[off+1]=base.y+(center[1]-base.y+ny*rr)*deform;data[off+2]=base.z+(center[2]-base.z+nz*rr)*deform}
+ else{data[off]=center[0]+nx*radius;data[off+1]=center[1]+ny*radius;data[off+2]=center[2]+nz*radius}data[off+3]=directionX;data[off+4]=directionY;data[off+5]=directionZ;data[off+6]=b.col[0];data[off+7]=b.col[1];data[off+8]=b.col[2];off+=9;
+ }}
+ // Smooth surface normals derived from deformed geometry, including rounded edges.
+ for(let i=1;i<rings;i++)for(let j=0;j<=sides;j++){let a=start+(i*(sides+1)+j)*9,l=start+(i*(sides+1)+(j===0||j===sides?sides-1:j-1))*9,h=start+(i*(sides+1)+(j===sides?1:j+1))*9,lo=a-(sides+1)*9,hi=a+(sides+1)*9;let dx=data[hi]-data[lo],dy=data[hi+1]-data[lo+1],dz=data[hi+2]-data[lo+2],ex=data[h]-data[l],ey=data[h+1]-data[l+1],ez=data[h+2]-data[l+2];let xx=ey*dz-ez*dy,yy=ez*dx-ex*dz,zz=ex*dy-ey*dx,mag=Math.hypot(xx,yy,zz)||1;let sign=xx*data[a+3]+yy*data[a+4]+zz*data[a+5]<0?-1:1;data[a+3]=xx/mag*sign;data[a+4]=yy/mag*sign;data[a+5]=zz/mag*sign}
+ // Endcap normals use the adjacent ring average to avoid a visible pole seam.
+ for(const i of [0,rings]){let k=i===0?1:rings-1,xx=0,yy=0,zz=0;for(let j=0;j<sides;j++){let a=start+(k*(sides+1)+j)*9;xx+=data[a+3];yy+=data[a+4];zz+=data[a+5]}let d=Math.hypot(xx,yy,zz)||1;for(let j=0;j<=sides;j++){let a=start+(i*(sides+1)+j)*9;data[a+3]=xx/d;data[a+4]=yy/d;data[a+5]=zz/d}}
+ }
+ gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferSubData(gl.ARRAY_BUFFER,0,data.subarray(0,off));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);for(let k=0;k<bodies.length;k+=BATCH){for(const [loc,off] of attrs)gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,k*verts*36+off);gl.drawElements(gl.TRIANGLES,Math.min(BATCH,bodies.length-k)*rings*sides*6,gl.UNSIGNED_SHORT,0)}
+}
+function resizeLocal(){let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const scale=Math.min(devicePixelRatio||1,2,4096/w,1600/h);let ww=Math.max(1,Math.round(w*scale)),hh=Math.max(1,Math.round(h*scale));if(canvas.width!==ww||canvas.height!==hh){canvas.width=ww;canvas.height=hh;dirty=true}gl.viewport(0,0,ww,hh);const aspect=ww/hh,ideal=4096/1052;viewX=20*Math.max(1,aspect/ideal);viewY=20/ideal*Math.max(1,ideal/aspect);gl.uniform2f(extent,viewX,viewY);}
+window.resize=resizeLocal;new ResizeObserver(resizeLocal).observe(canvas);reset();for(let i=0;i<38;i++)simulate(1);resizeLocal();mesh();
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
+$('reset').onclick=()=>{reset();for(let i=0;i<28;i++)simulate(1);mesh()};$('count').oninput=()=>{$('countOut').value=$('count').value};$('count').onchange=$('reset').onclick;
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();paused=true;fail('Graphics context lost. Reload to restart the simulation.')});
+function tick(now){requestAnimationFrame(tick);let elapsed=Math.min(50,now-last);last=now;if(document.hidden){acc=0;return}resizeLocal();if(!paused){acc+=elapsed*(+$('speed').value);let steps=0;while(acc>=16.666&&steps<3){simulate(1);acc-=16.666;steps++}if(steps===3)acc=0;if((steps>0&&now-lastMesh>=1000/45-1)||dirty){mesh();dirty=false;lastMesh=now;frames++}}else if(dirty){mesh();dirty=false;frames++}if(now-stat>1000){$('status').textContent=bodies.length+' bodies · '+nodes.length+' particles · '+Math.round(frames*1000/(now-stat))+' render fps';frames=0;stat=now}}
+requestAnimationFrame(tick);
+}
+function resize(){if(typeof window.resize==='function'&&window.resize!==resize)window.resize()}
+</script></body></html>
