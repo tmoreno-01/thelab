@@ -1,8 +1,9 @@
 <!doctype html><meta charset="utf-8"><title>Rheon · loaded corner</title>
 <!-- Fixed Critical Mass v.45 geometry and seed. Count relative motion independently of translation. -->
 <pre id=status></pre><canvas width=96 height=48></canvas><script type=module>
-import Rheon from '../rheon/src/rheon.js';
-import {materials} from '../rheon/src/rheon-materials.js';
+import '../rheon-0.15.js?v=1';
+const {Rheon}=globalThis;
+import {materials} from '../rheon-materials-0.21.js?v=1';
 
 import {createRheonGPU} from '../rheon-webgpu-0.22.js?v=1';
 const status=document.querySelector('#status')
