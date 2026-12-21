@@ -1,0 +1,229 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nobody Lives Forever — LifeAfterLogic Lab</title><style>:root{color-scheme:dark;font-family:Arial,Helvetica,sans-serif;--paper:#0c0c0e;--ink:#eeece4;--muted:#90908b;--line:#303034}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}a{color:inherit;text-decoration:none}header{display:flex;justify-content:space-between;align-items:center;padding:18px clamp(16px,3vw,42px);border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.12em}header strong{font-size:19px;letter-spacing:-.8px}main{max-width:1920px;margin:auto;padding:clamp(12px,2.4vw,36px)}.head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:6px 0 14px;flex-wrap:wrap}.eyebrow,.status{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}h1{font-size:clamp(26px,3.8vw,48px);font-weight:500;letter-spacing:-.06em;margin:5px 0 0}.stage{position:relative;aspect-ratio:4/1;background:#09090b;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #202024}.stage canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block;touch-action:pan-y}.stage:fullscreen,.stage.expanded{width:100vw;height:100dvh;aspect-ratio:auto;border:0}.stage.expanded{position:fixed;inset:0;z-index:10}.locked{overflow:hidden}.full{position:absolute;bottom:8px;right:8px;opacity:.85}.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.actions{display:flex;gap:7px;flex-wrap:wrap}button,select,.version{font:inherit;font-size:12px;color:var(--ink);background:#161618;border:1px solid var(--line);min-height:44px;padding:9px 12px;cursor:pointer}button:hover,.version:hover{border-color:#eee}details{margin:14px 0 0}summary{cursor:pointer;font-size:12px;color:var(--muted);padding:10px 0}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;padding:12px 0 18px}.controls label{display:flex;flex-direction:column;gap:7px;font-size:11px;color:var(--muted)}.controls input{width:100%;accent-color:#e6e2d4}.controls select{width:100%}.controls output{color:var(--ink)}.description{max-width:620px;font-size:14px;color:#aaa9a2;line-height:1.6;margin:27px 0 48px}.versions{border-top:1px solid var(--line);padding:18px 0 0}.version{display:inline-flex;align-items:center;margin:5px 3px 5px 0}.version[aria-current=page]{background:var(--ink);color:var(--paper)}.note{font-size:11px;color:var(--muted);line-height:1.6;margin-top:10px}@media(max-width:620px){.full{min-height:32px;font-size:10px;padding:5px 8px;right:3px;bottom:3px}.head{align-items:start}.status{width:100%}.description{margin-bottom:25px}} .gesture-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.gesture-bar button{min-height:29px;padding:5px 9px;font-size:11px}.tracking-panel{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin:8px 0}.tracking-panel[hidden]{display:none}.camera-box{position:relative;width:min(100%,200px);aspect-ratio:4/3;background:#111;overflow:hidden}.camera-box video,.camera-box canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}.camera-box video{transform:scaleX(-1)}.camera-box video.unmirrored{transform:none}.tracking-info{display:grid;gap:4px;font-size:11px;color:#aaa}.tracking-info strong[data-active=true]{color:#39ff88}.stage canvas{touch-action:none;cursor:crosshair}.stage:fullscreen canvas,.stage.expanded canvas{cursor:none}.stage:fullscreen .full,.stage.expanded .full{opacity:0}.stage:fullscreen:hover .full,.stage.expanded:hover .full,.full:focus-visible{opacity:1}.head{margin:2px 0 8px}.bar{padding:5px 0}.bar button{min-height:29px;font-size:11px;padding:5px 9px}details{margin:6px 0}.controls label{min-width:0}.description{margin:15px 0 25px}</style><link rel="stylesheet" href="../../../interactive-screens/ui.css?v=2"></head><body class="screens-ui" data-artwork="nobody-lives-forever"><header><a href="../../../"><strong>LifeAfterLogic</strong></a><a href="../../../">BACK TO LAB</a></header><main><div class="head"><div><div class="eyebrow">V3-03 / REALTIME / GESTURE IMPRINTS</div><h1>Nobody Lives Forever</h1></div><div class="status" id="status">Polyphony / 000</div></div><div class="stage" id="stage"><canvas id="art" width="640" height="160" aria-label="Recursive angular phase interference"></canvas><button class="full" id="full">Fullscreen</button></div><div class="bar"><div class="actions"><button id="pause">Pause</button><button id="restart">New world</button><button id="phase">Trigger event</button></div><div class="status" id="detail"></div></div><div class="gesture-bar"><button id="cam">Enable hand tracking</button><button id="mirror" aria-pressed="true">Mirror: on</button><button id="clearGesture">Clear imprints</button><span class="status" id="gestureStatus" aria-live="polite">Sweep to weave, hold or pinch to fold, turn to fracture. Mouse, touch or two hands.</span></div><section id="trackingPanel" class="tracking-panel" hidden><div class="camera-box" id="cameraBox"><video id="camera" autoplay playsinline muted></video><canvas id="landmarks" aria-label="Hand landmarks"></canvas></div><div class="tracking-info"><strong id="trackingState" data-active="false">Camera starting</strong><span id="trackingStats">Waiting for frames</span><span>Camera processed locally; preview remains outside fullscreen.</span></div></section><details open><summary>Controls / interaction</summary><div class="controls"><section class="control-group"><div class="control-grid"><label>Speed <output id="speedOut">1.0×</output><input id="speed" type="range" min=".25" max="3" step=".25" value="1"></label><label>Excitation <output id="densityOut">100%</output><input id="density" type="range" min=".5" max="2.5" step=".05" value="1"></label><label>Palette<select id="palette"><option value="0">Ultramarine / vermilion</option><option value="1">Petrol / magenta</option><option value="2">Paper / ink</option><option value="3">Violet / oxide</option><option value="4">Mineral / flame</option></select></label><label>Event<select id="regime"><option value="-1">Evolving</option><option value="0">Polyphony</option><option value="1">Phase inversion</option><option value="2">Frequency fracture</option><option value="3">Interference lock</option><option value="4">Recursive folding</option><option value="5">Ancestral resonance</option><option value="6">Chromatic exchange</option><option value="7">Counterpoint</option></select></label><label>Gesture mode<select id="interaction"><option value="0">Adaptive — sweep / pinch / turn</option><option value="1">Directional shuttle</option><option value="2">Braided counterflow</option><option value="3">Compression fold</option><option value="4">Phase fracture</option><option value="5">Temporal relay</option></select></label><label>Interaction strength <output id="strengthOut">2.0×</output><input id="strength" type="range" min="0" max="10" step=".1" value="2"></label><label>Hand / cursor reach<input id="reach" type="range" min=".4" max="3" step=".1" value="1"></label><label>Imprint memory<input id="memory" type="range" min=".4" max="3" step=".1" value="1.5"></label></div></section></div></details><p class="description">Seven independently evolving integer-distance sources produce interacting angular phase fronts. Their interference shapes broad chromatic masses and fine recursive engravings. A second-order wave lattice retains disturbances; local reversible pixel exchanges respond to phase strain, and neighbouring oscillators exchange phase and momentum. A slower phase-memory field couples present and past. No pre-rendered objects or rectangular image translation. Research: <a href="https://www.artblocks.io/articles/in-conversation-with-kim-asendorf-on-cargo">Asendorf's feedback</a>, <a href="https://dmtcs.episciences.org/en/articles/2297">reversible block automata</a>, <a href="https://dam.org/museum/artists_ui/artists/molnar-vera/">Molnár's geometric disruptions</a>, <a href="https://peiyinglin.net/page?p=fibergenesis">Fiber Genesis</a> and <a href="https://emohr.com/www_liquid/algor.html">Mohr's algorithmic modulations</a>. Original implementation. Gesture imprints transmit local movement rules to neighbouring cells and selectively reuse previous image frames, inspired by <a href="../../../reset/versions/v.06/03.html">RESET v6-03</a> and <a href="https://asdf.kim/works/cargo/">Cargo</a>. The original v3-02 engine remains intact beneath the interaction layer.</p><section class="versions"><div class="eyebrow">Playable versions</div><a class="version" href="../v.01/">v.01</a> <a class="version" href="../v.02/">v.02</a> <a class="version" href="../v.03/">v.03</a> <a class="version" href="../v.04/">v.04</a> <a class="version" href="../v2-01/">v2-01</a> <a class="version" href="../v2-02/">v2-02</a> <a class="version" href="../v2-03/">v2-03</a> <a class="version" href="../v2-04/">v2-04</a> <a class="version" href="../v2-05/">v2-05</a> <a class="version" href="../v2-06/">v2-06</a> <a class="version" href="../v2-07/">v2-07</a> <a class="version" href="../v2-08/">v2-08</a> <a class="version" href="../v2-09/">v2-09</a> <a class="version" href="../v2-10/">v2-10</a> <a class="version" href="../v2-11/">v2-11</a> <a class="version" href="../v3-01/">v3-01</a> <a class="version" href="../v3-02/">v3-02</a> <a class="version" aria-current="page" href="../v3-03/">v3-03 · Selected</a> <a class="version" href="../v3-04/">v3-04</a> <a class="version" href="../v3-08/">v3-08</a> <a class="version" href="../v3-09/">v3-09</a> <a class="version" href="../v3-10/">v3-10</a> <a class="version" href="../v3-11/">v3-11</a> <a class="version" href="../v3-12/">v3-12</a> <a class="version" href="../v3-13/">v3-13</a> <a class="version" href="../v3-14/">v3-14</a> <a class="version" href="../v3-15/">v3-15</a> <a class="version" href="../v3-16/">v3-16</a> <a class="version" href="../v3-17/">v3-17</a> <a class="version" href="../v3-18/">v3-18</a> <a class="version" href="../v3-19/">v3-19</a> <a class="version" href="../v3-20/">v3-20</a> <a class="version" href="../v3-21/">v3-21</a> <a class="version" href="../v3-22/">v3-22</a> <a class="version" href="../v3-23/">v3-23</a> <a class="version" href="../v3-24/">v3-24</a> <a class="version" href="../v3-25/">v3-25</a> <a class="version" href="../v3-26/">v3-26</a> <a class="version" href="../v3-27/">v3-27</a> <a class="version" href="../v3-28/">v3-28</a><div class="note">v.01–v.04 — population studies. v2-01 — anatomy. v2-02 — transport. v2-03 — partitions. v2-04 — curved fields. v2-05 — interlock. v2-06 — image transport. v2-07 — structural rewriting. v2-08 — pigment routing. v2-09 — cellular fabric. v2-10 — material ecology. v2-11 — wave choreography. v3-01 — black ecology: material avalanches, local inheritance and travelling reactions. v3-02 — interference lithography. v3-03 — gesture imprints, feedback and two-hand tracking. v3-04 — adaptive lattice, territorial inheritance and four feedback grammars. v3-08 — slow inheritance, coupled wakes, refractory territories and engraved material. v3-09 — altered states, reaction-diffusion, four chromatic materials and an independent interaction clock. v3-10 — event ecology, adaptive gestures, impulse fronts, fracture and controlled recovery. v3-11 — resonant order, whole-field pressure, delayed echoes and compositional hierarchy. v3-12 — material memory, elastic phase rewriting and multiscale pigment exchange. v3-13 — recurrent fabric, competing currents, nested registers and adaptive feedback. v3-14 — polyphonic feedback. v3-15 — coherent currents. v3-16 — angular fabric. v3-17 — latent monochrome register. v3-18 — full-frame registers. v3-19 — connected registers. v3-20 — structural inheritance. v3-21 — symbiotic registers. v3-22 — reciprocal structures. v3-23 — broken courses. v3-24 — fine register. v3-25 — counterphase and nested repeats. v3-26 — shared apertures and adjustable small sections. v3-27 — interlocking edges, varied motion and a wider range of section sizes. v3-28 — Renamed Aftergrid for the shifting traces of interlocking forms.</div></section></main><script>function engine(seed){
+ const W=640,H=160,C=160,R=40,N=C*R,P=W*H,cl=(x,a,b)=>x<a?a:x>b?b:x,mod=(x,n)=>((x%n)+n)%n;let rs=seed>>>0;const rnd=()=>{rs=(Math.imul(rs,1664525)+1013904223)>>>0;return rs/4294967296},ri=n=>Math.floor(rnd()*n);
+ const palettes=[["#111220","#29263e","#494564","#827e9c","#d9d2ba","#f7eacc","#fff6e1","#263fbb","#3757f3","#ed4329","#ff7641","#e4f755"],["#130c1b","#352040","#69405b","#a66d86","#dfb7aa","#f5d5b9","#fff0d7","#007d83","#00d9ce","#d51c69","#ff68a9","#e8f45a"],["#eae5d6","#d0c8b6","#aaa48d","#817b72","#484848","#282a2c","#111315","#0d438e","#2e6ddd","#c1271f","#e75b26","#637e0e"],["#100e10","#282222","#484144","#80746f","#b7ab92","#ead6ad","#ffedce","#683c9a","#b176f1","#de3d2e","#ff9d36","#cfff4b"],["#0c1720","#152d39","#36505a","#64828b","#a3c0bd","#d8e5cf","#f7f6d9","#a53c19","#ff7c36","#b62c51","#ec6888","#9fe5fe"]].map(p=>p.map(c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]));
+ // Phase sources are moving control singularities, not rendered entities.
+ // The whole surface is solved as interacting integer-distance fields.
+ let sources=[],pulses=[],history=[],tick=0,epoch=0,palette=0,drive=1,mode=0,nextEvent=160,changes=0,swaps=0,collisions=0,folds=0,changed=0,active=0,phase=0;
+ const names=["Polyphony","Phase inversion","Frequency fracture","Interference lock","Recursive folding","Ancestral resonance","Chromatic exchange","Counterpoint"];
+ const a=new Int16Array(N),b=new Int16Array(N),memory=new Int16Array(N),wave=new Int16Array(N),wavePrev=new Int16Array(N),waveNext=new Int16Array(N),scar=new Uint8Array(N),code=new Uint8Array(N),state=new Uint8Array(N),stateNext=new Uint8Array(N),screen=new Uint8Array(P),last=new Uint8Array(P),words=new Uint32Array(12);
+ const fieldX=new Int16Array(C),fieldY=new Int16Array(R),rowA=new Int16Array(C),rowB=new Int16Array(C),colA=new Int16Array(R),colB=new Int16Array(R);
+ const pigment=new Uint8Array(P),permutation=new Uint8Array(P),tension=new Uint8Array(N),dxTable=new Int16Array(7*C),dyTable=new Int16Array(7*R),freqTable=new Int16Array(7),kindTable=new Uint8Array(7),weightTable=new Int16Array(7);let couplings=0,stitches=0;let goal=null;
+ let gene={grain:3+ri(5),pitch:8+ri(6),scale:13+ri(10),offset:ri(128),twist:ri(4),color:ri(2)};
+ function mk(j){let x=11+j*(C-22)/6+ri(13)-6,y=5+ri(R-10);return{x,y,ox:x,oy:y,vx:(ri(2)?1:-1)*(1+ri(3))*.115,vy:(ri(2)?1:-1)*(1+ri(3))*.095,phase:ri(100),freq:9+ri(15),weight:ri(13)-6,kind:ri(3),dir:j&1}}
+ for(let j=0;j<7;j++)sources.push(mk(j));for(let i=0;i<P;i++)pigment[i]=((i%W)^((i/W)|0))&3;
+ function pulse(x,y,k=0,strength=1){if(pulses.length>=8)pulses.shift();pulses.push({x:cl(x|0,0,C-1),y:cl(y|0,0,R-1),age:0,k,amp:cl(strength,.3,3),dir:ri(2)});}
+ function transition(n=-1){history.push({gene:{...gene},sources:sources.map(s=>({...s})),field:memory.slice()});if(history.length>7)history.shift();epoch++;mode=n<0?(mode+1+ri(7))%8:n;nextEvent=tick+145+ri(170);
+ if(mode===5&&history.length>2){let h=history[ri(history.length-1)];gene={...h.gene};memory.set(h.field);for(let j=0;j<sources.length;j++){sources[j].ox=h.sources[j].x;sources[j].oy=h.sources[j].y;sources[j].freq=h.sources[j].freq;}}
+ else{if(mode===1)gene.color^=1;if(mode===2)goal={pitch:7+ri(10),scale:gene.scale};if(mode===3)gene.grain=2+ri(6);if(mode===4){gene.twist=(gene.twist+1)%4;goal={pitch:gene.pitch,scale:11+ri(17)}}if(mode===6)gene.color^=1;if(mode===7)goal={pitch:gene.pitch,scale:11+ri(17)};for(let j=0;j<sources.length;j++){let s=sources[j];if((j+epoch)%3===0){s.vx=-s.vx;s.vy=-s.vy;s.freq=9+ri(17);s.ox=cl(s.x+ri(31)-15,7,C-8);s.oy=cl(s.y+ri(15)-7,6,R-7)}}}
+ for(let j=0;j<2;j++){let s=sources[ri(sources.length)];pulse(s.x,s.y,mode%4,.8+drive*.3)}
+ }
+ function stepWave(){// second-order damped wave lattice with directional pulse injection.
+ for(let y=0;y<R;y++)for(let x=0;x<C;x++){let i=y*C+x,l=x?i-1:i,r=x<C-1?i+1:i,u=y?i-C:i,d=y<R-1?i+C:i,v=wave[i],lap=wave[l]+wave[r]+wave[u]+wave[d]-4*v;waveNext[i]=cl(((v*2-wavePrev[i])+(lap>>2))*0.974|0,-96,96);}
+ for(let p of pulses){let radius=p.age;for(let y=Math.max(0,p.y-radius-3);y<Math.min(R,p.y+radius+4);y++){let dy=Math.abs(y-p.y),dx=radius-dy;if(dx<0)continue;for(let x of [p.x-dx,p.x+dx])if(x>=0&&x<C){let i=y*C+x;waveNext[i]=cl(waveNext[i]+((p.k&1)?-1:1)*(p.age<20?7:3)*p.amp,-96,96);if(p.k===2||p.k===3)scar[i]=90;}}p.age++}
+ pulses=pulses.filter(p=>p.age<90);wavePrev.set(wave);wave.set(waveNext);
+ }
+ function geometry(){
+ // Emitter positions move slowly and continuously. Their relative phases,
+ // distance metrics and frequencies interact to create moving singularities.
+ if(goal&&tick%11===0){gene.pitch+=Math.sign(goal.pitch-gene.pitch);gene.scale+=Math.sign(goal.scale-gene.scale);if(gene.pitch===goal.pitch&&gene.scale===goal.scale)goal=null;}
+ for(let j=0;j<sources.length;j++){let s=sources[j];s.x+=s.vx*.65+(s.ox-s.x)*.004;s.y+=s.vy*.65+(s.oy-s.y)*.004;if(s.x<9||s.x>C-10){s.x=cl(s.x,9,C-10);s.vx=-s.vx}if(s.y<7||s.y>R-8){s.y=cl(s.y,7,R-8);s.vy=-s.vy}s.phase+=.24+(j%3)*.095;let p=wave[cl(s.y|0,0,R-1)*C+cl(s.x|0,0,C-1)];s.phase+=p*.0015;}
+ // Oscillator entrainment and repulsion. Nearby emitters exchange phase and momentum; pressure feeds back into the next geometry.
+ for(let j=0;j<7;j++)for(let k=j+1;k<7;k++){let A=sources[j],B=sources[k],d=Math.abs(A.x-B.x)+Math.abs(A.y-B.y);if(d<29){let force=(29-d)*.00023,sign=A.x<B.x?-1:1;A.vx=cl(A.vx+sign*force,-.36,.36);B.vx=cl(B.vx-sign*force,-.36,.36);let diff=mod(B.phase-A.phase+24,48)-24;let q=diff*.006;A.phase+=q;B.phase-=q;couplings++;if(d<10&&tick%32===0)pulse((A.x+B.x)/2,(A.y+B.y)/2,2,.6)}}
+ // Two nonperiodic, orthogonal fold tapes. Their state changes in place
+ // under wave pressure. The coordinates remain integer and crisp.
+ for(let x=0;x<C;x++){let t=(x+gene.offset+(tick>>5));fieldX[x]=(((t>>4)^(t>>6))&3)*2;rowA[x]=x+fieldX[x];rowB[x]=x-fieldX[x]}
+ for(let y=0;y<R;y++){let t=y+(tick>>6)+gene.offset;fieldY[y]=(((t>>3)^(t>>5))&3)*2;colA[y]=y+fieldY[y];colB[y]=y-fieldY[y]}
+ let sp=sources.map(s=>Math.floor(s.phase));for(let j=0;j<7;j++){let s=sources[j],sx=Math.round(s.x),sy=Math.round(s.y);freqTable[j]=s.freq;kindTable[j]=s.kind;weightTable[j]=s.weight;for(let x=0;x<C;x++)dxTable[j*C+x]=Math.abs((j&1?rowA[x]:rowB[x])-sx);for(let y=0;y<R;y++)dyTable[j*R+y]=Math.abs((j&1?colB[y]:colA[y])-sy);}
+ for(let y=0;y<R;y++)for(let x=0;x<C;x++){let i=y*C+x,near=999,far=999,who=0,fwho=1,A=0,B=0;let w=wave[i]>>4;
+ for(let j=0;j<7;j++){let dx=dxTable[j*C+x],dy=dyTable[j*R+y],kind=kindTable[j],freq=freqTable[j],d=kind===0?Math.max(dx,dy*2):kind===1?Math.max(dx*1.4,dy):Math.max(dx,dy)+Math.min(dx,dy)*.25;d=(d+weightTable[j])|0;
+ if(d<near){far=near;fwho=who;near=d;who=j}else if(d<far){far=d;fwho=j}
+ let q=mod(d+sp[j]+w,freq*2);let v=q<freq?q:freq*2-q;if(j&1)B+=v;else A+=v;
+ }
+ let q=(near+sp[who]+w),v=(far+sp[fwho]-w),cross=A-B;
+ // The two nearest phase fronts meet along moving, angular separatrices.
+ // Interference between all seven sources controls the internal pattern.
+ a[i]=q;b[i]=v;code[i]=who;let drift=cl(cross,-90,90);memory[i]=((memory[i]*7+drift)>>3);if(Math.abs(q-v)<3){collisions++;tension[i]=Math.min(255,tension[i]+7)}else if(tension[i])tension[i]--;if(scar[i])scar[i]--;
+ let g=mod(q+v+(memory[i]>>1),gene.scale*2);
+ let desired=g<gene.scale?1:0;let old=state[i];if(old!==desired&&((x+y+tick)&3)!==0)stateNext[i]=desired;else stateNext[i]=old;
+ }state.set(stateNext);
+ }
+ function shuttle(){// Local alternating 2×2 reversible permutations, selected by phase strain.
+ let off=tick&1;for(let y=off;y<H-1;y+=2)for(let x=off;x<W-1;x+=2){let c=(y>>2)*C+(x>>2);if(tension[c]<30&&scar[c]<45)continue;let i=y*W+x,j=i+1,k=i+W,l=k+1,a=pigment[i];if(state[c]){pigment[i]=pigment[k];pigment[k]=pigment[l];pigment[l]=pigment[j];pigment[j]=a}else{pigment[i]=pigment[j];pigment[j]=pigment[l];pigment[l]=pigment[k];pigment[k]=a}stitches++;}}
+ function raster(){last.set(screen);changed=0;active=0;
+ // The geometry is resolved at a coarser lattice; its material is engraved
+ // at individual display-pixel precision. A global hierarchy alternates
+ // large ink masses, counterforms, nested line-work and optical registers.
+ for(let y=0;y<R;y++)for(let x=0;x<C;x++){let i=y*C+x,aa=a[i],bb=b[i],d=Math.abs(aa-bb),v=memory[i],w=wave[i],j=code[i],pitch=gene.pitch,scale=gene.scale;
+ let sum=aa+bb+(v>>2),band=mod(sum,scale*4),ridge=mod(aa-bb+(v>>3),pitch*2),p=mod(aa+(v>>3),pitch*4),q=mod(bb-(v>>3),pitch*3);
+ let family=(j+gene.twist+(band>scale*2?1:0))%5,base=j%2===gene.color?7:9,bright=base+1;
+ if(mode===6){base=base===7?9:7;bright=base+1}
+ // Large-scale interference has deliberately quiet plateaux. Borders are
+ // drawn as stepped isolines, not filled with random glitches.
+ let blank=band>=scale*3+Math.floor(scale*.25)&&ridge>pitch/2&&d>3;
+ let stage=band<scale?0:band<scale*2?1:band<scale*3?2:3,edge=(band===0||band===scale||band===scale*2||band===scale*3);
+ let X=x*4,Y=y*4,grain=gene.grain,reg=(aa+bb)>>2;
+ for(let yy=0;yy<4;yy++)for(let xx=0;xx<4;xx++){let u=X+xx,vv=Y+yy,k=vv*W+u,z=0;
+ if(!blank){
+ if(d===0)z=6;
+ else if(stage===0){z=base;if(edge||(ridge<=1&&(p<pitch*2)))z=6;else if(p<2&&((vv&3)<2))z=bright;}
+ else if(stage===1){
+ if(family===0){z=q<pitch*2?6:0;if(p<2)z=base;if((vv&7)===7&&q<pitch*2)z=0}
+ else if(family===1){z=p<pitch*2?6:base;if((u&7)<2&&q<pitch)z=0}
+ else if(family===2){z=q<pitch?base:6;if((u&3)===3)z=0}
+ else if(family===3){z=p<pitch?base:0;if((vv&7)<2)z=6}
+ else {z=(q<pitch*2&&p<pitch*3)?6:0;if((u&7)<2&&q<pitch)z=base}
+ }else if(stage===2){
+ let coarse=((u>>grain)^(vv>>grain)^(aa>>2)^(bb>>3))&3;
+ if(ridge<=1)z=6;
+ else if(coarse===0)z=(u&3)===0?6:0;
+ else if(coarse===1)z=(vv&7)<2?6:0;
+ else if(coarse===2)z=p<pitch*2?base:0;
+ else z=(q<pitch&&((u>>2)^(vv>>2))&1)?6:0;
+ }else if(ridge<=1)z=6;else if((q<=1||p<=1)&&(u&7)<5)z=base;
+ if(tension[i]>55&&stage===2&&z===0&&pigment[k]===3&&state[i]&&(u&3)===0)z=4;
+ if(scar[i]>40&&Math.abs(w)>12&&z>0&&((u&7)<4))z=11;
+ else if(Math.abs(w)>40&&z===base)z=bright;
+ }
+ screen[k]=z;changed+=z!==last[k];active+=z>0;
+ }}changes+=changed;
+ }
+ function step(){tick++;if(tick>=nextEvent)transition();if(tick%Math.max(15,Math.round(75/drive))===0){let s=sources[ri(7)];pulse(s.x,s.y,ri(4),drive)}stepWave();geometry();shuttle();raster();}
+ function nudge(x,y,k=1,strength=1){let xx=x/4,yy=y/4;pulse(xx,yy,k%4,strength);let n=sources.reduce((a,s,i)=>Math.abs(s.x-xx)+Math.abs(s.y-yy)<Math.abs(sources[a].x-xx)+Math.abs(sources[a].y-yy)?i:a,0);let s=sources[n];s.ox=cl(xx,8,C-9);s.oy=cl(yy,6,R-7);if(k===0)s.vx=-s.vx;if(k===2)s.freq=8+ri(17);if(k===3){s.phase+=15;gene.twist=(gene.twist+1)%4}if(k===4){s.vy=-s.vy;s.phase+=8}if(k===5&&history.length){memory.set(history[history.length-1].field)}}
+ function render(out){let p=palettes[palette],b=new Uint8Array(words.buffer);for(let i=0;i<12;i++){b[i*4]=p[i][0];b[i*4+1]=p[i][1];b[i*4+2]=p[i][2];b[i*4+3]=255}let dest=new Uint32Array(out.buffer,out.byteOffset,P);for(let i=0;i<P;i++)dest[i]=words[screen[i]]}
+ geometry();raster();return {W,H,screen,step,render,nudge,transition,setPalette(n){palette=cl(n|0,0,4)},setDensity(n){drive=cl(+n,.5,2.5)},get palette(){return palettes[palette]},get stats(){return{tick,epoch,mode:names[mode],active:active/P,events:pulses.length,topples:collisions,reactions:changes,changed:changed/P,couplings,stitches}}}
+}
+
+function interactiveEngine(seed){
+ const base=engine(seed),W=base.W,H=base.H,C=W/4,R=H/4,N=C*R,P=W*H,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const output=base.screen.slice(),prev=output.slice(),older=output.slice(),history=Array.from({length:5},()=>output.slice()),words=new Uint32Array(12),intensity=new Float32Array(N),next=new Float32Array(N),vx=new Float32Array(N),vy=new Float32Array(N),kind=new Uint8Array(N),dir=new Uint8Array(N),born=new Uint32Array(N),phase=new Uint8Array(N),charge=new Float32Array(N);
+ let tick=0,points=[],strength=2,reach=1,hold=1,selected=0,changed=0,affected=0,transfers=0,feedback=0,historyIndex=0;
+ function gesture(p,s,r,m,k){points=p;strength=cl(s,0,10);reach=cl(r,.4,3);hold=cl(m,.4,3);selected=cl(k|0,0,5)}
+ function deposit(p){
+  const X=cl(p.x,0,1)*C,Y=cl(p.y,0,1)*R,rad=cl((5+4*(p.r||1))*reach,3,28),power=cl(p.power||1,.2,2),grip=cl(p.grip||0,0,1),dx=cl(p.vx||0,-6,6),dy=cl(p.vy||0,-6,6),vel=Math.hypot(dx,dy),k=selected===0?(grip>.62?3:Math.abs(p.turn||0)>.4?4:vel>2?1:2):selected;
+  const heading=Math.abs(dx)>Math.abs(dy)?(dx<0?2:0):(dy<0?3:1);
+  for(let y=Math.max(0,Math.floor(Y-rad));y<Math.min(R,Math.ceil(Y+rad));y++)for(let x=Math.max(0,Math.floor(X-rad));x<Math.min(C,Math.ceil(X+rad));x++){
+   let distance=Math.max(Math.abs(x-X),Math.abs(y-Y))+.22*Math.min(Math.abs(x-X),Math.abs(y-Y));if(distance>=rad)continue;
+   let i=y*C+x,w=(1-distance/rad);w=w*w;let a=cl(w*strength*power*.22,0,1);if(a<.008)continue;
+   intensity[i]=Math.min(1,Math.max(intensity[i],a*.8)+a*.17);charge[i]=Math.min(1,charge[i]+a*(.10+grip*.25));
+   if(a>.07){kind[i]=k;dir[i]=heading;born[i]=tick;vx[i]=cl(vx[i]*.7+dx*.3,-6,6);vy[i]=cl(vy[i]*.7+dy*.3,-6,6);}
+  }
+ }
+ function step(){
+  tick++;base.step();prev.set(output);if(tick%12===0){historyIndex=(historyIndex+1)%history.length;history[historyIndex].set(prev)}
+  for(let p of points)deposit(p);
+  // Inherited movement fronts: high-energy cells transmit their local movement
+  // vocabulary only to adjacent cells. Direction, age and charge persist.
+  for(let y=0;y<R;y++)for(let x=0;x<C;x++){
+   let i=y*C+x,a=intensity[i],best=-1,b=0;
+   if(x&&intensity[i-1]>b){b=intensity[i-1];best=i-1}
+   if(x<C-1&&intensity[i+1]>b){b=intensity[i+1];best=i+1}
+   if(y&&intensity[i-C]>b){b=intensity[i-C];best=i-C}
+   if(y<R-1&&intensity[i+C]>b){b=intensity[i+C];best=i+C}
+   let decay=1-.035/hold;next[i]=a*decay;
+   if(best>=0&&b>a+.15&&b>.23&&((tick+x+y)%3===0)){let f=b*(.81+.035*Math.min(hold,3));if(f>next[i]){next[i]=f;kind[i]=kind[best];dir[i]=dir[best];born[i]=tick;vx[i]=vx[best]*.86;vy[i]=vy[best]*.86;transfers++}}
+   if(next[i]<.018)next[i]=0;charge[i]*=.94;vx[i]*=.98;vy[i]*=.98;phase[i]=(phase[i]+1+(charge[i]>.25?1:0))&63;
+  }
+  intensity.set(next);affected=0;changed=0;output.set(base.screen);
+  for(let y=0;y<R;y++)for(let x=0;x<C;x++){
+   let i=y*C+x,a=intensity[i],k=kind[i],d=dir[i],age=tick-born[i],amp=Math.ceil(a*13),p=phase[i],horizontal=(d&1)===0,sign=d<2?1:-1,c=charge[i];
+   if(a<=.018)continue;affected++;
+   for(let yy=0;yy<4;yy++)for(let xx=0;xx<4;xx++){
+    let X=x*4+xx,Y=y*4+yy,j=Y*W+X,v=base.screen[j],z=v;
+    if(a>.018){
+      let u=horizontal?X:Y,t=horizontal?Y:X,offset=0,sx=X,sy=Y;
+      const lane=(t>>2)&3,parity=(lane&1)?-1:1,beat=(p+(t>>1))&15;
+      if(k===1){ // Directional shuttle: alternate lanes transport the previous frame.
+       offset=sign*parity*Math.max(1,Math.round(a*(2+Math.min(8,Math.abs(horizontal?vx[i]:vy[i])*2))+c*4));
+       if(horizontal)sx-=offset;else sy-=offset;
+       if((t&7)<2&&beat<11){if(horizontal)sy+=sign;else sx+=sign}
+      }else if(k===2){ // Braided counterflows: mutually opposed fine channels.
+       offset=parity*Math.max(1,Math.round(a*(2+beat/4)));
+       if(horizontal){sx-=offset;sy+=((X>>3)&1)?1:-1}else{sy-=offset;sx+=((Y>>3)&1)?1:-1}
+      }else if(k===3){ // Pinch: fold pixels toward alternating local creases, then release.
+       let f=(u&15)-8,shift=Math.sign(f)*Math.min(Math.abs(f),Math.round(a*(2+c*6)));
+       if(horizontal)sx-=shift;else sy-=shift;
+       if((t&3)===0){sx+=horizontal?0:Math.round(a*3);sy+=horizontal?Math.round(a*3):0}
+      }else if(k===4){ // Turning gesture: diagonal stepped fracture with reverse phase.
+       let f=((t>>2)+(p>>2))&7,off=Math.round((f-3)*a*2);
+       if(horizontal){sx+=off;sy+=sign*Math.round(a*3)}else{sy+=off;sx+=sign*Math.round(a*3)}
+      }else if(k===5){ // Time relay: rethread an older image, not a generated overlay.
+       if(horizontal)sx-=sign*Math.round(a*4);else sy-=sign*Math.round(a*4);
+      }
+      sx=cl(sx|0,0,W-1);sy=cl(sy|0,0,H-1);
+      const from=sy*W+sx,cut=((X&3)+((Y&3)<<2)), threshold=Math.round(a*15);
+      // Deterministic ordered selection retains native sharpness and prevents
+      // the entire work becoming an uncontrolled feedback smear.
+      const bayer=((cut&1)<<3)|((cut&2)<<1)|((cut&4)>>1)|((cut&8)>>3);
+      if(bayer<=threshold){
+       if(k===5)z=history[(historyIndex+1+((p>>4)&1))%history.length][from];
+       else z=prev[from];
+       if(k===3&&c>.35&&(t&7)===0&&z!==0)z=6;
+       if(k===4&&a>.52&&((u+p)&15)<2&&z!==0)z=z===7||z===8?9:z===9||z===10?7:6;
+       if(k===2&&a>.6&&((t+p)&15)===0&&z!==0)z=6;
+       feedback++;
+      }
+      // Native pigment re-enters along staggered seams and on recovery.
+      if(((u+p)&31)===0||a<.045)z=v;
+    }
+    output[j]=z;
+   }
+  }
+  for(let i=0;i<P;i++)changed+=output[i]!==prev[i];
+ }
+ function render(out){let p=base.palette,b=new Uint8Array(words.buffer);for(let i=0;i<12;i++){b[i*4]=p[i][0];b[i*4+1]=p[i][1];b[i*4+2]=p[i][2];b[i*4+3]=255}let dst=new Uint32Array(out.buffer,out.byteOffset,P);for(let i=0;i<P;i++)dst[i]=words[output[i]]}
+ function clear(){intensity.fill(0);next.fill(0);charge.fill(0);vx.fill(0);vy.fill(0);points=[];output.set(base.screen);prev.set(output);for(let h of history)h.set(output)}
+ return {W,H,screen:output,step,render,gesture,clear,transition:base.transition,setDensity:base.setDensity,setPalette:base.setPalette,get palette(){return base.palette},get stats(){return{...base.stats,gestureCoverage:affected/N,gestureTransfers:transfers,feedback,changed:changed/P}}}
+}
+(function runtime(){
+ const $=id=>document.getElementById(id),canvas=$("art"),stage=$("stage"),ctx=canvas.getContext("2d",{alpha:false}),img=ctx.createImageData(640,160);
+ const video=$('camera'),now=()=>performance.now(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));function say(s){$('gestureStatus').textContent=s}
+ let sim=interactiveEngine(Math.random()*4294967296),paused=false,visible=true,dirty=true,last=0,acc=0,speed=1,previousPointer=0,reportTime=0;
+ function apply(){sim.setDensity(+$("density").value);sim.setPalette(+$("palette").value)}
+ function draw(){sim.render(img.data);ctx.putImageData(img,0,0)}
+ function report(){let s=sim.stats;$("status").textContent=s.mode+" / "+String(s.epoch).padStart(3,"0");$("detail").textContent=`${Math.round(s.active*100)}% material · ${s.topples.toLocaleString("en-GB")} phase intersections · ${s.reactions.toLocaleString("en-GB")} pixel transitions · ${Math.round(s.gestureCoverage*100)}% gesture field`;}
+ function inputPoints(stamp){let p=(tracking&&stamp-lastHands<280?handsPoints:[]).slice();if(mouse&&(pointerHeld||stamp-mouse.time<380))p.push(mouse);return p.map(q=>({x:clamp(q.x/30+.5,0,1),y:clamp(.5-q.z/10,0,1),vx:q.vx*Math.exp(-Math.max(0,stamp-q.time)/170),vy:-q.vz*Math.exp(-Math.max(0,stamp-q.time)/170),turn:q.turn*Math.exp(-Math.max(0,stamp-q.time)/190),r:q.r,power:q.power,grip:q.grip}));}
+ function frame(now){requestAnimationFrame(frame);let dt=Math.min(75,now-(last||now));last=now;if(!paused&&visible&&!document.hidden){acc=Math.min(100,acc+dt*speed);let n=0;while(acc>=33.333&&n<1){sim.gesture(inputPoints(now),+$('strength').value,+$('reach').value,+$('memory').value,+$('interaction').value);sim.step();acc-=33.333;n++}if(n||dirty){draw();dirty=false}}else if(dirty){draw();dirty=false}if(now-reportTime>350){report();reportTime=now}}
+ $("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"Play":"Pause";acc=0};
+ $("restart").onclick=()=>{sim=interactiveEngine(Math.random()*4294967296);apply();acc=0;dirty=true;report()};
+ $("phase").onclick=()=>{sim.transition(+$("regime").value);dirty=true;report()};
+ $("speed").oninput=()=>{speed=+$("speed").value;$("speedOut").textContent=speed.toFixed(1)+"×"};
+ $("density").oninput=()=>{apply();$("densityOut").textContent=Math.round(+$("density").value*100)+"%"};
+ $("strength").oninput=()=>{$("strengthOut").textContent=Number($("strength").value).toFixed(1)+"×"};
+ $("palette").onchange=()=>{apply();dirty=true};
+let mirror=true,mouse=null,handsPoints=[],lastHands=0,stream=null,tracker=null,tracking=false,loading=false,session=0,libPromise,frameCount=0,started=0,lastResult=0,rawHands=[],watchdog=0;
+const overlay=$('landmarks'),handCtx=overlay.getContext('2d'),panel=$('trackingPanel'),box=$('cameraBox');
+const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+function diagnostic(label,active=false,detail=''){ $('trackingState').textContent=label;$('trackingState').dataset.active=String(active);$('trackingStats').textContent=detail; }
+function drawHands(hands){const w=video.videoWidth||640,h=video.videoHeight||480;box.style.aspectRatio=w+'/'+h;if(overlay.width!==w||overlay.height!==h){overlay.width=w;overlay.height=h}handCtx.clearRect(0,0,w,h);handCtx.lineCap='round';handCtx.lineJoin='round';handCtx.strokeStyle='#39ff88';handCtx.fillStyle='#b2ffb9';handCtx.lineWidth=Math.max(2,w/220);handCtx.shadowColor='#16ff65';handCtx.shadowBlur=3;
+for(const hand of hands){const x=i=>(mirror?1-hand[i].x:hand[i].x)*w,y=i=>hand[i].y*h;handCtx.beginPath();for(const [a,b] of links){handCtx.moveTo(x(a),y(a));handCtx.lineTo(x(b),y(b))}handCtx.stroke();for(let i=0;i<hand.length;i++){handCtx.beginPath();handCtx.arc(x(i),y(i),Math.max(2.8,w/150),0,Math.PI*2);handCtx.fill()}}}
+$('mirror').onclick=()=>{mirror=!mirror;$('mirror').textContent='Mirror: '+(mirror?'on':'off');$('mirror').setAttribute('aria-pressed',String(mirror));video.classList.toggle('unmirrored',!mirror);handsPoints=[];drawHands(rawHands)};
+function point(x,y,old,stamp,r=1){const gx=(x-.5)*30,gz=(.5-y)*10;const elapsed=old?Math.max(16,stamp-old.time):32;const a=old?1-Math.exp(-elapsed/34):1;const px=old?old.x+(gx-old.x)*a:gx,pz=old?old.z+(gz-old.z)*a:gz;let vx=old?clamp((px-old.x)*32/elapsed,-4.8,4.8):0,vz=old?clamp((pz-old.z)*32/elapsed,-4.8,4.8):0,turn=0;if(old&&Math.hypot(vx,vz)>.10&&Math.hypot(old.vx,old.vz)>.10){let angle=Math.atan2(old.vx*vz-old.vz*vx,old.vx*vx+old.vz*vz);turn=clamp(angle*32/elapsed,-1.6,1.6)}return{x:px,z:pz,vx,vz,turn:(old?.turn??0)*.65+turn*.35,time:stamp,r}}
+const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/';
+function deadline(p,ms,message){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms)})]).finally(()=>clearTimeout(timer))}
+function loadHands(){if(window.Hands)return Promise.resolve();if(!libPromise)libPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=CDN+'hands.js';s.onload=()=>window.Hands?resolve():reject(Error('Hand tracking library did not initialise'));s.onerror=()=>{libPromise=null;s.remove();reject(Error('Hand tracking library could not load'))};document.head.appendChild(s)});return libPromise}
+function stopCamera(keepPanel=false){session++;tracking=false;loading=false;clearInterval(watchdog);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;handsPoints=[];rawHands=[];drawHands([]);panel.hidden=!keepPanel;$('cam').textContent='Enable hand tracking';$('cam').disabled=false;const previous=tracker;tracker=null;if(previous)Promise.resolve().then(()=>previous.close()).catch(()=>{})}
+function cameraError(e){stopCamera(true);diagnostic('Tracking unavailable',false,e.message||String(e));say('Camera / tracking error: '+(e.message||String(e))+'. Mouse and touch remain active.')}
+$('cam').onclick=async()=>{if(tracking||loading){stopCamera();say('Camera off. Mouse and touch remain active.');return}loading=true;const id=++session;panel.hidden=false;$('cam').textContent='Cancel hand tracking';diagnostic('Requesting camera access',false,'Allow camera access in your browser.');say('Requesting camera access…');try{
+if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost');
+const incoming=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},facingMode:'user'},audio:false});if(id!==session){incoming.getTracks().forEach(t=>t.stop());return}stream=incoming;video.srcObject=stream;await deadline(video.play(),12000,'Camera did not start');if(id!==session)return;
+diagnostic('Loading hand model',false,'Camera connected · loading local model');say('Camera active. Loading hand landmark model…');await deadline(loadHands(),25000,'Hand model script timed out');if(id!==session)return;
+const model=new window.Hands({locateFile:file=>CDN+file});tracker=model;model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.45,minTrackingConfidence:.45,selfieMode:false});
+model.onResults(results=>{if(id!==session||!tracking)return;const stamp=now(),previous=handsPoints,next=[];rawHands=results.multiHandLandmarks||[];drawHands(rawHands);const used=new Set();for(const hand of rawHands){let palm=[0,5,9,13,17],cx=palm.reduce((sum,k)=>sum+hand[k].x,0)/5,cy=palm.reduce((sum,k)=>sum+hand[k].y,0)/5,x=mirror?1-cx:cx,y=cy,span=Math.max(.025,Math.hypot(hand[5].x-hand[17].x,hand[5].y-hand[17].y)),openness=clamp(([8,12,16,20].reduce((sum,k)=>sum+Math.hypot(hand[k].x-cx,hand[k].y-cy),0)/4/span-.5)/1.1,.12,1);let gx=(x-.5)*30,gz=(.5-y)*10,old=previous.filter(p=>!used.has(p.key)).sort((a,b)=>Math.hypot(a.x-gx,a.z-gz)-Math.hypot(b.x-gx,b.z-gz))[0];if(old&&Math.hypot(old.x-gx,old.z-gz)>8)old=null;let key=old?old.key:[0,1].find(k=>!used.has(k));used.add(key);let p=point(x,y,old,stamp,clamp(span/.09,.65,1.6));p.key=key;p.power=.65+.6*openness;let pinch=Math.hypot(hand[4].x-hand[8].x,hand[4].y-hand[8].y)/span;p.grip=clamp(Math.max(1-openness,1-pinch*1.7),0,1);next.push(p)}handsPoints=next;lastHands=stamp;lastResult=stamp;frameCount++;const n=rawHands.length,hz=Math.round(frameCount*1000/Math.max(1,stamp-started));diagnostic(n?n+' hand'+(n===1?'':'s')+' tracked':'Camera active — no hands detected',n>0,n+' / 2 hands · '+hz+' tracking fps');});
+await deadline(model.initialize(),35000,'Hand model initialisation timed out');if(id!==session)return;
+tracking=true;loading=false;started=now();lastResult=started;frameCount=0;$('cam').textContent='Disable hand tracking';diagnostic('Looking for hands',false,'Camera connected · waiting for landmarks');say('Camera active. Hold an open hand within the preview, then wave.');
+let lastVideo=-1;
+async function track(){if(!tracking||id!==session)return;if(!document.hidden&&video.readyState>=2&&video.currentTime!==lastVideo){lastVideo=video.currentTime;try{await deadline(model.send({image:video}),8000,'Hand model stopped responding')}catch(e){if(id===session)cameraError(e);return}}if(tracking&&id===session)setTimeout(track,45)}track();
+watchdog=setInterval(()=>{if(id!==session||!tracking||document.hidden)return;if(now()-lastResult>2200){handsPoints=[];drawHands([]);diagnostic('Waiting for tracking results',false,'Camera is connected but the model is not returning landmarks.')}},1000);
+incoming.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{if(id===session)cameraError(Error('Camera disconnected'))}));
+}catch(e){if(id===session)cameraError(e)}};
+window.addEventListener('pagehide',()=>stopCamera());
+
+
+let pointerHeld=false;
+ function pointer(e){let r=canvas.getBoundingClientRect(),s=Math.min(r.width/640,r.height/160),x=(e.clientX-r.left-(r.width-640*s)/2)/(640*s),y=(e.clientY-r.top-(r.height-160*s)/2)/(160*s);if(x<0||x>1||y<0||y>1){mouse=null;return}mouse=point(x,y,mouse,now());mouse.power=pointerHeld?1.45:1;mouse.grip=pointerHeld?1:0;}
+ canvas.addEventListener("pointerdown",e=>{pointerHeld=true;canvas.setPointerCapture(e.pointerId);pointer(e)});canvas.addEventListener("pointermove",pointer);canvas.addEventListener("pointerleave",()=>{if(!pointerHeld)mouse=null});canvas.addEventListener("pointerup",e=>{pointerHeld=false;if(e.pointerType!=="mouse")mouse=null;else if(mouse){mouse.grip=0;mouse.power=1}});canvas.addEventListener("pointercancel",()=>{pointerHeld=false;mouse=null});$("clearGesture").onclick=()=>{sim.clear();dirty=true};
+ $("full").onclick=async()=>{if(document.fullscreenElement){await document.exitFullscreen();return}if(stage.requestFullscreen){try{await stage.requestFullscreen();return}catch{}}stage.classList.toggle("expanded");document.body.classList.toggle("locked",stage.classList.contains("expanded"))};
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"){stage.classList.remove("expanded");document.body.classList.remove("locked")}});
+ if("IntersectionObserver"in window)new IntersectionObserver(e=>{visible=e[0].isIntersecting;if(visible)dirty=true},{threshold:.01}).observe(stage);
+ draw();report();requestAnimationFrame(frame)
+})();</script></body></html>
