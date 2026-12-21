@@ -925,7 +925,8 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}, diagnostics
    let b=id.x;if(b>=nbodies()){return;}let h=bh(b);let first=m[h];let count=m[h+1u];
    let eventBits=u32(atomicLoad(&corr[nverts()*4u+b]));
    let cooldown=max(0.,stats[b].impact.w-dt());
-   var pulse=vec3<f32>(0.);var hold=cooldown;
+   // Report impacts from either substep to a once-per-frame reader.
+   var pulse=select(vec3<f32>(0.),stats[b].impact.xyz,u.v[50].z>.5);var hold=cooldown;
    if(eventBits>0u&&cooldown<=0.){
      let encoded=vec3<u32>((eventBits>>14u)&127u,(eventBits>>7u)&127u,eventBits&127u);
      let normal=normalize(vec3<f32>(encoded)/63.5-vec3<f32>(1.));
@@ -1282,7 +1283,10 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}, diagnostics
    function pass(name,count,swap=false){const p=encoder.beginComputePass();p.setPipeline(pipes[name]);p.setBindGroup(0,groups[read]);p.dispatchWorkgroups(Math.ceil(count/64));p.end();if(swap)read=1-read;}
    if(advance)for(let substep=0;substep<steps;substep++){
      const it=Math.max(2,Math.min(16,Math.ceil((o.iterations|0)/steps)));
-     if(substep>0)encoder.copyBufferToBuffer(unity,0,uniform,190*4,4);
+     if(substep>0){
+       encoder.copyBufferToBuffer(unity,0,uniform,190*4,4);
+       encoder.copyBufferToBuffer(unity,0,uniform,202*4,4);
+     }
      encoder.clearBuffer(corrections);
      pass('checkpointGel',N);
      if(!external){pass('rawCharge',B);pass('budgetCharge',B);pass('drive',B);}
