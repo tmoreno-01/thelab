@@ -447,8 +447,8 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}, diagnostics
    let mobilityScale=clamp(inverseSqrt(pow(bodyMass(b),.66667)),.55,1.68)/u.v[50].y;
    // In the balloon field the ambient current acts at the centre.
    // Uniform transport alone must not drive strain on the skin.
-   let driveForce=(drift+vec3<f32>(push,0.))*mobilityScale+
-     select(shear*mobilityScale+dragStrain,vec3<f32>(0.),u.v[48].x>.5);
+   var driveForce=(drift+vec3<f32>(push,0.)+shear)*mobilityScale+dragStrain;
+   if(u.v[48].x>.5){driveForce=(drift+vec3<f32>(push,0.))*mobilityScale;}
    // Keep a fraction of inward surface momentum during pressure loss.
    // Both direction and amplitude come from the actual cage contraction.
    let contraction=offset-(p.xyz-c);
