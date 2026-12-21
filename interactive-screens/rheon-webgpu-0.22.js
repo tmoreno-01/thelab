@@ -352,7 +352,7 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}, diagnostics
      let old=(p.xyz-prev[i].xyz)*u.v[47].z;
      let damp=exp(-dt()*(.04+1.4*u.v[47].x+6.2*u.v[4].x));
      let carrier=normals[motionSlot(b)].xyz*dt();
-     let v=cap(carrier*exp(-1.4*dt()*u.v[47].x)+(old-carrier)*damp+springMove+accel*dt()*dt()/u.v[50].y,dt()*2.8);
+     let v=cap(carrier*exp(-1.4*dt()*u.v[47].x)+(old-carrier)*damp+springMove*(1.+.18*smoothstep(1.15,1.34,jelly))+accel*dt()*dt()/u.v[50].y,dt()*2.8);
      prev[i]=p;
      dst[i]=vec4<f32>(projectRoom(b,p.xyz+v,v),p.w);return;
    }
@@ -716,12 +716,18 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}, diagnostics
    let share=bodyMass(other)/(bodyMass(other)+bodyMass(b));
    let travel=axis*share*min(.084*size,.34*dt()+size*expansion*.56);
    let shift=clamp(travel,-room()-stats[b].low.xyz,room()-stats[b].high.xyz);
-   stats[b].escape=vec4<f32>(shift,1.);
+   // Let pressure carry a blocked load. Compress the proposed cage about
+   // its own centre before sacrificing the entire deformation. Keep the
+   // pneumatic target intact so the next volume pass restores the dent.
+   let sc=stats[b].center.w;
+   let fill=stats[b].pressure.z/max(1e-12,stats[b].pressure.w*sc*sc*sc);
+   let give=smoothstep(.77,1.,fill)*min(.038,dt()*2.6)*(.35+.65*floppy());
+   stats[b].escape=vec4<f32>(shift,1.-give);
  }
  @compute @workgroup_size(64) fn slidePose(@builtin(global_invocation_id) id:vec3<u32>){
    let i=id.x;if(i>=nverts()){return;}let b=m[i*8u];let p=src[i];dst[i]=p;
    if(atomicLoad(&corr[nverts()*4u+b])==0){return;}
-   let shift=stats[b].escape.xyz;
+   let shift=stats[b].escape.xyz+(stats[b].center.xyz-p.xyz)*(1.-stats[b].escape.w);
    dst[i]=vec4<f32>(p.xyz+shift,p.w);
    prev[i]=vec4<f32>(prev[i].xyz+shift*.54,p.w);
  }
@@ -1246,7 +1252,7 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}, diagnostics
  function resize(w,h,high=false){const dpr=high?Math.min(2.25,Math.max(1.5,(devicePixelRatio||1)*1.2)):Math.min(1.25,devicePixelRatio||1),nw=Math.max(1,Math.round(w*dpr)),nh=Math.max(1,Math.round(h*dpr));const nextSamples=high&&highPipe?4:1;if(nw===width&&nh===height&&samples===nextSamples)return;canvas.width=width=nw;canvas.height=height=nh;samples=nextSamples;redraw=true;depth?.destroy();msColor?.destroy();msColor=samples===4?device.createTexture({size:[width,height],format,sampleCount:4,usage:GPUTextureUsage.RENDER_ATTACHMENT}):null;depth=device.createTexture({size:[width,height],format:'depth24plus',sampleCount:samples,usage:GPUTextureUsage.RENDER_ATTACHMENT});}
  function frame(options,points,advance=true){
    if(disposed||busy||pending>=2||(!external&&!depth))return false;if(!advance&&!redraw)return false;redraw=false;
-   const o=options,steps=external&&o.substeps===2&&o.dt>=.012?2:1,dt=Math.min(.022,Math.max(.004,o.dt))/steps;params.fill(0);
+   const o=options,steps=(external&&o.substeps===2||!external&&!o.field&&o.pressure>=3&&o.dt>=.016&&points.length>0)&&o.dt>=.012?2:1,dt=Math.min(.022,Math.max(.004,o.dt))/steps;params.fill(0);
    params.set([N,B,dt,o.time],0);params.set([o.wx,o.wy,o.wz,edgeOffset],4);params.set([o.packing,o.idle,o.pressure,o.lighting||0],8);
    params.set([o.rate,o.movement,o.field||o.mode==='press'?2:o.mode==='both'?1:0,Math.min(19,points.length)],12);
    params.set([o.viscosity,Math.min(1,o.soft/2.2),Math.min(1,Math.max(0,(o.bulk-.16)/.315)),o.margin??.0034],16);
