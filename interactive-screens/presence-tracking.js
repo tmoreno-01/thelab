@@ -1,6 +1,12 @@
 /* LifeAfterLogic / Aiming to Present — Presence tracking v2.1
    Camera ownership stays with the host artwork. No image recording or uploads. */
 (()=>{"use strict";
+function warmTrackingResource(rel,href,as){if(document.querySelector('link[data-lal-warm="'+href+'"]'))return;const l=document.createElement("link");l.rel=rel;l.href=href;l.crossOrigin="anonymous";l.dataset.lalWarm=href;if(as)l.as=as;document.head.append(l)}
+warmTrackingResource("preconnect","https://cdn.jsdelivr.net");warmTrackingResource("preconnect","https://storage.googleapis.com");
+warmTrackingResource("preload","https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js","script");
+warmTrackingResource("modulepreload","https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+warmTrackingResource("prefetch","https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task","fetch");
+
 const modes=[["hands","Hands"],["body","Full body"],["combined","Hands + body"],["presence","Presence"],["silhouette","Silhouette"],["motion","Motion"],["crowd","Crowd"]];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const links=[[0,7],[0,8],[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[27,31],[24,26],[26,28],[28,32]];
