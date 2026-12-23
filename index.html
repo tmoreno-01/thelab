@@ -98,7 +98,17 @@ main{max-width:1800px;margin:0 auto;padding:12px clamp(20px,3.1vw,48px) 56px}
 [data-theme="dark"] .moon,:root:not([data-theme="dark"]) .sun{display:none}
 @media(max-width:620px){.header-links{gap:12px}.header-link{letter-spacing:.07em;white-space:nowrap}}@media(max-width:380px){.header-links{gap:9px}.header-link{font-size:8px}#lab-theme{width:32px;margin-inline:-3px -6px}}
 </style>
-\n<style id="interactive-screens-feature">\n#interactive-screens .project-tile--featured{grid-column:1/-1;aspect-ratio:6/1;min-height:170px}\n#interactive-screens .project-tile--featured .tile-title{font-size:clamp(25px,3.2vw,46px)}\n@media(max-width:620px){#interactive-screens .project-tile--featured{aspect-ratio:3.1/1;min-height:126px}#interactive-screens .project-tile--featured .tile-title{font-size:22px}}\n</style>\n</head>
+
+<style id="interactive-screens-feature">
+#interactive-screens .project-tile--featured{grid-column:1/-1;aspect-ratio:5/1;min-height:230px;max-height:420px}
+#interactive-screens .project-tile--featured img{width:100%;height:100%;object-fit:cover;object-position:center 48%;transform:scale(1.001)}
+#interactive-screens .project-tile--featured::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.48),rgba(0,0,0,.04) 72%);pointer-events:none}
+#interactive-screens .project-tile--featured .tile-top,#interactive-screens .project-tile--featured .tile-title{z-index:1}
+#interactive-screens .project-tile--featured .tile-top{font-size:11px;letter-spacing:.12em}
+#interactive-screens .project-tile--featured .tile-title{font-size:clamp(32px,4.2vw,64px)}
+@media(max-width:620px){#interactive-screens .project-tile--featured{aspect-ratio:2.2/1;min-height:180px}#interactive-screens .project-tile--featured .tile-title{font-size:clamp(26px,7vw,38px)}}
+</style>
+</head>
 <body>
 <header class="header">
  <a class="brand" href="./" aria-label="LifeAfterLogic lab home"><img src="./media/lifeafterlogic-mark.svg" width="30" height="30" alt=""><span>lab</span></a>
