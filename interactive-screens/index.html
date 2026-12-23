@@ -105,21 +105,23 @@ body:has(#mount.expanded){overflow:hidden}
   <div id="workField"><span id="workLabel">Artwork</span>
   <button type="button" id="pick" popovertarget="choices" aria-labelledby="workLabel picked" hidden><span id="picked"></span><svg width="15" height="10" aria-hidden="true" viewBox="0 0 16 10"><path d="m2 2 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
   <div class="rail" id="choices" popover="auto" role="group" aria-label="Choose artwork">
+<button data-key="aftergrid" title="Disturb a grid of interlocking forms and pixel trails." type="button" style="--shade:#c3ef92"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M3 16H29M16 3V29M7 7L25 25M7 25L25 7" stroke="currentColor" stroke-linecap="round" stroke-width="4"/></svg>Aftergrid</button>
 <button data-key="soft-orbit" title="Brush a floating cluster of furry bodies." type="button" style="--shade:#c4abff"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><circle cx="11" cy="14" r="8"/><circle cx="23" cy="8" r="5"/><circle cx="22" cy="22" r="6"/></svg>Soft Orbit</button>
 <button data-key="breathing-room" title="Move through shapes that swell and collapse on their own." type="button" style="--shade:#62d6e6"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><rect x="3" y="8" width="14" height="20" rx="6" transform="rotate(-18 10 18)"/><rect x="19" y="3" width="10" height="19" rx="5" transform="rotate(18 24 12)"/></svg>Breathing Room</button>
 <button data-key="swell" title="Hold near a shape to inflate it and push its neighbours." type="button" style="--shade:#ff9d70"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M11 4Q16 0 21 4L22 10L28 11Q32 16 28 21L22 22L21 28Q16 32 11 28L10 22L4 21Q0 16 4 11L10 10Z" transform="rotate(23 16 16)"/></svg>Swell</button>
 <button data-key="loose-leaves" title="Scatter and tumble stacks of books." type="button" style="--shade:#ecc372"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M2 5L14 9V29L2 25ZM17 9L29 5V25L17 29Z"/></svg>Loose Leaves</button>
 <button data-key="coral-current" title="Sweep through a field of curling coral." type="button" style="--shade:#f286b5"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M16 27V12M16 19Q6 19 6 11M16 23Q26 23 26 14M16 13Q20 12 20 5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5"/></svg>Coral Current</button>
 <button data-key="velvet-tides" title="Bend a bed of fine tendrils with a gesture." type="button" style="--shade:#d7dade"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M4 26Q4 6 12 5M11 26Q11 9 19 6M18 26Q18 11 26 7M25 26Q25 16 30 13" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.4"/></svg>Velvet Tides</button>
-<button data-key="aftergrid" title="Disturb a grid of interlocking forms and pixel trails." type="button" style="--shade:#c3ef92"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M3 16H29M16 3V29M7 7L25 25M7 25L25 7" stroke="currentColor" stroke-linecap="round" stroke-width="4"/></svg>Aftergrid</button></div>
+</div>
 <select id="work" aria-labelledby="workLabel">
+    <option value="aftergrid" data-name="Aftergrid" data-version="v3-28">Aftergrid</option>
     <option value="soft-orbit" data-name="Soft Orbit" data-version="v.44">Soft Orbit</option>
     <option value="breathing-room" data-name="Breathing Room" data-version="v.29">Breathing Room</option>
     <option value="swell" data-name="Swell" data-version="v.46">Swell</option>
     <option value="loose-leaves" data-name="Loose Leaves" data-version="v.43">Loose Leaves</option>
     <option value="coral-current" data-name="Coral Current" data-version="v.17">Coral Current</option>
     <option value="velvet-tides" data-name="Velvet Tides" data-version="v.16">Velvet Tides</option>
-    <option value="aftergrid" data-name="Aftergrid" data-version="v3-28">Aftergrid</option></select></div>
+    </select></div>
   <label id="materialField" hidden><span>Material</span><select id="material"></select></label>
   <label id="lightField" hidden><span>Lighting</span><select id="sceneLight"></select></label>
   <label id="formatField" hidden><span>Display</span><select id="format">
@@ -139,7 +141,7 @@ body:has(#mount.expanded){overflow:hidden}
     <span class="lal-loader-fallback" hidden>Loading artwork</span>
   </div>
 </div>
-<noscript><p><a href="../soft-orbit/">Soft Orbit</a></p><p><a href="../breathing-room/">Breathing Room</a></p><p><a href="../swell/">Swell</a></p><p><a href="../loose-leaves/">Loose Leaves</a></p><p><a href="../coral-current/">Coral Current</a></p><p><a href="../velvet-tides/">Velvet Tides</a></p><p><a href="../aftergrid/">Aftergrid</a></p></noscript>
+<noscript><p><a href="../aftergrid/">Aftergrid</a></p><p><a href="../soft-orbit/">Soft Orbit</a></p><p><a href="../breathing-room/">Breathing Room</a></p><p><a href="../swell/">Swell</a></p><p><a href="../loose-leaves/">Loose Leaves</a></p><p><a href="../coral-current/">Coral Current</a></p><p><a href="../velvet-tides/">Velvet Tides</a></p></noscript>
 <section class="versions">
 <div class="eyebrow">Playable versions</div>
 <nav aria-label="Presentation versions">
