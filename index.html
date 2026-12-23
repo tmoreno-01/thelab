@@ -126,6 +126,7 @@ main{max-width:1800px;margin:0 auto;padding:12px clamp(20px,3.1vw,48px) 56px}
  </header>
 <main>
  <section class="project-grid" aria-label="LifeAfterLogic projects">
+  <a class="project-tile" href="aftergrid/" data-hand-tracking data-pinned aria-label="Aftergrid — interlock"><img src="./aftergrid/versions/v3-27/preview.png" alt="Monochrome orthogonal structures with restrained chromatic pixel feedback" decoding="async" fetchpriority="high"><div class="tile-top">HAND TRACKING · V3-28</div><h2 class="tile-title">Aftergrid</h2></a>
   <a class="project-tile" href="urban-fragments/" aria-label="Urban Fragments — procedural urban splats" style="background:radial-gradient(ellipse at center,#62594d,#191817 45%,#050505 75%)"><div class="tile-top">PROCEDURAL SPLATS · V.01</div><h2 class="tile-title">Urban Fragments</h2></a>
   <a class="project-tile project-tile--featured" href="interactive-screens/" data-hand-tracking data-featured data-pinned aria-label="Aiming to Present — seven interactive artworks"><img src="./soft-orbit/versions/v.15/preview.svg" alt="Colourful furry soft bodies on black"><div class="tile-top">INTERACTIVE SCREENS · 7 ARTWORKS</div><h2 class="tile-title">Aiming to Present</h2></a>
   <a class="project-tile" data-hand-tracking href="velvet-tides/" aria-label="Velvet Tides — interactive tendril field"><img src="./velvet-tides/versions/v.13/preview.svg" alt="Dense white tendrils bending into an elastic wave" decoding="async"><div class="tile-top">INTERACTIVE INSTALLATION · V.16</div><h2 class="tile-title">Velvet Tides</h2></a>
@@ -135,7 +136,6 @@ main{max-width:1800px;margin:0 auto;padding:12px clamp(20px,3.1vw,48px) 56px}
   <a class="project-tile" href="soft-orbit/" data-hand-tracking aria-label="Soft Orbit — floating furry soft bodies"><img src="./soft-orbit/versions/v.15/preview.svg" alt="Brightly coloured shaggy fibre-covered bodies floating on black" decoding="async"><div class="tile-top">HAND TRACKING · V.44</div><h2 class="tile-title">Soft Orbit</h2></a>
   <a class="project-tile" href="coral-current/" data-hand-tracking aria-label="Coral Current — a living field of coloured coral"><img src="./coral-current/versions/v.01/preview.svg" alt="Dense multicoloured curling coral-like forms" decoding="async"><div class="tile-top">HAND TRACKING · V.17</div><h2 class="tile-title">Coral Current</h2></a>
   <a class="project-tile" href="the-last-pixel/" aria-label="The Last Pixel — evolving pixel skulls"><img src="./the-last-pixel/versions/v.01/preview.svg" alt="A field of black pixelated skulls with coloured eyes" decoding="async"><div class="tile-top">COLLECTIVE FORM · V.01</div><h2 class="tile-title">The Last Pixel</h2></a>
-  <a class="project-tile" href="aftergrid/" data-hand-tracking aria-label="Aftergrid — interlock"><img src="./aftergrid/versions/v3-27/preview.png" alt="Monochrome orthogonal structures with restrained chromatic pixel feedback" decoding="async"><div class="tile-top">HAND TRACKING · V3-28</div><h2 class="tile-title">Aftergrid</h2></a>
   
   
   
@@ -271,7 +271,7 @@ main{max-width:1800px;margin:0 auto;padding:12px clamp(20px,3.1vw,48px) 56px}
         return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= now ? value : 0;
       }));
     };
-    const sorted = [...tiles].sort((a, b) => Number(b.tile.hasAttribute('data-featured')) - Number(a.tile.hasAttribute('data-featured')) || (stamp(b) || now) - (stamp(a) || now) || a.index - b.index);
+    const sorted = [...tiles].sort((a, b) => Number(b.key === 'aftergrid') - Number(a.key === 'aftergrid') || Number(b.tile.hasAttribute('data-featured')) - Number(a.tile.hasAttribute('data-featured')) || (stamp(b) || now) - (stamp(a) || now) || a.index - b.index);
     let archived = 0, audioActive = 0, handsActive = 0;
     for (const entry of sorted) {
       const last = stamp(entry);
