@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2000" height="500" viewBox="0 0 2000 500">
+<defs>
+ <clipPath id="p1"><path d="M0 0H300L230 500H0Z"/></clipPath><clipPath id="p2"><path d="M300 0H590L520 500H230Z"/></clipPath><clipPath id="p3"><path d="M590 0H900L830 500H520Z"/></clipPath><clipPath id="p4"><path d="M900 0H1190L1120 500H830Z"/></clipPath><clipPath id="p5"><path d="M1190 0H1490L1420 500H1120Z"/></clipPath><clipPath id="p6"><path d="M1490 0H1750L1680 500H1420Z"/></clipPath><clipPath id="p7"><path d="M1750 0H2000V500H1680Z"/></clipPath>
+ <linearGradient id="shade"><stop stop-color="#000" stop-opacity=".22"/><stop offset=".48" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
+</defs>
+<rect width="2000" height="500" fill="#080808"/>
+<image xlink:href="https://tmoreno-01.github.io/thelab/aftergrid/versions/v3-22/preview.svg" x="0" y="0" width="360" height="500" preserveAspectRatio="xMidYMid slice" clip-path="url(#p1)"/>
+<image xlink:href="https://tmoreno-01.github.io/thelab/soft-orbit/versions/v.15/preview.svg" x="230" y="0" width="430" height="500" preserveAspectRatio="xMidYMid slice" clip-path="url(#p2)"/>
+<image xlink:href="https://tmoreno-01.github.io/thelab/breathing-room/versions/v.16/preview.svg" x="520" y="0" width="450" height="500" preserveAspectRatio="xMidYMid slice" clip-path="url(#p3)"/>
+<image xlink:href="https://tmoreno-01.github.io/thelab/swell/versions/v.01/preview.svg" x="830" y="0" width="430" height="500" preserveAspectRatio="xMidYMid slice" clip-path="url(#p4)"/>
+<image xlink:href="https://tmoreno-01.github.io/thelab/coral-current/versions/v.01/preview.svg" x="1120" y="0" width="440" height="500" preserveAspectRatio="xMidYMid slice" clip-path="url(#p5)"/>
+<image xlink:href="https://tmoreno-01.github.io/thelab/loose-leaves/versions/v.02/preview.svg" x="1420" y="0" width="400" height="500" preserveAspectRatio="xMidYMid slice" clip-path="url(#p6)"/>
+<image xlink:href="https://tmoreno-01.github.io/thelab/velvet-tides/versions/v.13/preview.svg" x="1680" y="0" width="380" height="500" preserveAspectRatio="xMidYMid slice" clip-path="url(#p7)"/>
+<rect width="2000" height="500" fill="url(#shade)"/>
+<path d="M300 0L230 500M590 0L520 500M900 0L830 500M1190 0L1120 500M1490 0L1420 500M1750 0L1680 500" fill="none" stroke="#080808" stroke-width="7"/>
+</svg>
