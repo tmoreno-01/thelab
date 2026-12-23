@@ -1,5 +1,12 @@
 /* Crowd 2.1: local person detection, adaptive crop pose, synthetic test source. */
 (()=>{"use strict";
+function warmTrackingResource(rel,href,as){if(document.querySelector('link[data-lal-warm="'+href+'"]'))return;const l=document.createElement("link");l.rel=rel;l.href=href;l.crossOrigin="anonymous";l.dataset.lalWarm=href;if(as)l.as=as;document.head.append(l)}
+warmTrackingResource("preconnect","https://cdn.jsdelivr.net");warmTrackingResource("preconnect","https://storage.googleapis.com");
+warmTrackingResource("preload","https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js","script");
+warmTrackingResource("prefetch","https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js","script");
+warmTrackingResource("modulepreload","https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+warmTrackingResource("prefetch","https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task","fetch");
+
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),limit=()=>clamp(Math.round(+$("lal-crowd-limit")?.value||16),2,32),source=()=>$("lal-crowd-source")?.value||"camera",valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.visibility??1)>.5;
 const links=[[0,11],[0,12],[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 function settings(label,mode){
