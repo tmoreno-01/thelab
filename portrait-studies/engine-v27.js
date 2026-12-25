@@ -282,8 +282,8 @@ const ratio=document.createElement('select');ratio.setAttribute('aria-label','Ar
 ratio.value=mode==='group'?'1920x1080':'1080x1440';try{let v=localStorage.getItem('lal-ratio-'+mode);if(v&&[...ratio.options].some(o=>o.value===v))ratio.value=v}catch{}
 function resize(){const [w,h]=ratio.value.split('x').map(Number);canvas.width=w;canvas.height=h;canvas.style.width='auto';canvas.style.height='auto';canvas.style.maxWidth='100%';canvas.style.maxHeight='100%';canvas.style.aspectRatio=w+'/'+h;ctx.fillStyle='#080808';ctx.fillRect(0,0,w,h);drawToken++;transitioning=false;try{localStorage.setItem('lal-ratio-'+mode,ratio.value)}catch{}}
 resize();ratio.onchange=async()=>{resize();sequence=[];bank=[];lastDraw=null;stopPlayback();await compose(true)};
-canvas.addEventListener('pointermove',e=>{const b=canvas.getBoundingClientRect();pointer={x:clamp((e.clientX-b.left)/b.width*2-1,-1,1),y:clamp((e.clientY-b.top)/b.height*2-1,-1,1),active:true}});
-canvas.addEventListener('pointerleave',()=>pointer.active=false);canvas.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')pointer.active=false});
+window.addEventListener('pointermove',e=>{const b=canvas.getBoundingClientRect();pointer={x:clamp((e.clientX-b.left)/b.width*2-1,-1,1),y:clamp((e.clientY-b.top)/b.height*2-1,-1,1),active:true}});
+document.addEventListener('pointerout',e=>{if(!e.relatedTarget)pointer.active=false});window.addEventListener('blur',()=>pointer.active=false);window.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')pointer.active=false});window.addEventListener('pointercancel',()=>pointer.active=false);
 const cameraButton=$('camera'),video=document.createElement('video');video.muted=true;video.playsInline=true;
 const monitor=document.createElement('div');monitor.style.cssText='position:absolute;bottom:14px;right:14px;width:min(180px,25%);background:#111;color:white;border:1px solid #777;display:none;z-index:5';
 const cameraPreview=document.createElement('canvas');cameraPreview.width=240;cameraPreview.height=180;cameraPreview.style.cssText='width:100%;height:auto;display:block';const pg=cameraPreview.getContext('2d');
