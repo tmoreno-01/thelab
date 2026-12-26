@@ -7,10 +7,11 @@ import {materials} from '../rheon-materials-0.21.js?v=1';
 
 import {createRheonGPU} from '../rheon-webgpu-0.24.js?v=1';
 const status=document.querySelector('#status')
-let seed=1733;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2**32);
+// Deterministic reference cages shared by the corner test and Playground.
+let seed=1733;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2**32);
 const vals={"population": "64", "variance": ".68", "glob": ".40", "rounding": ".55", "formMix": ".72", "sculptural": ".65", "lobes": ".65", "asymmetry": ".40", "waist": ".45", "twist": ".40", "armLength": "1", "tubeBend": ".65", "elongation": "1", "thickness": "1", "complexity": ".85", "packing": "1.12", "detail": "1", "idle": ".30", "relaxation": ".85", "transfer": ".65", "pressure": "4", "rate": "1", "movement": "1.05", "weight": "1.15", "squish": "3.3", "bulk": ".45", "viscosity": ".09", "spinDamp": ".14", "friction": ".015", "restitution": ".08", "wallBounce": ".64", "iterations": "4", "gesture": "1.2", "reach": "3.6"},$=k=>({value:vals[k]})
-const PI=Math.PI,TAU=PI*2,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},sg=(x,k)=>Math.sign(x)*Math.pow(Math.abs(x),k);
-const variants=Array.from({length:48},(_,i)=>({kind:i%8,lobes:2+Math.floor(Math.random()*4),phase:rand(0,TAU),depth:rand(.55,1.02),amp:rand(.12,.33),stretch:rand(.76,1.35),curve:rand(-.48,.48),radius:rand(.40,.65)}));
+const PI=Math.PI,TAU=PI*2,rand=(a,b)=>a+random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},sg=(x,k)=>Math.sign(x)*Math.pow(Math.abs(x),k);
+const variants=Array.from({length:48},(_,i)=>({kind:i%8,lobes:2+Math.floor(random()*4),phase:rand(0,TAU),depth:rand(.55,1.02),amp:rand(.12,.33),stretch:rand(.76,1.35),curve:rand(-.48,.48),radius:rand(.40,.65)}));
 // Welded geodesic sphere: no duplicated poles or longitude seam; all shapes are smooth functions of direction.
 function ico(level){const g=(1+Math.sqrt(5))/2;let p=[[-1,g,0],[1,g,0],[-1,-g,0],[1,-g,0],[0,-1,g],[0,1,g],[0,-1,-g],[0,1,-g],[g,0,-1],[g,0,1],[-g,0,-1],[-g,0,1]].map(unit),f=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
 for(let l=0;l<level;l++){const cache=new Map(),next=[];function mid(a,b){let key=Math.min(a,b)+':'+Math.max(a,b);if(cache.has(key))return cache.get(key);let q=unit(p[a].map((x,i)=>x+p[b][i])),i=p.push(q)-1;cache.set(key,i);return i}for(const [a,b,c] of f){let ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);next.push([a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca])}f=next}return {p,f,level}}
@@ -126,10 +127,11 @@ if(base.cells)for(const cell of base.cells)tet(...cell);
 for(const [a,b,c] of base.f){if(!base.cells)tet(a,b,c,n);outer.push(a,b,c)}
 return {positions:q,materialRest:materialCoordinates(q,center,radius,seed),tetrahedra:new Uint32Array(t),surface:new Uint32Array(outer),mass,n,center,radius,kind,seed,scale:radius/max,base};
 }
-
 try{
+ const stress=new URLSearchParams(location.search).has('stress');
  const cfg={...materials.extreme,wx:.54,wy:.25,wz:.089,dt:.022,packing:1.12,idle:.30,
  rate:1.75,movement:1.05,mode:'inflate',pressure:5,strength:1.2,reach:3.6,iterations:4,transfer:.65,relaxation:.85,glob:.40,rounding:.55};
+ if(stress)Object.assign(cfg,{packing:1.2,reach:5,pressure:6,rate:2,strength:2});
  const objects=[[10,-.37,.1,.107],[10,.48,-.19,.145],[0,.373,-.19,.13],[3,.37,-.083,.134],[0,.48,-.076,.13]].map(([kind,x,y,r],i)=>{
    const d=cage(kind,r,[x,y,0],i*.21,i,false);
    const shell=Rheon.configureInflation(Rheon.createBody(d.positions,d.tetrahedra,d.surface),{scale:.3755,structure:kind===10?1:kind===0?.32:.72});
@@ -149,9 +151,13 @@ try{
      minimumRatio=Math.min(minimumRatio,volume/(shell.tetRest[i/4]*scale**3));
    }
  }
- let last;let rows=[],stop=78
+ let last;let rows=[],stop=stress?144:78
  for(let frame=0;frame<stop+36;frame++){
-   const pts=frame<stop?[{x:.432/.06,z:-.15/.06,key:'hand'}]:[];
+   const pair=[
+     {x:cfg.wx/.06*.82+.4*Math.sin(.1*frame),z:-cfg.wy/.06*.72,key:'r'},
+     {x:cfg.wx/.06*.54,z:-.65+.55*Math.cos(frame*.09),key:'l'}
+   ];
+   const pts=stress?(frame<stop?pair:[]):(frame<stop?[{x:.432/.06,z:-.15/.06,key:'hand'}]:[]);
    if(!sim.frame({...cfg,time:frame*cfg.dt},pts))throw Error('busy');
    const a=await sim.snapshot(),off=a.length-36*objects.length;
    if(!a.every(Number.isFinite))throw Error('Non-finite state')
@@ -186,7 +192,7 @@ try{
    return {body:j+1,frozen,rejected,peak,end};
  });
  const cross=metrics[0];
- if(metrics.some(m=>m.frozen>3)||cross.peak<1.15||cross.end>.8)throw Error(JSON.stringify(metrics));
+ if(metrics.some(m=>m.frozen>(stress?0:3))||cross.peak<1.15||cross.end>.8)throw Error(JSON.stringify(metrics));
  console.log('Minimum signed volume ratio',minimumRatio);
  status.textContent='PASS '+JSON.stringify(metrics);
 }catch(e){status.textContent='FAIL '+e.message;console.error(e)}

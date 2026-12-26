@@ -95,17 +95,24 @@ for(const face of base.f){tet(face[0],face[1],face[2],n);outer.push(...face)}
 return {positions:q,materialRest:materialCoordinates(q,center,radius,seed),tetrahedra:new Uint32Array(t),surface:new Uint32Array(outer),mass,n,center,radius,kind,seed,scale:radius/max,base};
 }
 try{
+ const stress=new URLSearchParams(location.search).has('stress');
  const cfg={...materials.extreme,wx:.36,wy:.19,wz:.09,dt:.022,packing:1.12,idle:.30,
- rate:1,movement:p.has('still')?0:1,mode:'press',pressure:1.25,strength:1.2,reach:3.6,iterations:4,transfer:.65,relaxation:.85,glob:.40,rounding:.55};
+ rate:1,movement:!stress&&p.has('still')?0:1,mode:'press',pressure:1.25,strength:1.2,reach:3.6,iterations:4,transfer:.65,relaxation:.85,glob:.40,rounding:.55};
+ if(stress)Object.assign(cfg,{packing:1.2,reach:5,pressure:2.4,strength:3});
  const objects=[[12,-.21,.08,.084],[33,.25,-.09,.086],[29,.123,-.09,.089],[31,.115,.054,.09],[2,.25,.046,.088]].map(([kind,x,y,r],i)=>{
    const d=cage(kind,r,[x,y,0],i*.21,i,p.has('fine')&&kind===10);
    const shell=Rheon.configureInflation(Rheon.createBody(d.positions,d.tetrahedra,d.surface),{scale:.72,structure:kind===12?1:.74});
    return {shell,collapseAxis:orient([1,0,0],i*.21),collapseNormal:orient([0,0,1],i*.21),skin:Rheon.buildSkin(d.surface,shell.n,1,.82)};
  })
  const sim=await createRheonGPU(document.querySelector('canvas'),objects,e=>console.error(e),true);sim.resize(96,48)
- let last;let rows=[],stop=+(p.get('stop')||112)
+ let last;let rows=[],stop=stress?144:+(p.get('stop')||112)
  for(let frame=0;frame<stop+36;frame++){
-   const pts=!p.has('still')&&frame<40?[{x:.045*frame,z:-1,key:'hand'}]:[];cfg.field={enabled:!p.has('still'),seed:5,frequency:1.35,collapse:.98,clock:frame*cfg.dt+2.5};
+   const pair=[
+     {x:cfg.wx/.06*.82+.4*Math.sin(.1*frame),z:-cfg.wy/.06*.72,key:'r'},
+     {x:cfg.wx/.06*.54,z:-.65+.55*Math.cos(frame*.09),key:'l'}
+   ];
+   const pts=stress?(frame<stop?pair:[]):(!p.has('still')&&frame<40?[{x:.045*frame,z:-1,key:'hand'}]:[]);
+   cfg.field={enabled:stress||!p.has('still'),seed:5,frequency:1.35,collapse:.98,clock:frame*cfg.dt*(stress?2:1)+2.5};
    if(!sim.frame({...cfg,time:frame*cfg.dt},pts))throw Error('busy');
    const a=await sim.snapshot(),off=a.length-36*objects.length;
    if(!a.every(Number.isFinite))throw Error('Non-finite state')
@@ -137,8 +144,8 @@ try{
    }
    return {i,peak,longest,travel};
  });
- const still=p.has('still');
- if(results.some(r=>still?(r.peak>1e-6||r.travel>1e-5):(r.longest>3||r.peak>.009||r.travel<.05)))throw Error(JSON.stringify(results));
+ const still=!stress&&p.has('still');
+ if(results.some(r=>still?(r.peak>1e-6||r.travel>1e-5):(r.longest>(stress?0:3)||r.peak>(stress ? .020 : .009)||r.travel<.05)))throw Error(JSON.stringify(results));
  status.textContent='PASS '+JSON.stringify(results);
 }catch(e){status.textContent='FAIL '+e.message;console.error(e)}
 </script>
