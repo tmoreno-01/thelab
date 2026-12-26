@@ -1,0 +1,192 @@
+// Geometry and sequence planning for Portrait Studies. All coordinates are source-image pixels.
+export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+export const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+export const median=a=>quantile(a,.5);
+export function quantile(a,t){if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y),i=clamp(t,0,1)*(b.length-1),j=Math.floor(i);return b[j]+(b[Math.min(j+1,b.length-1)]-b[j])*(i-j)}
+const hypot=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const midpoint=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+const eyePairs=[[33,133,159,145,468],[362,263,386,374,473]];
+export function eyeGeometry(p){
+  const L=midpoint(p[33],p[133]),R=midpoint(p[362],p[263]);
+  return {mid:midpoint(L,R),distance:hypot(L,R),angle:Math.atan2(R[1]-L[1],R[0]-L[0])};
+}
+export function faceMetrics(p,blend={}){
+  const e=eyeGeometry(p),co=Math.cos(e.angle),si=Math.sin(e.angle),d=Math.max(1,e.distance);
+  const norm=q=>[(co*(q[0]-e.mid[0])+si*(q[1]-e.mid[1]))/d,(-si*(q[0]-e.mid[0])+co*(q[1]-e.mid[1]))/d];
+  const nose=norm(p[1]),chin=norm(p[152]),mouth=norm(midpoint(p[13],p[14]));
+  let eyes=[];
+  for(const [a,b,u,l,i] of eyePairs){
+    const left=norm(p[a]),right=norm(p[b]),top=norm(p[u]),bottom=norm(p[l]),width=right[0]-left[0],opening=bottom[1]-top[1];
+    if(p[i]&&width>.14&&opening>.018){const iris=norm(p[i]);eyes.push({x:clamp((iris[0]-(left[0]+right[0])/2)/width,-.5,.5),y:clamp((iris[1]-(top[1]+bottom[1])/2)/Math.max(opening,.04),-.5,.5),opening:opening/width})}
+  }
+  const open=mean(eyePairs.map(([a,b,u,l])=>hypot(p[u],p[l])/Math.max(1,hypot(p[a],p[b]))));
+  const irisX=mean(eyes.map(x=>x.x)),irisY=mean(eyes.map(x=>x.y));
+  const direction=clamp(nose[0]*2.8+irisX*2.4,-1,1);
+  const vertical=clamp(irisY*2.2+(nose[1]-.50)*.35,-1,1);
+  const smile=(blend.mouthSmileLeft||0)+(blend.mouthSmileRight||0);
+  const frown=(blend.mouthFrownLeft||0)+(blend.mouthFrownRight||0)+(blend.browDownLeft||0)+(blend.browDownRight||0);
+  return {nose:nose[0],direction,vertical,irisY,eyeOpen:open,irisReliable:eyes.length===2,emotion:clamp(smile-frown*.65,-1,1),
+    mouthOpen:hypot(p[13],p[14])/d,chin:chin[1],mouth:mouth[1],roll:e.angle,eyeDistance:d};
+}
+function pointBounds(points){return {x0:Math.min(...points.map(p=>p[0])),y0:Math.min(...points.map(p=>p[1])),x1:Math.max(...points.map(p=>p[0])),y1:Math.max(...points.map(p=>p[1]))}}
+const faceOutline=[10,152,234,454,127,356,172,397,33,263,1,13,14];
+let fitCache=new WeakMap(),zoom=.92; export function setZoom(value){zoom=clamp(value,.80,1.12);fitCache=new WeakMap()}
+export function fitRecord(x,w,h,mode){
+  if(!x||!x.width||!x.height||w<=0||h<=0)return null;
+  const key=mode+':'+w+':'+h,cache=fitCache.get(x)||new Map();fitCache.set(x,cache);if(cache.has(key))return cache.get(key);
+  let fit=computeFit(x,w,h,mode);cache.set(key,fit);return fit;
+}
+function computeFit(x,w,h,mode){
+  const I=x.width,J=x.height,pad=Math.min(I,J)*.014;
+  let mid,angle=0,scale,ax=w*.5,ay=h*.39,important=[],desired, maxScale, maxShift;
+  if(mode==='group'){
+    if(!x.people||x.people.length<2||x.people.length>7)return null;
+    const points=x.people.map(p=>p.mid),b=pointBounds(points),spread=Math.max(1,b.x1-b.x0),vertical=Math.max(1,b.y1-b.y0);
+    mid=[(b.x0+b.x1)/2,(b.y0+b.y1)/2];ay=h*.40;
+    const d=median(x.people.map(p=>p.distance));
+    desired=Math.min(w*.66/spread,h*.37/vertical,h*.105/d);
+    scale=desired*zoom;maxScale=2.1;maxShift=.19;
+    important=x.people.flatMap(p=>p.outline);
+  }else if(mode==='figure'){
+    if(!x.body||!x.heightBody||!x.body.every(p=>p.every(Number.isFinite)))return null;
+    const body=x.body,b=pointBounds(body);mid=[(b.x0+b.x1)/2,(b.y0+b.y1)/2];ay=h*.50;
+    desired=Math.min(h*.79/Math.max(1,b.y1-b.y0),w*.78/Math.max(1,b.x1-b.x0));
+    scale=desired*zoom;maxScale=1.20;maxShift=.07;important=body;
+  }else{
+    if(!x.p||x.p.length<455)return null;
+    const e=eyeGeometry(x.p);if(e.distance<8||Math.abs(e.angle)>(mode==='borrowed'?.14:.45))return null;
+    angle=e.angle;mid=e.mid;desired=Math.min(w*.222,h*.165)/e.distance;
+    scale=desired*zoom;maxScale=1.20;maxShift=.035;important=faceOutline.map(i=>x.p[i]);
+  }
+  if(!Number.isFinite(scale)||scale<=0)return null;
+  const co=Math.cos(angle),si=Math.sin(angle);
+  const inverseCorners=[[0,0],[w,0],[0,h],[w,h]].map(([u,v])=>[co*(u-ax)-si*(v-ay),si*(u-ax)+co*(v-ay)]);
+  const B=pointBounds(inverseCorners);
+  scale=Math.max(scale,(B.x1-B.x0)/(I-2*pad),(B.y1-B.y0)/(J-2*pad))*1.001;
+  if(scale>desired*maxScale)return null;
+  const mx=clamp(mid[0],pad-B.x0/scale,I-pad-B.x1/scale),my=clamp(mid[1],pad-B.y0/scale,J-pad-B.y1/scale);
+  if(Math.hypot(mx-mid[0],my-mid[1])*scale>Math.min(w,h)*maxShift)return null;
+  mid=[mx,my];
+  const map=p=>[ax+scale*(co*(p[0]-mx)+si*(p[1]-my)),ay+scale*(-si*(p[0]-mx)+co*(p[1]-my))];
+  const margin=mode==='group'?Math.min(w,h)*.025:Math.min(w,h)*.035;
+  const screen=important.map(map);if(screen.some(p=>!p.every(Number.isFinite)||p[0]<margin||p[1]<margin||p[0]>w-margin||p[1]>h-margin))return null;
+  // Actual onscreen landmarks are the matching coordinates, not source-relative locations.
+  const normal=p=>{let q=map(p);return [q[0]/w,q[1]/h]};
+  let shape,people;
+  if(mode==='group'){
+    people=x.people.map(p=>({mid:normal(p.mid),size:p.distance*scale/h,look:p.direction||0})).sort((a,b)=>a.mid[0]-b.mid[0]);
+    if(median(people.map(p=>p.size))<.031)return null;
+  }else if(mode==='figure'){shape=x.body.map(normal)}
+  else{shape=[33,133,362,263,168,1,2,98,327,61,291,13,14,152,10,234,454].map(i=>normal(x.p[i]));if(mode==='borrowed'){const eye=(shape[0][1]+shape[3][1])/2,chin=shape[13][1],forehead=shape[14][1],span=Math.abs(shape[3][0]-shape[0][0]);if(chin-eye<.15||chin-eye>.31||eye-forehead<.075||eye-forehead>.22||span<.16||span>.27)return null;}}
+  return {mid,angle,scale,ax,ay,shape,people,zoom:scale/desired,quality:clamp(1-(scale/desired-1)*.8,0,1)};
+}
+export function layoutDistance(a,b){
+  if(!a?.length||!b?.length)return 6;
+  // Assignment instead of sorting by index: preserves a face's position, scale and gaze.
+  if(a.length!==b.length)return 3+Math.abs(a.length-b.length)*1.2;
+  const n=a.length,size=1<<n,dp=new Float64Array(size);dp.fill(Infinity);dp[0]=0;
+  for(let mask=0;mask<size;mask++){if(!Number.isFinite(dp[mask]))continue;let i=0;for(let k=mask;k;k&=k-1)i++;if(i===n)continue;
+    for(let j=0;j<n;j++)if(!(mask&(1<<j))){
+      const u=a[i],v=b[j],cost=Math.hypot((u.mid[0]-v.mid[0])*1.4,u.mid[1]-v.mid[1])*5+Math.abs(Math.log(Math.max(.001,u.size)/Math.max(.001,v.size)))*.7+Math.abs(u.look-v.look)*.10;
+      const next=mask|(1<<j);dp[next]=Math.min(dp[next],dp[mask]+cost);
+    }
+  }return dp[size-1]/n;
+}
+const faceWeights=[2,3,3,2,2,4,3,2,2,1.1,1.1,1.6,1.6,2,1.5,1,1];
+function shapeDistance(a,b,mode){
+  if(!a?.length||a.length!==b?.length)return 5;
+  let sum=0,weights=0;for(let i=0;i<a.length;i++){let weight=mode==='figure'?[2,1,1,1,2,2,1,1,1,1,2,2,2,2][i]||1:faceWeights[i]||1;sum+=weight*Math.hypot((a[i][0]-b[i][0])*1.2,a[i][1]-b[i][1]);weights+=weight}return sum/weights*25;
+}
+export function distance(a,b,mode){
+  if(!a||!b)return 0;
+  let comp=mode==='group'?layoutDistance(a.fit.people,b.fit.people)*3.6:shapeDistance(a.fit.shape,b.fit.shape,mode)*(mode==='figure'?3:4.6);
+  const tone=Math.abs((a.light||105)-(b.light||105))/255;
+  const color=a.palette&&b.palette?mean(a.palette.map((p,i)=>Math.abs(p-b.palette[i])))/255:0;
+  return comp+tone*.75+color*.45;
+}
+export function mirroredRecord(a){
+  const fit=a.fit;
+  const shape=fit.shape?.map(p=>[1-p[0],p[1]]);
+  // Exchange corresponding anatomical sides, retaining landmark order.
+  const order=[3,2,1,0,4,5,6,8,7,10,9,11,12,13,14,16,15];
+  return {...a,original:a,mirrored:true,direction:-a.direction,nose:-a.nose,yaw:-a.yaw,fit:{...fit,shape:shape?.map((_,i)=>shape[order[i]])}};
+}
+function prepare(records,w,h,mode){
+  return records.map(x=>{const fit=fitRecord(x,w,h,mode);return fit&&{...x,fit,quality:(x.quality??1)*fit.quality}}).filter(Boolean);
+}
+export function gazeBank(records,w,h){
+  return prepare(records,w,h,'borrowed').filter(x=>x.irisReliable&&x.eyeOpen>.065&&Math.abs(x.nose)<.39);
+}
+export function chooseGaze(bank,gx,gy,previous,recent=[]){
+  if(!bank.length)return null;
+  const verticalIntent=Math.abs(gy)>.32&&Math.abs(gx)<.4;
+  const error=x=>Math.hypot((x.direction-gx)*(verticalIntent?2:1.4),(x.vertical-gy)*2.5)+(verticalIntent&&x.vertical*Math.sign(gy)<.12?8:0)+(verticalIntent?Math.abs(x.direction)*1.5:0);
+  if(verticalIntent){const directed=bank.filter(x=>x.vertical*Math.sign(gy)>=.12&&Math.abs(x.direction)<.45);if(!directed.length)return null;bank=directed;}
+  let min=Infinity;for(let x of bank)min=Math.min(min,error(x));
+  const compatible=previous?bank.filter(x=>shapeDistance(x.fit.shape,previous.fit.shape,'borrowed')<.65):bank;if(!compatible.length)return null;min=Math.min(...compatible.map(error));const eligible=compatible.filter(x=>error(x)<=min+.08);
+  let best=null,score=Infinity;
+  for(let x of eligible){
+    const same=previous&&x.hash===previous.hash;
+    const s=error(x)*24+(previous?distance(x,previous,'borrowed')*2.2:0)+(recent.includes(x.hash)?.45:0)+(same?.25:0)+(1-x.quality)*.5;
+    if(s<score){score=s;best=x}
+  }
+  return {best,error:error(best),minimum:min,previousError:previous?error(previous):Infinity};
+}
+function groupCohort(bank){
+  let by=new Map();for(let x of bank){let n=x.fit.people.length;if(!by.has(n))by.set(n,[]);by.get(n).push(x)}
+  let best=null,rank=-Infinity;
+  for(let [n,items] of by){
+    if(items.length<2)continue;
+    const sample=items.filter((_,i)=>i%Math.max(1,Math.floor(items.length/36))===0).slice(0,48);
+    for(let anchor of sample){
+      let near=items.map(x=>({x,d:layoutDistance(x.fit.people,anchor.fit.people)})).filter(z=>z.d<.78).sort((a,b)=>a.d-b.d);
+      const close=near.filter(z=>z.d<.45).length;
+      const s=Math.log1p(near.length)*2+Math.log1p(close)*1.6+Math.min(n,4)*.16-mean(near.slice(0,24).map(z=>z.d));
+      if(near.length>=2&&s>rank){rank=s;best=near.map(z=>z.x)}
+    }
+  }
+  return best||[];
+}
+export function planSequence(records,w,h,mode){
+  let bank=prepare(records,w,h,mode);
+  if(mode==='borrowed')bank=bank.filter(x=>x.irisReliable&&x.eyeOpen>.065&&Math.abs(x.nose)<.39);
+  if(mode==='group')bank=groupCohort(bank);
+  if(mode==='history')bank=bank.filter(x=>x.date>0);
+  if(bank.length<2)return [];
+  const len=Math.min(bank.length,mode==='group'?38:mode==='figure'?44:mode==='history'?48:52);
+  const stats={};for(let k of ['direction','vertical','emotion','mouthOpen','date','gestureX','gestureY']){let a=bank.map(x=>x[k]||0);stats[k]=[quantile(a,.06),quantile(a,.94)]}
+  const range=(k,t)=>stats[k][0]+(stats[k][1]-stats[k][0])*clamp(t,0,1),phase=i=>i/len*Math.PI*2;
+  const targets=Array.from({length:len},(_,i)=>{
+    let t=phase(i),u=(1-Math.cos(t))/2;
+    if(mode==='history')return {date:range('date',u),direction:range('direction',.5+.16*Math.sin(t)),vertical:range('vertical',.5)};
+    if(mode==='expression')return {emotion:range('emotion',u),mouthOpen:range('mouthOpen',.25+.35*u),direction:range('direction',.5)};
+    if(mode==='figure')return {gestureX:range('gestureX',.5+.5*Math.sin(t)),gestureY:range('gestureY',.5+.5*Math.cos(t))};
+    if(mode==='group')return {direction:range('direction',.5+.35*Math.sin(t)),vertical:range('vertical',.5+.20*Math.sin(t*2))};
+    if(mode==='borrowed')return {direction:0,vertical:0};
+    return {direction:range('direction',.5+.5*Math.sin(t)),vertical:range('vertical',.5+.35*Math.sin(t*2))};
+  });
+  function unary(x,q){
+    let s=(1-x.quality)*.8;
+    for(let [k,v] of Object.entries(q)){const span=Math.max(k==='date'?50:.14,stats[k][1]-stats[k][0]);s+=Math.abs((x[k]||0)-v)/span*(k==='date'?5:k==='emotion'?4:k==='mouthOpen'?.7:k==='vertical'?.65:2.1)}
+    return s;
+  }
+  const slots=targets.map(q=>bank.map((x,i)=>({i,c:unary(x,q)})).sort((a,b)=>a.c-b.c).slice(0,Math.min(bank.length,Math.max(70,len+12))));
+  const memo=new Map();
+  const pair=(i,j)=>{if(i===j)return 20;let key=Math.min(i,j)*bank.length+Math.max(i,j);if(!memo.has(key))memo.set(key,distance(bank[i],bank[j],mode));return memo.get(key)};
+  let beam=slots[0].slice(0,10).map(q=>({path:[q.i],cost:q.c,used:new Set([q.i])}));
+  for(let s=1;s<len;s++){
+    let next=[];
+    for(let b of beam)for(let q of slots[s]){
+      if(b.used.has(q.i))continue;
+      let prev=b.path.at(-1),d=pair(prev,q.i);
+      let cost=b.cost+q.c+d*(mode==='history'?1.05:1.7)+(s===len-1?pair(q.i,b.path[0])*2:0);
+      if(bank[prev].artist&&bank[prev].artist===bank[q.i].artist)cost+=.22;
+      next.push({b,i:q.i,cost});
+    }
+    if(!next.length)break;
+    next.sort((a,b)=>a.cost-b.cost);
+    beam=next.slice(0,10).map(z=>({path:[...z.b.path,z.i],used:new Set([...z.b.used,z.i]),cost:z.cost}));
+  }
+  if(!beam.length)return [];
+  return beam[0].path.map(i=>bank[i]);
+}
