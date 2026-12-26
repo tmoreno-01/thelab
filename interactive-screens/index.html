@@ -79,7 +79,7 @@ body:has(#mount.expanded){overflow:hidden}
  .versions .version{padding:6px 8px;font-size:11px}
 }
 .screens-ui .switch{border-top:1px solid var(--ui-line)}
-.screens-ui .switch #workField{display:grid;gap:5px;min-width:0;flex:0 0 194px}
+.screens-ui .switch #workField{display:grid;gap:5px;min-width:0;flex:0 0 210px}
 #workLabel{color:#b6b7bc;font-size:10px;text-transform:uppercase;letter-spacing:.1em}
 .screens-ui #pick{display:flex;align-items:center;justify-content:space-between;background:#212327;border:1px solid #494b53;border-radius:6px;color:white;height:44px;font-size:14px;padding:0 12px;gap:5px;white-space:nowrap}
 #picked{display:flex;align-items:center;gap:9px}
@@ -97,7 +97,7 @@ body:has(#mount.expanded){overflow:hidden}
 <body class="screens-ui" data-hub>
 <main>
 <div class="top">
-<div class="brand"><a href="../" aria-label="Back to Lab">lab</a><h1>Aiming to Present</h1><span class="edition">V.14</span></div>
+<div class="brand"><a href="../" aria-label="Back to Lab">lab</a><h1>Aiming to Present</h1><span class="edition">V.15</span></div>
 <p id="guide">Move your pointer or enable camera tracking.</p>
 <span id="version" role="status">Latest releases</span>
 </div>
@@ -105,33 +105,45 @@ body:has(#mount.expanded){overflow:hidden}
   <div id="workField"><span id="workLabel">Artwork</span>
   <button type="button" id="pick" popovertarget="choices" aria-labelledby="workLabel picked" hidden><span id="picked"></span><svg width="15" height="10" aria-hidden="true" viewBox="0 0 16 10"><path d="m2 2 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
   <div class="rail" id="choices" popover="auto" role="group" aria-label="Choose artwork">
-<button data-key="aftergrid" title="Disturb a grid of interlocking forms and pixel trails." type="button" style="--shade:#c3ef92"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M3 16H29M16 3V29M7 7L25 25M7 25L25 7" stroke="currentColor" stroke-linecap="round" stroke-width="4"/></svg>Aftergrid</button>
-<button data-key="soft-orbit" title="Brush a floating cluster of furry bodies." type="button" style="--shade:#c4abff"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><circle cx="11" cy="14" r="8"/><circle cx="23" cy="8" r="5"/><circle cx="22" cy="22" r="6"/></svg>Soft Orbit</button>
-<button data-key="breathing-room" title="Move through shapes that swell and collapse on their own." type="button" style="--shade:#62d6e6"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><rect x="3" y="8" width="14" height="20" rx="6" transform="rotate(-18 10 18)"/><rect x="19" y="3" width="10" height="19" rx="5" transform="rotate(18 24 12)"/></svg>Breathing Room</button>
-<button data-key="swell" title="Hold near a shape to inflate it and push its neighbours." type="button" style="--shade:#ff9d70"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M11 4Q16 0 21 4L22 10L28 11Q32 16 28 21L22 22L21 28Q16 32 11 28L10 22L4 21Q0 16 4 11L10 10Z" transform="rotate(23 16 16)"/></svg>Swell</button>
-<button data-key="loose-leaves" title="Scatter and tumble stacks of books." type="button" style="--shade:#ecc372"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M2 5L14 9V29L2 25ZM17 9L29 5V25L17 29Z"/></svg>Loose Leaves</button>
-<button data-key="coral-current" title="Sweep through a field of curling coral." type="button" style="--shade:#f286b5"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M16 27V12M16 19Q6 19 6 11M16 23Q26 23 26 14M16 13Q20 12 20 5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5"/></svg>Coral Current</button>
-<button data-key="velvet-tides" title="Bend a bed of fine tendrils with a gesture." type="button" style="--shade:#d7dade"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M4 26Q4 6 12 5M11 26Q11 9 19 6M18 26Q18 11 26 7M25 26Q25 16 30 13" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.4"/></svg>Velvet Tides</button>
+<button data-key="signal-drift" title="Disturb a grid of interlocking forms and pixel trails." type="button" style="--shade:#c3ef92"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M3 16H29M16 3V29M7 7L25 25M7 25L25 7" stroke="currentColor" stroke-linecap="round" stroke-width="4"/></svg>Signal Drift</button>
+<button data-key="ruffled" title="Brush a floating cluster of furry bodies." type="button" style="--shade:#c4abff"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><circle cx="11" cy="14" r="8"/><circle cx="23" cy="8" r="5"/><circle cx="22" cy="22" r="6"/></svg>Ruffled</button>
+<button data-key="pressure-field" title="Move through shapes that swell and collapse on their own." type="button" style="--shade:#62d6e6"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><rect x="3" y="8" width="14" height="20" rx="6" transform="rotate(-18 10 18)"/><rect x="19" y="3" width="10" height="19" rx="5" transform="rotate(18 24 12)"/></svg>Pressure Field</button>
+<button data-key="chain-reaction" title="Hold near a shape to inflate it and push its neighbours." type="button" style="--shade:#ff9d70"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M11 4Q16 0 21 4L22 10L28 11Q32 16 28 21L22 22L21 28Q16 32 11 28L10 22L4 21Q0 16 4 11L10 10Z" transform="rotate(23 16 16)"/></svg>Chain Reaction</button>
+<button data-key="unbound" title="Scatter and tumble stacks of books." type="button" style="--shade:#ecc372"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M2 5L14 9V29L2 25ZM17 9L29 5V25L17 29Z"/></svg>Unbound</button>
+<button data-key="tidal-bloom" title="Sweep through a field of curling coral." type="button" style="--shade:#f286b5"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M16 27V12M16 19Q6 19 6 11M16 23Q26 23 26 14M16 13Q20 12 20 5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5"/></svg>Tidal Bloom</button>
+<button data-key="against-the-grain" title="Bend a bed of fine tendrils with a gesture." type="button" style="--shade:#d7dade"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M4 26Q4 6 12 5M11 26Q11 9 19 6M18 26Q18 11 26 7M25 26Q25 16 30 13" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.4"/></svg>Against the Grain</button>
 </div>
 <select id="work" aria-labelledby="workLabel">
-    <option value="aftergrid" data-name="Aftergrid" data-version="v3-28">Aftergrid</option>
-    <option value="soft-orbit" data-name="Soft Orbit" data-version="v.44">Soft Orbit</option>
-    <option value="breathing-room" data-name="Breathing Room" data-version="v.29">Breathing Room</option>
-    <option value="swell" data-name="Swell" data-version="v.46">Swell</option>
-    <option value="loose-leaves" data-name="Loose Leaves" data-version="v.43">Loose Leaves</option>
-    <option value="coral-current" data-name="Coral Current" data-version="v.17">Coral Current</option>
-    <option value="velvet-tides" data-name="Velvet Tides" data-version="v.16">Velvet Tides</option>
+    <option value="signal-drift" data-name="Signal Drift" data-version="v3-29">Signal Drift</option>
+    <option value="ruffled" data-name="Ruffled" data-version="v.45">Ruffled</option>
+    <option value="pressure-field" data-name="Pressure Field" data-version="v.30">Pressure Field</option>
+    <option value="chain-reaction" data-name="Chain Reaction" data-version="v.47">Chain Reaction</option>
+    <option value="unbound" data-name="Unbound" data-version="v.44">Unbound</option>
+    <option value="tidal-bloom" data-name="Tidal Bloom" data-version="v.18">Tidal Bloom</option>
+    <option value="against-the-grain" data-name="Against the Grain" data-version="v.17">Against the Grain</option>
     </select></div>
   <label id="materialField" hidden><span>Material</span><select id="material"></select></label>
-  <label id="lightField" hidden><span>Lighting</span><select id="sceneLight"></select></label>
+  <label id="lightField" hidden><span>Lighting</span><select id="sceneLight">
+    <option value="default">Original</option>
+    <option value="studio">Studio</option>
+    <option value="soft">Soft</option>
+    <option value="contrast">High contrast</option>
+    <option value="edge">Edge light</option>
+    <option value="low">Low key</option>
+  </select></label>
   <label id="formatField" hidden><span>Display</span><select id="format">
     <option value="3">3:1</option><option value="4">4:1</option><option value="fill">Fill display</option>
   </select></label>
-  <label><span>Rendering</span><select id="quality"><option value="exhibition">Exhibition</option><option value="native">Artwork default</option><option value="responsive">Responsive</option><option value="detail">High detail</option></select></label>
+  <label><span>Render quality</span><select id="quality">
+    <option value="low">Low</option>
+    <option value="default" selected>Default</option>
+    <option value="high">High</option>
+    <option value="super">Super High</option>
+  </select></label>
   <div class="actions">
     <button type="button" disabled id="pause">Pause</button>
     <button type="button" disabled id="camera" aria-label="Toggle camera tracking">Tracking</button>
-    <a id="standalone" aria-label="Open artwork in a new tab" href="../soft-orbit/" target="_blank" rel="noopener">Open</a>
+    <a id="standalone" aria-label="Open artwork in a new tab" href="../ruffled/" target="_blank" rel="noopener">Open</a>
     <button type="button" id="present" disabled><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 5V1h4m4 0h4v4m0 4v4H9m-4 0H1V9"/></svg>Fullscreen</button>
   </div>
 </div>
@@ -141,7 +153,7 @@ body:has(#mount.expanded){overflow:hidden}
     <span class="lal-loader-fallback" hidden>Loading artwork</span>
   </div>
 </div>
-<noscript><p><a href="../aftergrid/">Aftergrid</a></p><p><a href="../soft-orbit/">Soft Orbit</a></p><p><a href="../breathing-room/">Breathing Room</a></p><p><a href="../swell/">Swell</a></p><p><a href="../loose-leaves/">Loose Leaves</a></p><p><a href="../coral-current/">Coral Current</a></p><p><a href="../velvet-tides/">Velvet Tides</a></p></noscript>
+<noscript><p><a href="../signal-drift/">Signal Drift</a></p><p><a href="../ruffled/">Ruffled</a></p><p><a href="../pressure-field/">Pressure Field</a></p><p><a href="../chain-reaction/">Chain Reaction</a></p><p><a href="../unbound/">Unbound</a></p><p><a href="../tidal-bloom/">Tidal Bloom</a></p><p><a href="../against-the-grain/">Against the Grain</a></p></noscript>
 <section class="versions">
 <div class="eyebrow">Playable versions</div>
 <nav aria-label="Presentation versions">
@@ -156,22 +168,23 @@ body:has(#mount.expanded){overflow:hidden}
   <a class="version" href="versions/v.11/">V.11 — live artwork version</a>
   <a class="version" href="versions/v.12/">V.12 — shared Rheon materials</a>
   <a class="version" href="versions/v.13/">V.13 — presentation controls</a>
-  <a class="version" aria-current="page" href="versions/v.14/">V.14 — seven new titles · Selected</a>
+  <a class="version" href="versions/v.14/">V.14 — seven new titles</a>
+  <a class="version" aria-current="page" href="versions/v.15/">V.15 — lighting &amp; render quality · Selected</a>
 </nav>
-<p>V.14 gives each artwork a new title and address. Previous links still open the same work. Exhibition mode keeps adaptive rendering where available and uses performance settings elsewhere. The main page follows the latest releases. This version’s archive keeps a fixed selection. The three Rheon works require WebGPU.</p>
+<p>V.15 shares lighting and render quality across seven works. Default uses each artwork’s original settings. Super High increases detail at a higher GPU cost. The main page follows new releases. This archive keeps a fixed selection. Ruffled, Chain Reaction and Pressure Field require WebGPU.</p>
 </section>
 </main>
 <script type="module">
 import {materials, populateMaterials} from './rheon-materials-0.21.js?v=1';
 
-import {prepareFrame, attachRuntime, setQuality, canonicalWork} from './presentation-runtime-0.2.js';
+import {prepareFrame, attachRuntime, setQuality, connectLighting, canonicalWork} from './presentation-runtime-0.3.js';
 const archived = Boolean(document.querySelector('base'));
 const byId = id => document.getElementById(id);
 const work = byId('work'), material = byId('material'), format = byId('format');
 const mount = byId('mount'), loading = byId('loading'), present = byId('present');
 const standalone = byId('standalone');
 const works = new Map(Array.from(work.options, option => [option.value, option]));
-const isRheon = key => ['soft-orbit','swell','breathing-room'].includes(key);
+const isRheon = key => ['ruffled','chain-reaction','pressure-field'].includes(key);
 const quality = byId('quality'), pause = byId('pause'), camera = byId('camera');
 const buttons = document.querySelectorAll('[data-key]');
 const pick=byId('pick'), choices=byId('choices');
@@ -199,7 +212,7 @@ if (typeof choices.showPopover==='function') {
     if(next!==undefined){e.preventDefault();buttons[(next+buttons.length)%buttons.length].focus()}
   });
 }
-let dispose, controlObserver;
+let dispose, controlObserver, selectLight, lighting = 'default';
 populateMaterials(material);
 material.querySelector('option[value="custom"]').disabled = true;
 let frame, active, observer, ready = false, preset = material.value;
@@ -224,6 +237,7 @@ function syncURL(push = false) {
   url.searchParams.set('material', preset);
   url.searchParams.set('format', format.value);
   url.searchParams.set('quality', quality.value);
+  url.searchParams.set('lighting', lighting);
   standalone.href = target(active);
   history[push ? 'pushState' : 'replaceState'](null, '', url);
 }
@@ -258,10 +272,12 @@ function fromArtwork() {
 }
 
 function openWork(key) {
-  if (!works.has(key)) key = 'soft-orbit';
+  if (!works.has(key)) key = 'ruffled';
   if (active === key) { applyChoices(); return; }
   const option = works.get(key);
   const shared = isRheon(key);
+  selectLight = null;
+  if (active && active !== key && lighting.startsWith('native-')) lighting = 'default';
   byId('lightField').hidden = true;
   byId('sceneLight').onchange = null;
   active = work.value = key;
@@ -302,21 +318,12 @@ function openWork(key) {
     if (!stage) { byId("version").textContent = "Artwork unavailable"; return; }
     const full = doc.getElementById('full');
     dispose = attachRuntime(child);
-    // Mirror the work's native lights. Keep each scene's authored palette.
-    const lights = doc.querySelector('select#lighting');
-    if (lights) {
-      const menu = byId('sceneLight');
-      menu.replaceChildren(...Array.from(lights.options,o=>new Option(o.text,o.value)));
-      const reflect = () => { if(child===frame) menu.value=lights.value; };
-      reflect();
-      lights.addEventListener('input',reflect);
-      lights.addEventListener('change',reflect);
-      menu.onchange = () => {
-        lights.value=menu.value;
-        for(const type of ['input','change']) lights.dispatchEvent(new Event(type,{bubbles:true}));
-      };
-      byId('lightField').hidden = false;
-    }
+    selectLight = connectLighting(child, byId('sceneLight'), value => {
+      lighting = value;
+      syncURL();
+    });
+    selectLight?.(lighting);
+    byId('lightField').hidden = !selectLight;
     const version = (archived && option.dataset.version) || doc.querySelector('.versions [aria-current="page"]')?.textContent.match(/v[0-9.-]+/i)?.[0];
     byId('version').textContent = (archived ? 'Archive' : 'Latest') + (version ? ' / ' + version.toUpperCase() : '');
     child.title = option.dataset.name + ' — interactive artwork';
@@ -387,9 +394,13 @@ function restore() {
   material.querySelector('option[value="custom"]').disabled = true;
   preset = material.value;
   format.value = ['3','4','fill'].includes(params.get('format')) ? params.get('format') : '3';
-  quality.value = ['responsive','detail','native'].includes(params.get('quality')) ? params.get('quality') : 'exhibition';
+  const requestedQuality = params.get('quality');
+  quality.value = ['low','high','super'].includes(requestedQuality) ? requestedQuality
+    : requestedQuality === 'responsive' ? 'low' : requestedQuality === 'detail' ? 'high' : 'default';
   const requested = params.get('work');
   openWork(canonicalWork(requested));
+  lighting = params.get('lighting') || 'default';
+  selectLight?.(lighting);
   if (requested && active !== requested) syncURL();
   if (ready) setQuality(frame,quality.value);
   standalone.href = target(active);
