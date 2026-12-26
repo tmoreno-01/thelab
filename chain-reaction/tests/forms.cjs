@@ -17,12 +17,13 @@ const choices = html.match(/<select id="shapeFamily">([\s\S]*?)<\/select>/)[1]
 for (const [,family] of choices.matchAll(/option value="([^"]+)/g)) {
   values.shapeFamily = family
   const pick = formPicker(.85)
-  const pool = new Set(Array.from({length:42}, () => pick()))
+  const pool = new Set(Array.from({length:47}, () => pick()))
   assert([...pool].every(Number.isInteger), family)
-  if (family==='experimental') assert.equal(pool.size, 42)
-  if (family==='balanced') assert(pool.size>=18)
+  if (family==='experimental') assert.equal(pool.size, 47)
+  if (family==='balanced') assert(pool.size>=18 && [...pool].some(id => id>=49))
+  if (family==='sea') assert.deepEqual([...pool].sort(), [49,50,51,52,53])
 }
-for (const fine of [false,true]) for (let kind=33; kind<=48; kind++) {
+for (const fine of [false,true]) for (let kind=33; kind<=53; kind++) {
   for (let trial=0; trial<18; trial++) {
     for (const key of ['glob','asymmetry','waist','lobes','twist']) {
       values[key] = trial===0 ? 1 : trial===1 ? 0 : random()
@@ -39,4 +40,4 @@ for (const fine of [false,true]) for (let kind=33; kind<=48; kind++) {
     }
   }
 }
-console.log('All families and 576 new rest cages passed')
+console.log('All families and 756 new rest cages passed')

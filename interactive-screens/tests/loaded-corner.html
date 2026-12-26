@@ -136,6 +136,19 @@ try{
    return {shell,skin:Rheon.buildSkin(d.surface,shell.n,1,.82)};
  })
  const sim=await createRheonGPU(document.querySelector('canvas'),objects,e=>console.error(e),true);sim.resize(96,48)
+ let minimumRatio=Infinity;
+ function measureCells(a,base,shell,scale,frame){
+   const t=shell.tets;
+   for(let i=0;i<t.length;i+=4){
+     const o=base+4*t[i],b=base+4*t[i+1],c=base+4*t[i+2],d=base+4*t[i+3];
+     const x=a[b]-a[o],y=a[b+1]-a[o+1],z=a[b+2]-a[o+2];
+     const u=a[c]-a[o],v=a[c+1]-a[o+1],w=a[c+2]-a[o+2];
+     const h=a[d]-a[o],j=a[d+1]-a[o+1],k=a[d+2]-a[o+2];
+     const volume=(x*(v*k-w*j)+y*(w*h-u*k)+z*(u*j-v*h))/6;
+     if(!(volume>0))throw Error('Inverted cell '+i/4+' on frame '+frame);
+     minimumRatio=Math.min(minimumRatio,volume/(shell.tetRest[i/4]*scale**3));
+   }
+ }
  let last;let rows=[],stop=78
  for(let frame=0;frame<stop+36;frame++){
    const pts=frame<stop?[{x:.432/.06,z:-.15/.06,key:'hand'}]:[];
@@ -146,6 +159,7 @@ try{
     let base=0;
     rows.push(objects.map(({shell},j)=>{
      const k=off+j*36,s=a[k+3],c=[0,1,2].map(x=>a[k+x]-last[k+x]);
+     measureCells(a,base,shell,s,frame);
      let sum=0,max=0;
      for(const v of shell.surfaceVertices){
        let d=0;
@@ -173,6 +187,7 @@ try{
  });
  const cross=metrics[0];
  if(metrics.some(m=>m.frozen>3)||cross.peak<1.15||cross.end>.8)throw Error(JSON.stringify(metrics));
+ console.log('Minimum signed volume ratio',minimumRatio);
  status.textContent='PASS '+JSON.stringify(metrics);
 }catch(e){status.textContent='FAIL '+e.message;console.error(e)}
 </script>
