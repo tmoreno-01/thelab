@@ -4,7 +4,7 @@ import '../rheon-0.15.js?v=1';
 const {Rheon}=globalThis;
 import {materials} from '../rheon-materials-0.21.js?v=1';
 const p=new URL(location.href).searchParams
-import {createRheonGPU} from '../rheon-webgpu-0.23.js?v=1';
+import {createRheonGPU} from '../rheon-webgpu-0.24.js?v=1';
 const status=document.querySelector('#status')
 let seed=1733;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2**32);
 const vals={corner:.43,meshQuality:"auto",count:288,rounding:.55,tubeBend:.65},$=k=>({value:vals[k]})
