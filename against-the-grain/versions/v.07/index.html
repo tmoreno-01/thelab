@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Soft Contact — LifeAfterLogic Lab</title>
+<style>
+:root{color-scheme:light dark;font-family:Poppins,"Helvetica Neue",Arial,sans-serif;background:#fff;color:#151515}*{box-sizing:border-box}body{margin:0}header,main{max-width:1800px;margin:auto}header{height:76px;padding:0 clamp(16px,3vw,48px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #8884}a{color:inherit;text-decoration:none}header a:first-child{font-size:22px;font-weight:700;letter-spacing:-.065em}header a:last-child{font-size:10px;letter-spacing:.12em;text-transform:uppercase}main{padding:24px clamp(16px,3vw,48px) 50px}.eyebrow{font-size:10px;letter-spacing:.12em;text-transform:uppercase;opacity:.65}h1{font-size:clamp(30px,4.5vw,55px);font-weight:400;letter-spacing:-.065em;margin:6px 0 20px}.stage{position:relative;width:100%;aspect-ratio:var(--aspect,3);background:#e9e9e7;display:grid;place-items:center;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}.stage:fullscreen,.stage.expanded{width:100vw;height:100dvh;aspect-ratio:auto;background:#000}.stage.expanded{position:fixed;inset:0;z-index:10}.stage:fullscreen #view,.stage.expanded #view{width:min(100vw,calc(100dvh * var(--aspect,3)));height:auto;aspect-ratio:var(--aspect,3);cursor:none}.stage[data-format=fill]:fullscreen #view,.stage[data-format=fill].expanded #view{width:100%;height:100%;aspect-ratio:auto}.stage[data-format=fill]:fullscreen,.stage[data-format=fill].expanded{background:#e9e9e7}.display-tools{position:absolute;right:10px;top:10px;display:flex;gap:5px;align-items:center;padding:4px;background:#ffffffdc;border:1px solid #8884;color:#222;transition:opacity .2s}.display-tools button{min-height:32px;padding:5px 9px;font-size:10px;white-space:nowrap;border-color:transparent}.display-tools button[aria-pressed=true]{background:#222;color:white}.stage:fullscreen .display-tools,.stage.expanded .display-tools{opacity:0}.stage:fullscreen:hover .display-tools,.stage.expanded:hover .display-tools,.display-tools:focus-within{opacity:1}.stage:fullscreen .display-tools:focus-within,.stage.expanded .display-tools:focus-within{opacity:1}.full{position:absolute;right:10px;bottom:10px;background:#1b132b99;color:#fff;border:1px solid #fff5;min-height:32px;font-size:11px;padding:6px 11px;transition:opacity .25s}.stage:fullscreen .full,.stage.expanded .full{opacity:0}.stage:fullscreen:hover .full,.stage.expanded:hover .full,.full:focus-visible{opacity:1}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:16px 0;border-bottom:1px solid #8884;font-size:11px}.controls label{display:grid;gap:5px;flex:1;min-width:120px;max-width:200px}.controls input{width:100%;accent-color:#a26ca5}.controls select{font:inherit;color:inherit;background:transparent;border:1px solid #8887;min-height:30px;padding:4px 7px}.controls select option{color:#222;background:#fff}.controls .draw-toggle{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0;white-space:nowrap}.draw-toggle input{width:16px;height:16px;margin:0}.draw-toggle{cursor:pointer}button{font:inherit;cursor:pointer;color:inherit;background:transparent;border:1px solid #8887;min-height:40px;padding:9px 13px}button:hover{border-color:currentColor}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #a26ca5;outline-offset:3px}.status{font-size:11px;line-height:1.5;opacity:.72}.meta{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:28px 0 54px}.meta p{font-size:13px;line-height:1.7;margin:0;max-width:540px}.versions{border-top:1px solid #8884;padding-top:16px}.versions a{display:inline-block;border:1px solid currentColor;padding:10px 18px;margin-top:12px;font-size:12px}.versions p{font-size:12px;opacity:.7}.error{position:absolute;inset:0;display:grid;place-items:center;color:white;text-align:center;padding:16px;font-size:13px;background:#36243b}.error[hidden]{display:none}.tracking-panel{margin:12px 0 22px;display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}.tracking-panel[hidden]{display:none}.camera-box{position:relative;width:min(100%,256px);aspect-ratio:4/3;overflow:hidden;background:#141414;border:1px solid #8885}.camera-box video,.camera-box canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;cursor:default;pointer-events:none}.camera-box video{transform:scaleX(-1)}.camera-box video.unmirrored{transform:none}.camera-box canvas{background:transparent}.tracking-info{font-size:11px;line-height:1.7;max-width:270px;display:grid;gap:5px}.tracking-info strong{font-size:12px;font-weight:600}.tracking-info strong[data-active="true"]{color:#18a95b}.versions a{margin-right:8px}.versions a[aria-current="page"]{background:currentColor;border-color:currentColor}.versions a[aria-current="page"] span{color:#fff}@media(prefers-color-scheme:dark){.versions a[aria-current="page"] span{color:#111}}@media(prefers-color-scheme:dark){:root{background:#101010;color:#eee}}@media(max-width:650px){header{height:62px}main{padding-top:20px}.controls label{max-width:none;flex-basis:42%}.meta{grid-template-columns:1fr;gap:12px}.full{min-height:36px}}
+</style></head><body><header><a id="home" href="../">lab</a><a href="https://lifeafterlogic.com/">LifeAfterLogic</a></header>
+<main><div class="eyebrow">Interactive installation / V.07</div><h1>Soft Contact</h1>
+<div class="stage" id="stage"><canvas id="view" aria-label="A living field of white tendrils responding to gestures"></canvas><div id="error" class="error" hidden></div><div class="display-tools" role="group" aria-label="Display format"><button type="button" data-format="3" aria-pressed="true">3:1</button><button type="button" data-format="4" aria-pressed="false">4:1</button><button type="button" data-format="fill" aria-pressed="false">Fill display</button></div><button class="full" id="full">Fullscreen</button></div>
+<div class="controls"><button id="cam">Enable hand tracking</button><button id="mirror" aria-pressed="true">Mirror: on</button><label>Reach<input id="reach" type="range" min=".7" max="5.0" step=".1" value="2.8"></label><label>Stiffness<input id="elastic" type="range" min=".15" max="1.5" step=".05" value=".35"></label><label>Idle movement<input id="idle" type="range" min="0" max="1.5" step=".05" value=".20"></label><label>Density <span id="densityValue" class="status" aria-live="polite">50%</span><input id="density" type="range" min="0" max="100" step="1" value="50" aria-label="Tendril density"></label><label class="draw-toggle"><input id="drawing" type="checkbox"> Drawing mode</label><label>Drawing gesture<select id="drawGesture"><option value="finger">Index finger</option><option value="pinch">Pinch to draw</option></select></label><label>Trail persistence<input id="trailLife" type="range" min="2" max="30" step="1" value="12"></label><button id="clearDrawing">Clear drawing</button><button id="reset">Reset field</button><span class="status" id="fps"></span></div>
+<p class="status" id="status" aria-live="polite">Move your cursor or drag a finger across the field. Enable hand tracking for an installation.</p>
+<section id="trackingPanel" class="tracking-panel" hidden aria-label="Live hand tracking preview"><div class="camera-box" id="cameraBox"><video id="camera" autoplay playsinline muted></video><canvas id="landmarks" aria-label="Green hand tracking landmarks"></canvas></div><div class="tracking-info"><span class="eyebrow">Camera / hand landmarks</span><strong id="trackingState" data-active="false">Camera starting</strong><span id="trackingStats">0 hands · waiting for frames</span><span>Wave to brush. Tick Drawing mode and move your index finger to draw. Select Pinch to draw for pen-up control. A bright ring in this preview shows an active pen.</span></div></section>
+<div class="meta"><p>A surface that registers the presence of a body without requiring contact. Thousands of soft, upright forms yield to a passing hand, transmitting its movement through their neighbours before slowly returning to rest.</p><p>Real-time instanced WebGL2 geometry, nine-point flexible guide strands, delayed tip curl and swept contact, interpolated follower strands and soft studio lighting. Webcam hand landmarks are processed locally in the browser; no footage is uploaded; the optional local preview shows tracked landmarks. Mouse and touch work without a camera. Choose 3:1, 4:1 or Fill display, then enter fullscreen. Density adjusts strand count, spacing and size without resetting the simulation. Rendering resolution adapts automatically. Drawing mode defaults to the index fingertip, with optional pinch-to-draw and mouse support. Trails bend and shade the strands before fading.</p></div>
+<section class="versions"><div class="eyebrow">Playable versions</div><a id="v01" href="../v.01/"><span>V.01</span></a> <a id="v02" href="../v.02/"><span>V.02</span></a> <a id="v03" href="../v.03/"><span>V.03</span></a> <a id="v04" href="../v.04/"><span>V.04</span></a> <a id="v05" href="../v.05/"><span>V.05</span></a> <a id="v06" href="../v.06/"><span>V.06</span></a> <a id="v07" aria-current="page" href="../v.07/"><span>V.07</span></a> <a id="v08" href="../v.08/"><span>V.08</span></a> <a id="v09" href="../v.09/"><span>V.09</span></a> <a id="v10" href="../v.10/"><span>V.10</span></a> <a id="v11" href="../v.11/"><span>V.11</span></a> <a id="v12" href="../v.12/"><span>V.12</span></a> <a id="v13" href="../v.13/"><span>V.13</span></a> <a id="v14" href="../v.14/"><span>V.14</span></a> <a id="v15" href="../v.15/"><span>V.15</span></a> <a id="v16" href="../v.16/"><span>V.16</span></a> <a id="v17" href="../v.17/"><span>V.17 — Current</span></a><p>V.01 — Lilac springs. V.02 — Black and tracking preview. V.03 — White five-point guides. V.04 — Nine-point floppy guides, white floor. V.05 — Display formats and pinch drawing. V.06 — Index-finger drawing and visible trails. V.07 — Density control. V.08 — Expanded density, individual curvature and studio rendering. V.09 — Density extended to 200%. V.10 — Low-latency cursor and hand input. V.11 — Canvas resize scheduling to avoid blank frames. V.12 — Six lighting rigs. V.13 — Independent strand dimensions, variation, lean, curl and directional alignment. V.14 — arc-based grooming, stronger dimension spread, shortest-path alignment and adjustable shape retention under interaction. Guide-based dynamics; no full strand collisions. V.15 — Shared interaction controls. V.16 — Renamed Velvet Tides for the waves that travel through the strands. V.17 — Against the Grain joins the exhibition quality controls.</p></section></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),canvas=$('view'),stage=$('stage'),video=$('camera'),archived=location.pathname.includes('/versions/v.07');
+$('home').href=archived?'../../../':'../';$('v01').href=archived?'../v.01/':'./versions/v.01/';$('v02').href=archived?'../v.02/':'./versions/v.02/';$('v03').href=archived?'../v.03/':'./versions/v.03/';$('v04').href=archived?'../v.04/':'./versions/v.04/';$('v05').href=archived?'../v.05/':'./versions/v.05/';$('v06').href=archived?'../v.06/':'./versions/v.06/';$('v07').href=archived?'./':'./versions/v.07/';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),now=()=>performance.now();
+let format='3',halfX=18,halfY=6,projectionDirty=true;
+function syncFormat(){const a=format==='fill'?Math.max(.2,innerWidth/Math.max(1,innerHeight)):+format;stage.style.setProperty('--aspect',String(a));stage.dataset.format=format;projectionDirty=true;}
+for(const button of stage.querySelectorAll('[data-format]'))button.onclick=()=>{format=button.dataset.format;for(const b of stage.querySelectorAll('[data-format]'))b.setAttribute('aria-pressed',String(b===button));syncFormat();};syncFormat();addEventListener('resize',syncFormat);document.addEventListener('fullscreenchange',syncFormat);
+function say(s){$('status').textContent=s}
+function fail(s){$('error').hidden=false;$('error').textContent=s}
+$('full').onclick=async()=>{if(document.fullscreenElement){await document.exitFullscreen();return}if(stage.classList.contains('expanded')){stage.classList.remove('expanded');$('full').textContent='Fullscreen';return}try{if(stage.requestFullscreen){await stage.requestFullscreen();return}}catch(e){}stage.classList.add('expanded');$('full').textContent='Exit fullscreen'};
+document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen'});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&stage.classList.contains('expanded')){stage.classList.remove('expanded');$('full').textContent='Fullscreen'}});
+let tracks=[],nextTrackId=1,renderContacts=new Map(),drawing=false,drawGesture='finger',penSamples=[],penEpoch=0,pointerDown=false;const pinchStates=new Map();let inkClear=()=>{};
+function drawingChanged(){drawing=$('drawing').checked;drawGesture=$('drawGesture').value;penSamples=[];penEpoch++;pinchStates.clear();renderContacts.clear();say(drawing?(drawGesture==='finger'?'Drawing mode: move your index fingertip to draw. Uncheck to lift the pen.':'Drawing mode: pinch thumb and index finger to draw, release to lift.')+' Mouse: hold and drag.':'Brush mode: wave your hand across the strands.');}$('drawing').onchange=drawingChanged;$('drawGesture').onchange=drawingChanged;$('clearDrawing').onclick=()=>inkClear();let mirror=true,mouse=null,handsPoints=[],lastHands=0,stream=null,tracker=null,tracking=false,loading=false,session=0,libPromise,frameCount=0,started=0,lastResult=0,rawHands=[],watchdog=0;
+const overlay=$('landmarks'),ctx=overlay.getContext('2d'),panel=$('trackingPanel'),box=$('cameraBox');
+const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+function drawPenFeedback(pens){if(!drawing||panel.hidden||!pens.length)return;ctx.save();ctx.shadowBlur=0;ctx.lineWidth=3;ctx.strokeStyle='#f5fff5';ctx.fillStyle='#38ff83';for(const p of pens){const x=p.nx*overlay.width,y=p.ny*overlay.height;ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill()}ctx.restore()}
+function diagnostic(label,active=false,detail=''){ $('trackingState').textContent=label;$('trackingState').dataset.active=String(active);$('trackingStats').textContent=detail; }
+function drawHands(hands){const w=video.videoWidth||640,h=video.videoHeight||480;box.style.aspectRatio=w+'/'+h;if(overlay.width!==w||overlay.height!==h){overlay.width=w;overlay.height=h}ctx.clearRect(0,0,w,h);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#39ff88';ctx.fillStyle='#b2ffb9';ctx.lineWidth=Math.max(2,w/220);ctx.shadowColor='#16ff65';ctx.shadowBlur=3;
+for(const hand of hands){const x=i=>(mirror?1-hand[i].x:hand[i].x)*w,y=i=>hand[i].y*h;ctx.beginPath();for(const [a,b] of links){ctx.moveTo(x(a),y(a));ctx.lineTo(x(b),y(b))}ctx.stroke();for(let i=0;i<hand.length;i++){ctx.beginPath();ctx.arc(x(i),y(i),Math.max(2.8,w/150),0,Math.PI*2);ctx.fill()}}}
+$('mirror').onclick=()=>{mirror=!mirror;$('mirror').textContent='Mirror: '+(mirror?'on':'off');$('mirror').setAttribute('aria-pressed',String(mirror));video.classList.toggle('unmirrored',!mirror);handsPoints=[];tracks=[];renderContacts.clear();penSamples=[];pinchStates.clear();drawHands(rawHands)};
+function point(x,y,old,stamp,r=1){
+x=clamp(x,0,1);y=clamp(y,0,1);const elapsed=old?stamp-old.time:0,valid=old&&elapsed>0&&elapsed<240&&Math.hypot(x-old.nx,y-old.ny)<.38;
+const dt=Math.max(.012,elapsed/1000),speed=valid?Math.hypot(x-old.nx,y-old.ny)/dt:0;
+const alpha=valid?1-Math.exp(-dt*(13+Math.min(24,speed*16))):1;
+const nx=valid?old.nx+(x-old.nx)*alpha:x,ny=valid?old.ny+(y-old.ny)*alpha:y;
+const av=1-Math.exp(-dt*17),vx=valid?old.vx+(clamp((nx-old.nx)/dt,-3,3)-old.vx)*av:0,vy=valid?old.vy+(clamp((ny-old.ny)/dt,-3,3)-old.vy)*av:0;
+return{nx,ny,vx,vy,time:stamp,r:valid?old.r+(r-old.r)*alpha:r};
+}
+function penGate(hand,was,mode){const palm=Math.max(.025,Math.hypot(hand[5].x-hand[17].x,hand[5].y-hand[17].y),Math.hypot(hand[0].x-hand[9].x,hand[0].y-hand[9].y)*.75);const ratio=Math.hypot(hand[4].x-hand[8].x,hand[4].y-hand[8].y)/palm;return mode==='finger'||ratio<(was?.66:.49);}function matchHands(hands,stamp){
+const candidates=hands.map((hand,i)=>({hand,i,x:(hand[0].x+hand[5].x+hand[9].x+hand[17].x)/4,y:(hand[0].y+hand[5].y+hand[9].y+hand[17].y)/4,id:null}));
+const pairs=[];for(const c of candidates)for(const tr of tracks){const distance=Math.hypot(c.x-tr.x,c.y-tr.y);if(stamp-tr.time<250&&distance<.33)pairs.push({c,tr,distance})}
+pairs.sort((a,b)=>a.distance-b.distance);const used=new Set();for(const p of pairs)if(p.c.id===null&&!used.has(p.tr.id)){p.c.id=p.tr.id;used.add(p.tr.id)}
+for(const c of candidates)if(c.id===null)c.id=nextTrackId++;
+tracks=[...candidates.map(c=>({id:c.id,x:c.x,y:c.y,time:stamp})),...tracks.filter(tr=>!used.has(tr.id)&&stamp-tr.time<180)];
+return candidates;
+}
+function liveContacts(stamp,delta){
+const out=[],active=new Set();const all=tracking?handsPoints:[];
+const samples=(drawing?[]:all).slice();if(mouse&&stamp-mouse.time<800&&!drawing)samples.push({...mouse,key:'pointer',r:1.35});
+for(const p of samples){
+const age=Math.max(0,stamp-p.time),isPointer=p.key==='pointer';if(age>(isPointer?800:260))continue;active.add(p.key);
+const prediction=isPointer?0:Math.min(.032,age/1000+.012),speedDecay=Math.exp(-Math.max(0,age-40)/110);
+const nx=clamp(p.nx+p.vx*prediction*speedDecay,0,1),ny=clamp(p.ny+p.vy*prediction*speedDecay,0,1),gx=(nx-.5)*2*halfX,gz=((.5-ny)*2*halfY-1)/.77;
+let c=renderContacts.get(p.key);if(!c)c={x:gx,z:gz,vx:0,vz:0,r:p.r,fade:0};
+const a=1-Math.exp(-Math.max(.001,delta)*(isPointer?45:24)),px=c.x,pz=c.z;
+c.x+=(gx-c.x)*a;c.z+=(gz-c.z)*a;
+const f=1-Math.exp(-Math.max(.001,delta)*20),sx=clamp((c.x-px)*.032/Math.max(.008,delta),-5,5),sz=clamp((c.z-pz)*.032/Math.max(.008,delta),-5,5);
+c.vx+=(sx-c.vx)*f;c.vz+=(sz-c.vz)*f;c.r+=(p.r-c.r)*a;c.fade+=(1-c.fade)*a;
+const visibility=isPointer?Math.exp(-Math.max(0,age-180)/260):Math.exp(-Math.max(0,age-110)/95);
+out.push({x:c.x,z:c.z,px,pz,vx:c.vx*visibility,vz:c.vz*visibility,r:c.r,strength:c.fade*visibility});renderContacts.set(p.key,c);
+}
+for(const [key,c] of renderContacts)if(!active.has(key)){c.fade*=Math.exp(-delta*15);c.vx*=Math.exp(-delta*20);c.vz*=Math.exp(-delta*20);if(c.fade<.025){renderContacts.delete(key);continue}out.push({x:c.x,z:c.z,px:c.x,pz:c.z,vx:c.vx,vz:c.vz,r:c.r,strength:c.fade})}
+return out;
+}
+function pointer(e){const b=canvas.getBoundingClientRect();mouse=point(clamp((e.clientX-b.left)/b.width,0,1),clamp((e.clientY-b.top)/b.height,0,1),mouse,now())}
+canvas.addEventListener('pointermove',pointer);canvas.addEventListener('pointerdown',e=>{pointerDown=true;canvas.setPointerCapture(e.pointerId);pointer(e)});canvas.addEventListener('pointerleave',()=>{if(!pointerDown)mouse=null});canvas.addEventListener('pointercancel',()=>{pointerDown=false;mouse=null});canvas.addEventListener('pointerup',e=>{pointerDown=false;if(e.pointerType!=='mouse')mouse=null});canvas.addEventListener('lostpointercapture',()=>{pointerDown=false});
+const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/';
+function deadline(p,ms,message){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms)})]).finally(()=>clearTimeout(timer))}
+function loadHands(){if(window.Hands)return Promise.resolve();if(!libPromise)libPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=CDN+'hands.js';s.onload=()=>window.Hands?resolve():reject(Error('Hand tracking library did not initialise'));s.onerror=()=>{libPromise=null;s.remove();reject(Error('Hand tracking library could not load'))};document.head.appendChild(s)});return libPromise}
+function stopCamera(keepPanel=false){session++;tracking=false;loading=false;clearInterval(watchdog);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;handsPoints=[];tracks=[];renderContacts.clear();penSamples=[];pinchStates.clear();rawHands=[];drawHands([]);panel.hidden=!keepPanel;$('cam').textContent='Enable hand tracking';$('cam').disabled=false;const previous=tracker;tracker=null;if(previous)Promise.resolve().then(()=>previous.close()).catch(()=>{})}
+function cameraError(e){stopCamera(true);diagnostic('Tracking unavailable',false,e.message||String(e));say('Camera / tracking error: '+(e.message||String(e))+'. Mouse and touch remain active.')}
+$('cam').onclick=async()=>{if(tracking||loading){stopCamera();say('Camera off. Mouse and touch remain active.');return}loading=true;const id=++session;panel.hidden=false;$('cam').textContent='Cancel hand tracking';diagnostic('Requesting camera access',false,'Allow camera access in your browser.');say('Requesting camera access…');try{
+if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost');
+const incoming=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:60},facingMode:'user'},audio:false});if(id!==session){incoming.getTracks().forEach(t=>t.stop());return}stream=incoming;video.srcObject=stream;await deadline(video.play(),12000,'Camera did not start');if(id!==session)return;
+diagnostic('Loading hand model',false,'Camera connected · loading local model');say('Camera active. Loading hand landmark model…');await deadline(loadHands(),25000,'Hand model script timed out');if(id!==session)return;
+const model=new window.Hands({locateFile:file=>CDN+file});tracker=model;model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.45,minTrackingConfidence:.45,selfieMode:false});
+model.onResults(results=>{if(id!==session||!tracking)return;const stamp=now(),previous=handsPoints,next=[];rawHands=results.multiHandLandmarks||[];
+const seenPens=new Set(),newPens=[];for(const {hand,id:handId} of matchHands(rawHands,stamp)){
+const palmWidth=Math.max(.035,Math.hypot(hand[5].x-hand[17].x,hand[5].y-hand[17].y)),palmSize=clamp(palmWidth*7,.65,1.55);
+const was=pinchStates.get(handId)||false,down=penGate(hand,was,drawGesture);pinchStates.set(handId,down);seenPens.add(handId);
+const palm={x:(hand[0].x+hand[5].x+hand[9].x+hand[13].x+hand[17].x)/5,y:(hand[0].y+hand[5].y+hand[9].y+hand[13].y+hand[17].y)/5};
+for(const [k,r] of [[-1,1.25],[0,.64],[4,.52],[8,.67],[12,.63],[16,.57],[20,.52]]){
+const joint=k<0?palm:hand[k],x=mirror?1-joint.x:joint.x,y=joint.y,key=handId+':'+k,old=previous.find(p=>p.key===key);
+const p=point(x,y,old,stamp,r*palmSize);p.key=key;next.push(p);if(k===8&&drawing&&down)newPens.push({...p,key:'pen:'+penEpoch+':'+handId,r:.65})}}
+for(const key of pinchStates.keys())if(!seenPens.has(key))pinchStates.delete(key);penSamples=newPens;drawHands(rawHands);drawPenFeedback(newPens);
+handsPoints=next;lastHands=stamp;lastResult=stamp;frameCount++;const n=rawHands.length,hz=Math.round(frameCount*1000/Math.max(1,stamp-started));diagnostic(n?n+' hand'+(n===1?'':'s')+' tracked':'Camera active — no hands detected',n>0,n+' / 2 hands · '+hz+' tracking fps'+(drawing?' · '+(penSamples.length?'drawing':'pen lifted'):''));});
+await deadline(model.initialize(),35000,'Hand model initialisation timed out');if(id!==session)return;
+tracking=true;loading=false;started=now();lastResult=started;frameCount=0;$('cam').textContent='Disable hand tracking';diagnostic('Looking for hands',false,'Camera connected · waiting for landmarks');say('Camera active. Hold an open hand within the preview, then wave.');
+let lastVideo=-1,lastInference=0;
+function schedule(){if(!tracking||id!==session)return;if(typeof video.requestVideoFrameCallback==='function')video.requestVideoFrameCallback(track);else requestAnimationFrame(track)}
+async function track(stamp){if(!tracking||id!==session)return;if(!document.hidden&&video.readyState>=2&&video.currentTime!==lastVideo&&stamp-lastInference>=28){lastVideo=video.currentTime;lastInference=stamp;try{await deadline(model.send({image:video}),8000,'Hand model stopped responding')}catch(e){if(id===session)cameraError(e);return}}schedule()}schedule();
+watchdog=setInterval(()=>{if(id!==session||!tracking||document.hidden)return;if(now()-lastResult>2200){handsPoints=[];drawHands([]);diagnostic('Waiting for tracking results',false,'Camera is connected but the model is not returning landmarks.')}},1000);
+incoming.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{if(id===session)cameraError(Error('Camera disconnected'))}));
+}catch(e){if(id===session)cameraError(e)}};
+window.addEventListener('pagehide',()=>stopCamera());
+const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:true,powerPreference:'high-performance'});
+if(!gl){fail('WebGL2 is unavailable. Enable hardware acceleration and reload.')}else try{start()}catch(e){fail('Renderer could not start: '+e.message)}
+function start(){
+const vert=`#version 300 es
+precision highp float;
+layout(location=0)in vec4 mesh;
+layout(location=1)in vec4 root;
+layout(location=2)in vec4 shape;
+uniform sampler2D guideTex;
+uniform ivec2 guideSize;uniform vec2 viewHalf;
+out vec3 N;out vec3 P;out float H;out float seed;out float fold;out float trail;
+vec4 node(ivec2 g,int k){return texelFetch(guideTex,ivec2(g.x*9+k,g.y),0);}
+vec4 joint(vec2 q,int k){
+ivec2 a=ivec2(floor(q));vec2 f=fract(q);
+ivec2 lo=clamp(a,ivec2(0),guideSize-1),hi=clamp(a+1,ivec2(0),guideSize-1);
+return mix(mix(node(lo,k),node(ivec2(hi.x,lo.y),k),f.x),mix(node(ivec2(lo.x,hi.y),k),node(hi,k),f.x),f.y);
+}
+void curve(vec2 q,float u,out vec3 p,out vec3 tangent,out float inkLevel){
+float s=clamp(u,0.,1.)*8.;int j=min(7,int(floor(s)));float t=s-float(j);
+vec4 aa=joint(q,max(0,j-1)),bb=joint(q,j),cc=joint(q,j+1),dd=joint(q,min(8,j+2));vec3 a=aa.xyz,b=bb.xyz,c=cc.xyz,d=dd.xyz;inkLevel=clamp(mix(bb.w,cc.w,t),0.,1.);
+vec3 v=-a+c,w=2.*a-5.*b+4.*c-d,z=-a+3.*b-3.*c+d;
+p=.5*(2.*b+v*t+w*t*t+z*t*t*t);
+tangent=4.*(v+2.*w*t+3.*z*t*t);
+}
+void main(){
+float u=mesh.x;vec2 q=root.zw;vec3 p,deriv;curve(q,u,p,deriv,trail);
+vec3 lean=vec3(shape.z,0.,shape.w);float scale=shape.x/2.16;
+float phase=dot(root.xy,vec2(4.71,2.37));float amp=.07*smoothstep(.3,1.,u);vec3 flutter=vec3(sin(phase+u*6.),0.,cos(phase+u*6.))*amp;vec3 tangent=normalize(deriv*scale+lean*2.*u+vec3(0.,.0001,0.));
+vec3 east=abs(tangent.x)>.90?vec3(0.,0.,1.):vec3(1.,0.,0.);
+east=normalize(east-tangent*dot(east,tangent));vec3 north=normalize(cross(east,tangent));
+vec3 radial=east*mesh.y+north*mesh.z;
+vec3 pos=vec3(root.x,0.,root.y)+p*scale+lean*u*u+flutter+radial*shape.y*mesh.w;
+pos.y=max(pos.y,.025);
+float cap=clamp((u-.91)/.09,0.,1.);
+N=normalize(radial*sqrt(max(0.,1.-cap*cap))+tangent*cap);
+P=pos;H=u;seed=fract(sin(dot(root.xy,vec2(127.1,311.7)))*43758.5453);fold=1.-clamp(tangent.y,0.,1.);
+gl_Position=vec4(pos.x/viewHalf.x,(.77*pos.z+.64*pos.y)/viewHalf.y,(.64*pos.z-.77*pos.y)/24.,1.);
+}`;
+const frag=`#version 300 es
+precision highp float;
+in vec3 N;in vec3 P;in float H;in float seed;in float fold;in float trail;out vec4 color;
+float spec(vec3 r,vec3 l,float s){return pow(max(dot(r,l),0.),s);}
+void main(){
+vec3 n=normalize(N),v=normalize(vec3(0.,.64,-.77)),key=normalize(vec3(-.60,.83,-.36)),fill=normalize(vec3(.8,.55,-.25)),rim=normalize(vec3(.15,.65,.95));
+float d=max(dot(n,key),0.),f=max(dot(n,fill),0.),k=max(dot(n,rim),0.);vec3 r=reflect(-v,n);
+float ao=.36+.64*pow(smoothstep(0.,.82,H),.62);ao*=.66+.34*smoothstep(.04,.75,P.y);
+float fre=pow(1.-max(dot(n,v),0.),3.);
+vec3 base=mix(vec3(.82,.84,.87),vec3(.99,.98,.95),seed);base=mix(base,vec3(.21,.23,.25),smoothstep(.06,.78,trail)*.83);
+vec3 light=base*(.38+.62*d+.20*f+.21*k)+vec3(.09,.12,.15)*k+vec3(.09,.08,.07)*max(-n.y,0.);
+light+=vec3(1.,.98,.94)*(.085*spec(r,key,9.)+.10*spec(r,key,45.)+.045*spec(r,fill,19.)+.09*spec(r,rim,18.)+.025*fre);
+light*=ao*(1.-.11*fold)*(1.-.19*trail);light+=vec3(.012,.015,.018);
+light=light/(1.+.09*light);color=vec4(pow(clamp(light,0.,1.),vec3(.4545)),1.);
+}`;
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vert));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,frag));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.clearColor(.91,.91,.90,1);
+const floorProgram=gl.createProgram();gl.attachShader(floorProgram,shader(gl.VERTEX_SHADER,'#version 300 es\nprecision highp float;out vec2 world;uniform vec2 viewHalf;void main(){vec2 a=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));vec2 clip=a*2.-1.;world=vec2(clip.x*viewHalf.x,clip.y*viewHalf.y/.77);gl_Position=vec4(clip,world.y*.64/24.,1.);}'));gl.attachShader(floorProgram,shader(gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;in vec2 world;out vec4 color;uniform float spacing;void main(){vec2 q=world/spacing;float row=floor(q.y+.5);q.x-=mod(row,2.)*.4;vec2 cell=fract(q+.5)-.5;float shadow=exp(-dot(cell,cell)*8.);float soft=.88+.12*clamp((world.y+8.)/16.,0.,1.);vec3 c=vec3(.96,.96,.95)*soft*(1.-.17*shadow);color=vec4(c,1.);}'));gl.linkProgram(floorProgram);if(!gl.getProgramParameter(floorProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(floorProgram));const floorSpacing=gl.getUniformLocation(floorProgram,'spacing'),floorVao=gl.createVertexArray();
+const vao=gl.createVertexArray();gl.bindVertexArray(vao);const meshBuf=gl.createBuffer(),rootBuf=gl.createBuffer(),shapeBuf=gl.createBuffer(),indexBuf=gl.createBuffer(),tex=gl.createTexture();
+function attrib(buffer,loc,size,divisor){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(loc,divisor)}
+attrib(meshBuf,0,4,0);attrib(rootBuf,1,4,1);attrib(shapeBuf,2,4,1);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indexBuf);
+gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+gl.uniform1i(gl.getUniformLocation(prog,'guideTex'),0);const guideSize=gl.getUniformLocation(prog,'guideSize'),viewUniform=gl.getUniformLocation(prog,'viewHalf'),floorView=gl.getUniformLocation(floorProgram,'viewHalf');
+let density=.5,spacing=.255,geometryTier=-1,pendingDensity=false,count=0,indexCount=0,gc=0,gr=0,positions,previous,centers,seed=57238,scaleRes=1,dirty=true,slow=0,fast=0;let ink,inkX,inkZ;const penRender=new Map();
+const SEG=.27,GS=.69,J=9,STRIDE=36;let memory,material;
+function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+function upload(buf,arr){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW)}
+function rest(){positions.fill(0);memory.fill(0);ink.fill(0);inkX.fill(0);inkZ.fill(0);penRender.clear();for(let g=0;g<gc*gr;g++)for(let j=1;j<J;j++){const o=g*STRIDE+j*4,u=j/8;positions[o]=material[g*3]*u*u*.13;positions[o+1]=j*SEG;positions[o+2]=material[g*3+1]*u*u*.13}previous.set(positions);dirty=true}
+function buildMesh(tier){
+if(geometryTier===tier)return;geometryTier=tier;gl.useProgram(prog);gl.bindVertexArray(vao);const sides=tier===0?8:tier===1?6:5,bodyRings=tier===0?13:tier===1?11:9,capRings=3,verts=[],inds=[];
+for(let i=0;i<=bodyRings+capRings;i++){const c=Math.max(0,(i-bodyRings)/capRings),a=c*Math.PI*.5,u=i<=bodyRings?.91*i/bodyRings:.91+.09*Math.sin(a),r=i<=bodyRings?1-.12*i/bodyRings:.88*Math.cos(a);for(let j=0;j<=sides;j++){let theta=j/sides*Math.PI*2;verts.push(u,Math.cos(theta),Math.sin(theta),r)}}
+for(let i=0;i<bodyRings+capRings;i++)for(let j=0;j<sides;j++){let a=i*(sides+1)+j,b=a+sides+1;inds.push(a,b,a+1,a+1,b,b+1)}
+upload(meshBuf,new Float32Array(verts));gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indexBuf);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(inds),gl.STATIC_DRAW);indexCount=inds.length;
+}
+function build(){gl.useProgram(prog);gl.bindVertexArray(vao);seed=57238;
+gc=Math.ceil(39/GS)+1;gr=Math.ceil(20/GS)+1;centers=new Float32Array(gc*gr*2);positions=new Float32Array(gc*gr*STRIDE);previous=new Float32Array(positions.length);memory=new Float32Array(gc*gr*6);ink=new Float32Array(gc*gr);inkX=new Float32Array(gc*gr);inkZ=new Float32Array(gc*gr);material=new Float32Array(gc*gr*3);for(let g=0;g<gc*gr;g++){let a=random()*Math.PI*2;material[g*3]=Math.cos(a);material[g*3+1]=Math.sin(a);material[g*3+2]=random()}
+for(let y=0;y<gr;y++)for(let x=0;x<gc;x++){let i=(y*gc+x)*2;centers[i]=(x-(gc-1)/2)*GS;centers[i+1]=(y-(gr-1)/2)*GS-.5}
+rest();gl.uniform2i(guideSize,gc,gr);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,gc*J,gr,0,gl.RGBA,gl.FLOAT,positions);
+updateDensity();resize();
+}
+function densityConfig(value){const d=Math.max(0,Math.min(1,value)),sp=.36*Math.pow(.18/.36,d);return {sp,cols:Math.ceil(38/sp),rows:Math.ceil(19.5/sp),tier:d<.28?0:d<.72?1:2};}
+function updateDensity(){gl.useProgram(prog);gl.bindVertexArray(vao);seed=92731;const config=densityConfig(density),sp=spacing=config.sp,cols=config.cols,rows=config.rows;buildMesh(config.tier);count=cols*rows;const roots=new Float32Array(count*4),shapes=new Float32Array(count*4);
+for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const i=(y*cols+x)*4,gx=(x-(cols-1)*.5+(random()-.5)*.58+(y%2)*.4)*sp,gz=(y-(rows-1)*.5+(random()-.5)*.58)*sp-.5;
+roots[i]=gx;roots[i+1]=gz;roots[i+2]=gx/GS+(gc-1)*.5;roots[i+3]=(gz+.5)/GS+(gr-1)*.5;
+const size=Math.pow(sp/.255,.45);shapes[i]=(1.35+Math.pow(random(),.8)*1.12)*size;shapes[i+1]=(.059+random()*.031)*sp/.255;shapes[i+2]=(random()-.5)*.22*size;shapes[i+3]=(random()-.5)*.22*size}
+upload(rootBuf,roots);upload(shapeBuf,shapes);$('densityValue').textContent=Math.round(density*100)+'% · '+count.toLocaleString()+' strands';pendingDensity=false;
+}
+function resize(){const r=canvas.getBoundingClientRect();if(r.width<1||r.height<1)return;const a=r.width/r.height,d=Math.min(devicePixelRatio||1,1.25),budget=2500000,s=Math.min(d,Math.sqrt(budget/(r.width*r.height)),2880/r.width)*scaleRes,w=Math.max(3,Math.round(r.width*s)),h=Math.max(1,Math.round(r.height*s));const hy=Math.min(6,18/a),hx=hy*a;if(Math.abs(hx-halfX)>.005||Math.abs(hy-halfY)>.005){halfX=hx;halfY=hy;renderContacts.clear();penRender.clear();projectionDirty=true}if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}if(projectionDirty){gl.useProgram(prog);gl.uniform2f(viewUniform,halfX,halfY);gl.useProgram(floorProgram);gl.uniform2f(floorView,halfX,halfY);gl.useProgram(prog);projectionDirty=false}}
+build();inkClear=()=>{ink.fill(0);inkX.fill(0);inkZ.fill(0);memory.fill(0);penRender.clear();for(let k=3;k<positions.length;k+=4)positions[k]=0;dirty=true;};$('density').oninput=()=>{density=+$('density').value/100;pendingDensity=true;};$('reset').onclick=rest;
+let visible=true;new IntersectionObserver(e=>{visible=e[0].isIntersecting}).observe(stage);new ResizeObserver(resize).observe(stage);
+let t=0,last=now(),acc=0,frames=0,stat=last;
+function paint(stamp,dt){
+const samples=drawing&&tracking?penSamples.filter(p=>stamp-p.time<250):[];if(drawing&&pointerDown&&mouse)samples.push({...mouse,key:'mousepen'});const used=new Set();
+for(const p of samples){used.add(p.key);const nx=(p.nx-.5)*2*halfX,nz=((.5-p.ny)*2*halfY-1)/.77;let q=penRender.get(p.key);if(!q)q={x:nx,z:nz};const ax=q.x,az=q.z,a=1-Math.exp(-Math.max(.001,dt)*32);q.x+=(nx-q.x)*a;q.z+=(nz-q.z)*a;const dx=q.x-ax,dz=q.z-az,len=Math.hypot(dx,dz);const R=clamp(+$('reach').value*.39,.72,1.7);const loX=Math.max(0,Math.floor((Math.min(ax,q.x)-R)/GS+(gc-1)/2)),hiX=Math.min(gc-1,Math.ceil((Math.max(ax,q.x)+R)/GS+(gc-1)/2)),loZ=Math.max(0,Math.floor((Math.min(az,q.z)-R+.5)/GS+(gr-1)/2)),hiZ=Math.min(gr-1,Math.ceil((Math.max(az,q.z)+R+.5)/GS+(gr-1)/2));
+for(let y=loZ;y<=hiZ;y++)for(let x=loX;x<=hiX;x++){const g=y*gc+x,xx=centers[g*2],zz=centers[g*2+1],s=len>.0001?clamp(((xx-ax)*dx+(zz-az)*dz)/(len*len),0,1):0,d=Math.hypot(xx-ax-s*dx,zz-az-s*dz)/R;if(d>1)continue;const w=Math.pow(Math.max(0,1-d*d),1.25);ink[g]=Math.max(ink[g],w);if(len>.005){inkX[g]=inkX[g]*.32+dx/len*.68;inkZ[g]=inkZ[g]*.32+dz/len*.68}else if(Math.hypot(inkX[g],inkZ[g])<.1){inkX[g]=1;inkZ[g]=0}}penRender.set(p.key,q)}
+for(const key of penRender.keys())if(!used.has(key))penRender.delete(key);
+}
+function step(dt,points){
+t+=dt;const reach=+$('reach').value,elastic=+$('elastic').value,idle=+$('idle').value,dt2=dt*dt,n=gc*gr,fade=Math.exp(-dt*2.3/Math.max(2,+$('trailLife').value));
+for(let g=0;g<n;g++){
+const off=g*STRIDE,gx=centers[g*2],gz=centers[g*2+1],m=g*6,mat=g*3,rx=material[mat],rz=material[mat+1],variation=material[mat+2];
+let fx=0,fz=0,contact=0,weight=0;
+for(let j=0;j<points.length;j++){
+const p=points[j],xx=gx+positions[off+24]*.24,zz=gz+positions[off+26]*.24;
+const px=p.px??p.x,pz=p.pz??p.z,sx=p.x-px,sz=p.z-pz,seg=sx*sx+sz*sz;
+const q=seg>1e-6?Math.max(0,Math.min(1,((xx-px)*sx+(zz-pz)*sz)/seg)):1;
+const dx=xx-(px+q*sx),dz=zz-(pz+q*sz),R=reach*(.48+.52*p.r),d2=(dx*dx+dz*dz)/(R*R);if(d2>3)continue;
+const w=Math.exp(-d2*2.5)*Math.min(1,p.r)*(p.strength??1),d=Math.sqrt(dx*dx+dz*dz)+.35;
+const speed=Math.hypot(p.vx,p.vz),motion=Math.min(1,speed/1.1);
+fx+=w*(p.vx*1.4+dx/d*.45*(1-motion));fz+=w*(p.vz*1.4+dz/d*.45*(1-motion));weight+=w;contact=Math.max(contact,w);
+}
+fx/=Math.max(1,weight);fz/=Math.max(1,weight);if(ink[g]>.003){const w=ink[g];fx+=inkX[g]*w*4.4;fz+=inkZ[g]*w*4.4;contact=Math.max(contact,w);ink[g]*=fade;}else{ink[g]=0;}for(let k=0;k<J;k++)positions[off+k*4+3]=ink[g];let amp=Math.hypot(fx,fz);if(amp>4){fx*=4/amp;fz*=4/amp}
+contact=Math.min(1,contact*.9);
+// Directional memory is a fast base impulse followed by a slower tip wake.
+const quick=1-Math.exp(-dt*12),lag=1-Math.exp(-dt*(4+2*variation)),release=1-Math.exp(-dt*2.7);
+memory[m]+=(fx-memory[m])*(contact?quick:release);
+memory[m+1]+=(fz-memory[m+1])*(contact?quick:release);
+memory[m+2]+=(memory[m]-memory[m+2])*lag;
+memory[m+3]+=(memory[m+1]-memory[m+3])*lag;
+memory[m+4]+=(contact-memory[m+4])*(contact?quick:release);
+memory[m+5]+=(memory[m+4]-memory[m+5])*lag;
+const drag=Math.min(1,Math.hypot(memory[m],memory[m+1])*.60+memory[m+4]*.67);
+const tail=Math.min(1,Math.hypot(memory[m+2],memory[m+3])*.68+memory[m+5]*.72);
+const angle=Math.atan2(memory[m+1]+rz*.08,memory[m]+rx*.08);
+const tailAngle=Math.atan2(memory[m+3]+rz*.08,memory[m+2]+rx*.08);
+let tx=0,ty=0,tz=0;
+for(let j=1;j<J;j++){
+const o=off+j*4,u=(j-.5)/8,tip=Math.pow(u,1.7),baseWeight=1-Math.pow(u,2);
+const bend=drag*(.38+1.48*Math.sin(u*2.8))+tail*(1.82*tip)+.19*u;
+const twist=(variation-.5)*.65*tail*Math.sin(u*4.2)+.14*tail*Math.sin(t*3.1+gx*1.2+gz*.8+u*5);
+const direction=angle+Math.atan2(Math.sin(tailAngle-angle),Math.cos(tailAngle-angle))*u+twist;
+const theta=Math.min(2.65,bend)*Math.pow(u,.65);
+tx+=SEG*Math.sin(theta)*Math.cos(direction);ty+=SEG*Math.cos(theta);tz+=SEG*Math.sin(theta)*Math.sin(direction);
+const x=positions[o],y=positions[o+1],z=positions[o+2],retention=.974+.012*variation, vx=(x-previous[o])*retention,vy=(y-previous[o+1])*retention,vz=(z-previous[o+2])*retention;
+previous[o]=x;previous[o+1]=y;previous[o+2]=z;
+// Independent node forces pull toward a curled rest profile, not a straight line.
+const k=(16+24*baseWeight)*(.77+.45*elastic),wind=idle*.6*tip;
+const targetY=Math.max(.12,ty);
+positions[o]=x+vx+dt2*((tx-x)*k+wind*Math.sin(t*.95+gx*.5+u*4)+rx*.6*tip);
+positions[o+1]=y+vy+dt2*((targetY-y)*k-1.2*tip);
+positions[o+2]=z+vz+dt2*((tz-z)*k+wind*Math.cos(t*.81+gz*.5+u*3)+rz*.6*tip);
+}
+}
+// Flexible position-based distance constraints. Root tangent anchored upright,
+// but no three-point straightening pass; the rest of the chain can fold.
+for(let pass=0;pass<6;pass++)for(let g=0;g<n;g++){
+const off=g*STRIDE;
+for(let j=1;j<J;j++){
+const a=off+(j-1)*4,b=a+4,dx=positions[b]-positions[a],dy=positions[b+1]-positions[a+1],dz=positions[b+2]-positions[a+2],dist=Math.sqrt(dx*dx+dy*dy+dz*dz)||.00001,q=(dist-SEG)/dist;
+const wa=j===1?0:.47,wb=1-wa;
+positions[a]+=dx*q*wa;positions[a+1]+=dy*q*wa;positions[a+2]+=dz*q*wa;
+positions[b]-=dx*q*wb;positions[b+1]-=dy*q*wb;positions[b+2]-=dz*q*wb;
+if(positions[b+1]<.08){positions[b+1]=.08;previous[b+1]=Math.min(previous[b+1],.08)}
+}
+for(let j=2;j<J-1;j++){const a=off+(j-1)*4,b=a+4,c=b+4;const dx=positions[b]-positions[a],dy=positions[b+1]-positions[a+1],dz=positions[b+2]-positions[a+2],ex=positions[c]-positions[b],ey=positions[c+1]-positions[b+1],ez=positions[c+2]-positions[b+2];const cos=(dx*ex+dy*ey+dz*ez)/(Math.hypot(dx,dy,dz)*Math.hypot(ex,ey,ez)||1);if(cos<-.25){const q=.10*(-.25-cos);for(let k=0;k<3;k++)positions[b+k]+=(.5*(positions[a+k]+positions[c+k])-positions[b+k])*q}}
+const root=off+4,anchor=.54;
+positions[root]*=anchor;positions[root+2]*=anchor;positions[root+1]=Math.sqrt(Math.max(.001,SEG*SEG-positions[root]*positions[root]-positions[root+2]*positions[root+2]));
+}
+dirty=true;
+}
+function frame(stamp){requestAnimationFrame(frame);const delta=Math.min(.05,(stamp-last)/1000);last=stamp;if(document.hidden||(!visible&&!document.fullscreenElement&&!stage.classList.contains('expanded'))){acc=0;return}acc+=delta;if(pendingDensity)updateDensity();if(projectionDirty)resize();const points=liveContacts(stamp,delta);paint(stamp,delta);
+const dt=1/60;let sub=0;while(acc>=dt&&sub<3){step(dt,points);acc-=dt;sub++}if(sub===3)acc=Math.min(acc,dt);
+if(dirty){gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gc*J,gr,gl.RGBA,gl.FLOAT,positions);dirty=false}
+gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(floorProgram);gl.bindVertexArray(floorVao);gl.uniform1f(floorSpacing,spacing);gl.drawArrays(gl.TRIANGLES,0,3);gl.useProgram(prog);gl.bindVertexArray(vao);gl.drawElementsInstanced(gl.TRIANGLES,indexCount,gl.UNSIGNED_SHORT,0,count);
+frames++;if(stamp-stat>1000){const fps=Math.round(frames*1000/(stamp-stat));$('fps').textContent=fps+' fps · '+count.toLocaleString()+' tendrils · '+Math.round(scaleRes*100)+'% render scale';if(fps<46){slow++;fast=0}else if(fps>57){fast++;slow=0}else{slow=fast=0}if(slow>=2&&scaleRes>.62){scaleRes=Math.max(.62,scaleRes*.88);slow=0;resize()}if(fast>=5&&scaleRes<1){scaleRes=Math.min(1,scaleRes*1.06);fast=0;resize()}frames=0;stat=stamp}}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('Graphics context lost. Reload to restart.')});canvas.addEventListener('webglcontextrestored',()=>location.reload());requestAnimationFrame(frame);
+}
+</script></body></html>
