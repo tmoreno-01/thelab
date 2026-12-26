@@ -1026,8 +1026,8 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}, diagnostics
    let h=bh(b);let start=m[h];let end=start+m[h+1u];
    let sc=mix(stats[b].rot1.w,stats[b].center.w,f);
    for(var i=start;i<end;i++){dst[i]=vec4<f32>(trialPos(i,f),src[i].w);}
-   for(var sweep=0u;sweep<5u;sweep++){
-     let checking=sweep==4u;
+   for(var sweep=0u;sweep<9u;sweep++){
+     let checking=sweep==8u;
      var changed=false;
      for(var i=start;i<end;i++){
        let v=i*8u;
@@ -1085,7 +1085,10 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}, diagnostics
    var repaired=false;
    if(accepted==0.){
      repaired=rescueCage(b,.25);
-     if(repaired){accepted=.25;}
+     if(repaired){accepted=.25;}else{
+       repaired=rescueCage(b,.0625);
+       if(repaired){accepted=.0625;}
+     }
    }
    // Translation does not change signed volumes. Preserve safe centre motion independently.
    var baseline=vec3<f32>(0.);var oldCenter=vec3<f32>(0.);var newCenter=vec3<f32>(0.);var n=0.;var lo=vec3<f32>(1e6);var hi=vec3<f32>(-1e6);
