@@ -207,6 +207,7 @@ function rankedSource(queue,counts,turn){
  return queue.splice(queue.indexOf(chosen),1)[0];
 }
 
+const museumSearchCache=new Map();
 async function museumPage(state,signal){
  const get=async url=>{const r=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});if(!r.ok)throw Error('Museum HTTP '+r.status);return r.json()};
  const query=state.search, page=state.page||1;
@@ -214,11 +215,21 @@ async function museumPage(state,signal){
  if(state.museum==='chicago'){
  const d=await get('https://api.artic.edu/api/v1/artworks/search?'+new URLSearchParams({q:query,limit:'50',page:String(page),fields:'id,title,artist_display,date_start,date_display,image_id,is_public_domain,artwork_type_title,medium_display',query:JSON.stringify({term:{is_public_domain:true}})}));
  rows=(d.data||[]).filter(x=>x.is_public_domain&&x.image_id&&x.artwork_type_title==='Painting').map(x=>({id:'aic:'+x.id,title:x.title,artist:x.artist_display,year:x.date_display,date:x.date_start,preview:'https://www.artic.edu/iiif/2/'+x.image_id+'/full/1686,/0/default.jpg',source:'https://www.artic.edu/artworks/'+x.id,license:'CC0'}));more=page<(d.pagination?.total_pages||0);
+ }else if(state.museum==='met'){
+ const key='met:'+query;
+ let ids=museumSearchCache.get(key);
+ if(!ids){const d=await get('https://collectionapi.metmuseum.org/public/collection/v1/search?'+new URLSearchParams({q:query,hasImages:'true',departmentId:'11',isHighlight:'false'}));ids=d.objectIDs||[];museumSearchCache.set(key,ids);}
+ const batch=ids.slice((page-1)*8,page*8);
+ for(let i=0;i<batch.length;i+=2){
+ const objects=await Promise.all(batch.slice(i,i+2).map(id=>get('https://collectionapi.metmuseum.org/public/collection/v1/objects/'+id).catch(()=>null)));
+ for(const x of objects){if(!x?.isPublicDomain||!x.primaryImage||! /painting/i.test(x.objectName||x.classification||'') )continue;rows.push({id:'met:'+x.objectID,title:x.title,artist:x.artistDisplayName,year:x.objectDate,date:x.objectBeginDate,preview:x.primaryImage,source:x.objectURL,license:'CC0',medium:x.medium});}
+ if(i+2<batch.length)await sleep(250);
+ }more=page*8<ids.length;
  }else{
  const d=await get('https://openaccess-api.clevelandart.org/api/artworks?'+new URLSearchParams({q:query,type:'Painting',has_image:'1',limit:'50',skip:String((page-1)*50)}));
  rows=(d.data||[]).filter(x=>x.share_license_status==='CC0'&&x.images?.web?.url).map(x=>({id:'cma:'+x.id,title:x.title,artist:x.creators?.map(c=>c.description).join(', '),year:x.creation_date,date:x.creation_date_earliest,preview:x.images.web.url,source:x.url,license:'CC0'}));more=(d.data||[]).length===50;
  }
- return {museumItems:rows.filter(x=>mode!=='borrowed'||(x.date>=1400&&x.date<=1900&&!/watercolou?r|gouache|pastel|drawing|sketch|print/i.test(x.title))).map(x=>({...x,url:x.preview})),museumMore:more};
+ return {museumItems:rows.filter(x=>mode!=='borrowed'||(x.date>=1400&&x.date<=1900&&!/watercolou?r|gouache|pastel|drawing|sketch|print/i.test([x.title,x.medium].join(' ')))).map(x=>({...x,url:x.preview})),museumMore:more};
 }
 
 let scanStarted=0,scanTimer=null,scanTimes=[],pipelinePhase='',timings={};
@@ -235,7 +246,7 @@ async function collect(){
   // Keep source requests paced, but share download slots across pages.
   const sources=new Set(), museumSources=new Set(), downloads=new Set(), backlog=[];
   const terms=mode==='borrowed'?['portrait','reading','prayer','saint','woman reading','Magdalene']:mode==='figure'?['figure','standing portrait']:mode==='group'?['group portrait','family portrait']:['portrait','self portrait'];
-  const museumQueue=['chicago','cleveland'].flatMap(museum=>terms.map(search=>({museum,search,page:1})));
+  const museumQueue=terms.flatMap(search=>['chicago','cleveland','met'].map(museum=>({museum,search,page:1})));
   function schedule(pool,task,context){
    const event=task.then(value=>({pool,event,value,...context}));
    pool.add(event);
@@ -252,7 +263,7 @@ async function collect(){
     const {state,label,response}=requestPage();
     schedule(sources,response,{state,label});
    }
-   while(museumSources.size<2&&museumQueue.length&&backlog.length<180){
+   while(museumSources.size<3&&museumQueue.length&&backlog.length<180){
     const state=museumQueue.shift(),label=state.museum+' · '+state.search;
     schedule(museumSources,museumPage(state,signal).catch(()=>null),{state,label});
    }
