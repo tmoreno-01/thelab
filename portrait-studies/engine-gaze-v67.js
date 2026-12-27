@@ -90,15 +90,30 @@ function detectFaces(im,rect,max){
  }).filter(p=>p.distance>=Math.max(8,Math.min(im.width,im.height)*.022)&&p.outline.every(q=>q.every(Number.isFinite)));
 }
 function measureFace(im){
- const regions=[[0,0,im.width,im.height]];
- // Only retry ambiguous detections; avoid the old five inferences per painting.
- let got=detectFaces(im,regions[0],640);
- if(!got.length)got=detectFaces(im,[im.width*.06,im.height*.025,im.width*.88,im.height*.87],640);
- if(mode==='borrowed'&&(!got.length||(got.length===1&&(!got[0].irisReliable||got[0].eyeOpen<.09)))){const retry=detectFaces(im,[im.width*.12,0,im.width*.76,im.height*.72],768);if(retry.length===1&&retry[0].irisReliable&&retry[0].eyeOpen>=.09)got=retry;}
- if(got.length!==1)return null;
- const x=got[0];
- if(mode==='borrowed'&&(!x.irisReliable||x.eyeOpen<.09))return null;
- if(x.distance<Math.min(im.width,im.height)*.062||Math.abs(x.roll)>.45||x.chin<.45||x.chin>2.3||x.mouth<.18||x.mouth>1.7)return null;
+ // Painted portraits often contain incidental background faces. Keep the dominant
+ // sitter only when clearly larger; otherwise reject genuine multi-person scenes.
+ let got=detectFaces(im,[0,0,im.width,im.height],768);
+ const usable=a=>a.filter(x=>x.irisReliable&&x.eyeOpen>=.065&&x.distance>=Math.min(im.width,im.height)*.045);
+ let good=usable(got);
+ if(!good.length||good.length!==1){
+  const retry=detectFaces(im,[im.width*.06,im.height*.015,im.width*.88,im.height*.90],960);
+  const retryGood=usable(retry);
+  if(retryGood.length)good=retryGood;
+ }
+ if(!good.length){
+  const upper=detectFaces(im,[im.width*.10,0,im.width*.80,im.height*.78],960);
+  good=usable(upper);
+ }
+ if(!good.length)return null;
+ good.sort((a,b)=>b.distance-a.distance);
+ let x=good[0];
+ if(good.length>1){
+  const second=good[1];
+  const dominant=x.distance/Math.max(1,second.distance)>=1.38&&second.distance<=x.distance*.74;
+  const central=x.mid[0]>im.width*.22&&x.mid[0]<im.width*.78&&x.mid[1]>im.height*.12&&x.mid[1]<im.height*.86;
+  if(!dominant||!central)return null;
+ }
+ if(x.distance<Math.min(im.width,im.height)*.045||Math.abs(x.roll)>.50||x.chin<.35||x.chin>2.7||x.mouth<.08||x.mouth>2.0)return null;
  return {...x,outline:undefined,mid:undefined,distance:undefined,quality:clamp(.65+x.eyeOpen*.9,0,1)};
 }
 function measureGroup(im){
