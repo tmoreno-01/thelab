@@ -217,7 +217,7 @@ function rankedSource(queue,counts,turn){
  
  const deficit=counts.map(n=>n===0?4:Math.max(0,(COVERAGE_GOAL-n)/COVERAGE_GOAL));
  // Bias existing deficit-aware selector using observed useful yield, with smoothing.
- const ranked=queue.map(s=>{const stat=sourceStats[sourceKey(s)];const reward=stat?stat.hits.reduce((a,h,i)=>a+h*deficit[i],0)/(stat.n+20):0;return {...s,pages:(s.pages||0)+sourcePenalty(stat)-Math.min(5,reward*12),original:s}});
+ const ranked=queue.map(s=>{const stat=sourceStats[sourceKey(s)];const reward=stat?stat.hits.reduce((a,h,i)=>a+h*deficit[i],0)/Math.max(20,(stat.seconds||0)+(stat.n||0)*.1):0;return {...s,pages:(s.pages||0)+sourcePenalty(stat)-Math.min(5,reward*12),original:s}});
  const chosen=selectSource(ranked,counts,turn).original;
  return queue.splice(queue.indexOf(chosen),1)[0];
 }
@@ -236,9 +236,9 @@ async function collect(){
   function requestPage(){
    const state=rankedSource(queue,coverage,fetches);if(state.reverse===undefined)state.reverse=Math.random()<.5;const label=(state.zones?.length?'Targeting '+state.zones.map(i=>gazeRegions[i].label).join(', ')+' · ':'Exploring · ')+(state.cat||state.search);fetches++;
    let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:'1600',format:'json',origin:'*',...state.cont});
-   if(state.cat){Object.entries({generator:'categorymembers',gcmtitle:'Category:'+state.cat,gcmtype:'file|subcat',gcmlimit:'50',gcmdir:state.reverse?'desc':'asc'}).forEach(([k,v])=>q.set(k,v))}
-   else Object.entries({generator:'search',gsrsearch:state.search,gsrnamespace:'6',gsrlimit:'50'}).forEach(([k,v])=>q.set(k,v));
-   const started=performance.now();return {state,label,response:jsonRequest(api+q,signal).catch(()=>null).finally(()=>sampleTiming('source',performance.now()-started))};
+   if(state.cat){Object.entries({generator:'categorymembers',gcmtitle:'Category:'+state.cat,gcmtype:'file|subcat',gcmlimit:'100',gcmdir:state.reverse?'desc':'asc'}).forEach(([k,v])=>q.set(k,v))}
+   else Object.entries({generator:'search',gsrsearch:state.search,gsrnamespace:'6',gsrlimit:'100'}).forEach(([k,v])=>q.set(k,v));
+   const started=performance.now();return {state,label,response:jsonRequest(api+q,signal).catch(()=>null).finally(()=>{const ms=performance.now()-started;sampleTiming('source',ms);const stat=sourceStat(state);stat.seconds=(stat.seconds||0)+ms/1000;})};
   }
   while((queued.length||queue.length&&fetches<900)&&analysed<MAX_SCAN&&records.length<MAX_RECORDS&&!signal.aborted){
    const job=queued.shift()||requestPage();
@@ -253,6 +253,7 @@ async function collect(){
     for(let cat of children){visited.add(cat);queue.splice(Math.floor(Math.random()*Math.min(queue.length+1,12)),0,{cat,depth:state.depth+1,cont:{},zones:state.zones,pages:(state.pages||0)+1})}
    }
    let items=shuffle(pages.filter(x=>x.ns===6)).map(candidate).filter(x=>x&&!sourceSeen.has(x.id)&&!sessionSeen.has(x.id));
+   if(mode==='borrowed'&&state.zones?.length){const vertical=state.zones.every(z=>z<3||z>5);if(vertical){const pattern=state.zones[0]<3?/ascension|assumption|ecstasy|vision|heaven|prayer|adoration|looking up/i:/reading|letter|book|downcast|looking down|penitent|mourning/i;items.sort((a,b)=>Number(pattern.test(b.title))-Number(pattern.test(a.title)));}}
    if(data.continue)queue.push({...state,cont:data.continue,pages:(state.pages||0)+1});
    const stat=sourceStat(state);stat.requests=(stat.requests||0)+1;stat.candidates=(stat.candidates||0)+pages.filter(x=>x.ns===6).length;stat.unseen=(stat.unseen||0)+items.length;stat.empty=items.length?Math.max(0,(stat.empty||0)-1):(stat.empty||0)+1;
    if(stat.requests%3===0)persistSourceStats();
