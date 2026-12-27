@@ -202,6 +202,20 @@ async function* readyImages(items,signal,load=loadImage){
   if(!signal.aborted)yield ready;
  }
 }
+const sourceStatsKey='lal-borrowed-source-yield-v1';
+let sourceStats={};
+try{sourceStats=JSON.parse(localStorage.getItem(sourceStatsKey)||'{}')||{}}catch{}
+function sourceKey(s){return s.cat?'cat:'+s.cat:'search:'+s.search}
+function sourceStat(s){return sourceStats[sourceKey(s)]||={n:0,hits:Array(9).fill(0)}}
+function persistSourceStats(){try{localStorage.setItem(sourceStatsKey,JSON.stringify(sourceStats))}catch{}}
+function rankedSource(queue,counts,turn){
+ if(turn%8===7||turn%5===4)return selectSource(queue,counts,turn);
+ const deficit=counts.map(n=>n===0?4:Math.max(0,(COVERAGE_GOAL-n)/COVERAGE_GOAL));
+ // Bias existing deficit-aware selector using observed useful yield, with smoothing.
+ const ranked=queue.map(s=>{const stat=sourceStats[sourceKey(s)];const reward=stat?stat.hits.reduce((a,h,i)=>a+h*deficit[i],0)/(stat.n+20):0;return {...s,pages:(s.pages||0)-Math.min(5,reward*12),original:s}});
+ const chosen=selectSource(ranked,counts,turn).original;
+ return queue.splice(queue.indexOf(chosen),1)[0];
+}
 let scanStarted=0;
 async function collect(){
  if(collectionActive||building)return;
@@ -212,7 +226,7 @@ async function collect(){
   const queue=queueSources(),visited=new Set(queue.filter(x=>x.cat).map(x=>x.cat)),sourceSeen=new Set(records.map(x=>x.id));let fetches=0;
   let queued=null;
   function requestPage(){
-   const state=mode==='borrowed'?selectSource(queue,coverage,fetches):queue.shift();if(state.reverse===undefined)state.reverse=Math.random()<.5;const label=(state.zones?.length?'Targeting '+state.zones.map(i=>gazeRegions[i].label).join(', ')+' · ':'Exploring · ')+(state.cat||state.search);fetches++;
+   const state=mode==='borrowed'?rankedSource(queue,coverage,fetches):queue.shift();if(state.reverse===undefined)state.reverse=Math.random()<.5;const label=(state.zones?.length?'Targeting '+state.zones.map(i=>gazeRegions[i].label).join(', ')+' · ':'Exploring · ')+(state.cat||state.search);fetches++;
    let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:'1600',format:'json',origin:'*',...state.cont});
    if(state.cat){Object.entries({generator:'categorymembers',gcmtitle:'Category:'+state.cat,gcmtype:'file|subcat',gcmlimit:'50',gcmdir:state.reverse?'desc':'asc'}).forEach(([k,v])=>q.set(k,v))}
    else Object.entries({generator:'search',gsrsearch:state.search,gsrnamespace:'6',gsrlimit:'50'}).forEach(([k,v])=>q.set(k,v));
@@ -236,7 +250,7 @@ async function collect(){
    for await(const {item,im} of readyImages(items,signal)){
     if(signal.aborted||analysed>=MAX_SCAN||records.length>=MAX_RECORDS)break;
     if(!im){rejectionCounts.download++;collectionStatus();continue;}
-    analysed++;sourceSeen.add(item.id);
+    analysed++;sourceSeen.add(item.id);if(mode==='borrowed')sourceStat(state).n++;
     try{
      const full=im;
      sessionSeen.add(item.id);
@@ -251,18 +265,18 @@ async function collect(){
      records.push(record);revision++;rememberImage(record.preview,full);checked++;
      if(mode==='borrowed'){
       const fresh=gazeBank([record],canvas.width,canvas.height).filter(x=>gazeRegions.some(({x:zx,y:zy})=>matchesGaze(x,zx,zy)));
-      if(fresh.length){bank.push(...fresh);updateCoverage();if(!sequence.length)await compose(false);}
+      if(fresh.length){const before=gazeCoverage(bank);bank.push(...fresh);updateCoverage();const stat=sourceStat(state);coverage.forEach((n,i)=>{stat.hits[i]+=Math.max(0,n-before[i])});if(!sequence.length)await compose(false);}
      }
      if(records.length%10===0)scheduleSave();
      const enough=mode==='group'?5:10;
      if(mode!=='borrowed'&&((!sequence.length&&records.length>=enough)||(sequence.length&&records.length-lastBuildAt>=30&&Date.now()-lastAutoBuild>10000)))await compose(false);
     }catch(e){console.warn('Skipped painting',e)}
-    finally{if(analysed%3===0||!sequence.length)collectionStatus();if(analysed%3===0)await sleep(0)}
+    finally{if(analysed%3===0||!sequence.length)collectionStatus();if(mode==='borrowed'&&analysed%50===0)persistSourceStats();if(analysed%3===0)await sleep(0)}
    }
   }
  }catch(e){if(!signal.aborted){console.warn(e);scanLabel=e.message;status('Collection interrupted · '+e.message)}}
  finally{
-  collectionActive=false;stopping=false;$('finish').disabled=true;scanLabel='';await saveCache();
+  if(mode==='borrowed')persistSourceStats();collectionActive=false;stopping=false;$('finish').disabled=true;scanLabel='';await saveCache();
   try{await compose(true);await saveCache()}catch(e){status(e.message)}
   $('start').disabled=false;rebuild.disabled=false;
   if(mode==='borrowed')status(bank.length+' compatible paintings · '+records.length+' saved · '+analysed+' newly analysed. '+(sourceFailures?'Some sources were unavailable.':'Collect again to fill missing regions.'));
