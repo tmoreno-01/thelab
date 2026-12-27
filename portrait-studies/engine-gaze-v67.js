@@ -1,4 +1,4 @@
-import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze,continuousGazeEligible,continuousGazeMatch} from './composition-gaze-v67.mjs?v=87';
+import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze,continuousGazeEligible,continuousGazeMatch} from './composition-gaze-v67.mjs?v=88';
 import {directionalSources,selectSource,COVERAGE_GOAL} from './gaze-collection-v67.mjs';
 const $=id=>document.getElementById(id),canvas=$('c'),ctx=canvas.getContext('2d',{alpha:false});
 const mode=window.ART_MODE||'portrait', MAX_SCAN=5000, MAX_RECORDS=5000;
@@ -50,11 +50,11 @@ function loadImage(url,signal){
 }
 function rememberImage(url,im){if(imgCache.has(url))imgCache.delete(url);imgCache.set(url,Promise.resolve(im));while(imgCache.size>IMAGE_CACHE)imgCache.delete(imgCache.keys().next().value)}
 function imageFor(x){const key=x.preview||x.url;if(imgCache.has(key)){let p=imgCache.get(key);imgCache.delete(key);imgCache.set(key,p);return p}let p=loadImage(key).catch(e=>{if(imgCache.get(key)===p)imgCache.delete(key);throw e});imgCache.set(key,p);while(imgCache.size>IMAGE_CACHE)imgCache.delete(imgCache.keys().next().value);return p}
-const storeKey=mode==='group'?'group-v30':mode==='figure'?'body-v30':(mode==='borrowed'?'borrowed-gaze-v86':'face-classical-v43');
+const storeKey=mode==='group'?'group-v30':mode==='figure'?'body-v30':(mode==='borrowed'?'borrowed-gaze-v88':'face-classical-v43');
 const dbPromise=new Promise(resolve=>{try{let q=indexedDB.open('lal-portrait-studies',1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('collections'))q.result.createObjectStore('collections')};q.onsuccess=()=>resolve(q.result);q.onerror=()=>resolve(null);q.onblocked=()=>resolve(null)}catch{resolve(null)}});
-async function restore(){const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let q=db.transaction('collections').objectStore('collections').get(storeKey);q.onsuccess=()=>{const saved=q.result;if(saved?.records){records=saved.records.filter(x=>x.width&&x.height&&x.preview&&x.hash&&(mode!=='borrowed'||x.date>=1400&&x.date<=1900)).map(x=>x.p?.length>=478?{...x,...faceMetrics(x.p)}:x).filter(x=>mode==='group'?x.people?.length>=2:mode==='figure'?x.body?.length:mode==='borrowed'?x.irisReliable:true);sessionSeen=new Set(saved.scanVersion===87?saved.seen||[]:records.map(x=>x.id));revision++}resolve()};q.onerror=()=>resolve()}catch{resolve()}})}
+async function restore(){const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let q=db.transaction('collections').objectStore('collections').get(storeKey);q.onsuccess=()=>{const saved=q.result;if(saved?.records){records=saved.records.filter(x=>x.width&&x.height&&x.preview&&x.hash&&(mode!=='borrowed'||x.date>=1400&&x.date<=1900)).map(x=>x.p?.length>=478?{...x,...faceMetrics(x.p)}:x).filter(x=>mode==='group'?x.people?.length>=2:mode==='figure'?x.body?.length:mode==='borrowed'?x.irisReliable:true);sessionSeen=new Set(saved.scanVersion===88?saved.seen||[]:records.map(x=>x.id));revision++}resolve()};q.onerror=()=>resolve()}catch{resolve()}})}
 let cacheTimer=0;
-async function saveCache(){clearTimeout(cacheTimer);const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let tx=db.transaction('collections','readwrite');tx.objectStore('collections').put({scanVersion:87,records:records.slice(-MAX_RECORDS),seen:[...sessionSeen].slice(-20000)},storeKey);tx.oncomplete=tx.onerror=tx.onabort=()=>resolve()}catch{resolve()}})}
+async function saveCache(){clearTimeout(cacheTimer);const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let tx=db.transaction('collections','readwrite');tx.objectStore('collections').put({scanVersion:88,records:records.slice(-MAX_RECORDS),seen:[...sessionSeen].slice(-20000)},storeKey);tx.oncomplete=tx.onerror=tx.onabort=()=>resolve()}catch{resolve()}})}
 function scheduleSave(){clearTimeout(cacheTimer);cacheTimer=setTimeout(saveCache,1200)}
 const measurement=document.createElement('canvas'),mg=measurement.getContext('2d',{willReadFrequently:true});
 const fingerprintCanvas=document.createElement('canvas');fingerprintCanvas.width=12;fingerprintCanvas.height=8;const fg=fingerprintCanvas.getContext('2d',{willReadFrequently:true});
@@ -86,7 +86,7 @@ function detectFaces(im,rect,max){
  return r.faceLandmarks.map((p,i)=>{
   const pts=coord(p),b=Object.fromEntries((r.faceBlendshapes?.[i]?.categories||[]).map(x=>[x.categoryName,x.score])),e=eyeGeometry(pts),f=faceMetrics(pts,b);
   const mat=r.facialTransformationMatrixes?.[i]?.data;
-  return {p:pts,...f,mid:e.mid,distance:e.distance,yaw:mat?Math.atan2(mat[8],mat[10])*180/Math.PI:f.direction*40,outline:[10,152,234,454,127,356,172,397].map(k=>pts[k])};
+  return {p:pts,...f,mid:e.mid,distance:e.distance,headPitch:mat?Math.atan2(mat[9],Math.hypot(mat[8],mat[10]))*180/Math.PI:null,yaw:mat?Math.atan2(mat[8],mat[10])*180/Math.PI:f.direction*40,outline:[10,152,234,454,127,356,172,397].map(k=>pts[k])};
  }).filter(p=>p.distance>=Math.max(8,Math.min(im.width,im.height)*.022)&&p.outline.every(q=>q.every(Number.isFinite)));
 }
 function measureFace(im){
@@ -144,7 +144,7 @@ async function ensureModels(){
   const {FaceLandmarker,PoseLandmarker,FilesetResolver}=await import(visionURL+'/vision_bundle.mjs');
   const vision=await FilesetResolver.forVisionTasks(visionURL+'/wasm');
   const task=mode==='figure'?PoseLandmarker:FaceLandmarker;
-  const options=mode==='figure'?{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'IMAGE',numPoses:2,minPoseDetectionConfidence:.42,minPosePresenceConfidence:.45}:{baseOptions:{modelAssetPath:faceAsset},runningMode:'IMAGE',numFaces:mode==='group'?8:2,outputFaceBlendshapes:mode==='expression',outputFacialTransformationMatrixes:mode!=='borrowed',minFaceDetectionConfidence:mode==='group'?.35:mode==='borrowed'?.38:.48,minFacePresenceConfidence:mode==='group'?.40:mode==='borrowed'?.40:.48};
+  const options=mode==='figure'?{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'IMAGE',numPoses:2,minPoseDetectionConfidence:.42,minPosePresenceConfidence:.45}:{baseOptions:{modelAssetPath:faceAsset},runningMode:'IMAGE',numFaces:mode==='group'?8:2,outputFaceBlendshapes:mode==='expression',outputFacialTransformationMatrixes:true,minFaceDetectionConfidence:mode==='group'?.35:mode==='borrowed'?.38:.48,minFacePresenceConfidence:mode==='group'?.40:mode==='borrowed'?.40:.48};
   let instance;
   try{instance=await task.createFromOptions(vision,{...options,baseOptions:{...options.baseOptions,delegate:'GPU'}});analysisBackend='GPU';}
   catch(e){console.warn('GPU unavailable; using CPU',e);instance=await task.createFromOptions(vision,{...options,baseOptions:{...options.baseOptions,delegate:'CPU'}});analysisBackend='CPU';}
@@ -409,7 +409,7 @@ function clearEyes(x,im){
  if(py*sign<.10||ly*sign<.12||cornerY*sign<.045||Math.abs(py-ly)>.12)confirmed=false;
  }
  }
- x.verticalConfirmed=verticalCheck&&confirmed;x.verticalEvidenceVersion=86;x.cornerVerticalEyes=cornerVerticalEyes;
+ x.verticalConfirmed=verticalCheck&&confirmed&&Number.isFinite(x.headPitch)&&x.headPitch*Math.sign(x.vertical)>=-3;x.verticalEvidenceVersion=88;x.cornerVerticalEyes=cornerVerticalEyes;
  return true;
 }
 function safePainting(x,im,fit,w,h){
