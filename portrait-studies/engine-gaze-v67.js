@@ -1,4 +1,4 @@
-import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze,continuousGazeEligible,continuousGazeMatch} from './composition-gaze-v67.mjs?v=98';
+import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze,continuousGazeEligible,continuousGazeMatch} from './composition-gaze-v67.mjs?v=99';
 import {directionalSources,selectSource,COVERAGE_GOAL} from './gaze-collection-v67.mjs';
 const $=id=>document.getElementById(id),canvas=$('c'),ctx=canvas.getContext('2d',{alpha:false});
 const mode=window.ART_MODE||'portrait', MAX_SCAN=5000, MAX_RECORDS=5000;
@@ -313,7 +313,7 @@ async function collect(){
      if(!info){rejectionCounts.landmarks++;continue;}
      const record={...item,...fp,...info,width:full.naturalWidth,height:full.naturalHeight};if(mode==='borrowed')record.faceSig=faceSignature(record,full);if(records.some(x=>duplicatePair(x,record))){rejectionCounts.duplicate++;continue;}
      // Store only usable measurements; keep enough metadata to test other aspect ratios.
-     const fit=fitRecord(record,canvas.width,canvas.height,mode);if(Math.min(record.width,record.height)<950||!fit||fit.scale>1.15||!safePainting(record,full,fit,canvas.width,canvas.height)){rejectionCounts.quality++;continue;}
+     const fit=fitRecord(record,canvas.width,canvas.height,mode);if(Math.min(record.width,record.height)<800||!fit||fit.scale>(mode==='borrowed'?1.35:1.15)||!safePainting(record,full,fit,canvas.width,canvas.height)){rejectionCounts.quality++;continue;}
      record.verifiedCrop=cropKey(fit,canvas.width,canvas.height);
      if(mode==='borrowed'&&!continuousGazeEligible(record)){rejectionCounts.gaze++;continue;}
      records.push(record);if(mode!=='borrowed')sourceStat(state).hits[0]++;revision++;rememberImage(record.preview,full);checked++;
