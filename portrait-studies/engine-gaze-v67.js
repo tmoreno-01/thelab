@@ -74,7 +74,7 @@ function faceSignature(x,im){
 }
 function correlation(a,b){if(!a||!b||a.length!==b.length)return 0;const ma=mean(a),mb=mean(b);let ab=0,aa=0,bb=0;for(let i=0;i<a.length;i++){const x=a[i]-ma,y=b[i]-mb;ab+=x*y;aa+=x*x;bb+=y*y}return ab/Math.max(1,Math.sqrt(aa*bb))}
 function duplicatePair(a,b){const h=a.hash,k=b.hash;if(!h||!k||h.length!==k.length)return false;let n=0;for(let i=0;i<h.length;i++)if(h[i]!==k[i])n++;const t=titleKey(a),u=titleKey(b);return n<=12||(n<=24&&t.length>12&&t===u)||(n<=32&&correlation(a.faceSig,b.faceSig)>.94)||correlation(a.faceSig,b.faceSig)>.975;}
-const isDuplicate=h=>records.some(f=>duplicatePair(f,{hash:h}));
+const isDuplicate=h=>records.some(f=>{const k=f.hash;if(!k||k.length!==h.length)return false;let n=0;for(let i=0;i<h.length;i++)if(h[i]!==k[i]&&++n>12)return false;return true;});
 async function uniquePaintings(items){const out=[];for(const x of [...items].sort((a,b)=>b.width*b.height-a.width*a.height)){if(mode==='borrowed'&&!x.faceSig){try{x.faceSig=faceSignature(x,await imageFor(x))}catch{}}if(!out.some(y=>duplicatePair(x,y)))out.push(x)}return out;}
 function renderInput(im,rect,max=640){
  const [x,y,w,h]=rect,k=Math.min(max/w,max/h,1.6);
@@ -183,7 +183,7 @@ async function* readyImages(items,signal,load=loadImage){
  const pending=new Map();
  let cursor=0;
  function fill(){
-  while(cursor<items.length&&pending.size<8&&!signal.aborted){
+  while(cursor<items.length&&pending.size<(mode==='borrowed'?12:8)&&!signal.aborted){
    const id=cursor++,item=items[id];
    pending.set(id,load(item.preview,signal).catch(()=>null).then(im=>({id,item,im})));
   }
@@ -206,7 +206,7 @@ async function collect(){
   let queued=null;
   function requestPage(){
    const state=mode==='borrowed'?selectSource(queue,coverage,fetches):queue.shift();if(state.reverse===undefined)state.reverse=Math.random()<.5;const label=(state.zones?.length?'Targeting '+state.zones.map(i=>gazeRegions[i].label).join(', ')+' · ':'Exploring · ')+(state.cat||state.search);fetches++;
-   let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:mode==='borrowed'?'768':'1600',format:'json',origin:'*',...state.cont});
+   let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:'1600',format:'json',origin:'*',...state.cont});
    if(state.cat){Object.entries({generator:'categorymembers',gcmtitle:'Category:'+state.cat,gcmtype:'file|subcat',gcmlimit:'50',gcmdir:state.reverse?'desc':'asc'}).forEach(([k,v])=>q.set(k,v))}
    else Object.entries({generator:'search',gsrsearch:state.search,gsrnamespace:'6',gsrlimit:'50'}).forEach(([k,v])=>q.set(k,v));
    return {state,label,response:jsonRequest(api+q,signal).catch(()=>null)};
@@ -231,20 +231,7 @@ async function collect(){
     if(!im){rejectionCounts.download++;collectionStatus();continue;}
     analysed++;sourceSeen.add(item.id);
     try{
-     let full=im;
-     if(mode==='borrowed'){
-      // Cheap face-only screening; never reject a rare gaze based on thumbnail iris estimates.
-      const faces=detectFaces(im,[0,0,im.width,im.height],640);
-      const rare=state.zones?.some(z=>z!==3&&z!==4&&z!==5&&coverage[z]<COVERAGE_GOAL);
-      if(!faces.length&&!rare&&analysed%5!==0){rejectionCounts.landmarks++;sessionSeen.add(item.id);continue;}
-      const params=new URLSearchParams({action:'query',prop:'imageinfo',pageids:String(item.pageid),iiprop:'url',iiurlwidth:'1600',format:'json',origin:'*'});
-      const high=await jsonRequest(api+params,signal).catch(()=>null);
-      const url=high?.query?.pages?.[item.pageid]?.imageinfo?.[0]?.thumburl;
-      if(!url){rejectionCounts.download++;continue;}
-      full=await loadImage(url,signal).catch(()=>null);
-      if(!full){rejectionCounts.download++;continue;}
-      item.preview=url;
-     }
+     const full=im;
      sessionSeen.add(item.id);
      const fp=fingerprint(full);if(isDuplicate(fp.hash)){rejectionCounts.duplicate++;continue;}
      const info=mode==='figure'?measureBody(full):mode==='group'?measureGroup(full):measureFace(full);
@@ -263,7 +250,7 @@ async function collect(){
      const enough=mode==='group'?5:10;
      if(mode!=='borrowed'&&((!sequence.length&&records.length>=enough)||(sequence.length&&records.length-lastBuildAt>=30&&Date.now()-lastAutoBuild>10000)))await compose(false);
     }catch(e){console.warn('Skipped painting',e)}
-    finally{if(analysed%3===0||!sequence.length)collectionStatus();await sleep(0)}
+    finally{if(analysed%3===0||!sequence.length)collectionStatus();if(analysed%3===0)await sleep(0)}
    }
   }
  }catch(e){if(!signal.aborted){console.warn(e);scanLabel=e.message;status('Collection interrupted · '+e.message)}}
