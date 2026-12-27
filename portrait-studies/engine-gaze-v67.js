@@ -206,6 +206,21 @@ function rankedSource(queue,counts,turn){
  const chosen=selectSource(ranked,counts,turn).original;
  return queue.splice(queue.indexOf(chosen),1)[0];
 }
+
+async function museumPage(state,signal){
+ const get=async url=>{const r=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});if(!r.ok)throw Error('Museum HTTP '+r.status);return r.json()};
+ const query=state.search, page=state.page||1;
+ let rows=[],more=false;
+ if(state.museum==='chicago'){
+ const d=await get('https://api.artic.edu/api/v1/artworks/search?'+new URLSearchParams({q:query,limit:'50',page:String(page),fields:'id,title,artist_display,date_start,date_display,image_id,is_public_domain,artwork_type_title,medium_display',query:JSON.stringify({term:{is_public_domain:true}})}));
+ rows=(d.data||[]).filter(x=>x.is_public_domain&&x.image_id&&x.artwork_type_title==='Painting').map(x=>({id:'aic:'+x.id,title:x.title,artist:x.artist_display,year:x.date_display,date:x.date_start,preview:'https://www.artic.edu/iiif/2/'+x.image_id+'/full/1686,/0/default.jpg',source:'https://www.artic.edu/artworks/'+x.id,license:'CC0'}));more=page<(d.pagination?.total_pages||0);
+ }else{
+ const d=await get('https://openaccess-api.clevelandart.org/api/artworks?'+new URLSearchParams({q:query,type:'Painting',has_image:'1',limit:'50',skip:String((page-1)*50)}));
+ rows=(d.data||[]).filter(x=>x.share_license_status==='CC0'&&x.images?.web?.url).map(x=>({id:'cma:'+x.id,title:x.title,artist:x.creators?.map(c=>c.description).join(', '),year:x.creation_date,date:x.creation_date_earliest,preview:x.images.web.url,source:x.url,license:'CC0'}));more=(d.data||[]).length===50;
+ }
+ return {museumItems:rows.filter(x=>mode!=='borrowed'||(x.date>=1400&&x.date<=1900&&!/watercolou?r|gouache|pastel|drawing|sketch|print/i.test(x.title))).map(x=>({...x,url:x.preview})),museumMore:more};
+}
+
 let scanStarted=0,scanTimer=null,scanTimes=[],pipelinePhase='',timings={};
 function sampleTiming(key,ms){const a=timings[key]||=([]);a.push(ms);if(a.length>50)a.shift();}
 function timingLabel(key){const a=timings[key];return a?.length?(a.reduce((x,y)=>x+y,0)/a.length/1000).toFixed(2)+'s':'—';}
@@ -218,7 +233,9 @@ async function collect(){
   await ready;await ensureModels();scanStarted=performance.now();scanTimes=[];timings={};pipelinePhase='Searching';scanTimer=setInterval(collectionStatus,1000);
   const queue=queueSources(),visited=new Set(queue.filter(x=>x.cat).map(x=>x.cat)),sourceSeen=new Set(records.map(x=>x.id));let fetches=0;
   // Keep source requests paced, but share download slots across pages.
-  const sources=new Set(), downloads=new Set(), backlog=[];
+  const sources=new Set(), museumSources=new Set(), downloads=new Set(), backlog=[];
+  const terms=mode==='borrowed'?['portrait','reading','prayer','saint','woman reading','Magdalene']:mode==='figure'?['figure','standing portrait']:mode==='group'?['group portrait','family portrait']:['portrait','self portrait'];
+  const museumQueue=['chicago','cleveland'].flatMap(museum=>terms.map(search=>({museum,search,page:1})));
   function schedule(pool,task,context){
    const event=task.then(value=>({pool,event,value,...context}));
    pool.add(event);
@@ -235,22 +252,30 @@ async function collect(){
     const {state,label,response}=requestPage();
     schedule(sources,response,{state,label});
    }
+   while(museumSources.size<2&&museumQueue.length&&backlog.length<180){
+    const state=museumQueue.shift(),label=state.museum+' · '+state.search;
+    schedule(museumSources,museumPage(state,signal).catch(()=>null),{state,label});
+   }
    while(downloads.size<18&&backlog.length&&downloads.size+analysed<MAX_SCAN){
     const next=backlog.shift(),started=performance.now();
     schedule(downloads,loadImage(next.item.preview,signal).catch(()=>null).finally(()=>{
      sampleTiming('download',performance.now()-started);
     }),next);
    }
-   if(!sources.size&&!downloads.size)break;
+   if(!sources.size&&!museumSources.size&&!downloads.size)break;
    pipelinePhase=downloads.size?'Waiting for images':'Waiting for source';
-   const {pool,event,value,state,label,item}=await Promise.race([...downloads,...sources]);
+   const {pool,event,value,state,label,item}=await Promise.race([...downloads,...sources,...museumSources]);
    pool.delete(event);
    if(signal.aborted)break;
    scanLabel=label;
+   if(pool===museumSources){
+    if(value){for(const item of value.museumItems){if(sourceSeen.has(item.id)||sessionSeen.has(item.id))continue;sourceSeen.add(item.id);backlog.push({item,state,label});}if(value.museumMore&&state.page<10)museumQueue.push({...state,page:state.page+1});}
+    continue;
+   }
    if(pool===sources){
     const result=value;
     collectionStatus();
-   if(!result){const stat=sourceStat(state);stat.empty=(stat.empty||0)+2;sourceFailures++;if(sourceFailures>=16&&goodSources===0&&!sources.size)throw Error('Wikimedia is not responding. Try again later.');continue}
+   if(!result){const stat=sourceStat(state);stat.empty=(stat.empty||0)+2;sourceFailures++;if(sourceFailures>=16&&goodSources===0&&!sources.size&&!museumSources.size&&!backlog.length&&!downloads.size&&!museumQueue.length)throw Error('Wikimedia is not responding. Try again later.');continue}
    const data=result;goodSources++;
    const pages=Object.values(data.query?.pages||{});
    if(state.cat&&state.depth<2){
