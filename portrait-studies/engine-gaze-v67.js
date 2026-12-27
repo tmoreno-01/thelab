@@ -166,7 +166,7 @@ function candidate(page){
  if(/\b(detail|signature|verso|frame|framed|trompe l'oeil|engraving|etching|charcoal|graphite|pencil|monochrome|photograph|drawing|sketch|lithograph|print|poster|map|facsimile|study of hands)\b/i.test(page.title||''))return null;
  const year=clean(m.DateTimeOriginal?.value),date=dateOf(year);if(mode==='history'&&!date)return null;
  if(mode==='borrowed'){const medium=clean(m.Medium?.value),desc=clean(m.ImageDescription?.value),label=[page.title,medium,desc].join(' ');if(/\b(watercolou?r|gouache|illustration|cartoon|caricature|digital art|pastel|fan art|halftone|reproduction print|book illustration|chromolithograph|scan of print)\b/i.test(label))return null;if(!date||date<1400||date>1900)return null;}
- return {id:'commons:'+page.pageid,preview:i.thumburl,url:i.url,source:i.descriptionurl,title:clean(m.ObjectName?.value)||page.title.replace(/^File:/,'').replace(/\.[a-z]+$/i,''),artist:clean(m.Artist?.value),year,license:lic,date};
+ return {id:'commons:'+page.pageid,pageid:page.pageid,preview:i.thumburl,url:i.url,source:i.descriptionurl,title:clean(m.ObjectName?.value)||page.title.replace(/^File:/,'').replace(/\.[a-z]+$/i,''),artist:clean(m.Artist?.value),year,license:lic,date};
 }
 function usefulSubcat(n){return !/\b(photographs?|drawings?|engravings?|prints?|posters?|sculptures?|photography|frames|details|stamps|coins|by location|by museum|by collection|by inventory)\b/i.test(n)}
 function queueSources(){
@@ -206,7 +206,7 @@ async function collect(){
   let queued=null;
   function requestPage(){
    const state=mode==='borrowed'?selectSource(queue,coverage,fetches):queue.shift();if(state.reverse===undefined)state.reverse=Math.random()<.5;const label=(state.zones?.length?'Targeting '+state.zones.map(i=>gazeRegions[i].label).join(', ')+' · ':'Exploring · ')+(state.cat||state.search);fetches++;
-   let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:'1600',format:'json',origin:'*',...state.cont});
+   let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:mode==='borrowed'?'768':'1600',format:'json',origin:'*',...state.cont});
    if(state.cat){Object.entries({generator:'categorymembers',gcmtitle:'Category:'+state.cat,gcmtype:'file|subcat',gcmlimit:'50',gcmdir:state.reverse?'desc':'asc'}).forEach(([k,v])=>q.set(k,v))}
    else Object.entries({generator:'search',gsrsearch:state.search,gsrnamespace:'6',gsrlimit:'50'}).forEach(([k,v])=>q.set(k,v));
    return {state,label,response:jsonRequest(api+q,signal).catch(()=>null)};
@@ -229,17 +229,32 @@ async function collect(){
    for await(const {item,im} of readyImages(items,signal)){
     if(signal.aborted||analysed>=MAX_SCAN||records.length>=MAX_RECORDS)break;
     if(!im){rejectionCounts.download++;collectionStatus();continue;}
-    analysed++;sourceSeen.add(item.id);sessionSeen.add(item.id);
+    analysed++;sourceSeen.add(item.id);
     try{
-     const fp=fingerprint(im);if(isDuplicate(fp.hash)){rejectionCounts.duplicate++;continue;}
-     const info=mode==='figure'?measureBody(im):mode==='group'?measureGroup(im):measureFace(im);
+     let full=im;
+     if(mode==='borrowed'){
+      // Cheap face-only screening; never reject a rare gaze based on thumbnail iris estimates.
+      const faces=detectFaces(im,[0,0,im.width,im.height],640);
+      const rare=state.zones?.some(z=>z!==3&&z!==4&&z!==5&&coverage[z]<COVERAGE_GOAL);
+      if(!faces.length&&!rare&&analysed%5!==0){rejectionCounts.landmarks++;sessionSeen.add(item.id);continue;}
+      const params=new URLSearchParams({action:'query',prop:'imageinfo',pageids:String(item.pageid),iiprop:'url',iiurlwidth:'1600',format:'json',origin:'*'});
+      const high=await jsonRequest(api+params,signal).catch(()=>null);
+      const url=high?.query?.pages?.[item.pageid]?.imageinfo?.[0]?.thumburl;
+      if(!url){rejectionCounts.download++;continue;}
+      full=await loadImage(url,signal).catch(()=>null);
+      if(!full){rejectionCounts.download++;continue;}
+      item.preview=url;
+     }
+     sessionSeen.add(item.id);
+     const fp=fingerprint(full);if(isDuplicate(fp.hash)){rejectionCounts.duplicate++;continue;}
+     const info=mode==='figure'?measureBody(full):mode==='group'?measureGroup(full):measureFace(full);
      if(!info){rejectionCounts.landmarks++;continue;}
-     const record={...item,...fp,...info,width:im.naturalWidth,height:im.naturalHeight};if(mode==='borrowed')record.faceSig=faceSignature(record,im);if(records.some(x=>duplicatePair(x,record))){rejectionCounts.duplicate++;continue;}
+     const record={...item,...fp,...info,width:full.naturalWidth,height:full.naturalHeight};if(mode==='borrowed')record.faceSig=faceSignature(record,full);if(records.some(x=>duplicatePair(x,record))){rejectionCounts.duplicate++;continue;}
      // Store only usable measurements; keep enough metadata to test other aspect ratios.
-     const fit=fitRecord(record,canvas.width,canvas.height,mode);if(Math.min(record.width,record.height)<950||!fit||fit.scale>1.15||!safePainting(record,im,fit,canvas.width,canvas.height)){rejectionCounts.quality++;continue;}
+     const fit=fitRecord(record,canvas.width,canvas.height,mode);if(Math.min(record.width,record.height)<950||!fit||fit.scale>1.15||!safePainting(record,full,fit,canvas.width,canvas.height)){rejectionCounts.quality++;continue;}
      record.verifiedCrop=cropKey(fit,canvas.width,canvas.height);
      if(mode==='borrowed'&&!gazeRegions.some(({x:zx,y:zy})=>matchesGaze(record,zx,zy))){rejectionCounts.gaze++;continue;}
-     records.push(record);revision++;rememberImage(record.preview,im);checked++;
+     records.push(record);revision++;rememberImage(record.preview,full);checked++;
      if(mode==='borrowed'){
       const fresh=gazeBank([record],canvas.width,canvas.height).filter(x=>gazeRegions.some(({x:zx,y:zy})=>matchesGaze(x,zx,zy)));
       if(fresh.length){bank.push(...fresh);updateCoverage();if(!sequence.length)await compose(false);}
