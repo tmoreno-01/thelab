@@ -151,7 +151,7 @@ async function ensureModels(){
   if(mode==='figure')poseModel=instance;else model=instance;
  })().catch(e=>{modelPromise=null;throw e});return modelPromise;
 }
-const api='https://commons.wikimedia.org/w/api.php?',requestSpacing=1000;let lastRequest=0,requestGate=Promise.resolve();
+const api='https://commons.wikimedia.org/w/api.php?',requestSpacing=250;let lastRequest=0,requestGate=Promise.resolve();
 async function jsonRequest(url,signal){
  for(let i=0;i<1;i++){
   if(signal.aborted)throw new DOMException('Stopped','AbortError');
@@ -229,27 +229,29 @@ async function collect(){
   }
   function requestPage(){
    const state=rankedSource(queue,coverage,fetches);if(state.reverse===undefined)state.reverse=Math.random()<.5;const label=(state.zones?.length?'Targeting '+state.zones.map(i=>gazeRegions[i].label).join(', ')+' · ':'Exploring · ')+(state.cat||state.search);fetches++;
-   let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:'500',format:'json',origin:'*',...state.cont});
+   let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:'1200',format:'json',origin:'*',...state.cont});
    if(state.cat){Object.entries({generator:'categorymembers',gcmtitle:'Category:'+state.cat,gcmtype:'file|subcat',gcmlimit:'100',gcmdir:state.reverse?'desc':'asc'}).forEach(([k,v])=>q.set(k,v))}
    else Object.entries({generator:'search',gsrsearch:state.search,gsrnamespace:'6',gsrlimit:'100'}).forEach(([k,v])=>q.set(k,v));
    const started=performance.now();return {state,label,response:jsonRequest(api+q,signal).catch(()=>null).finally(()=>{const ms=performance.now()-started;sampleTiming('source',ms);const stat=sourceStat(state);stat.seconds=(stat.seconds||0)+ms/1000;})};
   }
   while(analysed<MAX_SCAN&&records.length<MAX_RECORDS&&!signal.aborted){
-   while(sources.size<3&&backlog.length<96&&queue.length&&fetches<900){
+   while(sources.size<5&&backlog.length<160&&queue.length&&fetches<900){
     const {state,label,response}=requestPage();
     schedule(sources,response,{state,label});
    }
-   while(downloads.size<8&&backlog.length&&downloads.size+analysed<MAX_SCAN){
+   while(downloads.size<12&&backlog.length&&downloads.size+analysed<MAX_SCAN){
     const next=backlog.splice(Math.floor(Math.random()*Math.min(24,backlog.length)),1)[0],started=performance.now();
     schedule(downloads,(async()=>{
       const thumb=await loadImage(next.item.preview,signal);
       // Reject only obvious no-face thumbnails; small or ambiguous faces get full verification.
       if(mode!=='figure'&&mode!=='group'){
        let faces;try{faces=detectFaces(thumb,[0,0,thumb.width,thumb.height],400)}catch{}
-       if(faces&&faces.length===0&&!next.state.zones?.some(z=>z<3||z>5)&&Math.random()>=.25)return {screened:true};
+       if(faces&&faces.length===0)return {screened:true};
+       if(mode==='borrowed'&&faces&&faces.length!==1)return {screened:true};
       }
-      const full=await loadImage(next.item.url,signal);
-      next.item.preview=full.src;delete next.item.fullPreview;return full;
+      // The 1200px Commons thumbnail is the working master: large enough for
+      // face landmarks and display, without paying for a second original-file transfer.
+      next.item.preview=thumb.src;next.item.fullPreview=thumb.src;return thumb;
      })().catch(()=>null).finally(()=>{
      sampleTiming('download',performance.now()-started);
     }),next);
