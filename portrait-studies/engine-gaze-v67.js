@@ -1,4 +1,4 @@
-import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze} from './composition-gaze-v67.mjs?v=71';
+import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze} from './composition-gaze-v67.mjs?v=82';
 import {directionalSources,selectSource,COVERAGE_GOAL} from './gaze-collection-v67.mjs';
 const $=id=>document.getElementById(id),canvas=$('c'),ctx=canvas.getContext('2d',{alpha:false});
 const mode=window.ART_MODE||'portrait', MAX_SCAN=5000, MAX_RECORDS=5000;
@@ -244,7 +244,7 @@ async function collect(){
       // Reject only obvious no-face thumbnails; small or ambiguous faces get full verification.
       if(mode!=='figure'&&mode!=='group'){
        let faces;try{faces=detectFaces(thumb,[0,0,thumb.width,thumb.height],400)}catch{}
-       if(faces&&faces.length===0&&Math.random()>=.25)return {screened:true};
+       if(faces&&faces.length===0&&!next.state.zones?.some(z=>z<3||z>5)&&Math.random()>=.25)return {screened:true};
       }
       const full=await loadImage(next.item.url,signal);
       next.item.preview=full.src;delete next.item.fullPreview;return full;
