@@ -153,14 +153,14 @@ async function ensureModels(){
 }
 const api='https://commons.wikimedia.org/w/api.php?',requestSpacing=850;let lastRequest=0,requestGate=Promise.resolve();
 async function jsonRequest(url,signal){
- for(let i=0;i<3;i++){
+ for(let i=0;i<1;i++){
   if(signal.aborted)throw new DOMException('Stopped','AbortError');
   const slot=requestGate.then(async()=>{await sleep(Math.max(0,requestSpacing-(Date.now()-lastRequest)));lastRequest=Date.now();});requestGate=slot.catch(()=>{});await slot;if(signal.aborted)throw new DOMException('Stopped','AbortError');
   try{
-   const r=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(22000)])});
+   const r=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(6500)])});
    if(r.status===429||r.status===503){await sleep(Math.min(12000,1000*(Number(r.headers.get('Retry-After'))||2**i)));continue}
    if(!r.ok)throw Error('HTTP '+r.status);let data=await r.json();if(data.error)throw Error(data.error.info||data.error.code);return data;
-  }catch(e){if(signal.aborted)throw e;if(i===2)throw e;await sleep(800*(i+1))}
+  }catch(e){if(signal.aborted)throw e;if(i===0)throw e;await sleep(800*(i+1))}
  }throw Error('Source temporarily rate limited');
 }
 function dateOf(text){const m=String(text||'').match(/(?:^|\D)(1[2-9]\d\d|20[0-2]\d)(?!\d)/);return m?Number(m[1]):0}
@@ -173,11 +173,11 @@ function candidate(page){
  if(mode==='borrowed'){const medium=clean(m.Medium?.value),desc=clean(m.ImageDescription?.value),label=[page.title,medium,desc].join(' ');if(/\b(watercolou?r|gouache|illustration|cartoon|caricature|digital art|pastel|fan art|halftone|reproduction print|book illustration|chromolithograph|scan of print)\b/i.test(label))return null;if(!date||date<1400||date>1900)return null;}
  return {id:'commons:'+page.pageid,pageid:page.pageid,preview:i.thumburl,url:i.url,source:i.descriptionurl,title:clean(m.ObjectName?.value)||page.title.replace(/^File:/,'').replace(/\.[a-z]+$/i,''),artist:clean(m.Artist?.value),year,license:lic,date};
 }
-function usefulSubcat(n){return !/\b(photographs?|drawings?|engravings?|prints?|posters?|sculptures?|photography|frames|details|stamps|coins|by location|by museum|by collection|by inventory)\b/i.test(n)}
+function usefulSubcat(n){return !/\b(photographs?|drawings?|engravings?|prints?|posters?|sculptures?|photography|frames|details|stamps|coins|by location|by museum|by collection|by inventory|animals?|dogs?|cats?|horses?|birds?|pets?|still life|landscapes?)\b/i.test(n)}
 function queueSources(){
  const historical=['15th-century portrait paintings','16th-century portrait paintings','17th-century portrait paintings','18th-century portrait paintings','19th-century portrait paintings','Renaissance portrait paintings','Baroque portrait paintings','Dutch Golden Age portrait paintings','Portrait paintings by Rembrandt','Portrait paintings by Frans Hals','Portrait paintings by Anthony van Dyck','Portrait paintings by Diego Velázquez','Portrait paintings by Francisco de Goya','Portrait paintings by John Singer Sargent','Portrait paintings by Thomas Gainsborough','Portrait paintings by Joshua Reynolds','Portrait paintings by Titian','Portrait paintings by Élisabeth Vigée Le Brun','Portrait paintings by Jean-Auguste-Dominique Ingres','Portrait paintings by Peter Paul Rubens','Portrait paintings by Hans Holbein the Younger','Portrait paintings by Albrecht Dürer','Portrait paintings by Jean-Baptiste Greuze','Portrait paintings by Édouard Manet','Portrait paintings by Mary Cassatt','Portrait paintings by Giovanni Boldini','Portrait paintings by Anton Raphael Mengs','Portrait paintings by Angelica Kauffman'];
- const catQ=shuffle([...new Set([...historical,...priority,...cats])]).map(cat=>({cat,depth:0,cont:{}}));
- const queryQ=shuffle([...new Set([...searches,...historical.map(x=>x.replace('Portrait paintings by ','')+' oil portrait')])]).map(search=>({search,cont:{}}));
+ const catQ=shuffle([...new Set([...historical,...priority,...cats])].filter(usefulSubcat)).map(cat=>({cat,depth:0,cont:{}}));
+ const queryQ=shuffle([...new Set([...searches,...historical.map(x=>x.replace('Portrait paintings by ','')+' oil portrait')])].filter(usefulSubcat)).map(search=>({search,cont:{}}));
  const q=[];while(catQ.length||queryQ.length){if(catQ.length)q.push(catQ.shift());if(queryQ.length)q.push(queryQ.shift())}
  if(mode!=='borrowed')return q;
  const byKey=new Map(q.map(x=>[x.cat?'cat:'+x.cat:'search:'+x.search,x]));
@@ -203,7 +203,7 @@ function rankedSource(queue,counts,turn){
  const deficit=counts.map(n=>n===0?4:Math.max(0,(COVERAGE_GOAL-n)/COVERAGE_GOAL));
  // Bias existing deficit-aware selector using observed useful yield, with smoothing.
  const ranked=queue.map(s=>{const stat=sourceStats[sourceKey(s)];const reward=stat?stat.hits.reduce((a,h,i)=>a+h*deficit[i],0)/Math.max(20,(stat.seconds||0)+(stat.n||0)*.1):0;return {...s,pages:(s.pages||0)+sourcePenalty(stat)-Math.min(5,reward*12),original:s}});
- const chosen=selectSource(ranked,counts,turn).original;
+ const targeted=ranked.filter(s=>s.zones?.some(z=>counts[z]===0));const chosen=selectSource(targeted.length&&turn%16!==15?targeted:ranked,counts,turn%8===7&&targeted.length?turn+1:turn).original;
  return queue.splice(queue.indexOf(chosen),1)[0];
 }
 let scanStarted=0,scanTimer=null,scanTimes=[],pipelinePhase='',timings={};
@@ -226,16 +226,16 @@ async function collect(){
   function requestPage(){
    const state=rankedSource(queue,coverage,fetches);if(state.reverse===undefined)state.reverse=Math.random()<.5;const label=(state.zones?.length?'Targeting '+state.zones.map(i=>gazeRegions[i].label).join(', ')+' · ':'Exploring · ')+(state.cat||state.search);fetches++;
    let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:'1600',format:'json',origin:'*',...state.cont});
-   if(state.cat){Object.entries({generator:'categorymembers',gcmtitle:'Category:'+state.cat,gcmtype:'file|subcat',gcmlimit:'100',gcmdir:state.reverse?'desc':'asc'}).forEach(([k,v])=>q.set(k,v))}
-   else Object.entries({generator:'search',gsrsearch:state.search,gsrnamespace:'6',gsrlimit:'100'}).forEach(([k,v])=>q.set(k,v));
+   if(state.cat){Object.entries({generator:'categorymembers',gcmtitle:'Category:'+state.cat,gcmtype:'file|subcat',gcmlimit:'40',gcmdir:state.reverse?'desc':'asc'}).forEach(([k,v])=>q.set(k,v))}
+   else Object.entries({generator:'search',gsrsearch:state.search,gsrnamespace:'6',gsrlimit:'40'}).forEach(([k,v])=>q.set(k,v));
    const started=performance.now();return {state,label,response:jsonRequest(api+q,signal).catch(()=>null).finally(()=>{const ms=performance.now()-started;sampleTiming('source',ms);const stat=sourceStat(state);stat.seconds=(stat.seconds||0)+ms/1000;})};
   }
   while(analysed<MAX_SCAN&&records.length<MAX_RECORDS&&!signal.aborted){
-   while(sources.size<3&&backlog.length<24&&queue.length&&fetches<900){
+   while(sources.size<5&&backlog.length<96&&queue.length&&fetches<900){
     const {state,label,response}=requestPage();
     schedule(sources,response,{state,label});
    }
-   while(downloads.size<12&&backlog.length&&downloads.size+analysed<MAX_SCAN){
+   while(downloads.size<16&&backlog.length&&downloads.size+analysed<MAX_SCAN){
     const next=backlog.shift(),started=performance.now();
     schedule(downloads,loadImage(next.item.preview,signal).catch(()=>null).finally(()=>{
      sampleTiming('download',performance.now()-started);
@@ -250,7 +250,7 @@ async function collect(){
    if(pool===sources){
     const result=value;
     collectionStatus();
-   if(!result){sourceFailures++;if(sourceFailures>=8&&goodSources===0)throw Error('Wikimedia is not responding. Try again later.');continue}
+   if(!result){const stat=sourceStat(state);stat.empty=(stat.empty||0)+2;sourceFailures++;if(sourceFailures>=8&&goodSources===0)throw Error('Wikimedia is not responding. Try again later.');continue}
    const data=result;goodSources++;
    const pages=Object.values(data.query?.pages||{});
    if(state.cat&&state.depth<2){
@@ -267,6 +267,7 @@ async function collect(){
      sourceSeen.add(candidate.id);
      backlog.push({item:candidate,state,label});
     }
+    if(mode==='borrowed')backlog.sort((a,b)=>Number(b.state.zones?.some(z=>coverage[z]===0)||false)-Number(a.state.zones?.some(z=>coverage[z]===0)||false));
     continue;
    }
    const im=value;
@@ -275,7 +276,7 @@ async function collect(){
     analysed++;scanTimes.push(performance.now());pipelinePhase='Analysing';sourceSeen.add(item.id);sourceStat(state).n++;
     try{
      const full=im;
-     sessionSeen.add(item.id);
+     sessionSeen.add(item.id);if(analysed%10===0)scheduleSave();
      const fp=fingerprint(full);if(isDuplicate(fp.hash)){rejectionCounts.duplicate++;continue;}
      const inferenceStart=performance.now();let info;try{info=mode==='figure'?measureBody(full):mode==='group'?measureGroup(full):measureFace(full);}finally{sampleTiming('inference',performance.now()-inferenceStart)}
      if(!info){rejectionCounts.landmarks++;continue;}
