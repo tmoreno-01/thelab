@@ -1,4 +1,4 @@
-import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze} from './composition-gaze-v67.mjs?v=82';
+import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze} from './composition-gaze-v67.mjs?v=83';
 import {directionalSources,selectSource,COVERAGE_GOAL} from './gaze-collection-v67.mjs';
 const $=id=>document.getElementById(id),canvas=$('c'),ctx=canvas.getContext('2d',{alpha:false});
 const mode=window.ART_MODE||'portrait', MAX_SCAN=5000, MAX_RECORDS=5000;
@@ -376,7 +376,7 @@ const borderProbe=document.createElement('canvas');borderProbe.width=borderProbe
 const borderCache=new WeakMap();
 function clearEyes(x,im){
  if(!x.p||x.p.length<478)return false;
- const verticalCheck=Math.abs(x.direction)<.28&&Math.abs(x.vertical)>=.384;
+ const verticalCheck=Math.abs(x.vertical)>=.48;
  let confirmed=true;
  const p=x.p,c=document.createElement('canvas');c.width=96;c.height=64;const g=c.getContext('2d',{willReadFrequently:true});
  for(const [a,b,u,l,i] of [[33,133,159,145,468],[362,263,386,374,473]]){
@@ -397,11 +397,11 @@ function clearEyes(x,im){
  // Straight vertical gaze needs independent visible pupil displacement in both eyes.
  if(verticalCheck){
    const sign=Math.sign(x.vertical);
-   if(py*sign<.075||ly*sign<.12)return false;
-   if(py*sign<.10)confirmed=false;
+   if(py*sign<.12||ly*sign<.15)confirmed=false;
+   if(Math.abs(py-ly)>.18)confirmed=false;
   }
  }
- x.verticalConfirmed=verticalCheck&&confirmed;
+ x.verticalConfirmed=verticalCheck&&confirmed;x.verticalEvidenceVersion=83;
  return true;
 }
 function safePainting(x,im,fit,w,h){
