@@ -14,8 +14,8 @@ export function directionalSources(){
  }
  // Shorter searches also reach works whose titles omit the direction of gaze.
  for(const [row,terms] of [
-  [0,['Saint Cecilia Guido Reni','Saint Sebastian Guido Reni','Mater Dolorosa Guido Reni','Saint Peter in tears El Greco','Saint Francis ecstasy painting','Assumption Virgin Murillo','Magdalene heavenward','eyes raised painting','upward gaze painting','head looking upwards painting','Santa Cecilia pintura','regard levé peinture']],
-  [6,['woman reading letter painting','girl reading oil painting','woman sewing oil painting','woman knitting painting','lacemaker painting','woman writing letter painting','Virgin Annunciate painting','Virgin reading painting','Madonna prayer Sassoferrato','Mater Dolorosa Carlo Dolci','femme lisant peinture','jeune fille lisant peinture']]
+  [0,['Saint Cecilia Guido Reni','Saint Sebastian Guido Reni','Mater Dolorosa Guido Reni','Saint Peter in tears El Greco','Saint Francis ecstasy painting','Assumption Virgin Murillo','Magdalene heavenward','eyes raised painting','upward gaze painting','head looking upwards painting','Santa Cecilia pintura','regard levé peinture','Saint John Evangelist Carlo Dolci','Saint Andrew Jusepe de Ribera','Saint Sebastian El Greco','Saint Francis Zurbaran','Saint Cecilia Domenichino','Magdalene in ecstasy painting']],
+  [6,['woman reading letter painting','girl reading oil painting','woman sewing oil painting','woman knitting painting','lacemaker painting','woman writing letter painting','Virgin Annunciate painting','Virgin reading painting','Madonna prayer Sassoferrato','Mater Dolorosa Carlo Dolci','femme lisant peinture','jeune fille lisant peinture','Virgin Annunciation Antonello da Messina','Madonna reading Raphael','Saint Jerome reading painting','woman reading Jean Baptiste Greuze','girl reading Fragonard','Virgin Mary Carlo Crivelli','woman reading Vermeer','Saint Mary Magdalene reading painting']]
  ])for(const search of terms)add('search',search,[row,row+1,row+2]);
  for(const [phrase,zones] of [['Saint looking heavenward',[0,1,2]],['Saint in ecstasy',[0,1,2]],['Madonna downcast eyes',[6,7,8]],['Christ crown of thorns looking down',[6,7,8]],['Penitent Magdalene looking up',[0,1,2]],['Guido Reni saint looking up',[0,1,2]],['Murillo saint looking up',[0,1,2]],['Carlo Dolci Madonna looking down',[6,7,8]],['El Greco saint looking up',[0,1,2]]])add('search',phrase+' painting',zones);
  for(const [cats,zones] of [[left,[0,3,6]],[right,[2,5,8]],[up,[0,1,2]],[down,[6,7,8]],[front,[4]]]){
@@ -47,9 +47,11 @@ export function selectSource(queue,counts,turn,random=Math.random){
   const s=queue[i],zones=s.zones||[];
   const relevance=zones.length?Math.max(...zones.map(z=>deficit[z])):0;
   const vertical=zones.length&&zones.every(z=>z<3||z>5);
-  const preferredRow=turn%2===0?0:6;
+  const upper=deficit.slice(0,3).reduce((a,b)=>a+b,0),lower=deficit.slice(6,9).reduce((a,b)=>a+b,0);
+  const preferredRow=upper===lower?(turn%2===0?0:6):upper>lower?0:6;
   const bonus=!broad&&vertical&&relevance>0?(zones.some(z=>z>=preferredRow&&z<preferredRow+3)?1.7:.85):0;
-  const score=bonus+(broad?(!zones.length?4:0):relevance*3)+(zones.length?0:.15)-(s.pages||0)*1.5+random()*.7;
+  const breadth=zones.length?zones.reduce((a,z)=>a+deficit[z],0)/zones.length:0;
+  const score=bonus+(!broad?breadth*.6:0)+(broad?(!zones.length?4:0):relevance*3)+(zones.length?0:.15)-(s.pages||0)*1.5+random()*.7;
   if(score>best){best=score;index=i}
  }
  return queue.splice(index,1)[0];
