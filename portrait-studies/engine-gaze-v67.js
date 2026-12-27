@@ -1,4 +1,4 @@
-import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze,continuousGazeEligible,continuousGazeMatch} from './composition-gaze-v67.mjs?v=91';
+import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze,continuousGazeEligible,continuousGazeMatch} from './composition-gaze-v67.mjs?v=92';
 import {directionalSources,selectSource,COVERAGE_GOAL} from './gaze-collection-v67.mjs';
 const $=id=>document.getElementById(id),canvas=$('c'),ctx=canvas.getContext('2d',{alpha:false});
 const mode=window.ART_MODE||'portrait', MAX_SCAN=5000, MAX_RECORDS=5000;
@@ -391,7 +391,14 @@ function clearEyes(x,im){
  const ix=iris[0]/width*96,iy=(iris[1]-top)/height*64;
  let samples=[];for(let yy=10;yy<54;yy++)for(let xx=18;xx<78;xx++)if(((xx-48)/32)**2+((yy-32)/24)**2<1)samples.push(L(xx,yy));
  samples.sort((a,b)=>a-b);const dark=samples[Math.floor(samples.length*.18)],bright=samples[Math.floor(samples.length*.85)];
- if(bright-dark<27)return false;
+ if(bright-dark<42)return false;
+ // Require a locally distinct pupil against its surrounding iris/sclera.
+ let core=0,ring=0,nc=0,nr=0;
+ for(let yy=8;yy<56;yy++)for(let xx=8;xx<88;xx++){
+ const rr=((xx-ix)/12)**2+((yy-iy)/15)**2;
+ if(rr<.36){core+=L(xx,yy);nc++}else if(rr>1&&rr<2.2){ring+=L(xx,yy);nr++}
+ }
+ if(!nc||!nr||ring/nr-core/nc<12)return false;
  // Estimate the dark pupil locally around the landmark rather than averaging
  // the entire eye (eyelashes and upper lid bias the old centroid).
  let sx=0,sy=0,sw=0;
@@ -410,7 +417,7 @@ function clearEyes(x,im){
  if(py*sign<.10||ly*sign<.12||cornerY*sign<.045||Math.abs(py-ly)>.12)confirmed=false;
  }
  }
- x.verticalConfirmed=verticalCheck&&confirmed&&Number.isFinite(x.headPitch)&&x.headPitch*Math.sign(x.vertical)>=8&&x.verticalModelEyes?.length===2&&x.verticalModelEyes.every(v=>v*Math.sign(x.vertical)>=.18);x.verticalEvidenceVersion=91;x.cornerVerticalEyes=cornerVerticalEyes;
+ x.verticalConfirmed=verticalCheck&&confirmed&&Number.isFinite(x.headPitch)&&x.headPitch*Math.sign(x.vertical)>=8&&x.verticalModelEyes?.length===2&&x.verticalModelEyes.every(v=>v*Math.sign(x.vertical)>=.18);x.verticalEvidenceVersion=92;x.cornerVerticalEyes=cornerVerticalEyes;
  return true;
 }
 function safePainting(x,im,fit,w,h){
@@ -428,9 +435,9 @@ function safePainting(x,im,fit,w,h){
  const light=new Float64Array(384*384);
  for(let i=0;i<light.length;i++)light[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;
  const lum=(x,y)=>light[y*384+x];
- for(let side=0;side<4&&ok;side++)for(let k=3;k<115&&ok;k+=2)for(let slope=-140;slope<=140&&ok;slope+=4){
+ for(let side=0;side<4&&ok;side++)for(let k=3;k<(mode==='borrowed'&&side===3?150:115)&&ok;k+=2)for(let slope=-140;slope<=140&&ok;slope+=4){
  let hits=0,positive=0,negative=0,n=0;
- for(let j=20;j<364;j+=2){let z=Math.round(k+slope*(j-192)/384);if(z<3||z>150)continue;
+ for(let j=20;j<364;j+=2){let z=Math.round(k+slope*(j-192)/384);if(z<3||z>(mode==='borrowed'&&side===3?190:150))continue;
  let a=side===0?lum(z-2,j):side===1?lum(383-z+2,j):side===2?lum(j,z-2):lum(j,383-z+2);
  let b=side===0?lum(z+2,j):side===1?lum(383-z-2,j):side===2?lum(j,z+2):lum(j,383-z-2);
  let delta=b-a;n++;if(delta>22)positive++;if(delta<-22)negative++;
