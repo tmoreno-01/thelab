@@ -141,12 +141,21 @@ export function matchesGaze(x,zx,zy){
 export function gazeCoverage(bank){
  return gazeRegions.map(({x,y})=>bank.reduce((n,p)=>n+Number(matchesGaze(p,x,y)),0));
 }
+export function continuousGazeEligible(x){
+ if(!x||x.mirrored||!x.irisReliable||!(x.eyeOpen>.065)||Math.abs(x.nose)>=.39||![x.direction,x.vertical,x.nose].every(Number.isFinite))return false;
+ if(Math.abs(x.vertical)>=.35&&!(x.verticalConfirmed&&x.verticalEvidenceVersion===86))return false;
+ return true;
+}
+export function continuousGazeMatch(x,gx,gy){
+ if(!continuousGazeEligible(x))return false;
+ if(Math.abs(gy)>.45&&(x.vertical*gy<=0||!x.verticalConfirmed||x.verticalEvidenceVersion!==86))return false;
+ if(Math.abs(gx)>.45&&x.direction*gx<=0)return false;
+ return Math.hypot(x.direction-gx,x.vertical-gy)<=.48;
+}
 export function chooseGaze(bank,gx,gy,previous,recent=[],zx=null,zy=null,variation=null){
  if(!bank.length)return null;
  zx=zx??gazeZone(gx);zy=zy??gazeZone(gy);
- const valid=x=>matchesGaze(x,zx,zy);
- const target=(v,z,min)=>z===0?clamp(v,-.13,.13):z*clamp(v*z,min,.98);
- gx=target(gx,zx,.60);gy=target(gy,zy,.72);
+ const valid=x=>continuousGazeMatch(x,gx,gy);
  const error=x=>Math.hypot((x.direction-gx)*2.2,(x.vertical-gy)*2.8,(yaw(x)-gx*.8)*1.6);
  const ranked=bank.filter(valid).map(x=>({x,e:error(x),align:previous?shapeDistance(x.fit?.shape,previous.fit?.shape,'borrowed'):0})).sort((a,b)=>a.e-b.e);
  if(!ranked.length)return null;
