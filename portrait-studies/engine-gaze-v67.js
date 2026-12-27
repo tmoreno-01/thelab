@@ -1,4 +1,4 @@
-import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze} from './composition-gaze-v67.mjs?v=83';
+import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze} from './composition-gaze-v67.mjs?v=85';
 import {directionalSources,selectSource,COVERAGE_GOAL} from './gaze-collection-v67.mjs';
 const $=id=>document.getElementById(id),canvas=$('c'),ctx=canvas.getContext('2d',{alpha:false});
 const mode=window.ART_MODE||'portrait', MAX_SCAN=5000, MAX_RECORDS=5000;
@@ -52,9 +52,9 @@ function rememberImage(url,im){if(imgCache.has(url))imgCache.delete(url);imgCach
 function imageFor(x){const key=x.preview||x.url;if(imgCache.has(key)){let p=imgCache.get(key);imgCache.delete(key);imgCache.set(key,p);return p}let p=loadImage(key).catch(e=>{if(imgCache.get(key)===p)imgCache.delete(key);throw e});imgCache.set(key,p);while(imgCache.size>IMAGE_CACHE)imgCache.delete(imgCache.keys().next().value);return p}
 const storeKey=mode==='group'?'group-v30':mode==='figure'?'body-v30':'face-classical-v43';
 const dbPromise=new Promise(resolve=>{try{let q=indexedDB.open('lal-portrait-studies',1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('collections'))q.result.createObjectStore('collections')};q.onsuccess=()=>resolve(q.result);q.onerror=()=>resolve(null);q.onblocked=()=>resolve(null)}catch{resolve(null)}});
-async function restore(){const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let q=db.transaction('collections').objectStore('collections').get(storeKey);q.onsuccess=()=>{const saved=q.result;if(saved?.records){records=saved.records.filter(x=>x.width&&x.height&&x.preview&&x.hash&&(mode!=='borrowed'||x.date>=1400&&x.date<=1900)).map(x=>x.p?.length>=478?{...x,...faceMetrics(x.p)}:x).filter(x=>mode==='group'?x.people?.length>=2:mode==='figure'?x.body?.length:mode==='borrowed'?x.irisReliable:true);sessionSeen=new Set(saved.scanVersion===84?saved.seen||[]:records.map(x=>x.id));revision++}resolve()};q.onerror=()=>resolve()}catch{resolve()}})}
+async function restore(){const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let q=db.transaction('collections').objectStore('collections').get(storeKey);q.onsuccess=()=>{const saved=q.result;if(saved?.records){records=saved.records.filter(x=>x.width&&x.height&&x.preview&&x.hash&&(mode!=='borrowed'||x.date>=1400&&x.date<=1900)).map(x=>x.p?.length>=478?{...x,...faceMetrics(x.p)}:x).filter(x=>mode==='group'?x.people?.length>=2:mode==='figure'?x.body?.length:mode==='borrowed'?x.irisReliable:true);sessionSeen=new Set(saved.scanVersion===85?saved.seen||[]:records.map(x=>x.id));revision++}resolve()};q.onerror=()=>resolve()}catch{resolve()}})}
 let cacheTimer=0;
-async function saveCache(){clearTimeout(cacheTimer);const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let tx=db.transaction('collections','readwrite');tx.objectStore('collections').put({scanVersion:84,records:records.slice(-MAX_RECORDS),seen:[...sessionSeen].slice(-20000)},storeKey);tx.oncomplete=tx.onerror=tx.onabort=()=>resolve()}catch{resolve()}})}
+async function saveCache(){clearTimeout(cacheTimer);const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let tx=db.transaction('collections','readwrite');tx.objectStore('collections').put({scanVersion:85,records:records.slice(-MAX_RECORDS),seen:[...sessionSeen].slice(-20000)},storeKey);tx.oncomplete=tx.onerror=tx.onabort=()=>resolve()}catch{resolve()}})}
 function scheduleSave(){clearTimeout(cacheTimer);cacheTimer=setTimeout(saveCache,1200)}
 const measurement=document.createElement('canvas'),mg=measurement.getContext('2d',{willReadFrequently:true});
 const fingerprintCanvas=document.createElement('canvas');fingerprintCanvas.width=12;fingerprintCanvas.height=8;const fg=fingerprintCanvas.getContext('2d',{willReadFrequently:true});
@@ -377,7 +377,7 @@ const borderProbe=document.createElement('canvas');borderProbe.width=borderProbe
 const borderCache=new WeakMap();
 function clearEyes(x,im){
  if(!x.p||x.p.length<478)return false;
- const verticalCheck=Math.abs(x.vertical)>=.48;
+ const verticalCheck=Math.abs(x.vertical)>=.35;
  let confirmed=true;
  const p=x.p,c=document.createElement('canvas');c.width=96;c.height=64;const g=c.getContext('2d',{willReadFrequently:true});
  for(const [a,b,u,l,i] of [[33,133,159,145,468],[362,263,386,374,473]]){
@@ -391,18 +391,23 @@ function clearEyes(x,im){
  let samples=[];for(let yy=10;yy<54;yy++)for(let xx=18;xx<78;xx++)if(((xx-48)/32)**2+((yy-32)/24)**2<1)samples.push(L(xx,yy));
  samples.sort((a,b)=>a-b);const dark=samples[Math.floor(samples.length*.18)],bright=samples[Math.floor(samples.length*.85)];
  if(bright-dark<27)return false;
- let sx=0,sy=0,sw=0;for(let yy=8;yy<56;yy++)for(let xx=12;xx<84;xx++){if(((xx-48)/36)**2+((yy-32)/26)**2>1)continue;const weight=Math.max(0,dark+8-L(xx,yy));sx+=xx*weight;sy+=yy*weight;sw+=weight;}
- if(!sw||Math.abs(sx/sw-ix)>21||Math.abs(sy/sw-iy)>23)return false;
- const py=(sy/sw-32)/64,ly=(iy-32)/64;
- if(Math.abs(ly)>.12&&Math.abs(py)>.12&&py*ly<0)return false;
- // Straight vertical gaze needs independent visible pupil displacement in both eyes.
- if(verticalCheck){
-   const sign=Math.sign(x.vertical);
-   if(py*sign<.12||ly*sign<.15)confirmed=false;
-   if(Math.abs(py-ly)>.18)confirmed=false;
-  }
+ // Estimate the dark pupil locally around the landmark rather than averaging
+ // the entire eye (eyelashes and upper lid bias the old centroid).
+ let sx=0,sy=0,sw=0;
+ for(let yy=6;yy<58;yy++)for(let xx=8;xx<88;xx++){
+ const dist=((xx-ix)/19)**2+((yy-iy)/19)**2;
+ if(dist>1)continue;
+ const weight=Math.max(0,dark+12-L(xx,yy))*(1-dist*.5);
+ sx+=xx*weight;sy+=yy*weight;sw+=weight;
  }
- x.verticalConfirmed=verticalCheck&&confirmed;x.verticalEvidenceVersion=83;
+ if(!sw||Math.abs(sx/sw-ix)>14||Math.abs(sy/sw-iy)>14)return false;
+ const py=(sy/sw-32)/64,ly=(iy-32)/64;
+ if(verticalCheck){
+ const sign=Math.sign(x.vertical);
+ if(py*sign<.075||ly*sign<.10||Math.abs(py-ly)>.17)confirmed=false;
+ }
+ }
+ x.verticalConfirmed=verticalCheck&&confirmed;x.verticalEvidenceVersion=85;
  return true;
 }
 function safePainting(x,im,fit,w,h){
