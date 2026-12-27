@@ -136,8 +136,8 @@ function measureBody(im){
  const g=(a,b)=>clamp((p[a][1]-p[b][1])/heightBody,-1,1);
  return {body,heightBody,gestureX:g(15,11),gestureY:g(16,12),direction:clamp((p[0][0]-(p[11][0]+p[12][0])/2)/heightBody*4,-1,1),vertical:0,quality:mean(idx.map(i=>z[i].visibility??.5))};
 }
-async let analysisBackend='CPU';
-function ensureModels(){
+let analysisBackend='CPU';
+async function ensureModels(){
  if(modelPromise)return modelPromise;
  modelPromise=(async()=>{
   status('Loading painting analysis…');
