@@ -57,14 +57,14 @@ function computeFit(x,w,h,mode){
     const e=eyeGeometry(x.p);if(e.distance<8||Math.abs(e.angle)>(mode==='borrowed'?.28:.45))return null;
     angle=e.angle;mid=e.mid;desired=Math.min(w*.222,h*.165)/e.distance;
     if(mode==='borrowed'){const co=Math.cos(angle),si=Math.sin(angle),chin=x.p[152],brow=x.p[10],mouth=midpoint(x.p[13],x.p[14]);const dy=p=>-si*(p[0]-mid[0])+co*(p[1]-mid[1]);const ratios=[dy(chin)/e.distance, -dy(brow)/e.distance,dy(mouth)/e.distance];if(ratios.some(v=>!Number.isFinite(v)||v<=0))return null;const correction=clamp(Math.pow(1.35/ratios[0],.22)*Math.pow(.85/ratios[1],.12)*Math.pow(.82/ratios[2],.12),.90,1.10);desired*=correction;}
-    scale=desired*zoom;maxScale=mode==='borrowed'?1.15:1.20;maxShift=mode==='borrowed'?.025:.035;important=faceOutline.map(i=>x.p[i]);
+    scale=desired*zoom;maxScale=mode==='borrowed'?1.35:1.20;maxShift=mode==='borrowed'?.07:.035;important=faceOutline.map(i=>x.p[i]);
   }
   if(!Number.isFinite(scale)||scale<=0)return null;
   const co=Math.cos(angle),si=Math.sin(angle);
   const inverseCorners=[[0,0],[w,0],[0,h],[w,h]].map(([u,v])=>[co*(u-ax)-si*(v-ay),si*(u-ax)+co*(v-ay)]);
   const B=pointBounds(inverseCorners);
   scale=Math.max(scale,(B.x1-B.x0)/(I-2*pad),(B.y1-B.y0)/(J-2*pad))*1.001;
-  if(scale>desired*maxScale||(mode==='borrowed'&&scale>1.15))return null;
+  if(scale>desired*maxScale||(mode==='borrowed'&&scale>1.35))return null;
   const mx=clamp(mid[0],pad-B.x0/scale,I-pad-B.x1/scale),my=clamp(mid[1],pad-B.y0/scale,J-pad-B.y1/scale);
   if(Math.hypot(mx-mid[0],my-mid[1])*scale>Math.min(w,h)*maxShift)return null;
   mid=[mx,my];
