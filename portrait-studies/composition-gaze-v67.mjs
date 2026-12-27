@@ -136,7 +136,7 @@ export function matchesGaze(x,zx,zy){
  if(zy!==0&&zx!==0&&Math.abs(x.direction)<.32)return false;
 
  // A lateral face must turn with the eyes, while vertical/central regions retain a near-frontal head.
- return zx===0?Math.abs(yaw(x))<=(zy===0?.38:.42):yaw(x)*zx>=.035;
+ return zx===0?Math.abs(yaw(x))<=.55:yaw(x)*zx>=-.18;
 }
 export function gazeCoverage(bank){
  return gazeRegions.map(({x,y})=>bank.reduce((n,p)=>n+Number(matchesGaze(p,x,y)),0));
@@ -157,18 +157,18 @@ export function chooseGaze(bank,gx,gy,previous,recent=[],zx=null,zy=null,variati
  if(!bank.length)return null;
  zx=zx??gazeZone(gx);zy=zy??gazeZone(gy);
  const valid=x=>continuousGazeMatch(x,gx,gy);
- const error=x=>Math.hypot((x.direction-gx)*2.2,(x.vertical-gy)*2.8,(yaw(x)-gx*.8)*1.6);
+ const error=x=>Math.hypot((x.direction-gx)*3.4,(x.vertical-gy)*3.8,(yaw(x)-gx*.8)*.35);
  const ranked=bank.filter(valid).map(x=>({x,e:error(x),align:previous?shapeDistance(x.fit?.shape,previous.fit?.shape,'borrowed'):0})).sort((a,b)=>a.e-b.e);
  if(!ranked.length)return null;
  const min=ranked[0].e;
- const eligible=ranked.filter(z=>z.e<=min+.20);
- const score=z=>z.e*12+z.align*24+(recent.includes(z.x.hash)?.18:0);
+ const eligible=ranked.filter(z=>z.e<=min+.12);
+ const score=z=>z.e*32+z.align*6+(recent.includes(z.x.hash)?.18:0);
  const baseline=eligible.reduce((a,b)=>score(a)<=score(b)?a:b);
  let selected=baseline;
  if(variation){
    // All alternatives satisfy the exact same gaze region. Permit only a modest
    // extra directional error and landmark displacement relative to the reliable match.
-   const compatible=ranked.filter(z=>z.e<=min+.18&&z.align<=baseline.align+.25);
+   const compatible=ranked.filter(z=>z.e<=min+.10&&z.align<=baseline.align+.25);
    const prior=variation.history||[];
    const last=prior.at(-1);
    const alternatives=compatible.filter(z=>z.x.hash!==last&&z.x.hash!==previous?.hash);
