@@ -1,4 +1,4 @@
-import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze,continuousGazeEligible,continuousGazeMatch} from './composition-gaze-v67.mjs?v=92';
+import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze,continuousGazeEligible,continuousGazeMatch} from './composition-gaze-v67.mjs?v=93';
 import {directionalSources,selectSource,COVERAGE_GOAL} from './gaze-collection-v67.mjs';
 const $=id=>document.getElementById(id),canvas=$('c'),ctx=canvas.getContext('2d',{alpha:false});
 const mode=window.ART_MODE||'portrait', MAX_SCAN=5000, MAX_RECORDS=5000;
@@ -379,7 +379,7 @@ const borderCache=new WeakMap();
 function clearEyes(x,im){
  if(!x.p||x.p.length<478)return false;
  const verticalCheck=Math.abs(x.vertical)>=.35;
- let confirmed=true;const cornerVerticalEyes=[];
+ let confirmed=true;const cornerVerticalEyes=[],pixelEyes=[];
  const p=x.p,c=document.createElement('canvas');c.width=96;c.height=64;const g=c.getContext('2d',{willReadFrequently:true});
  for(const [a,b,u,l,i] of [[33,133,159,145,468],[362,263,386,374,473]]){
  const A=p[a],B=p[b],width=Math.hypot(B[0]-A[0],B[1]-A[1]),angle=Math.atan2(B[1]-A[1],B[0]-A[0]),co=Math.cos(angle),si=Math.sin(angle);
@@ -409,15 +409,28 @@ function clearEyes(x,im){
  sx+=xx*weight;sy+=yy*weight;sw+=weight;
  }
  if(!sw||Math.abs(sx/sw-ix)>14||Math.abs(sy/sw-iy)>14)return false;
- const py=(sy/sw-32)/64,ly=(iy-32)/64;
- const cornerY=(top+(sy/sw)/64*height)/height;
+ // Independent dark-pupil search across the central eye aperture.
+ let best=null;
+ for(let cy=14;cy<=50;cy+=2)for(let cx=20;cx<=76;cx+=2){
+ let core=0,ring=0,nc=0,nr=0;
+ for(let dy=-10;dy<=10;dy+=2)for(let dx=-10;dx<=10;dx+=2){
+ const rr=dx*dx+dy*dy;if(rr<=16){core+=L(cx+dx,cy+dy);nc++}else if(rr>=64&&rr<=100){ring+=L(cx+dx,cy+dy);nr++}
+ }
+ const score=ring/nr-core/nc;
+ if(!best||score>best.score)best={cx,cy,score};
+ }
+ if(!best||best.score<15)return false;
+ pixelEyes.push({x:(best.cx-48)/96,y:(best.cy-32)/64});
+ const py=(best.cy-32)/64,ly=(iy-32)/64;
+ const cornerY=(top+best.cy/64*height)/height;
  cornerVerticalEyes.push(cornerY);
  if(verticalCheck){
  const sign=Math.sign(x.vertical);
  if(py*sign<.10||ly*sign<.12||cornerY*sign<.045||Math.abs(py-ly)>.12)confirmed=false;
  }
  }
- x.verticalConfirmed=verticalCheck&&confirmed&&Number.isFinite(x.headPitch)&&x.headPitch*Math.sign(x.vertical)>=8&&x.verticalModelEyes?.length===2&&x.verticalModelEyes.every(v=>v*Math.sign(x.vertical)>=.18);x.verticalEvidenceVersion=92;x.cornerVerticalEyes=cornerVerticalEyes;
+ const pixelY=(pixelEyes[0].y+pixelEyes[1].y)/2;
+ x.verticalConfirmed=verticalCheck&&confirmed&&Math.abs(pixelEyes[0].y-pixelEyes[1].y)<.13&&pixelEyes.every(e=>e.y*Math.sign(x.vertical)>=.10)&&Math.sign(pixelY)===Math.sign(x.vertical)&&Number.isFinite(x.headPitch)&&x.headPitch*Math.sign(x.vertical)>=8&&x.verticalModelEyes?.length===2&&x.verticalModelEyes.every(v=>v*Math.sign(x.vertical)>=.18);x.verticalEvidenceVersion=93;x.cornerVerticalEyes=cornerVerticalEyes;
  return true;
 }
 function safePainting(x,im,fit,w,h){
