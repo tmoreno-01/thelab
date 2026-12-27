@@ -44,9 +44,14 @@ function loadImage(url,signal){
     const im=new Image();im.crossOrigin='anonymous';let finished=false;
     const done=(err)=>{if(finished)return;finished=true;clearTimeout(timer);signal?.removeEventListener('abort',onAbort);im.onload=im.onerror=null;if(err){im.src='';reject(err)}else resolve(im)};
     const onAbort=()=>done(new DOMException('Stopped','AbortError'));
-    const timer=setTimeout(()=>done(Error('Image timed out')),14000);
+    const timer=setTimeout(()=>done(Error('Image timed out')),20000);
     signal?.addEventListener('abort',onAbort,{once:true});im.onload=()=>done();im.onerror=()=>done(Error('Image unavailable'));im.src=url;
   });
+}
+async function loadCandidate(item,signal){
+ const urls=[item.preview,item.url].filter((x,i,a)=>x&&a.indexOf(x)===i);
+ for(const url of urls){try{const im=await loadImage(url,signal);item.preview=url;return im}catch(e){if(signal.aborted)throw e;}}
+ throw Error('All image URLs failed');
 }
 function rememberImage(url,im){if(imgCache.has(url))imgCache.delete(url);imgCache.set(url,Promise.resolve(im));while(imgCache.size>IMAGE_CACHE)imgCache.delete(imgCache.keys().next().value)}
 function imageFor(x){const key=x.preview||x.url;if(imgCache.has(key)){let p=imgCache.get(key);imgCache.delete(key);imgCache.set(key,p);return p}let p=loadImage(key).catch(e=>{if(imgCache.get(key)===p)imgCache.delete(key);throw e});imgCache.set(key,p);while(imgCache.size>IMAGE_CACHE)imgCache.delete(imgCache.keys().next().value);return p}
@@ -239,7 +244,7 @@ function rollingRate(){const now=performance.now();while(scanTimes.length&&scanT
 async function collect(){
  if(collectionActive||building)return;
  collectionActive=true;stopping=false;abort=new AbortController();analysed=0;checked=0;rejectionCounts={download:0,duplicate:0,landmarks:0,quality:0,gaze:0};$('start').disabled=true;$('finish').disabled=false;rebuild.disabled=true;
- let sourceFailures=0,goodSources=0;const signal=abort.signal;
+ let sourceFailures=0,goodSources=0;const downloadFailuresByHost={};const signal=abort.signal;
  try{
   await ready;await ensureModels();scanStarted=performance.now();scanTimes=[];timings={};pipelinePhase='Searching';scanTimer=setInterval(collectionStatus,1000);
   const queue=queueSources(),visited=new Set(queue.filter(x=>x.cat).map(x=>x.cat)),sourceSeen=new Set(records.map(x=>x.id));let fetches=0;
@@ -253,7 +258,7 @@ async function collect(){
   }
   function requestPage(){
    const state=rankedSource(queue,coverage,fetches);if(state.reverse===undefined)state.reverse=Math.random()<.5;const label=(state.zones?.length?'Targeting '+state.zones.map(i=>gazeRegions[i].label).join(', ')+' · ':'Exploring · ')+(state.cat||state.search);fetches++;
-   let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:'1600',format:'json',origin:'*',...state.cont});
+   let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:'1280',format:'json',origin:'*',...state.cont});
    if(state.cat){Object.entries({generator:'categorymembers',gcmtitle:'Category:'+state.cat,gcmtype:'file|subcat',gcmlimit:'60',gcmdir:state.reverse?'desc':'asc'}).forEach(([k,v])=>q.set(k,v))}
    else Object.entries({generator:'search',gsrsearch:state.search,gsrnamespace:'6',gsrlimit:'60'}).forEach(([k,v])=>q.set(k,v));
    const started=performance.now();return {state,label,response:jsonRequest(api+q,signal).catch(()=>null).finally(()=>{const ms=performance.now()-started;sampleTiming('source',ms);const stat=sourceStat(state);stat.seconds=(stat.seconds||0)+ms/1000;})};
@@ -267,9 +272,9 @@ async function collect(){
     const state=museumQueue.shift(),label=state.museum+' · '+state.search;
     schedule(museumSources,museumPage(state,signal).catch(()=>null),{state,label});
    }
-   while(downloads.size<18&&backlog.length&&downloads.size+analysed<MAX_SCAN){
+   while(downloads.size<6&&backlog.length&&downloads.size+analysed<MAX_SCAN){
     const next=backlog.shift(),started=performance.now();
-    schedule(downloads,loadImage(next.item.preview,signal).catch(()=>null).finally(()=>{
+    schedule(downloads,loadCandidate(next.item,signal).catch(()=>null).finally(()=>{
      sampleTiming('download',performance.now()-started);
     }),next);
    }
@@ -308,7 +313,7 @@ async function collect(){
    }
    const im=value;
    {
-    if(!im){sourceSeen.delete(item.id);rejectionCounts.download++;collectionStatus();continue;}
+    if(!im){let host;try{host=new URL(item.preview).hostname}catch{host='unknown'}downloadFailuresByHost[host]=(downloadFailuresByHost[host]||0)+1;rejectionCounts.download++;scanLabel='Image failed · '+host+' ('+downloadFailuresByHost[host]+')';collectionStatus();continue;}
     analysed++;scanTimes.push(performance.now());pipelinePhase='Analysing';sourceSeen.add(item.id);sourceStat(state).n++;
     try{
      const full=im;
