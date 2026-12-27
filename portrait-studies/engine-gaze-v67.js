@@ -151,11 +151,11 @@ async function ensureModels(){
   if(mode==='figure')poseModel=instance;else model=instance;
  })().catch(e=>{modelPromise=null;throw e});return modelPromise;
 }
-const api='https://commons.wikimedia.org/w/api.php?',requestSpacing=850;let lastRequest=0;
+const api='https://commons.wikimedia.org/w/api.php?',requestSpacing=850;let lastRequest=0,requestGate=Promise.resolve();
 async function jsonRequest(url,signal){
  for(let i=0;i<3;i++){
   if(signal.aborted)throw new DOMException('Stopped','AbortError');
-  await sleep(Math.max(0,requestSpacing-(Date.now()-lastRequest)));lastRequest=Date.now();
+  const slot=requestGate.then(async()=>{await sleep(Math.max(0,requestSpacing-(Date.now()-lastRequest)));lastRequest=Date.now();});requestGate=slot.catch(()=>{});await slot;if(signal.aborted)throw new DOMException('Stopped','AbortError');
   try{
    const r=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(22000)])});
    if(r.status===429||r.status===503){await sleep(Math.min(12000,1000*(Number(r.headers.get('Retry-After'))||2**i)));continue}
@@ -205,18 +205,19 @@ let sourceStats={};
 try{sourceStats=JSON.parse(localStorage.getItem(sourceStatsKey)||'{}')||{}}catch{}
 function sourceKey(s){return s.cat?'cat:'+s.cat:'search:'+s.search}
 function sourceStat(s){return sourceStats[sourceKey(s)]||={n:0,hits:Array(9).fill(0)}}
+function sourcePenalty(stat){if(!stat)return 0;return Math.min(8,(stat.empty||0)*1.5+(stat.requests>=3?3*(1-(stat.unseen||0)/Math.max(1,stat.candidates||0)):0));}
 function persistSourceStats(){try{localStorage.setItem(sourceStatsKey,JSON.stringify(sourceStats))}catch{}}
 function rankedSource(queue,counts,turn){
  if(mode!=='borrowed'){
   if(turn%5===4)return queue.shift();
   let best=-Infinity,index=0;
-  for(let i=0;i<queue.length;i++){const source=queue[i],stat=sourceStats[sourceKey(source)];const n=stat?.n||0,hits=stat?.hits?.[0]||0;const score=(hits+1)/(n+20)*12+0.4/Math.sqrt(n+1)-(source.pages||0)*.12+Math.random()*.15;if(score>best){best=score;index=i;}}
+  for(let i=0;i<queue.length;i++){const source=queue[i],stat=sourceStats[sourceKey(source)];const n=stat?.n||0,hits=stat?.hits?.[0]||0;const score=(hits+1)/(n+20)*12+0.4/Math.sqrt(n+1)-(source.pages||0)*.12-sourcePenalty(stat)*.3+Math.random()*.15;if(score>best){best=score;index=i;}}
   return queue.splice(index,1)[0];
  }
- if(turn%8===7||turn%5===4)return selectSource(queue,counts,turn);
+ 
  const deficit=counts.map(n=>n===0?4:Math.max(0,(COVERAGE_GOAL-n)/COVERAGE_GOAL));
  // Bias existing deficit-aware selector using observed useful yield, with smoothing.
- const ranked=queue.map(s=>{const stat=sourceStats[sourceKey(s)];const reward=stat?stat.hits.reduce((a,h,i)=>a+h*deficit[i],0)/(stat.n+20):0;return {...s,pages:(s.pages||0)-Math.min(5,reward*12),original:s}});
+ const ranked=queue.map(s=>{const stat=sourceStats[sourceKey(s)];const reward=stat?stat.hits.reduce((a,h,i)=>a+h*deficit[i],0)/(stat.n+20):0;return {...s,pages:(s.pages||0)+sourcePenalty(stat)-Math.min(5,reward*12),original:s}});
  const chosen=selectSource(ranked,counts,turn).original;
  return queue.splice(queue.indexOf(chosen),1)[0];
 }
@@ -231,7 +232,7 @@ async function collect(){
  try{
   await ready;await ensureModels();scanStarted=performance.now();scanTimes=[];timings={};pipelinePhase='Searching';scanTimer=setInterval(collectionStatus,1000);
   const queue=queueSources(),visited=new Set(queue.filter(x=>x.cat).map(x=>x.cat)),sourceSeen=new Set(records.map(x=>x.id));let fetches=0;
-  let queued=null;
+  let queued=[];
   function requestPage(){
    const state=rankedSource(queue,coverage,fetches);if(state.reverse===undefined)state.reverse=Math.random()<.5;const label=(state.zones?.length?'Targeting '+state.zones.map(i=>gazeRegions[i].label).join(', ')+' · ':'Exploring · ')+(state.cat||state.search);fetches++;
    let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:'1600',format:'json',origin:'*',...state.cont});
@@ -239,8 +240,8 @@ async function collect(){
    else Object.entries({generator:'search',gsrsearch:state.search,gsrnamespace:'6',gsrlimit:'50'}).forEach(([k,v])=>q.set(k,v));
    const started=performance.now();return {state,label,response:jsonRequest(api+q,signal).catch(()=>null).finally(()=>sampleTiming('source',performance.now()-started))};
   }
-  while((queued||queue.length&&fetches<900)&&analysed<MAX_SCAN&&records.length<MAX_RECORDS&&!signal.aborted){
-   const job=queued||requestPage();queued=null;
+  while((queued.length||queue.length&&fetches<900)&&analysed<MAX_SCAN&&records.length<MAX_RECORDS&&!signal.aborted){
+   const job=queued.shift()||requestPage();
    const {state,label}=job;scanLabel=label;collectionStatus();
    pipelinePhase='Waiting for source';const result=await job.response;
    if(signal.aborted)break;
@@ -253,7 +254,9 @@ async function collect(){
    }
    let items=shuffle(pages.filter(x=>x.ns===6)).map(candidate).filter(x=>x&&!sourceSeen.has(x.id)&&!sessionSeen.has(x.id));
    if(data.continue)queue.push({...state,cont:data.continue,pages:(state.pages||0)+1});
-   if(items.length&&queue.length&&fetches<900)queued=requestPage();
+   const stat=sourceStat(state);stat.requests=(stat.requests||0)+1;stat.candidates=(stat.candidates||0)+pages.filter(x=>x.ns===6).length;stat.unseen=(stat.unseen||0)+items.length;stat.empty=items.length?Math.max(0,(stat.empty||0)-1):(stat.empty||0)+1;
+   if(stat.requests%3===0)persistSourceStats();
+   while(queued.length<3&&queue.length&&fetches<900&&!signal.aborted)queued.push(requestPage());
    for await(const {item,im} of readyImages(items,signal)){
     if(signal.aborted||analysed>=MAX_SCAN||records.length>=MAX_RECORDS)break;
     if(!im){rejectionCounts.download++;collectionStatus();continue;}
