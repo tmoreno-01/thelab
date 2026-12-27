@@ -1,4 +1,4 @@
-import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze} from './composition-gaze-v67.mjs?v=86';
+import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze,continuousGazeEligible,continuousGazeMatch} from './composition-gaze-v67.mjs?v=87';
 import {directionalSources,selectSource,COVERAGE_GOAL} from './gaze-collection-v67.mjs';
 const $=id=>document.getElementById(id),canvas=$('c'),ctx=canvas.getContext('2d',{alpha:false});
 const mode=window.ART_MODE||'portrait', MAX_SCAN=5000, MAX_RECORDS=5000;
@@ -52,9 +52,9 @@ function rememberImage(url,im){if(imgCache.has(url))imgCache.delete(url);imgCach
 function imageFor(x){const key=x.preview||x.url;if(imgCache.has(key)){let p=imgCache.get(key);imgCache.delete(key);imgCache.set(key,p);return p}let p=loadImage(key).catch(e=>{if(imgCache.get(key)===p)imgCache.delete(key);throw e});imgCache.set(key,p);while(imgCache.size>IMAGE_CACHE)imgCache.delete(imgCache.keys().next().value);return p}
 const storeKey=mode==='group'?'group-v30':mode==='figure'?'body-v30':(mode==='borrowed'?'borrowed-gaze-v86':'face-classical-v43');
 const dbPromise=new Promise(resolve=>{try{let q=indexedDB.open('lal-portrait-studies',1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('collections'))q.result.createObjectStore('collections')};q.onsuccess=()=>resolve(q.result);q.onerror=()=>resolve(null);q.onblocked=()=>resolve(null)}catch{resolve(null)}});
-async function restore(){const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let q=db.transaction('collections').objectStore('collections').get(storeKey);q.onsuccess=()=>{const saved=q.result;if(saved?.records){records=saved.records.filter(x=>x.width&&x.height&&x.preview&&x.hash&&(mode!=='borrowed'||x.date>=1400&&x.date<=1900)).map(x=>x.p?.length>=478?{...x,...faceMetrics(x.p)}:x).filter(x=>mode==='group'?x.people?.length>=2:mode==='figure'?x.body?.length:mode==='borrowed'?x.irisReliable:true);sessionSeen=new Set(saved.scanVersion===86?saved.seen||[]:records.map(x=>x.id));revision++}resolve()};q.onerror=()=>resolve()}catch{resolve()}})}
+async function restore(){const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let q=db.transaction('collections').objectStore('collections').get(storeKey);q.onsuccess=()=>{const saved=q.result;if(saved?.records){records=saved.records.filter(x=>x.width&&x.height&&x.preview&&x.hash&&(mode!=='borrowed'||x.date>=1400&&x.date<=1900)).map(x=>x.p?.length>=478?{...x,...faceMetrics(x.p)}:x).filter(x=>mode==='group'?x.people?.length>=2:mode==='figure'?x.body?.length:mode==='borrowed'?x.irisReliable:true);sessionSeen=new Set(saved.scanVersion===87?saved.seen||[]:records.map(x=>x.id));revision++}resolve()};q.onerror=()=>resolve()}catch{resolve()}})}
 let cacheTimer=0;
-async function saveCache(){clearTimeout(cacheTimer);const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let tx=db.transaction('collections','readwrite');tx.objectStore('collections').put({scanVersion:86,records:records.slice(-MAX_RECORDS),seen:[...sessionSeen].slice(-20000)},storeKey);tx.oncomplete=tx.onerror=tx.onabort=()=>resolve()}catch{resolve()}})}
+async function saveCache(){clearTimeout(cacheTimer);const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let tx=db.transaction('collections','readwrite');tx.objectStore('collections').put({scanVersion:87,records:records.slice(-MAX_RECORDS),seen:[...sessionSeen].slice(-20000)},storeKey);tx.oncomplete=tx.onerror=tx.onabort=()=>resolve()}catch{resolve()}})}
 function scheduleSave(){clearTimeout(cacheTimer);cacheTimer=setTimeout(saveCache,1200)}
 const measurement=document.createElement('canvas'),mg=measurement.getContext('2d',{willReadFrequently:true});
 const fingerprintCanvas=document.createElement('canvas');fingerprintCanvas.width=12;fingerprintCanvas.height=8;const fg=fingerprintCanvas.getContext('2d',{willReadFrequently:true});
@@ -297,10 +297,10 @@ async function collect(){
      // Store only usable measurements; keep enough metadata to test other aspect ratios.
      const fit=fitRecord(record,canvas.width,canvas.height,mode);if(Math.min(record.width,record.height)<950||!fit||fit.scale>1.15||!safePainting(record,full,fit,canvas.width,canvas.height)){rejectionCounts.quality++;continue;}
      record.verifiedCrop=cropKey(fit,canvas.width,canvas.height);
-     if(mode==='borrowed'&&!gazeRegions.some(({x:zx,y:zy})=>matchesGaze(record,zx,zy))){rejectionCounts.gaze++;continue;}
+     if(mode==='borrowed'&&!continuousGazeEligible(record)){rejectionCounts.gaze++;continue;}
      records.push(record);if(mode!=='borrowed')sourceStat(state).hits[0]++;revision++;rememberImage(record.preview,full);checked++;
      if(mode==='borrowed'){
-      const fresh=gazeBank([record],canvas.width,canvas.height).filter(x=>gazeRegions.some(({x:zx,y:zy})=>matchesGaze(x,zx,zy)));
+      const fresh=gazeBank([record],canvas.width,canvas.height).filter(x=>continuousGazeEligible(x));
       if(fresh.length){const before=gazeCoverage(bank);bank.push(...fresh);updateCoverage();const stat=sourceStat(state);coverage.forEach((n,i)=>{stat.hits[i]+=Math.max(0,n-before[i])});if(!sequence.length)await compose(false);}
      }
      if(records.length%10===0)scheduleSave();
@@ -331,7 +331,7 @@ async function compose(finalBuild){
   const unique=await uniquePaintings(records);
   if(mode==='borrowed'){
    // Recheck older cached paintings and new crop settings; never count a bad border as coverage.
-   const eligible=gazeBank(unique,w,h).filter(x=>gazeRegions.some(({x:zx,y:zy})=>matchesGaze(x,zx,zy)));
+   const eligible=gazeBank(unique,w,h).filter(x=>continuousGazeEligible(x));
    const verified=[];
    const originals=new Map(unique.map(x=>[x.id,x]));
    for(const x of eligible){
@@ -451,7 +451,7 @@ async function show(x,force=false){
  let token=++drawToken,w=canvas.width,h=canvas.height;transitioning=true;
  try{
   let im=await imageFor(x);if(token!==drawToken||w!==canvas.width||h!==canvas.height)return false;
-  if(mode==='borrowed'&&!force){const goal=gazeGoal();if(!playing||!matchesGaze(x,gazeZone(goal.x),gazeZone(goal.y)))return false;}
+  if(mode==='borrowed'&&!force){const goal=gazeGoal();if(!playing||!continuousGazeMatch(x,goal.x,goal.y))return false;}
   if(!drawPainting(x,im,ctx,w,h)){if(mode==='borrowed')bank=bank.filter(z=>z.hash!==x.hash);updateCoverage();return false;}
   lastDraw=x;credit(x);lastCut=performance.now();recent.push(x.hash);if(recent.length>10)recent.shift();return true;
  }catch(e){console.warn('Painted frame unavailable',e);if(mode==='borrowed'&&token===drawToken){bank=bank.filter(z=>z.hash!==x.hash);updateCoverage()}return false}
@@ -480,18 +480,18 @@ function tick(t){
    entryPending=true;lastAttempt=0;lastGoal=null;
   }
   highlightGazeRegion(region);
-  const missing=coverage[region]===0;
+  const missing=!bank.some(x=>continuousGazeMatch(x,goal.x,goal.y));
   const errorText='Error · '+gazeRegions[region].label;
   if(gazeError.textContent!==errorText)gazeError.textContent=errorText;
   gazeError.style.visibility=missing?'visible':'hidden';
   let a=1-Math.exp(-dt/28);lookX+=(goal.x-lookX)*a;lookY+=(goal.y-lookY)*a;
   const holdTime=()=>clamp((1350+Math.random()*1250)/rate,180,4800);
-  const steer=lastGoal&&Math.hypot(goal.x-lastGoal.x,goal.y-lastGoal.y)>.17&&t-lastCut>clamp(420/rate,100,650);
+  const steer=lastGoal&&Math.hypot(goal.x-lastGoal.x,goal.y-lastGoal.y)>.09&&t-lastCut>clamp(220/rate,80,400);
   const renew=t>=nextVariation;
   if(!missing&&!transitioning&&(entryPending||renew||steer)&&t-lastAttempt>=Math.min(100,55/Math.sqrt(rate))){
    lastAttempt=t;
    const varied=entryPending||renew;
-   const pick=chooseGaze(bank,varied?goal.x:lookX,varied?goal.y:lookY,lastDraw,recent,zx,zy,varied?{history:regionHistory[region]}:null);
+   const pick=chooseGaze(bank,goal.x,goal.y,lastDraw,recent,zx,zy,varied?{history:regionHistory[region]}:null);
    if(pick){
     const best=pick.best;
     lastGoal={x:goal.x,y:goal.y};
