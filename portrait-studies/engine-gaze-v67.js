@@ -171,7 +171,7 @@ function candidate(page){
  if(/\b(detail|signature|verso|frame|framed|trompe l'oeil|engraving|etching|charcoal|graphite|pencil|monochrome|photograph|drawing|sketch|lithograph|print|poster|map|facsimile|study of hands)\b/i.test(page.title||''))return null;
  const year=clean(m.DateTimeOriginal?.value),date=dateOf(year);if(mode==='history'&&!date)return null;
  if(mode==='borrowed'){const medium=clean(m.Medium?.value),desc=clean(m.ImageDescription?.value),label=[page.title,medium,desc].join(' ');if(/\b(watercolou?r|gouache|illustration|cartoon|caricature|digital art|pastel|fan art|halftone|reproduction print|book illustration|chromolithograph|scan of print)\b/i.test(label))return null;if(!date||date<1400||date>1900)return null;}
- return {id:'commons:'+page.pageid,pageid:page.pageid,preview:i.thumburl,url:i.url,source:i.descriptionurl,title:clean(m.ObjectName?.value)||page.title.replace(/^File:/,'').replace(/\.[a-z]+$/i,''),artist:clean(m.Artist?.value),year,license:lic,date};
+ return {id:'commons:'+page.pageid,pageid:page.pageid,preview:i.thumburl,fullPreview:i.thumburl.replace(/\/\d+px-/,'/1200px-'),url:i.url,source:i.descriptionurl,title:clean(m.ObjectName?.value)||page.title.replace(/^File:/,'').replace(/\.[a-z]+$/i,''),artist:clean(m.Artist?.value),year,license:lic,date};
 }
 function usefulSubcat(n){return !/\b(photographs?|drawings?|engravings?|prints?|posters?|sculptures?|photography|frames|details|stamps|coins|by location|by museum|by collection|by inventory|animals?|dogs?|cats?|horses?|birds?|pets?|still life|landscapes?)\b/i.test(n)}
 function queueSources(){
@@ -225,7 +225,7 @@ async function collect(){
   }
   function requestPage(){
    const state=rankedSource(queue,coverage,fetches);if(state.reverse===undefined)state.reverse=Math.random()<.5;const label=(state.zones?.length?'Targeting '+state.zones.map(i=>gazeRegions[i].label).join(', ')+' · ':'Exploring · ')+(state.cat||state.search);fetches++;
-   let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:'1200',format:'json',origin:'*',...state.cont});
+   let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:'400',format:'json',origin:'*',...state.cont});
    if(state.cat){Object.entries({generator:'categorymembers',gcmtitle:'Category:'+state.cat,gcmtype:'file|subcat',gcmlimit:'60',gcmdir:state.reverse?'desc':'asc'}).forEach(([k,v])=>q.set(k,v))}
    else Object.entries({generator:'search',gsrsearch:state.search,gsrnamespace:'6',gsrlimit:'60'}).forEach(([k,v])=>q.set(k,v));
    const started=performance.now();return {state,label,response:jsonRequest(api+q,signal).catch(()=>null).finally(()=>{const ms=performance.now()-started;sampleTiming('source',ms);const stat=sourceStat(state);stat.seconds=(stat.seconds||0)+ms/1000;})};
@@ -237,7 +237,17 @@ async function collect(){
    }
    while(downloads.size<4&&backlog.length&&downloads.size+analysed<MAX_SCAN){
     const next=backlog.shift(),started=performance.now();
-    schedule(downloads,loadImage(next.item.preview,signal).catch(()=>null).finally(()=>{
+    schedule(downloads,(async()=>{
+      const thumb=await loadImage(next.item.preview,signal);
+      // Reject only obvious no-face thumbnails; small or ambiguous faces get full verification.
+      if(mode!=='figure'&&mode!=='group'){
+       let faces;try{faces=detectFaces(thumb,[0,0,thumb.width,thumb.height],400)}catch{}
+       if(faces&&faces.length===0&&Math.random()>=.25)return {screened:true};
+      }
+      let full;try{full=await loadImage(next.item.fullPreview,signal)}catch{full=await loadImage(next.item.url,signal)}
+      if(Math.min(full.naturalWidth,full.naturalHeight)<950&&next.item.url!==next.item.fullPreview)full=await loadImage(next.item.url,signal);
+      next.item.preview=full.src;delete next.item.fullPreview;return full;
+     })().catch(()=>null).finally(()=>{
      sampleTiming('download',performance.now()-started);
     }),next);
    }
@@ -273,6 +283,7 @@ async function collect(){
    const im=value;
    {
     if(!im){rejectionCounts.download++;collectionStatus();continue;}
+    if(im.screened){analysed++;scanTimes.push(performance.now());sessionSeen.add(item.id);rejectionCounts.landmarks++;collectionStatus();continue;}
     analysed++;scanTimes.push(performance.now());pipelinePhase='Analysing';sourceSeen.add(item.id);sourceStat(state).n++;
     try{
      const full=im;
