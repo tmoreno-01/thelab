@@ -143,14 +143,12 @@ function ensureModels(){
   status('Loading painting analysis…');
   const {FaceLandmarker,PoseLandmarker,FilesetResolver}=await import(visionURL+'/vision_bundle.mjs');
   const vision=await FilesetResolver.forVisionTasks(visionURL+'/wasm');
-  if(mode==='figure')poseModel=await PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'IMAGE',numPoses:2,minPoseDetectionConfidence:.42,minPosePresenceConfidence:.45});
-  else {
-   const options={baseOptions:{modelAssetPath:faceAsset},runningMode:'IMAGE',numFaces:mode==='group'?8:2,outputFaceBlendshapes:mode==='expression',outputFacialTransformationMatrixes:mode!=='borrowed',minFaceDetectionConfidence:mode==='group'?.35:mode==='borrowed'?.38:.48,minFacePresenceConfidence:mode==='group'?.40:mode==='borrowed'?.40:.48};
-   if(mode==='borrowed'){
-    try{model=await FaceLandmarker.createFromOptions(vision,{...options,baseOptions:{...options.baseOptions,delegate:'GPU'}});analysisBackend='GPU';}
-    catch(e){console.warn('GPU unavailable; using CPU',e);model=await FaceLandmarker.createFromOptions(vision,{...options,baseOptions:{...options.baseOptions,delegate:'CPU'}});analysisBackend='CPU';}
-   }else model=await FaceLandmarker.createFromOptions(vision,options);
-  }
+  const task=mode==='figure'?PoseLandmarker:FaceLandmarker;
+  const options=mode==='figure'?{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'IMAGE',numPoses:2,minPoseDetectionConfidence:.42,minPosePresenceConfidence:.45}:{baseOptions:{modelAssetPath:faceAsset},runningMode:'IMAGE',numFaces:mode==='group'?8:2,outputFaceBlendshapes:mode==='expression',outputFacialTransformationMatrixes:mode!=='borrowed',minFaceDetectionConfidence:mode==='group'?.35:mode==='borrowed'?.38:.48,minFacePresenceConfidence:mode==='group'?.40:mode==='borrowed'?.40:.48};
+  let instance;
+  try{instance=await task.createFromOptions(vision,{...options,baseOptions:{...options.baseOptions,delegate:'GPU'}});analysisBackend='GPU';}
+  catch(e){console.warn('GPU unavailable; using CPU',e);instance=await task.createFromOptions(vision,{...options,baseOptions:{...options.baseOptions,delegate:'CPU'}});analysisBackend='CPU';}
+  if(mode==='figure')poseModel=instance;else model=instance;
  })().catch(e=>{modelPromise=null;throw e});return modelPromise;
 }
 const api='https://commons.wikimedia.org/w/api.php?',requestSpacing=850;let lastRequest=0;
@@ -190,7 +188,7 @@ async function* readyImages(items,signal,load=loadImage){
  const pending=new Map();
  let cursor=0;
  function fill(){
-  while(cursor<items.length&&pending.size<(mode==='borrowed'?12:8)&&!signal.aborted){
+  while(cursor<items.length&&pending.size<12&&!signal.aborted){
    const id=cursor++,item=items[id];
    pending.set(id,load(item.preview,signal).catch(()=>null).then(im=>({id,item,im})));
   }
@@ -285,7 +283,7 @@ async function collect(){
  }
 }
 let rejectionCounts={download:0,duplicate:0,landmarks:0,quality:0,gaze:0};
-function collectionStatus(){status('Collecting · '+(mode==='borrowed'?analysisBackend+' · ':'')+analysed+' / '+MAX_SCAN+' analysed · '+Math.round(analysed*60000/Math.max(1000,performance.now()-scanStarted))+'/min · '+records.length+' saved'+(mode==='borrowed'?' · '+bank.length+' gaze-ready':sequence.length?' · '+sequence.length+' playing':'')+' · '+scanLabel+(mode==='borrowed'?' · Skipped: '+Object.entries(rejectionCounts).map(([k,v])=>k+' '+v).join(', '):''))}
+function collectionStatus(){status('Collecting · '+(analysisBackend+' · ')+analysed+' / '+MAX_SCAN+' analysed · '+Math.round(analysed*60000/Math.max(1000,performance.now()-scanStarted))+'/min · '+records.length+' saved'+(mode==='borrowed'?' · '+bank.length+' gaze-ready':sequence.length?' · '+sequence.length+' playing':'')+' · '+scanLabel+(mode==='borrowed'?' · Skipped: '+Object.entries(rejectionCounts).map(([k,v])=>k+' '+v).join(', '):''))}
 let lastAutoBuild=0,buildSerial=0;
 async function compose(finalBuild){
  if(building){requestedBuild=true;return building}
