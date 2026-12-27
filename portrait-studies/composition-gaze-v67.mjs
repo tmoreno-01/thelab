@@ -129,7 +129,7 @@ export function matchesGaze(x,zx,zy){
  if(![-1,0,1].includes(zx)||![-1,0,1].includes(zy))return false;
  const bilateral=(eyes,z,min,neutral)=>Array.isArray(eyes)&&eyes.length===2&&eyes.every(v=>Number.isFinite(v)&&(z===0?Math.abs(v)<=neutral:v*z>=min));
  const horizontal=zx===0?Math.abs(x.direction)<.28:x.direction*zx>=.28;
- const vertical=zy===0?Math.abs(x.vertical)<.25:x.vertical*zy>=.35&&x.verticalConfirmed===true&&Number.isFinite(x.headPitch)&&x.headPitch*zy>=8&&Array.isArray(x.cornerVerticalEyes)&&x.cornerVerticalEyes.length===2&&x.cornerVerticalEyes.every(v=>v*zy>=.08)&&x.verticalEvidenceVersion===91;
+ const vertical=zy===0?Math.abs(x.vertical)<.25:x.vertical*zy>=.35&&x.verticalConfirmed===true&&Number.isFinite(x.headPitch)&&x.headPitch*zy>=8&&Array.isArray(x.cornerVerticalEyes)&&x.cornerVerticalEyes.length===2&&x.cornerVerticalEyes.every(v=>v*zy>=.08)&&x.verticalEvidenceVersion===92;
  if(!horizontal||!vertical||!bilateral(x.horizontalEyes,zx,.055,.105)||!bilateral(x.verticalEyes,zy,.10,.12))return false;
  // Bilateral vertical agreement is mandatory; avoid overriding it with a second,
  // substantially higher threshold. Diagonals need both components, not a fixed ratio.
@@ -143,13 +143,13 @@ export function gazeCoverage(bank){
 }
 export function continuousGazeEligible(x){
  if(!x||x.mirrored||!x.irisReliable||!(x.eyeOpen>.065)||Math.abs(x.nose)>=.39||![x.direction,x.vertical,x.nose].every(Number.isFinite))return false;
- if(Math.abs(x.vertical)>=.35&&!(x.verticalConfirmed&&x.verticalEvidenceVersion===91&&x.headPitch*Math.sign(x.vertical)>=8))return false;
+ if(Math.abs(x.vertical)>=.35&&!(x.verticalConfirmed&&x.verticalEvidenceVersion===92&&x.headPitch*Math.sign(x.vertical)>=8))return false;
  return true;
 }
 export function continuousGazeMatch(x,gx,gy){
  if(!continuousGazeEligible(x))return false;
  if(Math.abs(gy)>1/3&&!matchesGaze(x,gazeZone(gx),gazeZone(gy)))return false;
- if(Math.abs(gy)>1/3&&(!x.verticalConfirmed||x.verticalEvidenceVersion!==91||x.vertical*Math.sign(gy)<Math.max(.35,Math.abs(gy)-.25)||!x.cornerVerticalEyes?.every(v=>v*Math.sign(gy)>=.08)))return false;
+ if(Math.abs(gy)>1/3&&(!x.verticalConfirmed||x.verticalEvidenceVersion!==92||x.vertical*Math.sign(gy)<Math.max(.35,Math.abs(gy)-.25)||!x.cornerVerticalEyes?.every(v=>v*Math.sign(gy)>=.08)))return false;
  if(Math.abs(gx)>1/3&&x.direction*Math.sign(gx)<Math.max(.20,Math.abs(gx)-.30))return false;
  return Math.hypot(x.direction-gx,x.vertical-gy)<=.34;
 }
