@@ -185,7 +185,7 @@ function queueSources(){
  for(const target of [...directionalSources(),...extraDown.map(search=>({search,zones:[6,7,8],cont:{},depth:0}))])byKey.set(target.cat?'cat:'+target.cat:'search:'+target.search,target);
  return shuffle([...byKey.values()]);
 }
-const sourceStatsKey='lal-'+mode+'-source-yield-v1';
+const sourceStatsKey='lal-'+mode+'-source-yield-v2';
 let sourceStats={};
 try{sourceStats=JSON.parse(localStorage.getItem(sourceStatsKey)||'{}')||{}}catch{}
 function sourceKey(s){return s.cat?'cat:'+s.cat:'search:'+s.search}
@@ -231,11 +231,11 @@ async function collect(){
    const started=performance.now();return {state,label,response:jsonRequest(api+q,signal).catch(()=>null).finally(()=>{const ms=performance.now()-started;sampleTiming('source',ms);const stat=sourceStat(state);stat.seconds=(stat.seconds||0)+ms/1000;})};
   }
   while(analysed<MAX_SCAN&&records.length<MAX_RECORDS&&!signal.aborted){
-   while(sources.size<3&&backlog.length<96&&queue.length&&fetches<900){
+   while(sources.size<4&&backlog.length<180&&queue.length&&fetches<900){
     const {state,label,response}=requestPage();
     schedule(sources,response,{state,label});
    }
-   while(downloads.size<12&&backlog.length&&downloads.size+analysed<MAX_SCAN){
+   while(downloads.size<18&&backlog.length&&downloads.size+analysed<MAX_SCAN){
     const next=backlog.shift(),started=performance.now();
     schedule(downloads,loadImage(next.item.preview,signal).catch(()=>null).finally(()=>{
      sampleTiming('download',performance.now()-started);
@@ -250,7 +250,7 @@ async function collect(){
    if(pool===sources){
     const result=value;
     collectionStatus();
-   if(!result){const stat=sourceStat(state);stat.empty=(stat.empty||0)+2;sourceFailures++;if(sourceFailures>=8&&goodSources===0)throw Error('Wikimedia is not responding. Try again later.');continue}
+   if(!result){const stat=sourceStat(state);stat.empty=(stat.empty||0)+2;sourceFailures++;if(sourceFailures>=16&&goodSources===0&&!sources.size)throw Error('Wikimedia is not responding. Try again later.');continue}
    const data=result;goodSources++;
    const pages=Object.values(data.query?.pages||{});
    if(state.cat&&state.depth<2){
@@ -259,7 +259,7 @@ async function collect(){
    }
    let items=shuffle(pages.filter(x=>x.ns===6)).map(candidate).filter(x=>x&&!sourceSeen.has(x.id)&&!sessionSeen.has(x.id));
    if(mode==='borrowed'&&state.zones?.length){const vertical=state.zones.every(z=>z<3||z>5);if(vertical){const pattern=state.zones[0]<3?/ascension|assumption|ecstasy|vision|heaven|prayer|adoration|looking up/i:/reading|letter|book|downcast|looking down|penitent|mourning/i;items.sort((a,b)=>Number(pattern.test(b.title))-Number(pattern.test(a.title)));}}
-   if(data.continue)queue.push({...state,cont:data.continue,pages:(state.pages||0)+(items.length?1:0)});
+   if(data.continue)queue.push({...state,cont:data.continue,pages:(state.pages||0)+1});
    const stat=sourceStat(state);stat.requests=(stat.requests||0)+1;stat.candidates=(stat.candidates||0)+pages.filter(x=>x.ns===6).length;stat.unseen=(stat.unseen||0)+items.length;stat.empty=items.length?Math.max(0,(stat.empty||0)-1):(stat.empty||0)+1;
    if(stat.requests%3===0)persistSourceStats();
     for(const candidate of items){
