@@ -1,4 +1,4 @@
-import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze} from './composition-gaze-v67.mjs?v=85';
+import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze} from './composition-gaze-v67.mjs?v=86';
 import {directionalSources,selectSource,COVERAGE_GOAL} from './gaze-collection-v67.mjs';
 const $=id=>document.getElementById(id),canvas=$('c'),ctx=canvas.getContext('2d',{alpha:false});
 const mode=window.ART_MODE||'portrait', MAX_SCAN=5000, MAX_RECORDS=5000;
@@ -50,11 +50,11 @@ function loadImage(url,signal){
 }
 function rememberImage(url,im){if(imgCache.has(url))imgCache.delete(url);imgCache.set(url,Promise.resolve(im));while(imgCache.size>IMAGE_CACHE)imgCache.delete(imgCache.keys().next().value)}
 function imageFor(x){const key=x.preview||x.url;if(imgCache.has(key)){let p=imgCache.get(key);imgCache.delete(key);imgCache.set(key,p);return p}let p=loadImage(key).catch(e=>{if(imgCache.get(key)===p)imgCache.delete(key);throw e});imgCache.set(key,p);while(imgCache.size>IMAGE_CACHE)imgCache.delete(imgCache.keys().next().value);return p}
-const storeKey=mode==='group'?'group-v30':mode==='figure'?'body-v30':'face-classical-v43';
+const storeKey=mode==='group'?'group-v30':mode==='figure'?'body-v30':(mode==='borrowed'?'borrowed-gaze-v86':'face-classical-v43');
 const dbPromise=new Promise(resolve=>{try{let q=indexedDB.open('lal-portrait-studies',1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('collections'))q.result.createObjectStore('collections')};q.onsuccess=()=>resolve(q.result);q.onerror=()=>resolve(null);q.onblocked=()=>resolve(null)}catch{resolve(null)}});
-async function restore(){const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let q=db.transaction('collections').objectStore('collections').get(storeKey);q.onsuccess=()=>{const saved=q.result;if(saved?.records){records=saved.records.filter(x=>x.width&&x.height&&x.preview&&x.hash&&(mode!=='borrowed'||x.date>=1400&&x.date<=1900)).map(x=>x.p?.length>=478?{...x,...faceMetrics(x.p)}:x).filter(x=>mode==='group'?x.people?.length>=2:mode==='figure'?x.body?.length:mode==='borrowed'?x.irisReliable:true);sessionSeen=new Set(saved.scanVersion===85?saved.seen||[]:records.map(x=>x.id));revision++}resolve()};q.onerror=()=>resolve()}catch{resolve()}})}
+async function restore(){const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let q=db.transaction('collections').objectStore('collections').get(storeKey);q.onsuccess=()=>{const saved=q.result;if(saved?.records){records=saved.records.filter(x=>x.width&&x.height&&x.preview&&x.hash&&(mode!=='borrowed'||x.date>=1400&&x.date<=1900)).map(x=>x.p?.length>=478?{...x,...faceMetrics(x.p)}:x).filter(x=>mode==='group'?x.people?.length>=2:mode==='figure'?x.body?.length:mode==='borrowed'?x.irisReliable:true);sessionSeen=new Set(saved.scanVersion===86?saved.seen||[]:records.map(x=>x.id));revision++}resolve()};q.onerror=()=>resolve()}catch{resolve()}})}
 let cacheTimer=0;
-async function saveCache(){clearTimeout(cacheTimer);const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let tx=db.transaction('collections','readwrite');tx.objectStore('collections').put({scanVersion:85,records:records.slice(-MAX_RECORDS),seen:[...sessionSeen].slice(-20000)},storeKey);tx.oncomplete=tx.onerror=tx.onabort=()=>resolve()}catch{resolve()}})}
+async function saveCache(){clearTimeout(cacheTimer);const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let tx=db.transaction('collections','readwrite');tx.objectStore('collections').put({scanVersion:86,records:records.slice(-MAX_RECORDS),seen:[...sessionSeen].slice(-20000)},storeKey);tx.oncomplete=tx.onerror=tx.onabort=()=>resolve()}catch{resolve()}})}
 function scheduleSave(){clearTimeout(cacheTimer);cacheTimer=setTimeout(saveCache,1200)}
 const measurement=document.createElement('canvas'),mg=measurement.getContext('2d',{willReadFrequently:true});
 const fingerprintCanvas=document.createElement('canvas');fingerprintCanvas.width=12;fingerprintCanvas.height=8;const fg=fingerprintCanvas.getContext('2d',{willReadFrequently:true});
@@ -378,7 +378,7 @@ const borderCache=new WeakMap();
 function clearEyes(x,im){
  if(!x.p||x.p.length<478)return false;
  const verticalCheck=Math.abs(x.vertical)>=.35;
- let confirmed=true;
+ let confirmed=true;const cornerVerticalEyes=[];
  const p=x.p,c=document.createElement('canvas');c.width=96;c.height=64;const g=c.getContext('2d',{willReadFrequently:true});
  for(const [a,b,u,l,i] of [[33,133,159,145,468],[362,263,386,374,473]]){
  const A=p[a],B=p[b],width=Math.hypot(B[0]-A[0],B[1]-A[1]),angle=Math.atan2(B[1]-A[1],B[0]-A[0]),co=Math.cos(angle),si=Math.sin(angle);
@@ -402,12 +402,14 @@ function clearEyes(x,im){
  }
  if(!sw||Math.abs(sx/sw-ix)>14||Math.abs(sy/sw-iy)>14)return false;
  const py=(sy/sw-32)/64,ly=(iy-32)/64;
+ const cornerY=(top+(sy/sw)/64*height)/height;
+ cornerVerticalEyes.push(cornerY);
  if(verticalCheck){
  const sign=Math.sign(x.vertical);
- if(py*sign<.075||ly*sign<.10||Math.abs(py-ly)>.17)confirmed=false;
+ if(py*sign<.10||ly*sign<.12||cornerY*sign<.045||Math.abs(py-ly)>.12)confirmed=false;
  }
  }
- x.verticalConfirmed=verticalCheck&&confirmed;x.verticalEvidenceVersion=85;
+ x.verticalConfirmed=verticalCheck&&confirmed;x.verticalEvidenceVersion=86;x.cornerVerticalEyes=cornerVerticalEyes;
  return true;
 }
 function safePainting(x,im,fit,w,h){
