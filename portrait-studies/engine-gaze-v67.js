@@ -1,4 +1,4 @@
-import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze,continuousGazeEligible,continuousGazeMatch} from './composition-gaze-v67.mjs?v=94';
+import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze,continuousGazeEligible,continuousGazeMatch} from './composition-gaze-v67.mjs?v=95';
 import {directionalSources,selectSource,COVERAGE_GOAL} from './gaze-collection-v67.mjs';
 const $=id=>document.getElementById(id),canvas=$('c'),ctx=canvas.getContext('2d',{alpha:false});
 const mode=window.ART_MODE||'portrait', MAX_SCAN=5000, MAX_RECORDS=5000;
@@ -434,11 +434,11 @@ function clearEyes(x,im){
  cornerVerticalEyes.push(cornerY);
  if(verticalCheck){
  const sign=Math.sign(x.vertical);
- if(py*sign<.10||ly*sign<.12||cornerY*sign<.018||Math.abs(py-ly)>.12)confirmed=false;
+ if(py*sign<.10||ly*sign<.12||cornerY*sign<.008||Math.abs(py-ly)>.12)confirmed=false;
  }
  }
  const pixelY=(pixelEyes[0].y+pixelEyes[1].y)/2;
- x.verticalConfirmed=verticalCheck&&confirmed&&Math.abs(pixelEyes[0].y-pixelEyes[1].y)<.13&&pixelEyes.every(e=>e.y*Math.sign(x.vertical)>=.10)&&Math.sign(pixelY)===Math.sign(x.vertical)&&Number.isFinite(x.headPitch)&&x.headPitch*Math.sign(x.vertical)>=8&&x.verticalModelEyes?.length===2&&x.verticalModelEyes.every(v=>v*Math.sign(x.vertical)>=.18);x.verticalEvidenceVersion=94;x.cornerVerticalEyes=cornerVerticalEyes;
+ x.verticalConfirmed=verticalCheck&&confirmed&&Math.abs(pixelEyes[0].y-pixelEyes[1].y)<.13&&pixelEyes.every(e=>e.y*Math.sign(x.vertical)>=.10)&&Math.sign(pixelY)===Math.sign(x.vertical)&&x.verticalModelEyes?.length===2&&x.verticalModelEyes.every(v=>v*Math.sign(x.vertical)>=.12);x.verticalEvidenceVersion=95;x.cornerVerticalEyes=cornerVerticalEyes;
  return true;
 }
 function safePainting(x,im,fit,w,h){
