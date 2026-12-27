@@ -52,9 +52,9 @@ function rememberImage(url,im){if(imgCache.has(url))imgCache.delete(url);imgCach
 function imageFor(x){const key=x.preview||x.url;if(imgCache.has(key)){let p=imgCache.get(key);imgCache.delete(key);imgCache.set(key,p);return p}let p=loadImage(key).catch(e=>{if(imgCache.get(key)===p)imgCache.delete(key);throw e});imgCache.set(key,p);while(imgCache.size>IMAGE_CACHE)imgCache.delete(imgCache.keys().next().value);return p}
 const storeKey=mode==='group'?'group-v30':mode==='figure'?'body-v30':(mode==='borrowed'?'borrowed-gaze-v89':'face-classical-v43');
 const dbPromise=new Promise(resolve=>{try{let q=indexedDB.open('lal-portrait-studies',1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('collections'))q.result.createObjectStore('collections')};q.onsuccess=()=>resolve(q.result);q.onerror=()=>resolve(null);q.onblocked=()=>resolve(null)}catch{resolve(null)}});
-async function restore(){const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let q=db.transaction('collections').objectStore('collections').get(storeKey);q.onsuccess=()=>{const saved=q.result;if(saved?.records){records=saved.records.filter(x=>x.width&&x.height&&x.preview&&x.hash&&(mode!=='borrowed'||x.date>=1400&&x.date<=1900)).map(x=>x.p?.length>=478?{...x,...faceMetrics(x.p)}:x).filter(x=>mode==='group'?x.people?.length>=2:mode==='figure'?x.body?.length:mode==='borrowed'?x.irisReliable:true);sessionSeen=new Set(saved.scanVersion===88?saved.seen||[]:records.map(x=>x.id));revision++}resolve()};q.onerror=()=>resolve()}catch{resolve()}})}
+async function restore(){const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let q=db.transaction('collections').objectStore('collections').get(storeKey);q.onsuccess=()=>{const saved=q.result;if(saved?.records){records=saved.records.filter(x=>x.width&&x.height&&x.preview&&x.hash&&(mode!=='borrowed'||x.date>=1400&&x.date<=1900)).map(x=>x.p?.length>=478?{...x,...faceMetrics(x.p)}:x).filter(x=>mode==='group'?x.people?.length>=2:mode==='figure'?x.body?.length:mode==='borrowed'?x.irisReliable:true);sessionSeen=new Set(saved.scanVersion===88||saved.scanVersion===90?saved.seen||[]:records.map(x=>x.id));revision++}resolve()};q.onerror=()=>resolve()}catch{resolve()}})}
 let cacheTimer=0;
-async function saveCache(){clearTimeout(cacheTimer);const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let tx=db.transaction('collections','readwrite');tx.objectStore('collections').put({scanVersion:88,records:records.slice(-MAX_RECORDS),seen:[...sessionSeen].slice(-20000)},storeKey);tx.oncomplete=tx.onerror=tx.onabort=()=>resolve()}catch{resolve()}})}
+async function saveCache(){clearTimeout(cacheTimer);const db=await dbPromise;if(!db)return;await new Promise(resolve=>{try{let tx=db.transaction('collections','readwrite');tx.objectStore('collections').put({scanVersion:90,records:records.slice(-MAX_RECORDS),seen:[...sessionSeen].slice(-20000)},storeKey);tx.oncomplete=tx.onerror=tx.onabort=()=>resolve()}catch{resolve()}})}
 function scheduleSave(){clearTimeout(cacheTimer);cacheTimer=setTimeout(saveCache,1200)}
 const measurement=document.createElement('canvas'),mg=measurement.getContext('2d',{willReadFrequently:true});
 const fingerprintCanvas=document.createElement('canvas');fingerprintCanvas.width=12;fingerprintCanvas.height=8;const fg=fingerprintCanvas.getContext('2d',{willReadFrequently:true});
@@ -194,6 +194,7 @@ function sourceStat(s){return sourceStats[sourceKey(s)]||={n:0,hits:Array(9).fil
 function sourcePenalty(stat){if(!stat)return 0;return Math.min(8,(stat.empty||0)*1.5+(stat.requests>=3?3*(1-(stat.unseen||0)/Math.max(1,stat.candidates||0)):0));}
 function persistSourceStats(){try{localStorage.setItem(sourceStatsKey,JSON.stringify(sourceStats))}catch{}}
 function rankedSource(queue,counts,turn){
+ if(turn<12||turn%5===4){const targeted=mode==='borrowed'&&turn%2===0;const pool=queue.map((s,i)=>({s,i})).filter(({s})=>!s.pages&&(!targeted||s.zones?.some(z=>counts[z]<COVERAGE_GOAL)));const choices=pool.length?pool:queue.map((s,i)=>({s,i}));return queue.splice(choices[Math.floor(Math.random()*choices.length)].i,1)[0];}
  if(mode!=='borrowed'){
   if(turn%5===4)return queue.shift();
   let best=-Infinity,index=0;
@@ -203,7 +204,7 @@ function rankedSource(queue,counts,turn){
  
  const deficit=counts.map(n=>n===0?4:Math.max(0,(COVERAGE_GOAL-n)/COVERAGE_GOAL));
  // Bias existing deficit-aware selector using observed useful yield, with smoothing.
- const ranked=queue.map(s=>{const stat=sourceStats[sourceKey(s)];const reward=stat?stat.hits.reduce((a,h,i)=>a+h*deficit[i],0)/Math.max(20,(stat.seconds||0)+(stat.n||0)*.1):0;return {...s,pages:(s.pages||0)+sourcePenalty(stat)-Math.min(5,reward*12),original:s}});
+ const ranked=queue.map(s=>{const stat=sourceStats[sourceKey(s)];const reward=stat?stat.hits.reduce((a,h,i)=>a+h*deficit[i],0)/Math.max(20,(stat.seconds||0)+(stat.n||0)*.1):0;return {...s,pages:(s.pages||0)+sourcePenalty(stat)-Math.min(5,reward*12)+Math.random()*2,original:s}});
  if(turn%3===0){const broad=queue.findIndex(x=>!x.zones?.length&&x.cat&&/portrait paintings/i.test(x.cat));if(broad>=0)return queue.splice(broad,1)[0];}
  const chosen=selectSource(ranked,counts,turn).original;
  return queue.splice(queue.indexOf(chosen),1)[0];
@@ -239,7 +240,7 @@ async function collect(){
     schedule(sources,response,{state,label});
    }
    while(downloads.size<8&&backlog.length&&downloads.size+analysed<MAX_SCAN){
-    const next=backlog.shift(),started=performance.now();
+    const next=backlog.splice(Math.floor(Math.random()*Math.min(24,backlog.length)),1)[0],started=performance.now();
     schedule(downloads,(async()=>{
       const thumb=await loadImage(next.item.preview,signal);
       // Reject only obvious no-face thumbnails; small or ambiguous faces get full verification.
@@ -285,7 +286,7 @@ async function collect(){
    const im=value;
    {
     if(!im){rejectionCounts.download++;collectionStatus();continue;}
-    if(im.screened){analysed++;scanTimes.push(performance.now());sessionSeen.add(item.id);rejectionCounts.landmarks++;collectionStatus();continue;}
+    if(im.screened){analysed++;scanTimes.push(performance.now());sessionSeen.add(item.id);if(analysed%10===0)scheduleSave();rejectionCounts.landmarks++;collectionStatus();continue;}
     analysed++;scanTimes.push(performance.now());pipelinePhase='Analysing';sourceSeen.add(item.id);sourceStat(state).n++;
     try{
      const full=im;
