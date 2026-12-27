@@ -50,8 +50,18 @@ function loadImage(url,signal){
 }
 async function loadCandidate(item,signal){
  const urls=[item.preview,item.url].filter((x,i,a)=>x&&a.indexOf(x)===i);
- for(const url of urls){try{const im=await loadImage(url,signal);item.preview=url;return im}catch(e){if(signal.aborted)throw e;}}
- throw Error('All image URLs failed');
+ for(const url of urls){
+ if(signal.aborted)throw new DOMException('Stopped','AbortError');
+ try{const im=await loadImage(url,signal);item.preview=url;return im}catch(e){if(signal.aborted)throw e;}
+ try{
+ const response=await fetch(url,{mode:'cors',signal:AbortSignal.any([signal,AbortSignal.timeout(12000)])});
+ if(!response.ok)throw Error('HTTP '+response.status);
+ const blob=await response.blob();if(!blob.type.startsWith('image/'))throw Error('Not an image');
+ const local=URL.createObjectURL(blob);
+ try{const im=await loadImage(local,signal);item.preview=url;return im}finally{URL.revokeObjectURL(local)}
+ }catch(e){if(signal.aborted)throw e;item.downloadError=String(e.message||e);}
+ }
+ throw Error(item.downloadError||'All image URLs failed');
 }
 function rememberImage(url,im){if(imgCache.has(url))imgCache.delete(url);imgCache.set(url,Promise.resolve(im));while(imgCache.size>IMAGE_CACHE)imgCache.delete(imgCache.keys().next().value)}
 function imageFor(x){const key=x.preview||x.url;if(imgCache.has(key)){let p=imgCache.get(key);imgCache.delete(key);imgCache.set(key,p);return p}let p=loadImage(key).catch(e=>{if(imgCache.get(key)===p)imgCache.delete(key);throw e});imgCache.set(key,p);while(imgCache.size>IMAGE_CACHE)imgCache.delete(imgCache.keys().next().value);return p}
@@ -227,14 +237,14 @@ async function museumPage(state,signal){
  const batch=ids.slice((page-1)*8,page*8);
  for(let i=0;i<batch.length;i+=2){
  const objects=await Promise.all(batch.slice(i,i+2).map(id=>get('https://collectionapi.metmuseum.org/public/collection/v1/objects/'+id).catch(()=>null)));
- for(const x of objects){if(!x?.isPublicDomain||!x.primaryImage||! /painting/i.test(x.objectName||x.classification||'') )continue;rows.push({id:'met:'+x.objectID,title:x.title,artist:x.artistDisplayName,year:x.objectDate,date:x.objectBeginDate,preview:x.primaryImage,source:x.objectURL,license:'CC0',medium:x.medium});}
+ for(const x of objects){if(!x?.isPublicDomain||!x.primaryImage||! /painting/i.test(x.objectName||x.classification||'') )continue;rows.push({id:'met:'+x.objectID,title:x.title,artist:x.artistDisplayName,year:x.objectDate,date:x.objectBeginDate,preview:(x.primaryImageSmall||x.primaryImage),url:x.primaryImage,source:x.objectURL,license:'CC0',medium:x.medium});}
  if(i+2<batch.length)await sleep(250);
  }more=page*8<ids.length;
  }else{
  const d=await get('https://openaccess-api.clevelandart.org/api/artworks?'+new URLSearchParams({q:query,type:'Painting',has_image:'1',limit:'50',skip:String((page-1)*50)}));
  rows=(d.data||[]).filter(x=>x.share_license_status==='CC0'&&x.images?.web?.url).map(x=>({id:'cma:'+x.id,title:x.title,artist:x.creators?.map(c=>c.description).join(', '),year:x.creation_date,date:x.creation_date_earliest,preview:x.images.web.url,source:x.url,license:'CC0'}));more=(d.data||[]).length===50;
  }
- return {museumItems:rows.filter(x=>mode!=='borrowed'||(x.date>=1400&&x.date<=1900&&!/watercolou?r|gouache|pastel|drawing|sketch|print/i.test([x.title,x.medium].join(' ')))).map(x=>({...x,url:x.preview})),museumMore:more};
+ return {museumItems:rows.filter(x=>mode!=='borrowed'||(x.date>=1400&&x.date<=1900&&!/watercolou?r|gouache|pastel|drawing|sketch|print/i.test([x.title,x.medium].join(' ')))).map(x=>({...x,url:x.url||x.preview})),museumMore:more};
 }
 
 let scanStarted=0,scanTimer=null,scanTimes=[],pipelinePhase='',timings={};
@@ -258,7 +268,7 @@ async function collect(){
   }
   function requestPage(){
    const state=rankedSource(queue,coverage,fetches);if(state.reverse===undefined)state.reverse=Math.random()<.5;const label=(state.zones?.length?'Targeting '+state.zones.map(i=>gazeRegions[i].label).join(', ')+' · ':'Exploring · ')+(state.cat||state.search);fetches++;
-   let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:'1280',format:'json',origin:'*',...state.cont});
+   let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:'1200',format:'json',origin:'*',...state.cont});
    if(state.cat){Object.entries({generator:'categorymembers',gcmtitle:'Category:'+state.cat,gcmtype:'file|subcat',gcmlimit:'60',gcmdir:state.reverse?'desc':'asc'}).forEach(([k,v])=>q.set(k,v))}
    else Object.entries({generator:'search',gsrsearch:state.search,gsrnamespace:'6',gsrlimit:'60'}).forEach(([k,v])=>q.set(k,v));
    const started=performance.now();return {state,label,response:jsonRequest(api+q,signal).catch(()=>null).finally(()=>{const ms=performance.now()-started;sampleTiming('source',ms);const stat=sourceStat(state);stat.seconds=(stat.seconds||0)+ms/1000;})};
@@ -313,7 +323,7 @@ async function collect(){
    }
    const im=value;
    {
-    if(!im){let host;try{host=new URL(item.preview).hostname}catch{host='unknown'}downloadFailuresByHost[host]=(downloadFailuresByHost[host]||0)+1;rejectionCounts.download++;scanLabel='Image failed · '+host+' ('+downloadFailuresByHost[host]+')';collectionStatus();continue;}
+    if(!im){let host;try{host=new URL(item.preview).hostname}catch{host='unknown'}downloadFailuresByHost[host]=(downloadFailuresByHost[host]||0)+1;rejectionCounts.download++;scanLabel='Image failed · '+host+' ('+downloadFailuresByHost[host]+') · '+(item.downloadError||'Image load error');collectionStatus();continue;}
     analysed++;scanTimes.push(performance.now());pipelinePhase='Analysing';sourceSeen.add(item.id);sourceStat(state).n++;
     try{
      const full=im;
