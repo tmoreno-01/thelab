@@ -131,6 +131,16 @@ export function matchesGaze(x,zx,zy){
  const horizontal=zx===0?Math.abs(x.direction)<.28:x.direction*zx>=.28;
  const vertical=zy===0?Math.abs(x.vertical)<.25:x.vertical*zy>=(x.verticalConfirmed===true?.384:.48);
  if(!horizontal||!vertical||!bilateral(x.horizontalEyes,zx,.055,.105)||!bilateral(x.verticalEyes,zy,.12,.12))return false;
+ // Require a visible vertical component, not merely a weak iris offset.
+ if(zy!==0){
+   if(x.vertical*zy<.58||!bilateral(x.verticalEyes,zy,.18,.12))return false;
+   if(zx!==0){
+     const ratio=Math.abs(x.vertical)/Math.max(.001,Math.abs(x.direction));
+     if(ratio<.72||ratio>1.65||Math.abs(x.direction)<.38)return false;
+     if(!x.horizontalEyes.every((v,i)=>Math.abs(x.verticalEyes[i])*3.2>=Math.abs(v)*3.8*.65))return false;
+   }
+ }
+
  // A lateral face must turn with the eyes, while vertical/central regions retain a near-frontal head.
  return zx===0?Math.abs(yaw(x))<=(zy===0?.38:.42):yaw(x)*zx>=.035;
 }
@@ -154,7 +164,7 @@ export function chooseGaze(bank,gx,gy,previous,recent=[],zx=null,zy=null,variati
  if(variation){
    // All alternatives satisfy the exact same gaze region. Permit only a modest
    // extra directional error and landmark displacement relative to the reliable match.
-   const compatible=ranked.filter(z=>z.e<=min+.35&&z.align<=baseline.align+.25);
+   const compatible=ranked.filter(z=>z.e<=min+.18&&z.align<=baseline.align+.25);
    const prior=variation.history||[];
    const last=prior.at(-1);
    const alternatives=compatible.filter(z=>z.x.hash!==last&&z.x.hash!==previous?.hash);
