@@ -129,7 +129,7 @@ export function matchesGaze(x,zx,zy){
  if(![-1,0,1].includes(zx)||![-1,0,1].includes(zy))return false;
  const bilateral=(eyes,z,min,neutral)=>Array.isArray(eyes)&&eyes.length===2&&eyes.every(v=>Number.isFinite(v)&&(z===0?Math.abs(v)<=neutral:v*z>=min));
  const horizontal=zx===0?Math.abs(x.direction)<.28:x.direction*zx>=.28;
- const vertical=zy===0?Math.abs(x.vertical)<.25:x.vertical*zy>=.35&&x.verticalConfirmed===true&&x.verticalEvidenceVersion===85;
+ const vertical=zy===0?Math.abs(x.vertical)<.25:x.vertical*zy>=.35&&x.verticalConfirmed===true&&Array.isArray(x.cornerVerticalEyes)&&x.cornerVerticalEyes.length===2&&x.cornerVerticalEyes.every(v=>v*zy>=.045)&&x.verticalEvidenceVersion===86;
  if(!horizontal||!vertical||!bilateral(x.horizontalEyes,zx,.055,.105)||!bilateral(x.verticalEyes,zy,.10,.12))return false;
  // Bilateral vertical agreement is mandatory; avoid overriding it with a second,
  // substantially higher threshold. Diagonals need both components, not a fixed ratio.
