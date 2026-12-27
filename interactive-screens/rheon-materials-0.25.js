@@ -8,23 +8,23 @@ export const materials = Object.freeze({
     friction: .22, restitution: .115, wallBounce: .76
   }),
   alien: Object.freeze({
-    label: 'Soft silicone', soft: .73, jelly: .92, bulk: .46, weight: 1.46,
+    label: 'Soft silicone', soft: .73, jelly: .92, bulk: .46, weight: 1.45,
     viscosity: .18, spin: .52, drag: .072, rebound: .73, release: .75,
     friction: .30, restitution: .075, wallBounce: .56
   }),
   jelly: Object.freeze({
-    label: 'Elastic gel', soft: 2.20, jelly: 1.06, bulk: .42, weight: 1.38,
+    label: 'Elastic gel', soft: 2.20, jelly: 1.06, bulk: .42, weight: 1.40,
     viscosity: .19, spin: .34, drag: .082, rebound: .63, release: .62,
     friction: .19, restitution: .060, wallBounce: .53
   }),
   ultra: Object.freeze({
-    label: 'Supple gel', soft: 2.75, jelly: 1.20, bulk: .437, weight: 1.32,
+    label: 'Supple gel', soft: 2.75, jelly: 1.20, bulk: .437, weight: 1.30,
     viscosity: .14, spin: .25, drag: .072, rebound: .72, release: .73,
     friction: .11, restitution: .065, wallBounce: .59
   }),
   extreme: Object.freeze({
-    label: 'Super squishy', soft: 3.30, jelly: 1.40, bulk: .45, weight: 1.32,
-    viscosity: .078, spin: .125, drag: .06, rebound: .85, release: .82,
+    label: 'Super squishy', soft: 3.30, jelly: 1.40, bulk: .45, weight: 1.30,
+    viscosity: .08, spin: .13, drag: .06, rebound: .85, release: .82,
     friction: .015, restitution: .080, wallBounce: .64
   })
 });

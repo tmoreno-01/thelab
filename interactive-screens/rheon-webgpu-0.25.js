@@ -1,4 +1,4 @@
-/* Rheon WebGPU 0.24 — experimental GPU-resident tetrahedral Jacobi solver.
+/* Rheon WebGPU 0.25 — experimental GPU-resident tetrahedral Jacobi solver.
    Positions, previous positions, body AABBs, elastic constraints, contact corrections
    and indexed surface rendering stay on the device. Canvas mode requires no readback. External renderers can consume one batched stream.
    Critical Mass uses WebGPU for both physics and display. */
@@ -349,7 +349,6 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}, diagnostics
  @compute @workgroup_size(64) fn budgetCharge(@builtin(global_invocation_id) id:vec3<u32>){
    let a=id.x;if(a>=nbodies()){return;}
    stats[a].rot0.w=stats[a].escape.w;
-   if(u.v[48].x>.5){stats[a].escape.x=1.;return;}
    let full=clamp((1.16+.18*u.v[2].z)*u.v[2].x,1.15,2.55);
    var demand=0.;
    let lo=stats[a].low.xyz;let hi=stats[a].high.xyz;
@@ -940,7 +939,13 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}, diagnostics
    let follow=select(1.-exp(-hdt*select(14.,30.,depth>previous.w)),1.,last.w==0.);
    let anchor=select(gradient,vec3<f32>(mix(gradient.xy,seam.xy,smoothstep(.05,.47,slack)),slack),field);
    normals[tail]=vec4<f32>(mix(previous.xyz,anchor,fresh),min(limit,mix(previous.w,depth,follow)));
-   var occ=0.;if(m[h+3u]!=0u){let p=src[i].xyz;let owner=m[h];for(var b=0u;b<nbodies();b++){if(b==owner){continue;}let center=stats[b].center.xyz;let radii=max((stats[b].high.xyz-stats[b].low.xyz)*.5,vec3<f32>(.002));let d=center-p;let dist=max(length(d),.001);let facing=max(0.,dot(nn,d/dist));if(facing<.02){continue;}let ray=d/dist;let radius=1./max(length(ray/radii),.001);if(dist>radius*3.+.012){continue;}let gap=max(0.,dist-radius);let influence=radius/(dist+.5*radius);occ+=facing*influence*influence*exp(-gap/max(.008,radius*.6));}}normals[i]=vec4<f32>(nn,clamp(occ*1.55,0.,.8));}
+   var occ=0.;if(m[h+3u]!=0u){let p=src[i].xyz;let owner=m[h];for(var b=0u;b<nbodies();b++){if(b==owner){continue;}let center=stats[b].center.xyz;let radii=max((stats[b].high.xyz-stats[b].low.xyz)*.5,vec3<f32>(.002));let d=center-p;
+     // Reject distant and back-facing occluders before the two length
+     // calculations. Every directional radius is bounded by the major axis.
+     let cutoff=3.*max(radii.x,max(radii.y,radii.z))+.0121;
+     let distance2=dot(d,d);
+     if(distance2>cutoff*cutoff||dot(nn,d)<=0.){continue;}
+     let dist=max(sqrt(distance2),.001);let facing=max(0.,dot(nn,d/dist));if(facing<.02){continue;}let ray=d/dist;let radius=1./max(length(ray/radii),.001);if(dist>radius*3.+.012){continue;}let gap=max(0.,dist-radius);let influence=radius/(dist+.5*radius);occ+=facing*influence*influence*exp(-gap/max(.008,radius*.6));}}normals[i]=vec4<f32>(nn,clamp(occ*1.55,0.,.8));}
  @compute @workgroup_size(64) fn findEscape(@builtin(global_invocation_id) id:vec3<u32>){
    let a=id.x;if(a>=nbodies()){return;}let p=stats[a].center.xyz;let innerLo=stats[a].low.xyz;let innerHi=stats[a].high.xyz;var shift=vec3<f32>(0.);let radius=length(innerHi-innerLo)*.5;
    for(var b=0u;b<nbodies();b++){if(a==b){continue;}let outerLo=stats[b].low.xyz;let outerHi=stats[b].high.xyz;if(any(innerLo<outerLo-vec3<f32>(.0012))||any(innerHi>outerHi+vec3<f32>(.0012))||radius>length(outerHi-outerLo)*.46){continue;}
