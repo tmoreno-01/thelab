@@ -146,22 +146,6 @@ function queueSources(){
  const q=[];while(catQ.length||queryQ.length){if(catQ.length)q.push(catQ.shift());if(queryQ.length)q.push(queryQ.shift())}
  q.push(...remaining);return q;
 }
-async function* readyImages(items,signal,load=loadImage){
- const pending=new Map();
- let cursor=0;
- function fill(){
-  while(cursor<items.length&&pending.size<12&&!signal.aborted){
-   const id=cursor++,item=items[id];
-   const started=performance.now();pending.set(id,load(item.preview,signal).catch(()=>null).then(im=>{sampleTiming('download',performance.now()-started);return {id,item,im}}));
-  }
- }
- fill();
- while(pending.size&&!signal.aborted){
-  pipelinePhase='Waiting for images';const ready=await Promise.race(pending.values());
-  pending.delete(ready.id);fill();
-  if(!signal.aborted)yield ready;
- }
-}
 const sourceStatsKey='lal-'+mode+'-source-yield-v1';
 let sourceStats={};
 try{sourceStats=JSON.parse(localStorage.getItem(sourceStatsKey)||'{}')||{}}catch{}
@@ -194,7 +178,12 @@ async function collect(){
  try{
   await ready;await ensureModels();scanStarted=performance.now();scanTimes=[];timings={};pipelinePhase='Searching';scanTimer=setInterval(collectionStatus,1000);
   const queue=queueSources(),visited=new Set(queue.filter(x=>x.cat).map(x=>x.cat)),sourceSeen=new Set(records.map(x=>x.id));let fetches=0;
-  let queued=[];
+  // Keep source requests paced, but share download slots across pages.
+  const sources=new Set(), downloads=new Set(), backlog=[];
+  function schedule(pool,task,context){
+   const event=task.then(value=>({pool,event,value,...context}));
+   pool.add(event);
+  }
   function requestPage(){
    const state=rankedSource(queue,[],fetches);if(state.reverse===undefined)state.reverse=Math.random()<.5;const label='Exploring · '+(state.cat||state.search);fetches++;
    let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:'1600',format:'json',origin:'*',...state.cont});
@@ -202,11 +191,26 @@ async function collect(){
    else Object.entries({generator:'search',gsrsearch:state.search,gsrnamespace:'6',gsrlimit:'100'}).forEach(([k,v])=>q.set(k,v));
    const started=performance.now();return {state,label,response:jsonRequest(api+q,signal).catch(()=>null).finally(()=>{const ms=performance.now()-started;sampleTiming('source',ms);const stat=sourceStat(state);stat.seconds=(stat.seconds||0)+ms/1000;})};
   }
-  while((queued.length||queue.length&&fetches<900)&&analysed<MAX_SCAN&&records.length<MAX_RECORDS&&!signal.aborted){
-   const job=queued.shift()||requestPage();
-   const {state,label}=job;scanLabel=label;collectionStatus();
-   pipelinePhase='Waiting for source';const result=await job.response;
+  while(analysed<MAX_SCAN&&records.length<MAX_RECORDS&&!signal.aborted){
+   while(sources.size<3&&backlog.length<24&&queue.length&&fetches<900){
+    const {state,label,response}=requestPage();
+    schedule(sources,response,{state,label});
+   }
+   while(downloads.size<12&&backlog.length&&downloads.size+analysed<MAX_SCAN){
+    const next=backlog.shift(),started=performance.now();
+    schedule(downloads,loadImage(next.item.preview,signal).catch(()=>null).finally(()=>{
+     sampleTiming('download',performance.now()-started);
+    }),next);
+   }
+   if(!sources.size&&!downloads.size)break;
+   pipelinePhase=downloads.size?'Waiting for images':'Waiting for source';
+   const {pool,event,value,state,label,item}=await Promise.race([...downloads,...sources]);
+   pool.delete(event);
    if(signal.aborted)break;
+   scanLabel=label;
+   if(pool===sources){
+    const result=value;
+    collectionStatus();
    if(!result){sourceFailures++;if(sourceFailures>=8&&goodSources===0)throw Error('Wikimedia is not responding. Try again later.');continue}
    const data=result;goodSources++;
    const pages=Object.values(data.query?.pages||{});
@@ -219,10 +223,16 @@ async function collect(){
    if(data.continue)queue.push({...state,cont:data.continue,pages:(state.pages||0)+1});
    const stat=sourceStat(state);stat.requests=(stat.requests||0)+1;stat.candidates=(stat.candidates||0)+pages.filter(x=>x.ns===6).length;stat.unseen=(stat.unseen||0)+items.length;stat.empty=items.length?Math.max(0,(stat.empty||0)-1):(stat.empty||0)+1;
    if(stat.requests%3===0)persistSourceStats();
-   while(queued.length<3&&queue.length&&fetches<900&&!signal.aborted)queued.push(requestPage());
-   for await(const {item,im} of readyImages(items,signal)){
-    if(signal.aborted||analysed>=MAX_SCAN||records.length>=MAX_RECORDS)break;
-    if(!im){rejectionCounts.download++;collectionStatus();continue;}
+    for(const candidate of items){
+     if(sourceSeen.has(candidate.id))continue;
+     sourceSeen.add(candidate.id);
+     backlog.push({item:candidate,state,label});
+    }
+    continue;
+   }
+   const im=value;
+   {
+    if(!im){sourceSeen.delete(item.id);rejectionCounts.download++;collectionStatus();continue;}
     analysed++;scanTimes.push(performance.now());pipelinePhase='Analysing';sourceSeen.add(item.id);sourceStat(state).n++;
     try{
      const full=im;
@@ -249,7 +259,7 @@ async function collect(){
   }
  }catch(e){if(!signal.aborted){console.warn(e);scanLabel=e.message;status('Collection interrupted · '+e.message)}}
  finally{
-  clearInterval(scanTimer);scanTimer=null;persistSourceStats();collectionActive=false;stopping=false;$('finish').disabled=true;scanLabel='';await saveCache();
+  abort.abort();clearInterval(scanTimer);scanTimer=null;persistSourceStats();collectionActive=false;stopping=false;$('finish').disabled=true;scanLabel='';await saveCache();
   try{await compose(true);await saveCache()}catch(e){status(e.message)}
   $('start').disabled=false;rebuild.disabled=false;
   if(mode==='borrowed')status(bank.length+' compatible paintings · '+records.length+' saved · '+analysed+' newly analysed. '+(sourceFailures?'Some sources were unavailable.':'Collect again to fill missing regions.'));
