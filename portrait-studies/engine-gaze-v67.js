@@ -136,14 +136,21 @@ function measureBody(im){
  const g=(a,b)=>clamp((p[a][1]-p[b][1])/heightBody,-1,1);
  return {body,heightBody,gestureX:g(15,11),gestureY:g(16,12),direction:clamp((p[0][0]-(p[11][0]+p[12][0])/2)/heightBody*4,-1,1),vertical:0,quality:mean(idx.map(i=>z[i].visibility??.5))};
 }
-async function ensureModels(){
+async let analysisBackend='CPU';
+function ensureModels(){
  if(modelPromise)return modelPromise;
  modelPromise=(async()=>{
   status('Loading painting analysis…');
   const {FaceLandmarker,PoseLandmarker,FilesetResolver}=await import(visionURL+'/vision_bundle.mjs');
   const vision=await FilesetResolver.forVisionTasks(visionURL+'/wasm');
   if(mode==='figure')poseModel=await PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'IMAGE',numPoses:2,minPoseDetectionConfidence:.42,minPosePresenceConfidence:.45});
-  else model=await FaceLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:faceAsset},runningMode:'IMAGE',numFaces:mode==='group'?8:2,outputFaceBlendshapes:mode==='expression',outputFacialTransformationMatrixes:mode!=='borrowed',minFaceDetectionConfidence:mode==='group'?.35:mode==='borrowed'?.38:.48,minFacePresenceConfidence:mode==='group'?.40:mode==='borrowed'?.40:.48});
+  else {
+   const options={baseOptions:{modelAssetPath:faceAsset},runningMode:'IMAGE',numFaces:mode==='group'?8:2,outputFaceBlendshapes:mode==='expression',outputFacialTransformationMatrixes:mode!=='borrowed',minFaceDetectionConfidence:mode==='group'?.35:mode==='borrowed'?.38:.48,minFacePresenceConfidence:mode==='group'?.40:mode==='borrowed'?.40:.48};
+   if(mode==='borrowed'){
+    try{model=await FaceLandmarker.createFromOptions(vision,{...options,baseOptions:{...options.baseOptions,delegate:'GPU'}});analysisBackend='GPU';}
+    catch(e){console.warn('GPU unavailable; using CPU',e);model=await FaceLandmarker.createFromOptions(vision,{...options,baseOptions:{...options.baseOptions,delegate:'CPU'}});analysisBackend='CPU';}
+   }else model=await FaceLandmarker.createFromOptions(vision,options);
+  }
  })().catch(e=>{modelPromise=null;throw e});return modelPromise;
 }
 const api='https://commons.wikimedia.org/w/api.php?',requestSpacing=850;let lastRequest=0;
@@ -264,7 +271,7 @@ async function collect(){
  }
 }
 let rejectionCounts={download:0,duplicate:0,landmarks:0,quality:0,gaze:0};
-function collectionStatus(){status('Collecting · '+analysed+' / '+MAX_SCAN+' analysed · '+Math.round(analysed*60000/Math.max(1000,performance.now()-scanStarted))+'/min · '+records.length+' saved'+(mode==='borrowed'?' · '+bank.length+' gaze-ready':sequence.length?' · '+sequence.length+' playing':'')+' · '+scanLabel+(mode==='borrowed'?' · Skipped: '+Object.entries(rejectionCounts).map(([k,v])=>k+' '+v).join(', '):''))}
+function collectionStatus(){status('Collecting · '+(mode==='borrowed'?analysisBackend+' · ':'')+analysed+' / '+MAX_SCAN+' analysed · '+Math.round(analysed*60000/Math.max(1000,performance.now()-scanStarted))+'/min · '+records.length+' saved'+(mode==='borrowed'?' · '+bank.length+' gaze-ready':sequence.length?' · '+sequence.length+' playing':'')+' · '+scanLabel+(mode==='borrowed'?' · Skipped: '+Object.entries(rejectionCounts).map(([k,v])=>k+' '+v).join(', '):''))}
 let lastAutoBuild=0,buildSerial=0;
 async function compose(finalBuild){
  if(building){requestedBuild=true;return building}
