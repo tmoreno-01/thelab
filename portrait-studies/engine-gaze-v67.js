@@ -190,12 +190,12 @@ async function* readyImages(items,signal,load=loadImage){
  function fill(){
   while(cursor<items.length&&pending.size<12&&!signal.aborted){
    const id=cursor++,item=items[id];
-   pending.set(id,load(item.preview,signal).catch(()=>null).then(im=>({id,item,im})));
+   const started=performance.now();pending.set(id,load(item.preview,signal).catch(()=>null).then(im=>{sampleTiming('download',performance.now()-started);return {id,item,im}}));
   }
  }
  fill();
  while(pending.size&&!signal.aborted){
-  const ready=await Promise.race(pending.values());
+  pipelinePhase='Waiting for images';const ready=await Promise.race(pending.values());
   pending.delete(ready.id);fill();
   if(!signal.aborted)yield ready;
  }
@@ -220,13 +220,16 @@ function rankedSource(queue,counts,turn){
  const chosen=selectSource(ranked,counts,turn).original;
  return queue.splice(queue.indexOf(chosen),1)[0];
 }
-let scanStarted=0;
+let scanStarted=0,scanTimer=null,scanTimes=[],pipelinePhase='',timings={};
+function sampleTiming(key,ms){const a=timings[key]||=([]);a.push(ms);if(a.length>50)a.shift();}
+function timingLabel(key){const a=timings[key];return a?.length?(a.reduce((x,y)=>x+y,0)/a.length/1000).toFixed(2)+'s':'—';}
+function rollingRate(){const now=performance.now();while(scanTimes.length&&scanTimes[0]<now-30000)scanTimes.shift();return Math.round(scanTimes.length*60000/Math.max(1000,Math.min(30000,now-scanStarted)));}
 async function collect(){
  if(collectionActive||building)return;
  collectionActive=true;stopping=false;abort=new AbortController();analysed=0;checked=0;rejectionCounts={download:0,duplicate:0,landmarks:0,quality:0,gaze:0};$('start').disabled=true;$('finish').disabled=false;rebuild.disabled=true;
  let sourceFailures=0,goodSources=0;const signal=abort.signal;
  try{
-  await ready;await ensureModels();scanStarted=performance.now();
+  await ready;await ensureModels();scanStarted=performance.now();scanTimes=[];timings={};pipelinePhase='Searching';scanTimer=setInterval(collectionStatus,1000);
   const queue=queueSources(),visited=new Set(queue.filter(x=>x.cat).map(x=>x.cat)),sourceSeen=new Set(records.map(x=>x.id));let fetches=0;
   let queued=null;
   function requestPage(){
@@ -234,12 +237,12 @@ async function collect(){
    let q=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|ObjectName|Artist|DateTimeOriginal|Medium|ImageDescription',iiurlwidth:'1600',format:'json',origin:'*',...state.cont});
    if(state.cat){Object.entries({generator:'categorymembers',gcmtitle:'Category:'+state.cat,gcmtype:'file|subcat',gcmlimit:'50',gcmdir:state.reverse?'desc':'asc'}).forEach(([k,v])=>q.set(k,v))}
    else Object.entries({generator:'search',gsrsearch:state.search,gsrnamespace:'6',gsrlimit:'50'}).forEach(([k,v])=>q.set(k,v));
-   return {state,label,response:jsonRequest(api+q,signal).catch(()=>null)};
+   const started=performance.now();return {state,label,response:jsonRequest(api+q,signal).catch(()=>null).finally(()=>sampleTiming('source',performance.now()-started))};
   }
   while((queued||queue.length&&fetches<900)&&analysed<MAX_SCAN&&records.length<MAX_RECORDS&&!signal.aborted){
    const job=queued||requestPage();queued=null;
    const {state,label}=job;scanLabel=label;collectionStatus();
-   const result=await job.response;
+   pipelinePhase='Waiting for source';const result=await job.response;
    if(signal.aborted)break;
    if(!result){sourceFailures++;if(sourceFailures>=8&&goodSources===0)throw Error('Wikimedia is not responding. Try again later.');continue}
    const data=result;goodSources++;
@@ -254,12 +257,12 @@ async function collect(){
    for await(const {item,im} of readyImages(items,signal)){
     if(signal.aborted||analysed>=MAX_SCAN||records.length>=MAX_RECORDS)break;
     if(!im){rejectionCounts.download++;collectionStatus();continue;}
-    analysed++;sourceSeen.add(item.id);sourceStat(state).n++;
+    analysed++;scanTimes.push(performance.now());pipelinePhase='Analysing';sourceSeen.add(item.id);sourceStat(state).n++;
     try{
      const full=im;
      sessionSeen.add(item.id);
      const fp=fingerprint(full);if(isDuplicate(fp.hash)){rejectionCounts.duplicate++;continue;}
-     const info=mode==='figure'?measureBody(full):mode==='group'?measureGroup(full):measureFace(full);
+     const inferenceStart=performance.now();let info;try{info=mode==='figure'?measureBody(full):mode==='group'?measureGroup(full):measureFace(full);}finally{sampleTiming('inference',performance.now()-inferenceStart)}
      if(!info){rejectionCounts.landmarks++;continue;}
      const record={...item,...fp,...info,width:full.naturalWidth,height:full.naturalHeight};if(mode==='borrowed')record.faceSig=faceSignature(record,full);if(records.some(x=>duplicatePair(x,record))){rejectionCounts.duplicate++;continue;}
      // Store only usable measurements; keep enough metadata to test other aspect ratios.
@@ -280,7 +283,7 @@ async function collect(){
   }
  }catch(e){if(!signal.aborted){console.warn(e);scanLabel=e.message;status('Collection interrupted · '+e.message)}}
  finally{
-  persistSourceStats();collectionActive=false;stopping=false;$('finish').disabled=true;scanLabel='';await saveCache();
+  clearInterval(scanTimer);scanTimer=null;persistSourceStats();collectionActive=false;stopping=false;$('finish').disabled=true;scanLabel='';await saveCache();
   try{await compose(true);await saveCache()}catch(e){status(e.message)}
   $('start').disabled=false;rebuild.disabled=false;
   if(mode==='borrowed')status(bank.length+' compatible paintings · '+records.length+' saved · '+analysed+' newly analysed. '+(sourceFailures?'Some sources were unavailable.':'Collect again to fill missing regions.'));
@@ -289,7 +292,7 @@ async function collect(){
  }
 }
 let rejectionCounts={download:0,duplicate:0,landmarks:0,quality:0,gaze:0};
-function collectionStatus(){status('Collecting · '+(analysisBackend+' · ')+analysed+' / '+MAX_SCAN+' analysed · '+Math.round(analysed*60000/Math.max(1000,performance.now()-scanStarted))+'/min · '+records.length+' saved'+(mode==='borrowed'?' · '+bank.length+' gaze-ready':sequence.length?' · '+sequence.length+' playing':'')+' · '+scanLabel+(mode==='borrowed'?' · Skipped: '+Object.entries(rejectionCounts).map(([k,v])=>k+' '+v).join(', '):''))}
+function collectionStatus(){status('Collecting · '+(analysisBackend+' · ')+analysed+' / '+MAX_SCAN+' analysed · '+Math.round(analysed*60000/Math.max(1000,performance.now()-scanStarted))+'/min avg · '+rollingRate()+'/min recent · '+records.length+' saved'+(mode==='borrowed'?' · '+bank.length+' gaze-ready':sequence.length?' · '+sequence.length+' playing':'')+' · '+scanLabel+' · '+pipelinePhase+' · Mean source '+timingLabel('source')+' / image '+timingLabel('download')+' / inference '+timingLabel('inference')+(mode==='borrowed'?' · Skipped: '+Object.entries(rejectionCounts).map(([k,v])=>k+' '+v).join(', '):''))}
 let lastAutoBuild=0,buildSerial=0;
 async function compose(finalBuild){
  if(building){requestedBuild=true;return building}
