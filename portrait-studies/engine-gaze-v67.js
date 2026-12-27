@@ -1,4 +1,4 @@
-import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze,continuousGazeEligible,continuousGazeMatch} from './composition-gaze-v67.mjs?v=95';
+import {setZoom,clamp,mean,median,eyeGeometry,faceMetrics,fitRecord,planSequence,gazeBank,chooseGaze,gazeCoverage,gazeRegions,gazeZone,matchesGaze,continuousGazeEligible,continuousGazeMatch} from './composition-gaze-v67.mjs?v=96';
 import {directionalSources,selectSource,COVERAGE_GOAL} from './gaze-collection-v67.mjs';
 const $=id=>document.getElementById(id),canvas=$('c'),ctx=canvas.getContext('2d',{alpha:false});
 const mode=window.ART_MODE||'portrait', MAX_SCAN=5000, MAX_RECORDS=5000;
@@ -515,16 +515,16 @@ function tick(t){
   gazeError.style.visibility=missing?'visible':'hidden';
   let a=1-Math.exp(-dt/28);lookX+=(goal.x-lookX)*a;lookY+=(goal.y-lookY)*a;
   const holdTime=()=>clamp((1350+Math.random()*1250)/rate,180,4800);
-  const steer=lastGoal&&Math.hypot(goal.x-lastGoal.x,goal.y-lastGoal.y)>.09&&t-lastCut>clamp(220/rate,80,400);
+  const steer=lastGoal&&Math.hypot(goal.x-lastGoal.x,goal.y-lastGoal.y)>.035&&t-lastCut>clamp(100/rate,40,180);
   const renew=t>=nextVariation;
-  if(!missing&&!transitioning&&(entryPending||renew||steer)&&t-lastAttempt>=Math.min(100,55/Math.sqrt(rate))){
+  if(!missing&&!transitioning&&(entryPending||renew||steer||!lastDraw||!continuousGazeMatch(lastDraw,goal.x,goal.y))&&t-lastAttempt>=Math.min(50,25/Math.sqrt(rate))){
    lastAttempt=t;
    const varied=entryPending||renew;
    const pick=chooseGaze(bank,goal.x,goal.y,lastDraw,recent,zx,zy,varied?{history:regionHistory[region]}:null);
    if(pick){
     const best=pick.best;
     lastGoal={x:goal.x,y:goal.y};
-    if(varied||pick.previousError>pick.error+.09||!lastDraw){
+    if(varied||pick.previousError>pick.error+.035||!lastDraw){
      const recordVisit=()=>{
       if(!playing||activeGazeRegion!==region)return;
       const history=regionHistory[region],old=history.indexOf(best.hash);
