@@ -92,12 +92,31 @@ body:has(#mount.expanded){overflow:hidden}
 @media(min-width:901px) and (max-width:1210px){.screens-ui .switch{flex-wrap:wrap}.screens-ui .switch label{flex:1 1 120px}}
 @media(max-width:900px){.screens-ui .switch,.screens-ui .switch:has(#materialField[hidden]),.screens-ui .switch:has(#lightField[hidden]):has(#materialField[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
 .screens-ui .switch #workField{grid-column:1/-1}}
+
+.screens-ui .switch{flex-wrap:wrap;row-gap:12px}
+.screens-ui .actions{flex-wrap:wrap;align-items:flex-end}
+.screens-ui .actions .source-mode{display:grid;gap:5px;flex:0 1 154px;min-width:0}
+.screens-ui .actions .source-mode[hidden],.screens-ui .actions #camera[hidden]{display:none}
+.screens-ui .source-mode span{font-size:11px;font-weight:500;letter-spacing:.02em}
+.screens-ui .actions #trackingMode{width:100%;min-width:0;text-overflow:ellipsis}
+.screens-ui .actions #camera[aria-pressed="true"]{border-color:var(--ui-accent);color:var(--ui-accent)}
+@media(max-width:900px){
+ .screens-ui .actions{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto}
+ .screens-ui .source-mode{grid-row:1;grid-column:1}
+ .screens-ui .actions #camera{grid-row:1;grid-column:2}
+}
+@media(max-width:550px){
+ .screens-ui .actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .screens-ui .actions .source-mode{grid-column:1/3}
+ .screens-ui .actions #camera{grid-column:3}
+ .screens-ui .actions button,.screens-ui .actions a{width:100%;min-height:38px}
+}
 </style>
 </head>
 <body class="screens-ui" data-hub>
 <main>
 <div class="top">
-<div class="brand"><a href="../" aria-label="Back to Lab">lab</a><h1>Aiming to Present</h1><span class="edition">V.15</span></div>
+<div class="brand"><a href="../" aria-label="Back to Lab">lab</a><h1>Aiming to Present</h1><span class="edition">V.16</span></div>
 <p id="guide">Move your pointer or enable camera tracking.</p>
 <span id="version" role="status">Latest releases</span>
 </div>
@@ -115,9 +134,9 @@ body:has(#mount.expanded){overflow:hidden}
 </div>
 <select id="work" aria-labelledby="workLabel">
     <option value="signal-drift" data-name="Signal Drift" data-version="v3-29">Signal Drift</option>
-    <option value="ruffled" data-name="Ruffled" data-version="v.45">Ruffled</option>
-    <option value="pressure-field" data-name="Pressure Field" data-version="v.30">Pressure Field</option>
-    <option value="chain-reaction" data-name="Chain Reaction" data-version="v.47">Chain Reaction</option>
+    <option value="ruffled" data-name="Ruffled" data-version="v.46">Ruffled</option>
+    <option value="pressure-field" data-name="Pressure Field" data-version="v.31">Pressure Field</option>
+    <option value="chain-reaction" data-name="Chain Reaction" data-version="v.48">Chain Reaction</option>
     <option value="unbound" data-name="Unbound" data-version="v.44">Unbound</option>
     <option value="tidal-bloom" data-name="Tidal Bloom" data-version="v.18">Tidal Bloom</option>
     <option value="against-the-grain" data-name="Against the Grain" data-version="v.17">Against the Grain</option>
@@ -142,6 +161,7 @@ body:has(#mount.expanded){overflow:hidden}
   </select></label>
   <div class="actions">
     <button type="button" disabled id="pause">Pause</button>
+    <label class="source-mode" id="trackingField" hidden><span>Tracking mode</span><select id="trackingMode" disabled></select></label>
     <button type="button" disabled id="camera" aria-label="Toggle camera tracking">Tracking</button>
     <a id="standalone" aria-label="Open artwork in a new tab" href="../ruffled/" target="_blank" rel="noopener">Open</a>
     <button type="button" id="present" disabled><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 5V1h4m4 0h4v4m0 4v4H9m-4 0H1V9"/></svg>Fullscreen</button>
@@ -169,13 +189,13 @@ body:has(#mount.expanded){overflow:hidden}
   <a class="version" href="versions/v.12/">V.12 — shared Rheon materials</a>
   <a class="version" href="versions/v.13/">V.13 — presentation controls</a>
   <a class="version" href="versions/v.14/">V.14 — seven new titles</a>
-  <a class="version" aria-current="page" href="versions/v.15/">V.15 — lighting &amp; render quality · Selected</a>
+  <a class="version" href="versions/v.15/">V.15 — lighting &amp; render quality</a> <a class="version" aria-current="page" href="versions/v.16/">V.16 — Tracking beside camera controls · Selected</a>
 </nav>
-<p>V.15 shares lighting and render quality across seven works. Default uses each artwork’s original settings. Super High increases detail at a higher GPU cost. The main page follows new releases. This archive keeps a fixed selection. Ruffled, Chain Reaction and Pressure Field require WebGPU.</p>
+<p>Choose a tracking mode before starting the camera. Stop tracking to switch modes.</p><p>V.15 shares lighting and render quality across seven works. Default uses each artwork’s original settings. Super High increases detail at a higher GPU cost. The main page follows new releases. This archive keeps a fixed selection. Ruffled, Chain Reaction and Pressure Field require WebGPU.</p>
 </section>
 </main>
 <script type="module">
-import {materials, populateMaterials} from './rheon-materials-0.21.js?v=1';
+import {materials, populateMaterials} from './rheon-materials-0.25.js?v=1';
 
 import {prepareFrame, attachRuntime, setQuality, connectLighting, canonicalWork} from './presentation-runtime-0.3.js';
 const archived = Boolean(document.querySelector('base'));
@@ -212,6 +232,7 @@ if (typeof choices.showPopover==='function') {
     if(next!==undefined){e.preventDefault();buttons[(next+buttons.length)%buttons.length].focus()}
   });
 }
+const trackingMode = byId('trackingMode'), trackingField = byId('trackingField');
 let dispose, controlObserver, selectLight, lighting = 'default';
 populateMaterials(material);
 material.querySelector('option[value="custom"]').disabled = true;
@@ -294,6 +315,8 @@ function openWork(key) {
   byId('formatField').hidden = false;
   pause.disabled = camera.disabled = true;
   controlObserver?.disconnect();
+  trackingField.hidden = trackingMode.disabled = true;
+  trackingMode.onchange = null;
   dispose?.();
   standalone.href = target(key);
   ready = false;
@@ -328,17 +351,36 @@ function openWork(key) {
     byId('version').textContent = (archived ? 'Archive' : 'Latest') + (version ? ' / ' + version.toUpperCase() : '');
     child.title = option.dataset.name + ' — interactive artwork';
     const nativePause = doc.getElementById('pause'), nativeCam = doc.getElementById('cam');
+    const nativeMode = doc.getElementById('lal-tracking-mode');
+    if (nativeMode) {
+      trackingMode.replaceChildren(...Array.from(nativeMode.options, o => new Option(o.text, o.value)));
+      trackingField.hidden = false;
+      trackingMode.onchange = () => {
+        if (nativeMode.disabled || frame !== child) return;
+        nativeMode.value = trackingMode.value;
+        nativeMode.dispatchEvent(new child.contentWindow.Event('change',{bubbles:true}));
+      };
+      nativeMode.addEventListener('change', () => {
+        if (frame === child) trackingMode.value = nativeMode.value;
+      });
+    }
     const sync = () => {
+      if (frame !== child) return;
+      if (nativeMode) {
+        trackingMode.value = nativeMode.value;
+        trackingMode.disabled = nativeMode.disabled || !nativeCam || nativeCam.disabled;
+        trackingMode.title = nativeMode.disabled ? 'Stop tracking to change mode' : '';
+      }
       pause.hidden = !nativePause;
       pause.disabled = !nativePause || nativePause.disabled;
       pause.textContent = nativePause?.textContent || 'Pause';
       camera.hidden = !nativeCam;
       camera.disabled = !nativeCam || nativeCam.disabled;
-      camera.textContent = nativeCam?.textContent.replace('Enable tracking','Tracking').replace('Disable tracking','Stop tracking') || 'Tracking';
+      camera.textContent = nativeCam?.textContent.replace('Enable tracking','Start').replace('Disable tracking','Stop tracking') || 'Tracking';
       camera.setAttribute('aria-pressed', String(/stop|disable/i.test(camera.textContent)));
     };
     controlObserver = new MutationObserver(sync);
-    for (const node of [nativePause,nativeCam]) if (node) controlObserver.observe(node,{childList:true,attributes:true,characterData:true,subtree:true});
+    for (const node of [nativePause,nativeCam,nativeMode]) if (node) controlObserver.observe(node,{childList:true,attributes:true,characterData:true,subtree:true});
     sync();
     const style = doc.createElement('style');
     style.textContent = `
