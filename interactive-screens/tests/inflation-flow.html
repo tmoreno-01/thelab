@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><title>Rheon inflation continuity</title>
+<h1>Inflation continuity</h1><pre id="status">Starting…</pre><canvas id="canvas" width="256" height="128"></canvas>
+<script type="module">
+import {createRheonGPU} from '../rheon-webgpu-0.26.js';
+const status=document.querySelector('#status'), canvas=document.querySelector('#canvas');
+function shell(x) {
+ const points=[-.08,-.06,-.04,.08,-.06,-.04,0,.08,-.04,0,0,.12];
+ const rest=Float32Array.from(points),pos=Float32Array.from(points.map((p,i)=>p+(i%3===0?x:0)));
+ const surface=[0,2,1,0,1,3,0,3,2,1,2,3], edges=[];
+ for(let a=0;a<4;a++)for(let b=a+1;b<4;b++)edges.push({a,b,rest:Math.hypot(...[0,1,2].map(k=>rest[a*3+k]-rest[b*3+k]))});
+ const volume=.16*.14*.16/6;
+ return {shell:{n:4,center:[x,0,0],scale:1,min:[x-.08,-.06,-.04],max:[x+.08,.08,.12],structure:1,surfaceVertices:[0,1,2,3],surfaceEdges:edges.map(e=>[e.a,e.b]),surface,edges,tets:Uint32Array.of(0,1,2,3),tetRest:[volume],pos,rest,meanRestRadius:.1,restVolume:volume,invMass:Float32Array.of(1,1,1,1)},skin:{offsets:Uint32Array.of(0,1,2,3,4),indices:Uint32Array.of(0,1,2,3),weights:Float32Array.of(1,1,1,1),faces:Uint32Array.from(surface)}};
+}
+const options={dt:1/60,time:0,wx:1,wy:.5,wz:.5,packing:1,idle:.5,pressure:1,rate:1,movement:1,mode:'both',viscosity:.2,soft:1.6,bulk:.3,reach:2,strength:1,iterations:2,strict:true};
+
+let engine;
+try {
+ const results=[];
+ for(const brush of [false,true]){
+   const errors=[];
+   engine=await createRheonGPU(canvas,[shell(0)],e=>errors.push(e),true);
+   engine.resize(100,50);
+   let x=0,z=0,time=0,last=1,velocity=0,start=0,final=0,peakAcceleration=0,minCarry=1;
+   for(let i=0;i<105;i++){
+     const dt=[.012,.020,.016,.018][i%4];
+     const field=brush?{enabled:false,inflate:true,clock:time,frequency:1,collapse:1,seed:123}:null;
+     const on=i>=40&&i<74&&i!==45&&i!==46;
+     const points=on?[{x,z,key:'hand',r:1}]:[];
+     if(!engine.frame({...options,dt,time,field,strict:false,movement:0,strength:.01},points))throw Error('Busy');
+     const a=await engine.snapshot();x=a[16]/.06;z=a[17]/.06;
+     if(errors.length||!a.every(Number.isFinite))throw Error('Invalid GPU state');
+     const radius=a[19],speed=Math.log(radius/last)/dt;
+     if(i===39)start=radius;
+     if(i>=40&&i<54)peakAcceleration=Math.max(peakAcceleration,Math.abs(speed-velocity)/dt);
+     if(i===45||i===46)minCarry=Math.min(minCarry,speed/Math.max(.001,velocity));
+     if(i===73)final=radius;
+     velocity=speed;last=radius;time+=dt;
+   }
+   engine.destroy();engine=null;
+   results.push({brush,start,final,last,peakAcceleration,minCarry});
+ }
+ if(results.some(r=>r.final<1.15||r.last>=r.final-.1||r.peakAcceleration>(r.brush?240:85)||r.minCarry<.46))throw Error(JSON.stringify(results));
+ status.textContent='PASS '+JSON.stringify(results);
+}catch(e){status.textContent='FAIL '+e.message}finally{engine?.destroy()}
+</script>
