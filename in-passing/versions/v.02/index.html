@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>In Passing · LifeAfterLogic Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;width:min(94%,1500px);font:14px Arial,sans-serif;color:#eee;background:#101010}
+header,footer,nav,button{display:flex;align-items:center;gap:12px}
+header,footer{justify-content:space-between;padding:16px 0}h1{margin:0;font-size:23px;letter-spacing:-1px}header>*{flex:1}header span{text-align:right;color:#aaa;font-size:12px}h1{text-align:center;white-space:nowrap}
+a,button{color:inherit;text-decoration:none;font:inherit}video{display:block;width:100%;height:calc(100svh - 225px);min-height:260px;background:#000;object-fit:contain}
+nav{margin:12px 0}button{cursor:pointer;background:#191919;border:1px solid transparent;color:#aaa;flex:1;padding:0;text-align:left;min-width:0}button:hover{color:white;background:#252525}button[aria-pressed=true]{border-color:#eee;color:white}img{width:32%;height:72px;object-fit:cover}small{display:block;color:#999;font-size:10px;letter-spacing:.12em;margin-bottom:5px}footer{border-top:1px solid #333;font-size:13px}footer a{border:1px solid #555;border-radius:25px;padding:8px 14px}footer a[aria-current]{background:white;color:black}details{margin-right:auto;color:#bbb;line-height:1.6}summary{cursor:pointer}details a{border:0;padding:0;text-decoration:underline}
+@media(max-width:690px){nav{gap:6px}button{display:block;text-align:center;font-size:12px;padding-bottom:9px}img{width:100%;height:60px;margin-bottom:6px}small{display:none}video{height:calc(100svh - 240px)}header span{font-size:10px}footer{gap:6px;flex-wrap:wrap}details[open]{width:100%}}
+</style>
+<header><a id="lab">← Lab</a><h1>In Passing</h1><span>V.02</span></header>
+<video controls loop autoplay muted playsinline></video>
+<nav aria-label="Choose a film"></nav>
+<footer><details><summary>Film credits</summary>Silent edits, masks and compositing by LifeAfterLogic. Each adaptation uses the licence linked alongside its source.
+<br>01　<a href="https://commons.wikimedia.org/wiki/File:2013-01-20_neige,_Paris_06.ogv">Paris / snow study 06</a> by Coyau · <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>
+<br>02　<a href="https://commons.wikimedia.org/wiki/File:Pedestrian_area_%E2%80%93_during_delivery_time.webm">Ljubljana / Old Square</a> by Sounds of Changes · <a href="https://creativecommons.org/licenses/by/3.0">CC BY 3.0</a>
+<br>03　<a href="https://commons.wikimedia.org/wiki/File:Timelapse_de_la_Plaza_del_Teatro,_Quito.webm">Quito / Plaza del Teatro</a> by Martín Vasco · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>
+</details><a id="one">v.01</a><a id="two" aria-current="page">v.02</a></footer>
+<script>
+const root=location.pathname.includes('/versions/')?'../../':'./',dir=root+'versions/v.02/'
+document.querySelector('#lab').href=root+'../'
+document.querySelector('#one').href=root+'versions/v.01/index.html'
+document.querySelector('#two').href=dir+'index.html'
+const names=['Weather','Procession','Night Shift'],nav=document.querySelector('nav'),film=document.querySelector('video')
+let current=0
+function show(i){
+ current=(i+3)%3
+ Array.from(nav.children).forEach((b,j)=>b.setAttribute('aria-pressed',j===current))
+ film.src=dir+current+'.mp4'
+ film.poster=dir+current+'.webp'
+ film.setAttribute('aria-label',names[current])
+ film.play().catch(()=>{})
+}
+names.forEach((name,i)=>{
+ let b=document.createElement('button')
+ b.innerHTML='<img alt="" src="'+dir+i+'.webp"><span><small>0'+(i+1)+'</small>'+name+'</span>'
+ b.onclick=()=>show(i)
+ nav.append(b)
+})
+document.addEventListener('keydown',e=>{
+ if(e.target===film||e.altKey||e.metaKey||e.ctrlKey)return
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){
+ e.preventDefault()
+ show(current+(e.key==='ArrowRight'?1:-1))
+ nav.children[current].focus({preventScroll:true})
+ }
+})
+show(0)
+</script></html>
