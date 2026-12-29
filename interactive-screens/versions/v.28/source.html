@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aiming to Present — LifeAfterLogic Lab</title>
+<link rel="stylesheet" href="./ui.css?v=5">
+<link rel="stylesheet" href="../shared/lal-loader.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#111;color:#eee;font-family:Arial,Helvetica,sans-serif}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline}
+[hidden]{display:none!important}
+body.screens-ui{--ui-bg:#111214;--ui-line:#33353a;--ui-accent:#c5ef90;background:var(--ui-bg);font-family:Arial,Helvetica,sans-serif}
+.screens-ui>main{padding:0 clamp(12px,2vw,32px) 36px}
+.top,.brand,.actions,.rail{display:flex;align-items:center}
+.top{justify-content:space-between;gap:14px;padding:12px 0}
+.brand{gap:16px}
+.brand a{font-size:20px;letter-spacing:-1.5px;font-weight:700;border-right:1px solid #555;padding-right:16px;line-height:1.2}
+.brand h1{font-size:clamp(19px,2vw,29px);letter-spacing:-.055em;margin:0}
+.edition,#version{font:11px monospace;color:#b6b7bc;letter-spacing:.025em}
+.edition{border:1px solid #45474d;padding:5px 8px;border-radius:5px}
+.screens-ui .rail{gap:4px;border-block:1px solid var(--ui-line);padding:8px 0}
+.screens-ui .rail button{display:flex;align-items:center;justify-content:center;line-height:1.1;gap:9px;height:48px;flex:1;font-size:13px;text-align:left;letter-spacing:-.02em;border:1px solid transparent;background:transparent;border-radius:6px;padding:4px 8px}
+.rail svg{color:var(--shade);width:24px;height:24px;flex-shrink:0}
+.screens-ui .rail button:hover{background:#222429}
+.screens-ui .rail button[aria-pressed=true]{border-color:color-mix(in srgb,var(--shade) 55%,#111);background:color-mix(in srgb,var(--shade) 13%,#111);color:#fff}
+.screens-ui .switch{display:flex;align-items:center;gap:10px;border:none;margin:0;padding:10px 0}
+.screens-ui .switch label{flex:0 1 176px;min-width:0;display:grid;gap:5px}
+.switch label span{color:#b6b7bc;font-size:10px;text-transform:uppercase;letter-spacing:.1em}
+.switch #formatField{flex-basis:120px}
+.screens-ui .switch #workField{display:none}
+.screens-ui .switch select,.screens-ui .actions button,.actions a{font-size:13px;height:44px;width:100%;padding:0 12px;border:1px solid #3c3e44;border-radius:6px;background:#202226;color:#f3f3f3}
+.screens-ui .switch select{padding-right:20px;appearance:auto;background-image:none}
+.screens-ui .actions{align-self:end;gap:8px;margin-left:auto}
+.screens-ui .actions button,.actions a{width:auto;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px}
+.screens-ui .actions button:hover,.actions a:hover{background:#303238;text-decoration:none}
+.screens-ui .actions #present{background:var(--ui-accent);color:#151c11;border-color:transparent;font-weight:600}
+.actions #present:hover{filter:brightness(1.09)}
+.screens-ui button:disabled{opacity:.45}
+.screens-ui :focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
+#guide{margin:0;color:#b6b7bc;font-size:12px}
+#mount{background:#111214}
+.versions p{color:var(--ui-muted);font-size:12px;line-height:1.55;max-width:72ch;margin:0}
+#mount{position:relative;isolation:isolate}
+#mount .frame{display:block;width:100%;border:0;height:max(360px,calc(100dvh - 218px))}
+#mount.expanded{position:fixed;inset:0;z-index:20;background:#000}
+#mount.expanded .frame{height:100dvh!important}
+body:has(#mount.expanded){overflow:hidden}
+.versions{border-top:1px solid var(--ui-line);margin-top:20px;padding-top:18px}
+.versions nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.versions .version{display:flex;align-items:center;gap:7px;font-size:12px;min-height:44px;padding:8px 12px;border:1px solid var(--ui-border);border-radius:3px}
+.versions a:hover{border-color:var(--ui-accent);text-decoration:none}
+@media(max-width:1060px){
+ .screens-ui .rail button{gap:5px;font-size:12px;padding-inline:4px}
+ .rail svg{width:18px}
+ .screens-ui .switch select,.screens-ui .actions button,.actions a{font-size:12px;padding-inline:8px}
+}
+@media(max-width:900px){
+ .screens-ui .rail{display:none}
+ .screens-ui .switch #workField{display:grid}
+ .screens-ui .switch{border-top:1px solid var(--ui-line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+ .actions{grid-column:1/-1}
+ .switch .actions button{flex:1}
+ .screens-ui .actions{margin:0}
+ .screens-ui .switch:has(#materialField[hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .screens-ui .switch:has(#lightField[hidden]):has(#materialField[hidden]){grid-template-columns:1fr 1fr 1fr}
+ .brand{gap:9px}.brand a{padding-right:9px}
+ #guide{display:none}
+}
+@media(max-width:570px){
+ .screens-ui .switch,.screens-ui .switch:has(#materialField[hidden]),.screens-ui .switch:has(#lightField[hidden]):has(#materialField[hidden]){grid-template-columns:1fr 1fr}
+ .switch:not(:has(#materialField[hidden])) #workField,.switch:has(#lightField[hidden]) #workField{grid-column:1/-1}
+ .actions a{padding-inline:6px;font-size:11px}
+ .actions svg,.edition{display:none}
+ .screens-ui .actions{gap:4px}
+ .screens-ui .actions button{padding-inline:6px}
+ .versions nav{display:grid;grid-template-columns:1fr 1fr}
+ .versions .version{padding:6px 8px;font-size:11px}
+}
+.screens-ui .switch{border-top:1px solid var(--ui-line)}
+.screens-ui .switch #workField{display:grid;gap:5px;min-width:0;flex:0 0 210px}
+#workLabel{color:#b6b7bc;font-size:10px;text-transform:uppercase;letter-spacing:.1em}
+.screens-ui #pick{display:flex;align-items:center;justify-content:space-between;background:#212327;border:1px solid #494b53;border-radius:6px;color:white;height:44px;font-size:14px;padding:0 12px;gap:5px;white-space:nowrap}
+#picked{display:flex;align-items:center;gap:9px}
+#picked svg{color:var(--shade);width:23px;height:23px}
+.screens-ui #choices{display:none;position:fixed;inset:auto;margin:0;padding:6px;width:min(320px,calc(100vw - 24px));overflow:auto;overscroll-behavior:contain;border:1px solid #474950;border-radius:12px;background:#191b20;color:white;box-shadow:0 16px 38px #0009}
+.screens-ui #choices:popover-open{display:grid;gap:3px}
+.screens-ui #choices button{display:flex;justify-content:start;width:100%;padding:0 14px;font-size:14px;height:46px;gap:14px}
+#choices button[aria-pressed=true]::after{content:"✓";margin-left:auto;color:var(--shade)}
+#workField:has(:popover-open) #pick{border-color:var(--shade)}
+@media(min-width:901px) and (max-width:1210px){.screens-ui .switch{flex-wrap:wrap}.screens-ui .switch label{flex:1 1 120px}}
+@media(max-width:900px){.screens-ui .switch,.screens-ui .switch:has(#materialField[hidden]),.screens-ui .switch:has(#lightField[hidden]):has(#materialField[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+.screens-ui .switch #workField{grid-column:1/-1}}
+
+.screens-ui .switch{flex-wrap:wrap;row-gap:12px}
+.screens-ui .actions{flex-wrap:wrap;align-items:flex-end}
+.screens-ui .actions .source-mode{display:grid;gap:5px;flex:0 1 154px;min-width:0}
+.screens-ui .actions .source-mode[hidden],.screens-ui .actions #camera[hidden]{display:none}
+.screens-ui .source-mode span{font-size:11px;font-weight:500;letter-spacing:.02em}
+.screens-ui .actions #trackingMode{width:100%;min-width:0;text-overflow:ellipsis}
+.screens-ui .actions #camera[aria-pressed="true"]{border-color:var(--ui-accent);color:var(--ui-accent)}
+@media(max-width:900px){
+ .screens-ui .actions{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto}
+ .screens-ui .source-mode{grid-row:1;grid-column:1}
+ .screens-ui .actions #camera{grid-row:1;grid-column:2}
+}
+@media(max-width:550px){
+ .screens-ui .actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .screens-ui .actions .source-mode{grid-column:1/3}
+ .screens-ui .actions #camera{grid-column:3}
+ .screens-ui .actions button,.screens-ui .actions a{width:100%;min-height:38px}
+}
+</style>
+</head>
+<body class="screens-ui" data-hub>
+<main>
+<div class="top">
+<div class="brand"><a href="../" aria-label="Back to Lab">lab</a><h1>Aiming to Present</h1><span class="edition">V.28</span></div>
+<p id="guide">Move your pointer or enable camera tracking.</p>
+<span id="version" role="status">Latest releases</span>
+</div>
+<div class="switch">
+  <div id="workField"><span id="workLabel">Artwork</span>
+  <button type="button" id="pick" popovertarget="choices" aria-labelledby="workLabel picked" hidden><span id="picked"></span><svg width="15" height="10" aria-hidden="true" viewBox="0 0 16 10"><path d="m2 2 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
+  <div class="rail" id="choices" popover="auto" role="group" aria-label="Choose artwork">
+<button data-key="signal-drift" title="Disturb a grid of interlocking forms and pixel trails." type="button" style="--shade:#c3ef92"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M3 16H29M16 3V29M7 7L25 25M7 25L25 7" stroke="currentColor" stroke-linecap="round" stroke-width="4"/></svg>Signal Drift</button>
+<button data-key="ruffled" title="Brush a floating cluster of furry bodies." type="button" style="--shade:#c4abff"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><circle cx="11" cy="14" r="8"/><circle cx="23" cy="8" r="5"/><circle cx="22" cy="22" r="6"/></svg>Ruffled</button>
+<button data-key="pressure-field" title="Move through shapes that swell and collapse on their own." type="button" style="--shade:#62d6e6"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><rect x="3" y="8" width="14" height="20" rx="6" transform="rotate(-18 10 18)"/><rect x="19" y="3" width="10" height="19" rx="5" transform="rotate(18 24 12)"/></svg>Pressure Field</button>
+<button data-key="chain-reaction" title="Hold near a shape to inflate it and push its neighbours." type="button" style="--shade:#ff9d70"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M11 4Q16 0 21 4L22 10L28 11Q32 16 28 21L22 22L21 28Q16 32 11 28L10 22L4 21Q0 16 4 11L10 10Z" transform="rotate(23 16 16)"/></svg>Chain Reaction</button>
+<button data-key="unbound" title="Scatter and tumble stacks of books." type="button" style="--shade:#ecc372"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M2 5L14 9V29L2 25ZM17 9L29 5V25L17 29Z"/></svg>Unbound</button>
+<button data-key="tidal-bloom" title="Sweep through a field of curling coral." type="button" style="--shade:#f286b5"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M16 27V12M16 19Q6 19 6 11M16 23Q26 23 26 14M16 13Q20 12 20 5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5"/></svg>Tidal Bloom</button>
+<button data-key="against-the-grain" title="Bend a bed of fine tendrils with a gesture." type="button" style="--shade:#d7dade"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M4 26Q4 6 12 5M11 26Q11 9 19 6M18 26Q18 11 26 7M25 26Q25 16 30 13" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.4"/></svg>Against the Grain</button>
+</div>
+<select id="work" aria-labelledby="workLabel">
+    <option value="signal-drift" data-name="Signal Drift" data-version="v3-29">Signal Drift</option>
+    <option value="ruffled" data-name="Ruffled" data-version="v.57">Ruffled</option>
+    <option value="pressure-field" data-name="Pressure Field" data-version="v.43">Pressure Field</option>
+    <option value="chain-reaction" data-name="Chain Reaction" data-version="v.60">Chain Reaction</option>
+    <option value="unbound" data-name="Unbound" data-version="v.44">Unbound</option>
+    <option value="tidal-bloom" data-name="Tidal Bloom" data-version="v.18">Tidal Bloom</option>
+    <option value="against-the-grain" data-name="Against the Grain" data-version="v.17">Against the Grain</option>
+    </select></div>
+  <label id="materialField" hidden><span>Material</span><select id="material"></select></label>
+  <label id="lightField" hidden><span>Lighting</span><select id="sceneLight">
+    <option value="default">Original</option>
+    <option value="studio">Studio</option>
+    <option value="soft">Soft</option>
+    <option value="contrast">High contrast</option>
+    <option value="edge">Edge light</option>
+    <option value="low">Low key</option>
+  </select></label>
+  <label id="formatField" hidden><span>Display</span><select id="format">
+    <option value="3">3:1</option><option value="4">4:1</option><option value="fill">Fill display</option>
+  </select></label>
+  <label><span>Render quality</span><select id="quality">
+    <option value="low">Low</option>
+    <option value="default" selected>Default</option>
+    <option value="high">High</option>
+    <option value="super">Super High</option>
+  </select></label>
+  <div class="actions">
+    <button type="button" disabled id="pause">Pause</button>
+    <label class="source-mode" id="trackingField" hidden><span>Tracking mode</span><select id="trackingMode" disabled></select></label>
+    <button type="button" disabled id="camera" aria-label="Toggle camera tracking">Tracking</button>
+    <a id="standalone" aria-label="Open artwork in a new tab" href="../ruffled/" target="_blank" rel="noopener">Open</a>
+    <button type="button" id="present" disabled><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 5V1h4m4 0h4v4m0 4v4H9m-4 0H1V9"/></svg>Fullscreen</button>
+  </div>
+</div>
+<div id="mount">
+  <div id="loading" class="lal-loader" role="status" aria-label="Loading artwork" hidden>
+    <img src="https://lifeafterlogic.com/loader-logo-dark-v5.gif" width="76" height="76" alt="" decoding="sync" fetchpriority="high" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+    <span class="lal-loader-fallback" hidden>Loading artwork</span>
+  </div>
+</div>
+<noscript><p><a href="../signal-drift/">Signal Drift</a></p><p><a href="../ruffled/">Ruffled</a></p><p><a href="../pressure-field/">Pressure Field</a></p><p><a href="../chain-reaction/">Chain Reaction</a></p><p><a href="../unbound/">Unbound</a></p><p><a href="../tidal-bloom/">Tidal Bloom</a></p><p><a href="../against-the-grain/">Against the Grain</a></p></noscript>
+<section class="versions">
+<div class="eyebrow">Playable versions</div>
+<nav aria-label="Presentation versions">
+  <a class="version" href="versions/v.03/">V.03 — seven works</a>
+  <a class="version" href="versions/v.04/">V.04 — expanded collection</a>
+  <a class="version" href="versions/v.05/">V.05 — shared display formats</a>
+  <a class="version" href="versions/v.06/">V.06 — responsive rendering</a>
+  <a class="version" href="versions/v.07/">V.07 — aligned controls &amp; lighting</a>
+  <a class="version" href="versions/v.08/">V.08 — shared presence tracking</a>
+  <a class="version" href="versions/v.09/">V.09 — crowd tracking</a>
+  <a class="version" href="versions/v.10/">V.10 — localised crowd fields</a>
+  <a class="version" href="versions/v.11/">V.11 — live artwork version</a>
+  <a class="version" href="versions/v.12/">V.12 — shared Rheon materials</a>
+  <a class="version" href="versions/v.13/">V.13 — presentation controls</a>
+  <a class="version" href="versions/v.14/">V.14 — seven new titles</a>
+  <a class="version" href="versions/v.15/">V.15 — lighting &amp; render quality</a> <a class="version" href="versions/v.16/">V.16 — Tracking beside camera controls</a> <a class="version" href="versions/v.17/">V.17 — Smooth pressure and recovery</a> <a class="version" href="versions/v.18/">V.18 — Rheon material controls and pressure redistribution</a> <a class="version" href="versions/v.19/">V.19 — Softer Super Squishy jelly and ten Rheon materials.</a> <a class="version" href="versions/v.20/">V.20 — Local impact bending, differential drag and compression-driven folds.</a> <a class="version" href="versions/v.21/">V.21 — Steadier simulation timing, tighter surface contact and sharper rendering.</a> <a class="version" href="versions/v.22/">V.22 — Curved contact surfaces and local damping during inflation.</a> <a class="version" href="versions/v.23/">V.23 — Continuous pressure transfer, steadier hand tracking and smoother contact motion.</a> <a class="version" href="versions/v.24/">V.24 — Deeper gel compression, softer wall contact and smoother pressure recovery.</a> <a class="version" href="versions/v.25/">V.25 — Softer gel deformation and contact-aware surface clearance.</a> <a class="version" href="versions/v.26/">V.26 — Steadier contact, improved surface separation and consistent step timing.</a> <a class="version" href="versions/v.27/">V.27 — Super Squishy yields further during a push and rebounds on release.</a> <a class="version" aria-current="page" href="versions/v.28/">V.28 — Smoother inflated surfaces, softer rebounds and steadier clusters. · Selected</a>
+</nav>
+<p>Choose a tracking mode before starting the camera. Stop tracking to switch modes.</p><p>V.15 shares lighting and render quality across seven works. Default uses each artwork’s original settings. Super High increases detail at a higher GPU cost. The main page follows new releases. This archive keeps a fixed selection. Ruffled, Chain Reaction and Pressure Field require WebGPU.</p>
+</section>
+</main>
+<script type="module">
+import {materials, populateMaterials} from './rheon-materials-0.28.js?v=1';
+
+import {prepareFrame, attachRuntime, setQuality, connectLighting, canonicalWork} from './presentation-runtime-0.3.js';
+const archived = Boolean(document.querySelector('base'));
+const byId = id => document.getElementById(id);
+const work = byId('work'), material = byId('material'), format = byId('format');
+const mount = byId('mount'), loading = byId('loading'), present = byId('present');
+const standalone = byId('standalone');
+const works = new Map(Array.from(work.options, option => [option.value, option]));
+const isRheon = key => ['ruffled','chain-reaction','pressure-field'].includes(key);
+const quality = byId('quality'), pause = byId('pause'), camera = byId('camera');
+const buttons = document.querySelectorAll('[data-key]');
+const pick=byId('pick'), choices=byId('choices');
+if (typeof choices.showPopover==='function') {
+  pick.hidden=false;
+  work.hidden=true;
+  const place=()=>{
+    const rect=pick.getBoundingClientRect();
+    const below=innerHeight-rect.bottom;
+    const up=below<265 && rect.top>below;
+    choices.style.left=Math.max(12,Math.min(rect.left,innerWidth-332))+'px';
+    choices.style.maxHeight=Math.max(80,(up?rect.top:below)-18)+'px';
+    choices.style.top=up?'auto':rect.bottom+6+'px';
+    choices.style.bottom=up?innerHeight-rect.top+6+'px':'auto';
+  };
+  choices.addEventListener('beforetoggle',e=>{if(e.newState==='open')place()});
+  choices.addEventListener('toggle',e=>{
+    if(e.newState==='open') choices.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+  });
+  addEventListener('resize',place);
+  addEventListener('scroll',()=>{if(choices.matches(':popover-open'))place()},{passive:true});
+  choices.addEventListener('keydown',e=>{
+    const i=Array.from(buttons).indexOf(document.activeElement);
+    const next={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:buttons.length-1}[e.key];
+    if(next!==undefined){e.preventDefault();buttons[(next+buttons.length)%buttons.length].focus()}
+  });
+}
+const trackingMode = byId('trackingMode'), trackingField = byId('trackingField');
+let dispose, controlObserver, selectLight, lighting = 'default';
+populateMaterials(material);
+material.querySelector('option[value="custom"]').disabled = true;
+let frame, active, observer, ready = false, preset = material.value;
+
+function resizeFrame() {
+  if (!frame || document.fullscreenElement || mount.classList.contains('expanded')) return;
+  const top = frame.getBoundingClientRect().top + window.scrollY;
+  frame.style.height = Math.max(360, window.innerHeight - top - 8) + 'px';
+}
+window.addEventListener('resize', resizeFrame);
+new ResizeObserver(resizeFrame).observe(document.querySelector('.switch'));
+
+function target(key) {
+  const version = archived && works.get(key).dataset.version;
+  const url = new URL('../' + key + '/' + (version ? 'versions/' + version + '/' : ''), document.baseURI);
+  if (isRheon(key)) url.searchParams.set('material', preset);
+  return url;
+}
+function syncURL(push = false) {
+  const url = new URL(location.href);
+  url.searchParams.set('work', active);
+  url.searchParams.set('material', preset);
+  url.searchParams.set('format', format.value);
+  url.searchParams.set('quality', quality.value);
+  url.searchParams.set('lighting', lighting);
+  standalone.href = target(active);
+  history[push ? 'pushState' : 'replaceState'](null, '', url);
+}
+
+// Apply native controls so the current mesh, velocity and camera stay alive.
+function applyChoices() {
+  if (!ready) return;
+  const doc = frame.contentDocument;
+  const select = doc.getElementById('jellyPreset');
+  if (select && material.value !== 'custom' && select.value !== preset) {
+    select.value = preset;
+    select.dispatchEvent(new Event('change', {bubbles:true}));
+  }
+  const mode = format.value;
+  const native = doc.getElementById('screenFormat');
+  if (native && native.value !== mode) {
+    native.value = mode;
+    native.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  const control = doc.querySelector('#stage button[data-screen-format="'+mode+'"], #stage button[data-format="'+mode+'"]');
+  if (control && control.getAttribute('aria-pressed') !== 'true') control.click();
+}
+function fromArtwork() {
+  const value = frame.contentDocument?.getElementById('jellyPreset')?.value;
+  if (!value || value === material.value) return;
+  // Custom slider edits belong to their artwork. Only named presets travel.
+  if (value === 'custom') material.value = value;
+  if (Object.hasOwn(materials, value)) {
+    material.value = preset = value;
+    syncURL();
+  }
+}
+
+function openWork(key) {
+  if (!works.has(key)) key = 'ruffled';
+  if (active === key) { applyChoices(); return; }
+  const option = works.get(key);
+  const shared = isRheon(key);
+  selectLight = null;
+  if (active && active !== key && lighting.startsWith('native-')) lighting = 'default';
+  byId('lightField').hidden = true;
+  byId('sceneLight').onchange = null;
+  active = work.value = key;
+  const current=Array.from(buttons).find(b=>b.dataset.key===key);
+  pick.style.setProperty('--shade',current?.style.getPropertyValue('--shade')||'#c5ef90');
+  byId('picked').replaceChildren(...Array.from(current?.childNodes||[],n=>n.cloneNode(true)));
+  if(!current)byId('picked').textContent=option.textContent;
+  standalone.setAttribute('aria-label', 'Open ' + option.dataset.name + ' in a new tab');
+  standalone.title = 'Open ' + option.dataset.name;
+  material.value = preset;
+  buttons.forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.key === key)));
+  byId('version').textContent = 'Loading…';
+  byId('materialField').hidden = !shared;
+  byId('formatField').hidden = false;
+  pause.disabled = camera.disabled = true;
+  controlObserver?.disconnect();
+  trackingField.hidden = trackingMode.disabled = true;
+  trackingMode.onchange = null;
+  dispose?.();
+  standalone.href = target(key);
+  ready = false;
+  present.disabled = true;
+  observer?.disconnect();
+  frame?.remove();
+  mount.classList.remove('expanded');
+  loading.hidden = false;
+  const child = document.createElement('iframe');
+  prepareFrame(child);
+  frame = child;
+  child.className = 'frame';
+  child.title = option.textContent + ' — interactive artwork';
+  child.allow = 'camera; fullscreen; autoplay';
+  child.allowFullscreen = true;
+  child.addEventListener('load', () => {
+    if (child !== frame) return;
+    loading.hidden = true;
+    const doc = child.contentDocument;
+    if (!doc?.body) { byId("version").textContent = "Artwork unavailable"; return; }
+    const stage = doc.getElementById('stage');
+    if (!stage) { byId("version").textContent = "Artwork unavailable"; return; }
+    const full = doc.getElementById('full');
+    dispose = attachRuntime(child);
+    selectLight = connectLighting(child, byId('sceneLight'), value => {
+      lighting = value;
+      syncURL();
+    });
+    selectLight?.(lighting);
+    byId('lightField').hidden = !selectLight;
+    const version = (archived && option.dataset.version) || doc.querySelector('.versions [aria-current="page"]')?.textContent.match(/v[0-9.-]+/i)?.[0];
+    byId('version').textContent = (archived ? 'Archive' : 'Latest') + (version ? ' / ' + version.toUpperCase() : '');
+    child.title = option.dataset.name + ' — interactive artwork';
+    const nativePause = doc.getElementById('pause'), nativeCam = doc.getElementById('cam');
+    const nativeMode = doc.getElementById('lal-tracking-mode');
+    if (nativeMode) {
+      trackingMode.replaceChildren(...Array.from(nativeMode.options, o => new Option(o.text, o.value)));
+      trackingField.hidden = false;
+      trackingMode.onchange = () => {
+        if (nativeMode.disabled || frame !== child) return;
+        nativeMode.value = trackingMode.value;
+        nativeMode.dispatchEvent(new child.contentWindow.Event('change',{bubbles:true}));
+      };
+      nativeMode.addEventListener('change', () => {
+        if (frame === child) trackingMode.value = nativeMode.value;
+      });
+    }
+    const sync = () => {
+      if (frame !== child) return;
+      if (nativeMode) {
+        trackingMode.value = nativeMode.value;
+        trackingMode.disabled = nativeMode.disabled || !nativeCam || nativeCam.disabled;
+        trackingMode.title = nativeMode.disabled ? 'Stop tracking to change mode' : '';
+      }
+      pause.hidden = !nativePause;
+      pause.disabled = !nativePause || nativePause.disabled;
+      pause.textContent = nativePause?.textContent || 'Pause';
+      camera.hidden = !nativeCam;
+      camera.disabled = !nativeCam || nativeCam.disabled;
+      camera.textContent = nativeCam?.textContent.replace('Enable tracking','Start').replace('Disable tracking','Stop tracking') || 'Tracking';
+      camera.setAttribute('aria-pressed', String(/stop|disable/i.test(camera.textContent)));
+    };
+    controlObserver = new MutationObserver(sync);
+    for (const node of [nativePause,nativeCam,nativeMode]) if (node) controlObserver.observe(node,{childList:true,attributes:true,characterData:true,subtree:true});
+    sync();
+    const style = doc.createElement('style');
+    style.textContent = `
+      body>header,main>h1,main>.eyebrow{display:none!important}
+      body{min-height:0!important}
+      body>main{margin:0 auto!important;padding:0!important;max-width:none!important}
+      #stage:fullscreen :is(.overlay,.display-tools,.screen-format,#exit,#full){display:none!important}
+      #stage:not(.expanded) #full{display:none!important}
+      #stage .screen-format,#stage .display-tools,#pause,#cam,label:has(#screenFormat){display:none!important}
+      body.screens-ui{--ui-bg:#111214;--ui-control:#202226;--ui-accent:#c5ef90;--ui-border:#3c3e44;--ui-muted:#b6b7bc;background:#111214;color:#eee;font:14px Arial,Helvetica,sans-serif}
+      .screens-ui :is(button,select,input[type=number]){border-radius:6px;min-height:44px;font-size:13px}
+      .screens-ui input:is([type=range],[type=checkbox]){accent-color:#c5ef90}
+      .screens-ui :focus-visible{outline:2px solid #c5ef90;outline-offset:2px}
+      .screens-ui .control-group{padding-block:16px;border-bottom:1px solid #33353a}
+      .screens-ui .control-group h2{color:#c5ef90;font:500 11px Arial,Helvetica,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+      .screens-ui .control-grid{column-gap:18px;row-gap:14px}
+      .screens-ui .control-grid label{font-size:13px}
+      .screens-ui .control-grid output{font-variant-numeric:tabular-nums;color:#b6b7bc}
+      #stage{isolation:isolate}
+    `;
+    doc.head.append(style);
+    // Earlier artwork versions are standalone pages, outside this fixed set.
+    for (const a of doc.querySelectorAll('.versions a')) {
+      a.target = '_blank';
+      a.rel = 'noopener';
+    }
+    const expanded = () => {
+      mount.classList.toggle('expanded', stage.classList.contains('expanded'));
+      resizeFrame();
+    };
+    observer = new MutationObserver(expanded);
+    observer.observe(stage, {attributes:true,attributeFilter:['class']});
+    doc.addEventListener('fullscreenchange', () => requestAnimationFrame(resizeFrame));
+    if (shared) {
+      doc.addEventListener('input', fromArtwork);
+      doc.addEventListener('change', fromArtwork);
+    }
+    ready = true;
+    setQuality(child,quality.value);
+    present.disabled = !full;
+    resizeFrame();
+    applyChoices();
+  });
+  const destination = target(key);
+  destination.searchParams.set('tracking','2.1');
+  child.src = destination;
+  mount.append(child);
+  resizeFrame();
+}
+function restore() {
+  const params = new URL(location.href).searchParams;
+  populateMaterials(material);
+  material.querySelector('option[value="custom"]').disabled = true;
+  preset = material.value;
+  format.value = ['3','4','fill'].includes(params.get('format')) ? params.get('format') : '3';
+  const requestedQuality = params.get('quality');
+  quality.value = ['low','high','super'].includes(requestedQuality) ? requestedQuality
+    : requestedQuality === 'responsive' ? 'low' : requestedQuality === 'detail' ? 'high' : 'default';
+  const requested = params.get('work');
+  openWork(canonicalWork(requested));
+  lighting = params.get('lighting') || 'default';
+  selectLight?.(lighting);
+  if (requested && active !== requested) syncURL();
+  if (ready) setQuality(frame,quality.value);
+  standalone.href = target(active);
+}
+for (const button of buttons) button.onclick = () => {
+  choices.hidePopover?.();
+  pick.focus({preventScroll:true});
+  if (button.dataset.key === active) return;
+  openWork(button.dataset.key); syncURL(true);
+};
+pause.onclick = () => frame.contentDocument?.getElementById('pause')?.click();
+camera.onclick = () => frame.contentDocument?.getElementById('cam')?.click();
+quality.onchange = () => { syncURL(); if(ready) setQuality(frame,quality.value); };
+work.onchange = () => { openWork(work.value); syncURL(true); };
+material.onchange = () => { preset = material.value; syncURL(); applyChoices(); };
+format.onchange = () => { syncURL(); applyChoices(); };
+present.onclick = () => frame.contentDocument?.getElementById('full')?.click();
+window.addEventListener('popstate', restore);
+restore();
+</script>
+</body></html>
