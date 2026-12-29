@@ -13,12 +13,12 @@
 <details><summary>Film credits</summary>
 <p>01 &nbsp; <a href="https://commons.wikimedia.org/wiki/File:Shibuya_Crossing,_Tokyo,_Japan_(video).webm">Shibuya Crossing, Tokyo, Japan</a> by Basile Morin. Isolated stride, cropped streetscape and animated collage by lifeafterlogic. Original and adaptation under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
 <p>02 &nbsp; <a href="https://www.loc.gov/item/00694380/">Skating on Lake, Central Park</a>. Library of Congress, Motion Picture, Broadcasting and Recorded Sound Division. Recut from the Lab's silent reel.</p></details>
-<footer><a id="version" aria-current="page">v.01</a>Two silent loops. The runner repeats a single stride. The rink resets after twelve seconds.</footer>
+<footer><a id="version" aria-current="page">v.01</a><a href="../v.02/index.html" style="background:transparent;color:white">v.02</a> Two silent loops. The runner repeats a single stride. The rink resets after twelve seconds.</footer>
 <video muted playsinline preload="none"></video>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),ctx=c.getContext('2d'),v=$('video'),bar=$('#bar'),msg=$('#msg')
 const base=location.pathname.includes('/versions/')?'../../':'./',assets=base+'versions/v.01/'
-$('#home').href=base+'../';$('#version').href=assets
+$('#home').href=base+'../';$('#version').href=assets+'index.html'
 const [stride,road,city]=['stride','road','city'].map(name=>{let im=new Image;im.src=assets+name+'.webp';return im})
 const layer=document.createElement('canvas');layer.width=1080;layer.height=1500
 const g=layer.getContext('2d'),clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
