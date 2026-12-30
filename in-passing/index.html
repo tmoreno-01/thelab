@@ -1,54 +1,122 @@
 <!doctype html>
-<html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>In Passing · LifeAfterLogic Lab</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;width:min(94%,1500px);font:14px Arial,sans-serif;color:#eee;background:#101010}
-header,footer,nav,button{display:flex;align-items:center;gap:12px}
-header,footer{justify-content:space-between;padding:16px 0}h1{margin:0;font-size:23px;letter-spacing:-1px}header>*{flex:1}header span{text-align:right;color:#aaa;font-size:12px}h1{text-align:center;white-space:nowrap}
-a,button{color:inherit;text-decoration:none;font:inherit}video{display:block;width:100%;height:calc(100svh - 225px);min-height:260px;background:#000;object-fit:contain}
-nav{margin:12px 0}button{cursor:pointer;background:#191919;border:1px solid transparent;color:#aaa;flex:1;padding:0;text-align:left;min-width:0}button:hover{color:white;background:#252525}button[aria-pressed=true]{border-color:#eee;color:white}img{width:32%;height:72px;object-fit:contain;background:black}small{display:block;color:#999;font-size:10px;letter-spacing:.12em;margin-bottom:5px}footer{border-top:1px solid #333;font-size:13px}footer a{border:1px solid #555;border-radius:25px;padding:8px 14px}footer a[aria-current]{background:white;color:black}details{margin-right:auto;color:#bbb;line-height:1.6}summary{cursor:pointer}details a{border:0;padding:0;text-decoration:underline}
-@media(max-width:690px){nav{gap:6px}button{display:block;text-align:center;font-size:12px;padding-bottom:9px}img{width:100%;height:60px;margin-bottom:6px}small{display:none}video{height:calc(100svh - 240px)}header span{font-size:10px}footer{gap:6px;flex-wrap:wrap}details[open]{width:100%}}
+*{box-sizing:border-box}
+body{background:black;color:#eee;margin:auto;font:14px Arial,sans-serif;width:min(94%,1560px)}
+header,footer,nav,button,.transport{display:flex;align-items:center}
+header,footer{justify-content:space-between;height:60px}
+header>*{flex:1}h1{font-size:22px;letter-spacing:-1px;margin:0;text-align:center;white-space:nowrap}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button,summary,input{cursor:pointer}button{padding:0;border:0;background:none;justify-content:center}
+button:hover,a:hover,summary:hover{color:white;text-decoration:underline;text-underline-offset:4px}
+#sound{margin-left:auto;border:1px solid #666;border-radius:24px;padding:9px 15px;gap:8px;font-size:13px}
+#sound:before{content:'';height:7px;width:7px;border:1px solid;border-radius:50%}
+#sound[aria-pressed=true]:before{background:white}
+video{width:100%;height:calc(100svh - 230px);min-height:290px;object-fit:contain;display:block;cursor:pointer}
+.transport{gap:15px;height:42px;margin:auto;width:min(100%,630px)}
+.transport button{height:40px;width:34px}
+svg{width:17px;height:17px;fill:currentColor}
+input{flex:1;min-width:0;accent-color:white;height:3px}
+output{font:11px monospace;color:#bbb}
+nav{margin:4px auto 10px;max-width:700px;gap:16px}
+nav button{gap:10px;flex:1;min-width:0;height:54px;border-top:1px solid #333;color:#999;text-align:left}
+nav button[aria-pressed=true]{border-color:white;color:white}
+img{height:46px;width:54px;object-fit:cover}
+small{font:10px monospace;color:#999}
+footer{border-top:1px solid #272727;gap:8px;font-size:13px}
+footer a{border:1px solid #555;padding:9px 15px;border-radius:20px}
+footer a[aria-current]{background:white;color:black}
+summary{color:#aaa;padding:10px 0}
+details{margin-right:auto}dialog{color:#ccc;background:#101010;max-width:min(92%,550px);border:1px solid #444;line-height:1.55;padding:22px}
+dialog::backdrop{background:#000c}dialog a{text-decoration:underline}dialog button{margin-left:auto;padding:6px}
+@media(max-width:650px){
+h1{font-size:19px}#sound{font-size:12px;padding:8px 10px}
+nav{gap:7px}nav button{display:block;text-align:center;font-size:13px;height:74px}
+nav img{display:block;margin:0 auto 2px}small{display:none}
+footer{gap:5px;font-size:12px}footer a{padding:9px 10px}
+video{height:calc(100svh - 250px);object-fit:contain}
+}
 </style>
-<header><a id="lab">← Lab</a><h1>In Passing</h1><span>V.03</span></header>
-<video controls loop autoplay muted playsinline></video>
-<nav aria-label="Choose a film"></nav>
-<footer><details><summary>Film credits</summary>Compositing and edits by LifeAfterLogic.
-<br>01　Public Figure · <a href="https://commons.wikimedia.org/wiki/File:Rotterdam_Centraal_-_Moments_Contained_by_Thomas_J_Price_-_timelapse.webm">Rotterdam / station square</a> by Sandra Fauconnier · <a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a> and <a href="https://commons.wikimedia.org/wiki/File:Timelapse_de_la_Plaza_del_Teatro,_Quito.webm">Quito / Plaza del Teatro</a> by Martín Vasco · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>. Adaptation under CC BY-SA 4.0. Sculpture · Moments Contained by Thomas J Price.
-<br>02　In Step · <a href="https://commons.wikimedia.org/wiki/File:2013-01-20_neige,_Paris_07.ogv">Paris / snow study 07</a> by Coyau · <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>. Adaptation under CC BY-SA 3.0.
-<br>03　The Line · <a href="https://commons.wikimedia.org/wiki/File:Pedestrian_area_%E2%80%93_during_delivery_time.webm">Ljubljana / Old Square</a> by Sounds of Changes · <a href="https://creativecommons.org/licenses/by/3.0">CC BY 3.0</a>.
-<br>v.01 · Two film loops.　v.02 · Three street studies.
-</details><a id="one">v.01</a><a id="two">v.02</a><a id="three" aria-current="page">v.03</a></footer>
+<header><a id="lab">← Lab</a><h1>In Passing</h1><div><button id="sound" aria-pressed="false">Sound on</button></div></header>
+<main>
+<video muted playsinline autoplay loop></video>
+<div class="transport">
+<button id="toggle" aria-label="Pause"><svg viewBox="0 0 20 20"><path d="M4 2h4v16H4zm8 0h4v16h-4z"/></svg></button>
+<input type="range" min="0" max="1000" value="0" aria-label="Seek">
+<output>0:00</output>
+<button aria-label="Full screen" id="full"><svg viewBox="0 0 20 20"><path d="M1 1h7v2H3v5H1zm18 0v7h-2V3h-5V1zM1 19v-7h2v5h5v2zm18 0h-7v-2h5v-5h2z"/></svg></button>
+</div>
+<nav aria-label="Films"></nav>
+</main>
+<dialog><form method="dialog"><button>Close ×</button></form>
+<h2>In Passing　v.05</h2>
+<p>LifeAfterLogic · Compositing, editing and sound design</p>
+<p>No. 47 · <a href="https://commons.wikimedia.org/wiki/File:Video_Codec_Test_pedestrian_area_1080p25.y4m.webm">Video Codec Test pedestrian area 1080p25</a> by Taurus Media Technik · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></p><p>Crust · <a href="https://commons.wikimedia.org/wiki/File:Seagull_and_pigeons_eating_bread.webm">Seagull and pigeons eating bread</a> by Atomicdragon136 · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></p><p>Right of Way · <a href="https://commons.wikimedia.org/wiki/File:Traffic_on_a_cobbled_street_-_soundscape.webm">Traffic on a cobbled street - soundscape</a> by Sounds of Changes · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></p>
+<p>Sound adapted from field recordings by Atomicdragon136 and Sounds of Changes under CC BY 3.0.</p>
+<p>Use 1–3 or the left and right arrows to change films.</p>
+<p>v.01　Two silent loops<br>v.02　Three street studies<br>v.03　Public Figure, In Step and The Line</p>
+</dialog>
+<footer><button id="credits" style="margin-right:auto">Credits</button></footer>
 <script>
-const root=location.pathname.includes('/versions/')?'../../':'./',dir=root+'versions/v.03/'
-document.querySelector('#lab').href=root+'../'
-document.querySelector('#one').href=root+'versions/v.01/index.html'
-document.querySelector('#two').href=root+'versions/v.02/index.html'
-document.querySelector('#three').href=dir+'index.html'
-const names=['Public Figure','In Step','The Line'],nav=document.querySelector('nav'),film=document.querySelector('video')
-let current=0
+const root=location.pathname.includes('/versions/')?'../../':'./'
+const dir=root+'versions/v.05/'
+const $=s=>document.querySelector(s)
+$('#lab').href=root+'../'
+$('#credits').onclick=()=>$('dialog').showModal()
+for (const v of ['01','02','03','05']){
+ const a=document.createElement('a')
+ a.textContent='v.'+v
+ a.href=root+'versions/v.'+v+'/index.html'
+ if(v==='05')a.setAttribute('aria-current','page')
+ $('footer').append(a)
+}
+const film=$('video'),nav=$('nav'),sound=$('#sound'),seek=$('input')
+const names=['No. 47','Crust','Right of Way']
+let current=0,first=true
+function play(){film.play().catch(()=>{if(film.paused)state()})}
+function state(){
+ $('#toggle path').setAttribute('d',film.paused?'M4 2L18 10L4 18Z':'M4 2h4v16H4zm8 0h4v16h-4z')
+ $('#toggle').setAttribute('aria-label',film.paused?'Play':'Pause')
+}
+film.onplay=film.onpause=state
+$('#toggle').onclick=film.onclick=()=>{if(!film.controls)film.paused?play():film.pause()}
+film.ontimeupdate=()=>{
+ seek.value=1000*film.currentTime/(film.duration||1)
+ $('output').value='0:'+String(Math.floor(film.currentTime)).padStart(2,'0')
+}
+seek.oninput=()=>{if(film.duration)film.currentTime=film.duration*seek.value/1000}
+$('#full').onclick=()=>film.requestFullscreen?film.requestFullscreen():film.webkitEnterFullscreen()
+document.addEventListener('fullscreenchange',()=>{film.controls=document.fullscreenElement===film})
+sound.onclick=()=>{
+ film.muted=!film.muted
+ if(first){film.currentTime=0;first=false}
+ if(!film.muted)play()
+ sound.textContent=film.muted?'Sound on':'Mute'
+ sound.setAttribute('aria-pressed',!film.muted)
+}
 function show(i){
  current=(i+3)%3
  Array.from(nav.children).forEach((b,j)=>b.setAttribute('aria-pressed',j===current))
- film.src=dir+current+'.mp4'
  film.poster=dir+current+'.webp'
+ film.src=dir+current+'.mp4'
  film.setAttribute('aria-label',names[current])
- film.play().catch(()=>{})
+ play()
 }
 names.forEach((name,i)=>{
- let b=document.createElement('button')
- b.innerHTML='<img alt="" src="'+dir+i+'.webp"><span><small>0'+(i+1)+'</small>'+name+'</span>'
- b.setAttribute("aria-keyshortcuts",i+1)
+ const b=document.createElement('button')
+ b.innerHTML='<img alt="" src="'+dir+i+'.webp"><small>0'+(i+1)+'</small>'+name
  b.onclick=()=>show(i)
  nav.append(b)
 })
 document.addEventListener('keydown',e=>{
- if(e.altKey||e.metaKey||e.ctrlKey)return
- if(['1','2','3'].includes(e.key)){show(Number(e.key)-1);return}
- if(e.target===film)return
- if(['ArrowLeft','ArrowRight'].includes(e.key)){
+ if(e.altKey||e.ctrlKey||e.metaKey||$('dialog').open)return
+ if(['1','2','3'].includes(e.key))show(Number(e.key)-1)
+ if(e.target!==seek && ['ArrowLeft','ArrowRight'].includes(e.key)){
  e.preventDefault()
  show(current+(e.key==='ArrowRight'?1:-1))
- nav.children[current].focus({preventScroll:true})
  }
 })
 show(0)
