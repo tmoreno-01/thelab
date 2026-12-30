@@ -34,7 +34,7 @@ h1{font-size:19px}#sound{font-size:12px;padding:8px 10px}
 footer{gap:5px;font-size:12px}footer a{padding:9px 7px}
 video{height:calc(100svh - 208px);object-fit:contain}
 }
-</style>
+@media(max-width:480px){footer{gap:3px;font-size:11px}footer a{padding:9px 5px}}</style>
 <header><a id="lab">← Lab</a><h1>In Passing</h1><div><button id="sound" aria-pressed="false">Sound on</button></div></header>
 <main>
 <video muted playsinline autoplay loop></video>
@@ -61,7 +61,7 @@ const dir=root+'versions/v.06/'
 const $=s=>document.querySelector(s)
 $('#lab').href=root+'../'
 $('#credits').onclick=()=>$('dialog').showModal()
-for (const v of ['01','02','03','05','06']){
+for (const v of ['01','02','03','05','06','07']){
  const a=document.createElement('a')
  a.textContent='v.'+v
  a.href=root+'versions/v.'+v+'/index.html'
