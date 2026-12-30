@@ -36,7 +36,7 @@ dialog::backdrop{background:#000c}dialog a{text-decoration:underline}dialog butt
 h1{font-size:19px}#sound{font-size:12px;padding:8px 10px}
 nav{gap:7px}nav button{display:block;text-align:center;font-size:13px;height:74px}
 nav img{display:block;margin:0 auto 2px}small{display:none}
-footer{gap:5px;font-size:12px}footer a{padding:9px 10px}
+footer{gap:5px;font-size:12px}footer a{padding:9px 7px}
 video{height:calc(100svh - 250px);object-fit:contain}
 }
 </style>
@@ -66,7 +66,7 @@ const dir=root+'versions/v.05/'
 const $=s=>document.querySelector(s)
 $('#lab').href=root+'../'
 $('#credits').onclick=()=>$('dialog').showModal()
-for (const v of ['01','02','03','05']){
+for (const v of ['01','02','03','05','06']){
  const a=document.createElement('a')
  a.textContent='v.'+v
  a.href=root+'versions/v.'+v+'/index.html'
