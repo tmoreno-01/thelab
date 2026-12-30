@@ -34,7 +34,7 @@ h1{font-size:19px}#sound{font-size:12px;padding:8px 10px}
 footer{gap:5px;font-size:12px}footer a{padding:9px 7px}
 video{height:calc(100svh - 208px);object-fit:contain}
 }
-</style>
+@media(max-width:480px){footer{gap:3px;font-size:11px}footer a{padding:9px 5px}}</style>
 <header><a id="lab">← Lab</a><h1>In Passing</h1><div><button id="sound" aria-pressed="false">Sound on</button></div></header>
 <main>
 <video muted playsinline autoplay loop></video>
@@ -44,28 +44,28 @@ video{height:calc(100svh - 208px);object-fit:contain}
 <output>0:00</output>
 <button aria-label="Full screen" id="full"><svg viewBox="0 0 20 20"><path d="M1 1h7v2H3v5H1zm18 0v7h-2V3h-5V1zM1 19v-7h2v5h5v2zm18 0h-7v-2h5v-5h2z"/></svg></button>
 </div>
-<div class="title">Return <small>V.06</small></div>
+<div class="title">Afterlight <small>V.07</small></div>
 </main>
 <dialog><form method="dialog"><button>Close ×</button></form>
-<h2>In Passing · Return</h2>
-<p>LifeAfterLogic · 2026 · 12 seconds</p>
-<p>A player serves to their own shadow.</p>
-<p>Footage adapted from <a href="https://mixkit.co/free-stock-video/tennis-serve-aerial-view-879/">Tennis serve, aerial view</a> under the <a href="https://mixkit.co/license/#videoFree">Mixkit Stock Video Free License</a>.</p>
+<h2>In Passing · Afterlight</h2>
+<p>LifeAfterLogic · 2026 · 18 seconds</p>
+<p>A paddleboarder leaves the last of the light.</p>
+<p>Footage adapted from <a href="https://mixkit.co/free-stock-video/calm-sea-with-paddleboarder-2079/">Calm sea with paddleboarder</a> under the <a href="https://mixkit.co/license/#videoFree">Mixkit Stock Video Free License</a>.</p>
 <p>Compositing, animation and sound design by LifeAfterLogic.</p>
-<p>v.01　Two silent loops<br>v.02　Three street studies<br>v.03　Public Figure, In Step and The Line<br>v.05　No. 47, Crust and Right of Way</p>
+<p>v.01　Two silent loops<br>v.02　Three street studies<br>v.03　Public Figure, In Step and The Line<br>v.05　No. 47, Crust and Right of Way<br>v.06　Return</p>
 </dialog>
 <footer><button id="credits" style="margin-right:auto">Credits</button></footer>
 <script>
 const root=location.pathname.includes('/versions/')?'../../':'./'
-const dir=root+'versions/v.06/'
+const dir=root+'versions/v.07/'
 const $=s=>document.querySelector(s)
 $('#lab').href=root+'../'
 $('#credits').onclick=()=>$('dialog').showModal()
-for (const v of ['01','02','03','05','06']){
+for (const v of ['01','02','03','05','06','07']){
  const a=document.createElement('a')
  a.textContent='v.'+v
  a.href=root+'versions/v.'+v+'/index.html'
- if(v==='06')a.setAttribute('aria-current','page')
+ if(v==='07')a.setAttribute('aria-current','page')
  $('footer').append(a)
 }
 const film=$('video'),sound=$('#sound'),seek=$('input')
@@ -92,9 +92,9 @@ sound.onclick=()=>{
  sound.textContent=film.muted?'Sound on':'Mute'
  sound.setAttribute('aria-pressed',!film.muted)
 }
-film.poster=dir+'return.webp'
-film.src=dir+'return.mp4'
-film.setAttribute('aria-label','Return')
+film.poster=dir+'afterlight.webp'
+film.src=dir+'afterlight.mp4'
+film.setAttribute('aria-label','Afterlight')
 document.addEventListener('keydown',e=>{
  if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('#toggle').click()}
 })
