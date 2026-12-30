@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>In Passing · LifeAfterLogic Lab</title>
+<style>
+*{box-sizing:border-box}
+body{background:black;color:#eee;margin:auto;font:14px Arial,sans-serif;width:min(94%,1560px)}
+header,footer,nav,button,.transport{display:flex;align-items:center}
+header,footer{justify-content:space-between;height:60px}
+header>*{flex:1}h1{font-size:22px;letter-spacing:-1px;margin:0;text-align:center;white-space:nowrap}
+a,button{font:inherit;color:inherit;text-decoration:none}
+button,summary,input{cursor:pointer}button{padding:0;border:0;background:none;justify-content:center}
+button:hover,a:hover,summary:hover{color:white;text-decoration:underline;text-underline-offset:4px}
+#sound{margin-left:auto;border:1px solid #666;border-radius:24px;padding:9px 15px;gap:8px;font-size:13px}
+#sound:before{content:'';height:7px;width:7px;border:1px solid;border-radius:50%}
+#sound[aria-pressed=true]:before{background:white}
+video{width:100%;height:calc(100svh - 208px);min-height:290px;object-fit:contain;display:block;cursor:pointer}
+.transport{gap:15px;height:42px;margin:auto;width:min(100%,630px)}
+.transport button{height:40px;width:34px}
+svg{width:17px;height:17px;fill:currentColor}
+input{flex:1;min-width:0;accent-color:white;height:3px}
+output{font:11px monospace;color:#bbb}
+.title{display:flex;align-items:center;justify-content:center;gap:14px;font-size:15px;height:42px}
+small{font:11px monospace;letter-spacing:.08em;color:#aaa}
+footer{border-top:1px solid #272727;gap:8px;font-size:13px}
+footer a{border:1px solid #555;padding:9px 15px;border-radius:20px}
+footer a[aria-current]{background:white;color:black}
+summary{color:#aaa;padding:10px 0}
+details{margin-right:auto}dialog{color:#ccc;background:#101010;max-width:min(92%,550px);border:1px solid #444;line-height:1.55;padding:22px}
+dialog::backdrop{background:#000c}dialog a{text-decoration:underline}dialog button{margin-left:auto;padding:6px}
+@media(max-width:650px){
+h1{font-size:19px}#sound{font-size:12px;padding:8px 10px}
+footer{gap:5px;font-size:12px}footer a{padding:9px 7px}
+video{height:calc(100svh - 208px);object-fit:contain}
+}
+</style>
+<header><a id="lab">← Lab</a><h1>In Passing</h1><div><button id="sound" aria-pressed="false">Sound on</button></div></header>
+<main>
+<video muted playsinline autoplay loop></video>
+<div class="transport">
+<button id="toggle" aria-label="Pause"><svg viewBox="0 0 20 20"><path d="M4 2h4v16H4zm8 0h4v16h-4z"/></svg></button>
+<input type="range" min="0" max="1000" value="0" aria-label="Seek">
+<output>0:00</output>
+<button aria-label="Full screen" id="full"><svg viewBox="0 0 20 20"><path d="M1 1h7v2H3v5H1zm18 0v7h-2V3h-5V1zM1 19v-7h2v5h5v2zm18 0h-7v-2h5v-5h2z"/></svg></button>
+</div>
+<div class="title">Return <small>V.06</small></div>
+</main>
+<dialog><form method="dialog"><button>Close ×</button></form>
+<h2>In Passing · Return</h2>
+<p>LifeAfterLogic · 2026 · 12 seconds</p>
+<p>A player serves to their own shadow.</p>
+<p>Footage adapted from <a href="https://mixkit.co/free-stock-video/tennis-serve-aerial-view-879/">Tennis serve, aerial view</a> under the <a href="https://mixkit.co/license/#videoFree">Mixkit Stock Video Free License</a>.</p>
+<p>Compositing, animation and sound design by LifeAfterLogic.</p>
+<p>v.01　Two silent loops<br>v.02　Three street studies<br>v.03　Public Figure, In Step and The Line<br>v.05　No. 47, Crust and Right of Way</p>
+</dialog>
+<footer><button id="credits" style="margin-right:auto">Credits</button></footer>
+<script>
+const root=location.pathname.includes('/versions/')?'../../':'./'
+const dir=root+'versions/v.06/'
+const $=s=>document.querySelector(s)
+$('#lab').href=root+'../'
+$('#credits').onclick=()=>$('dialog').showModal()
+for (const v of ['01','02','03','05','06']){
+ const a=document.createElement('a')
+ a.textContent='v.'+v
+ a.href=root+'versions/v.'+v+'/index.html'
+ if(v==='06')a.setAttribute('aria-current','page')
+ $('footer').append(a)
+}
+const film=$('video'),sound=$('#sound'),seek=$('input')
+
+let first=true
+function play(){film.play().catch(()=>{if(film.paused)state()})}
+function state(){
+ $('#toggle path').setAttribute('d',film.paused?'M4 2L18 10L4 18Z':'M4 2h4v16H4zm8 0h4v16h-4z')
+ $('#toggle').setAttribute('aria-label',film.paused?'Play':'Pause')
+}
+film.onplay=film.onpause=state
+$('#toggle').onclick=film.onclick=()=>{if(!film.controls)film.paused?play():film.pause()}
+film.ontimeupdate=()=>{
+ seek.value=1000*film.currentTime/(film.duration||1)
+ $('output').value='0:'+String(Math.floor(film.currentTime)).padStart(2,'0')
+}
+seek.oninput=()=>{if(film.duration)film.currentTime=film.duration*seek.value/1000}
+$('#full').onclick=()=>film.requestFullscreen?film.requestFullscreen():film.webkitEnterFullscreen()
+document.addEventListener('fullscreenchange',()=>{film.controls=document.fullscreenElement===film})
+sound.onclick=()=>{
+ film.muted=!film.muted
+ if(first){film.currentTime=0;first=false}
+ if(!film.muted)play()
+ sound.textContent=film.muted?'Sound on':'Mute'
+ sound.setAttribute('aria-pressed',!film.muted)
+}
+film.poster=dir+'return.webp'
+film.src=dir+'return.mp4'
+film.setAttribute('aria-label','Return')
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('#toggle').click()}
+})
+play()
+</script></html>
