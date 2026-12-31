@@ -324,7 +324,7 @@ function formPicker(variance){
 function structureFor(kind){return kind>=10&&kind<=13?1:kind===0?.32:kind>=14?.78:kind===6||kind===8?.76:.72}
 let roomX=.896,roomY=.296,roomZ=.20,frameResetAt=0;function layout(n){
  const layers=+$('layers').value,out=[],placed=[],idle=.32+ +$('idle').value*.25,margin=.004;
- roomZ=clamp(Math.sqrt(roomX*roomY/Math.max(1,n/layers))*(.80+layers*.15),.09,.54);
+ roomZ=clamp(Math.sqrt(roomX*roomY/Math.max(1,n/layers))*(.73+layers*.14),.082,.49);
  const pitch=Math.sqrt(4*roomX*roomY/Math.max(1,n/Math.min(4,layers))),specs=[];
  for(let i=0;i<n;i++){const v=Math.random(),size=v<.24?rand(.26,.38):v<.80?rand(.40,.55):rand(.56,.68);specs.push({i,layer:i%layers,radius:pitch*size});}
  // Irregular 3D placement: rejection sampling, not a perturbed row/column grid.
