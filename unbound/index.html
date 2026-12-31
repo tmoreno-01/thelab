@@ -357,7 +357,7 @@ const v=titleDeck[binding],p=Math.floor(r(0,32)),layer=Math.floor(i/perLayer),sl
 w*=bookScale;d*=bookScale;h*=bookScale;const caa=Math.abs(Math.cos(yaw)),saa=Math.abs(Math.sin(yaw)),fit=Math.min(1,(W/cols-.085)/(caa*w+saa*d),(H/rows-.085)/(saa*w+caa*d));w*=fit;d*=fit;h*=fit;
 const tint=pick([[1.04,1,.96],[.96,1.02,1.04],[1.03,.97,.90],[1,1,1],[.95,.97,1.04],[1.04,.98,1.02]]);
 covers.put(i*2,binding,shade*tint[0],finish);covers.put(i*2+1,binding,shade*.93*tint[1],finish);spines.put(i,binding,shade*tint[2],finish);pages.put(i,p,r(.80,1));
-const bindingType=form==='art-book'||form==='reference'||form==='folio'?'hardback':form==='landscape'||form==='novel'?'cloth':'paperback',stiff=bindingType==='hardback'?r(.85,1.45):bindingType==='cloth'?r(.46,1.02):r(.20,.68);const mechanics={stiff,friction:r(.40,.78),rebound:r(.006,.038),density:r(.78,1.55),damping:r(.62,1.25),hingeThreshold:r(.052,.145)*(.72+.48*stiff),hingeDamping:r(.12,.46),leafLatch:r(.32,1.40),pageFlex:r(.60,1.55),paperWeight:r(.62,1.52),paperRigidity:r(.62,1.48),paperDrag:r(.70,1.40),bindingMemory:r(.48,1.45),openingBias:r(.65,1.45),closeDelay:r(.09,.26)};books.push({i,w,d,h,bindingType,form,mechanics,title:v,binding,paper:p,shade,finish,opening:null,hw:w*.5,hd:d*.5,radius:Math.hypot(w,d)*.5,layer,x,z,y:.3+layer*.4,yaw,roll,pitch,baseRoll:roll,basePitch:pitch,vx:0,vz:0,vy:0,av:0,rv:0,pv:0,lift:0,ext:h*.5,dragWake:0,openImpulse:0,impact:0,phase:r(0,6.28),px:x,pz:z,py:0,pa:yaw,pr:roll,pp:pitch,rx:Infinity,rz:Infinity,ry:Infinity,ra:Infinity,rr:Infinity,rp:Infinity})}
+const bindingType=form==='art-book'||form==='reference'||form==='folio'?'hardback':form==='landscape'||form==='novel'?'cloth':'paperback',stiff=bindingType==='hardback'?r(.85,1.45):bindingType==='cloth'?r(.46,1.02):r(.20,.68);const mechanics={stiff,friction:r(.40,.78),rebound:r(.006,.038),density:r(.78,1.55),damping:r(.62,1.25),hingeThreshold:r(.052,.145)*(.72+.48*stiff),hingeDamping:r(.12,.46),leafLatch:r(.32,1.40),pageFlex:r(.60,1.55),paperWeight:r(.62,1.52),paperRigidity:r(.62,1.48),paperDrag:r(.70,1.40),bindingMemory:r(.48,1.45),openingBias:r(.65,1.45),closeDelay:r(.09,.26)};books.push({i,w,d,h,bindingType,form,mechanics,title:v,binding,paper:p,shade,finish,opening:null,hw:w*.5,hd:d*.5,radius:Math.hypot(w,d)*.5,layer,x,z,y:.3+layer*.58,yaw,roll,pitch,baseRoll:roll,basePitch:pitch,vx:0,vz:0,vy:0,av:0,rv:0,pv:0,lift:0,ext:h*.5,dragWake:0,openImpulse:0,impact:0,phase:r(0,6.28),px:x,pz:z,py:0,pa:yaw,pr:roll,pp:pitch,rx:Infinity,rz:Infinity,ry:Infinity,ra:Infinity,rr:Infinity,rp:Infinity})}
 for(let i=0;i<activeCount;i++)makeBook(i);
 let engine=createRigidEngine(books,W,H);engine.init();covers.mesh.count=activeCount*2;spines.mesh.count=pages.mesh.count=activeCount;
 const euler=new T.Euler(0,0,0,'YXZ'),quat=new T.Quaternion(),rotation=new T.Matrix4(),cm=covers.mesh.instanceMatrix.array,sm=spines.mesh.instanceMatrix.array,pm=pages.mesh.instanceMatrix.array;
@@ -366,8 +366,8 @@ function place(arr,index,m,x,y,z,lx,ly,lz,sx,sy,sz){const k=index*16;arr[k]=m[0]
  // A single non-articulating spine, independent of the cover and page meshes.
  // Its outer face is displaced slightly from the board edge to prevent coplanar depth fighting.
  function placeRigidSpine(b,m,x,y,z){
- const t=Math.min(.047,b.h*.18),thickness=Math.min(.058,b.w*.095),clearance=Math.min(.004,b.h*.025),height=Math.max(.001,b.h-2*t-2*clearance);
- place(sm,b.i,m,x,y,z,-b.w*.5+thickness*.5,0,0,thickness,height,Math.max(.001,b.d-2*clearance));
+ const t=Math.min(.047,b.h*.18),thickness=Math.min(.058,b.w*.095),clearance=Math.min(.008,b.h*.045),height=Math.max(.001,b.h-2*t-2*clearance);
+ place(sm,b.i,m,x,y,z,-b.w*.5+thickness*.5-clearance,0,0,thickness,height,Math.max(.001,b.d-2*clearance));
  }
 const OPEN_MAX=mobile?8:24,openSlots=[],openByBook=new Map();
 const paragraphs=[
