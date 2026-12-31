@@ -352,7 +352,7 @@ function coatMargin(b,length,enabled){return enabled?clamp(b.r*UNIT*(.19*length+
 // mean compressed coat length. Mechanical wall contact belongs to Rheon.
 function chamberLimits(length,enabled){
  const inset=.002+balls.reduce((sum,b)=>sum+coatMargin(b,length,enabled),0)/Math.max(1,balls.length);
- return [Math.max(.05,frameHalfX*UNIT-inset),Math.max(.05,frameHalfY*UNIT-inset),.25];
+ return [Math.max(.05,frameHalfX*UNIT-inset),Math.max(.05,frameHalfY*UNIT-inset),.20];
 }
 function wallContacts(b,wall,coat){
  const {hi,lo}=b.bounds,load=vec(),side=vec();
@@ -366,7 +366,7 @@ function wallContacts(b,wall,coat){
 }
 
 function packBodies(n,old){
- const layers=clamp(+$('layers').value,2,6),limits=[Math.max(.1,frameHalfX-.16),Math.max(.1,frameHalfY-.16),2.25],gap=.14;
+ const layers=clamp(+$('layers').value,2,6),limits=[Math.max(.1,frameHalfX-.16),Math.max(.1,frameHalfY-.16),1.8],gap=.14;
  const plans=Array.from({length:n},(_,i)=>{const b=old[i]||createBody(i,0,0,0),previous=old[i]?{p:b.p.slice(),v:b.v.slice()}:null;b.cube=$('restFamily').value==='cube'||($('restFamily').value==='mixed'&&i%3===0);b.shape=b.rest.map(a=>1+(a-1)*settings.shape);b.variation=settings.shape;b.a=[0,0,0];b.w=[0,0,0];return {b,previous,i,desired:desiredRadius(b),bound:Math.max(...dirs.map(q=>norm(restPoint(b,q))))*1.025};});
  const order=plans.slice().sort((a,b)=>b.desired*b.bound-a.desired*a.bound);
  for(let attempt=0;attempt<24;attempt++){
