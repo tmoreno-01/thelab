@@ -216,7 +216,7 @@ let roomX=.896,roomY=.296,roomZ=.20,frameResetAt=0;function layout(n){
  // Larger blobs need depth as well as a higher slider limit. Leave
  // normal layouts alone and reserve depth before placing the largest cages.
  const oversize=Math.max(0,+$('blobSize').value-1);
- roomZ=Math.min(1.10,roomZ*(1+.75*oversize));
+ roomZ=Math.min(1.10,roomZ*(1+.75*oversize));roomZ*=0.7;
  const pitch=Math.sqrt(4*roomX*roomY/Math.max(1,n/Math.min(4,layers))),specs=[];
  // Bucket the occupied volume at placement time. Only a candidate
  // that fits needs the (2D) coverage score over the previous bodies.
