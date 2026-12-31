@@ -197,7 +197,7 @@ body:has(#mount.expanded){overflow:hidden}
 <script type="module">
 import {materials, populateMaterials} from './rheon-materials-0.28.js?v=1';
 
-import {prepareFrame, attachRuntime, setQuality, connectLighting, canonicalWork} from './presentation-runtime-0.3.js';
+import {prepareFrame, attachRuntime, setQuality, connectLighting, canonicalWork} from './presentation-runtime-0.3.js?v=4';
 const archived = Boolean(document.querySelector('base'));
 const byId = id => document.getElementById(id);
 const work = byId('work'), material = byId('material'), format = byId('format');
@@ -236,7 +236,7 @@ const trackingMode = byId('trackingMode'), trackingField = byId('trackingField')
 let dispose, controlObserver, selectLight, lighting = 'default';
 populateMaterials(material);
 material.querySelector('option[value="custom"]').disabled = true;
-let frame, active, observer, ready = false, preset = material.value;
+let frame, active, observer, ready = false, preset = material.value, materialOverride=false;
 
 function resizeFrame() {
   if (!frame || document.fullscreenElement || mount.classList.contains('expanded')) return;
@@ -268,7 +268,7 @@ function applyChoices() {
   if (!ready) return;
   const doc = frame.contentDocument;
   const select = doc.getElementById('jellyPreset');
-  if (select && material.value !== 'custom' && select.value !== preset) {
+  if (select && materialOverride && material.value !== 'custom' && select.value !== preset) {
     select.value = preset;
     select.dispatchEvent(new Event('change', {bubbles:true}));
   }
@@ -295,7 +295,7 @@ function fromArtwork() {
 function openWork(key) {
   if (!works.has(key)) key = 'ruffled';
   if (active === key) { applyChoices(); return; }
-  const option = works.get(key);
+  materialOverride=false; lighting='default'; quality.value='default'; const option = works.get(key);
   const shared = isRheon(key);
   selectLight = null;
   if (active && active !== key && lighting.startsWith('native-')) lighting = 'default';
@@ -457,7 +457,7 @@ pause.onclick = () => frame.contentDocument?.getElementById('pause')?.click();
 camera.onclick = () => frame.contentDocument?.getElementById('cam')?.click();
 quality.onchange = () => { syncURL(); if(ready) setQuality(frame,quality.value); };
 work.onchange = () => { openWork(work.value); syncURL(true); };
-material.onchange = () => { preset = material.value; syncURL(); applyChoices(); };
+material.onchange = () => { materialOverride=true; preset = material.value; syncURL(); applyChoices(); };
 format.onchange = () => { syncURL(); applyChoices(); };
 present.onclick = () => frame.contentDocument?.getElementById('full')?.click();
 window.addEventListener('popstate', restore);
