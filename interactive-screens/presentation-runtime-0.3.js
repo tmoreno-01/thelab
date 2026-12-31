@@ -49,7 +49,7 @@ export function attachRuntime(frame) {
     button, select, input[type=range] { touch-action:manipulation }
   `;
   doc.head.append(css);
-  const state = {control, values, lights, dispose};
+  const state = {control, values, lights, dispose, defaultValue:control?.value};
   // Most works already gate their frame loop on stage visibility. Coral
   // has a native pause switch, so only undo pauses the host initiated.
   const stage = doc.getElementById('stage');
@@ -105,7 +105,7 @@ export function setQuality(frame, profile) {
   const win = frame.contentWindow;
   const changed = (win.labRenderQuality || 'default') !== profile;
   win.labRenderQuality = profile;
-  const applied = apply(state.control, state.values?.[i]);
+  const applied = apply(state.control, profile==='default'?state.defaultValue:state.values?.[i]);
   // A pair of presets can share a shader and differ in pixel budget alone.
   if (changed) win.dispatchEvent(new win.Event('resize'));
   return applied;
