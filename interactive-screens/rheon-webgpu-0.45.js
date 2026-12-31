@@ -2060,7 +2060,7 @@ export async function createRheonGPU(canvas, objects, onLost=()=>{}, diagnostics
      p-=ray*min(1.,fraction);
    }
    let facing=o.normal+flat*1.6;
-   o.normal=facing/max(1e-7,length(facing));o.world=p;
+   o.normal=facing/max(1e-7,length(facing));p=clamp(p,-u.v[1].xyz,u.v[1].xyz);o.world=p;
    o.clip=vec4<f32>(p.x/u.v[1].x,p.y/u.v[1].y,.5-p.z/(max(.02,u.v[1].z)*2.2),1.);
    o.color=vec3<f32>(bitcast<f32>(m[b+4u]),bitcast<f32>(m[b+5u]),bitcast<f32>(m[b+6u]));o.pattern=m[b+7u];let ah=u32(u.v[26].w)+body*3u;o.accent=vec3<f32>(bitcast<f32>(m[ah]),bitcast<f32>(m[ah+1u]),bitcast<f32>(m[ah+2u]));return o;
  }
