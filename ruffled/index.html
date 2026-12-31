@@ -488,7 +488,7 @@ function finishCoat(b,dt,profile,now){
  const M=b.mesh;
  if(!$('showFur').checked){M.guides.length=0;M.guideTime=0;M.brushing=0;return;}
  M.readCount=(M.readCount||0)+1;const age=1000*(M.guideTime=(M.guideTime||0)+dt),full=$('furMotion').value==='full',stagger=profile.adaptive&&!full&&profile.population>=12;
- const due=!M.guides.length||full||!stagger||(M.brushing>.08&&age>=12)||((M.readCount+(b.contactID||0))%2===0)||age>=40;
+ const due=!M.guides.length||full||!stagger||(M.brushing>.08&&age>=28)||((M.readCount+(b.contactID||0))%2===0)||age>=40;
  if(due){M.guideTime=0;M.guideStamp=now;solveGuides(b,M,clamp(age/1000,.004,.055),[],vec(),vec(),matrix(b.a));}
 }
 
@@ -938,14 +938,14 @@ function tick(now){requestAnimationFrame(tick);const dt=Math.min(.07,(now-last)/
    presentFraction=paused||pendingRebuild||remaining<=displayInterval*1.1?1:
       Math.min(1,displayInterval/remaining*(pointer||now-lastResult<120?1.4:1));
    finishPose=presentFraction<1;
-   renderedSerial=gpuSerial;dirtyDisplay=false;const colBlend=1-Math.exp(-dt*5);for(const b of balls){for(let k=0;k<3;k++)b.col[k]+=(b.targetCol[k]-b.col[k])*colBlend;}}const q=$('quality').value,profile=performanceProfile(),population=Math.max(1,balls.length),perBody=q==='auto'?auto/population:q==='balanced'?(auto/population+12000*(profile.adaptive?17/population:1))*.5:+q*(profile.adaptive?17/population:1),density=+$('density').value,scale=profile.adaptive?Math.min(1,1.0/Math.sqrt(Math.max(1,population/24))):1,count=Math.min(MAX,Math.max(0,Math.round(perBody*density*scale)));draw(count);frames++;if(now-stats>=500){
+   renderedSerial=gpuSerial;dirtyDisplay=false;const colBlend=1-Math.exp(-dt*5);for(const b of balls){for(let k=0;k<3;k++)b.col[k]+=(b.targetCol[k]-b.col[k])*colBlend;}}const q=$('quality').value,profile=performanceProfile(),population=Math.max(1,balls.length),perBody=q==='auto'?auto/population:q==='balanced'?Math.min((auto/population+12000*(profile.adaptive?17/population:1))*.5,profile.adaptive?auto*3.4/population:Infinity):+q*(profile.adaptive?17/population:1),density=+$('density').value,scale=profile.adaptive?Math.min(1,1.0/Math.sqrt(Math.max(1,population/24))):1,count=Math.min(MAX,Math.max(0,Math.round(perBody*density*scale)));draw(count);frames++;if(now-stats>=500){
 fps=frames*1000/(now-stats);
 if(!profile.adaptive){pixelBudget=1;headroom=0}
 else if(balls.length&&!paused){
  headroom=fps>57?headroom+1:0;
  if(Math.min(fps,completed*1000/(now-stats))<50){
-  if(q==='auto'||q==='balanced')auto=Math.max(14000,Math.floor(auto*(fps<35?.76:.90)));
-  if(fps<35||q!=='auto'||auto<=23000)pixelBudget=Math.max(.90,pixelBudget-.05);
+  if(q==='auto'||q==='balanced')auto=Math.max(10000,Math.floor(auto*(fps<35?.72:.87)));
+  if(fps<35||q!=='auto'||auto<=23000)pixelBudget=Math.max(.78,pixelBudget-.05);
  }else if(headroom>=5){
   if(pixelBudget<1)pixelBudget=Math.min(1,pixelBudget+.04);
   else if(q==='auto'||q==='balanced')auto=Math.min(47000,Math.round(auto*1.05));
