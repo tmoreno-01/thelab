@@ -27,7 +27,7 @@ function install(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();
 class PresenceTracking{
- constructor(config){this.config=config;this.mode=document.getElementById("lal-tracking-mode")?.value||"hands";this.options={};this.closed=false;this.slots=[];this.poses=[];this.bodyPoints=[];this.lastPose=-Infinity;this.oldContacts=new Map();this.lastMirror=null;this.lastMappedPose=-Infinity;this.motionFrame=null;this.lastHands=[];this.lastHandedness=[];this.handSlots=[];this.handIds=[];this.initializing=false;this.poseHz=0;this.count=0;this.start=now();}
+ constructor(config){this.config=config;this.mode=window.__lalRequestedTrackingMode||document.getElementById("lal-tracking-mode")?.value||"hands";this.options={};this.closed=false;this.slots=[];this.poses=[];this.bodyPoints=[];this.lastPose=-Infinity;this.oldContacts=new Map();this.lastMirror=null;this.lastMappedPose=-Infinity;this.motionFrame=null;this.lastHands=[];this.lastHandedness=[];this.handSlots=[];this.handIds=[];this.initializing=false;this.poseHz=0;this.count=0;this.start=now();}
  setOptions(o){this.options=o}
  onResults(cb){this.cb=cb}
  async initialize(){
@@ -37,12 +37,12 @@ class PresenceTracking{
   if(handEnabled){const h=new window.Hands(this.config);this.hands=h;h.setOptions({...this.options,maxNumHands:this.mode==="combined"?6:8});h.onResults(r=>{if(!this.closed)this.assignHands(r,now())});await h.initialize();if(this.closed)return}
   if(bodyEnabled){
    const cdn="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
-   const {FilesetResolver,PoseLandmarker}=await import(cdn+"/vision_bundle.mjs");
+   const {FilesetResolver,PoseLandmarker}=await import(cdn+"/vision_bundle.mjs").catch(()=>import("https://unpkg.com/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"));
    if(this.closed)return;
    const files=await FilesetResolver.forVisionTasks(cdn+"/wasm");
    const modelAssetPath="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
-   const options={baseOptions:{modelAssetPath,delegate:"GPU"},runningMode:"VIDEO",numPoses:6,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5,outputSegmentationMasks:this.mode==="silhouette"};
-   let pose;try{pose=await PoseLandmarker.createFromOptions(files,options)}catch(e){pose=await PoseLandmarker.createFromOptions(files,{...options,baseOptions:{modelAssetPath,delegate:"CPU"}})}
+   const options={baseOptions:{modelAssetPath,delegate:"CPU"},runningMode:"VIDEO",numPoses:6,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5,outputSegmentationMasks:this.mode==="silhouette"};
+   let pose;try{pose=await PoseLandmarker.createFromOptions(files,options)}catch(e){pose=await PoseLandmarker.createFromOptions(files,{...options,baseOptions:{modelAssetPath,delegate:"GPU"}})}
    if(this.closed){pose.close();return}this.pose=pose;
   }
   }finally{this.initializing=false;if(this.closed)await this.release()}
