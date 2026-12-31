@@ -582,13 +582,13 @@ function brushPair(a,b,length,reach){
  if(!na)return;
  const nb=coatCap(b,a,axis,-1,reach,length,rightCap);
  // Compact lateral kernel covers the spacing between neighbouring guides.
- const width=.35*(a.r+b.r),inv=1/(width*width);
+ const width=.30*(a.r+b.r),inv=1/(width*width);
  let peak=0;
  for(let i=0;i<na;i++)for(let j=0;j<nb;j++){
    const x=leftCap[i],y=rightCap[j];
    if(dot(x.n,y.n)>.15)continue;
    let nx=x.n[0]-y.n[0]+axis[0],ny=x.n[1]-y.n[1]+axis[1],nz=x.n[2]-y.n[2]+axis[2];
-   const il=1/Math.sqrt(nx*nx+ny*ny+nz*nz);
+   const il=1/Math.max(1e-6,Math.sqrt(nx*nx+ny*ny+nz*nz));
    nx*=il;ny*=il;nz*=il;
    const gap=(y.root[0]-x.root[0])*nx+(y.root[1]-x.root[1])*ny+(y.root[2]-x.root[2])*nz;
    const depth=x.depth+y.depth;
@@ -606,7 +606,7 @@ function brushPair(a,b,length,reach){
    const vx=y.v[0]-x.v[0],vy=y.v[1]-x.v[1],vz=y.v[2]-x.v[2];
    const closing=vx*nx+vy*ny+vz*nz;
    const sx=vx-closing*nx,sy=vy-closing*ny,sz=vz-closing*nz;
-   const friction=load/Math.sqrt(.55+sx*sx+sy*sy+sz*sz+.4*closing*closing);
+   const friction=load/Math.sqrt(.75+sx*sx+sy*sy+sz*sz+.65*closing*closing);
    x.load=Math.max(x.load,load);y.load=Math.max(y.load,load);
    x.weight+=load;y.weight+=load;
    for(let k=0;k<3;k++){
@@ -853,8 +853,9 @@ function fitCoats(){
  for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){
    const a=balls[i],b=balls[j],p=a.mesh.center,q=b.mesh.center;
    let x=q[0]-p[0],y=q[1]-p[1],z=q[2]-p[2];
-   const dist=Math.sqrt(x*x+y*y+z*z);
-   if(dist<1e-6||dist>a.clipRadius+b.clipRadius+pile*(a.r+b.r))continue;
+   const reachBound=a.clipRadius+b.clipRadius+pile*(a.r+b.r),dist2=x*x+y*y+z*z;
+   if(dist2<1e-12||dist2>reachBound*reachBound)continue;
+   const dist=Math.sqrt(dist2);
    x/=dist;y/=dist;z/=dist;
    let left=displayCoatSupport(a,x,y,z),right=displayCoatSupport(b,-x,-y,-z);
    let gap=dist-left-right;
