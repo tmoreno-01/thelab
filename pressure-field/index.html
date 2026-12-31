@@ -346,7 +346,7 @@ async function reset(){
    $('subdivision').title=capped?capped+' shapes used a lower level to fit the mesh budget.':'All shapes use the selected level.';
    running=true;$('pause').textContent='Pause';$('fps').textContent='Starting WebGPU';
    say('Compiling Rheon WebGPU physics and rendering pipelines…');
-   gpuModule ||= await import(new URL((archive?'../../../':'../')+'interactive-screens/rheon-webgpu-0.45.js?v=1',location.href).href);
+   gpuModule ||= await import(new URL((archive?'../../../':'../')+'interactive-screens/rheon-webgpu-0.45.js?v=2',location.href).href);
    gpuEngine=await gpuModule.createRheonGPU(canvas,bodies,reason=>{if(gen===epoch)stopGPU(reason)});
    gpuReady=true;await gpuFrame(1/60,[],true);
    if(!gpuEngine)return;
