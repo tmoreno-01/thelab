@@ -212,11 +212,11 @@ function chooseKind(){
 function structureFor(kind){return kind===11||kind===12?1:kind===0?.32:.74}
 let roomX=.896,roomY=.296,roomZ=.20,frameResetAt=0;function layout(n){
  const layers=+$('layers').value,out=[],placed=[],idle=.73,margin=.0028;
- roomZ=clamp(Math.sqrt(roomX*roomY/Math.max(1,n/layers))*(.90+layers*.17),.10,.60);
+ roomZ=clamp(Math.sqrt(roomX*roomY/Math.max(1,n/layers))*(.68+layers*.13),.085,.46);
  // Larger blobs need depth as well as a higher slider limit. Leave
  // normal layouts alone and reserve depth before placing the largest cages.
  const oversize=Math.max(0,+$('blobSize').value-1);
- roomZ=Math.min(1.10,roomZ*(1+1.15*oversize));
+ roomZ=Math.min(1.10,roomZ*(1+.85*oversize));
  const pitch=Math.sqrt(4*roomX*roomY/Math.max(1,n/Math.min(4,layers))),specs=[];
  // Bucket the occupied volume at placement time. Only a candidate
  // that fits needs the (2D) coverage score over the previous bodies.
