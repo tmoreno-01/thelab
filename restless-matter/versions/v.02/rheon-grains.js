@@ -1,0 +1,629 @@
+/* Rheon Grains 0.2 · internal volume solver and point deformation.
+   One offline rest preparation, then WebGPU passes with no per-frame readback. */
+(function (root) {
+'use strict';
+const defaults=Object.freeze({
+  spacing:.14, seed:42, clusterSize:.52, distribution:'uniform', glue:.8, bridge:.4,
+  attraction:.2, friction:.25, damping:3, volume:.45, recovery:10, gravity:[0,0,0],
+  force:4, frequency:3, speed:1, breaking:0, reform:0, iterations:4, substeps:2,
+  timeScale:1, pointers:[]
+});
+const K=16, radius=1.72, maxHands=32;
+const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+const distance=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+function randomGenerator(seed) {
+  let state=seed>>>0;
+  return ()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
+}
+// Weld the topology used for connected components and normals. Original UV
+// vertices and indices survive unchanged in the render buffers.
+function geometry({positions,indices},h,flip) {
+  const n=positions.length/3;
+  if(!Number.isInteger(n)||n<4||!indices?.length||indices.length%3)
+    throw Error('Grains needs indexed triangles and packed xyz positions.');
+  const verts=[],faces=[],parent=[],weld=[],keys=new Map(),stars=[];
+  const get=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i};
+  const join=(i,j)=>{parent[get(i)]=get(j)};
+  for(let i=0;i<n;i++){
+    const v=[positions[3*i],positions[3*i+1],positions[3*i+2]];
+    if(!v.every(Number.isFinite))throw Error('Invalid mesh vertex');
+    const key=v.map(x=>Math.round(1e5*x/h)).join(',');
+    if(!keys.has(key))keys.set(key,i);
+    weld.push(keys.get(key));parent.push(weld[i]);verts.push(v);stars.push([]);
+  }
+  for(let f=0;f<indices.length;f+=3){
+    const a=weld[indices[f]],b=weld[indices[f+1]],c=weld[indices[f+2]];
+    if(a===undefined||b===undefined||c===undefined)throw Error('Invalid triangle index');
+    if(a===b||b===c||a===c)continue;
+    faces.push([a,b,c]);join(a,b);join(a,c);
+  }
+  const bodies=new Map(),ids=verts.map((v,i)=>get(i));
+  for(const tri of faces){
+    const id=ids[tri[0]];
+    if(!bodies.has(id))bodies.set(id,{id,lo:[Infinity,Infinity,Infinity],hi:[-Infinity,-Infinity,-Infinity],tris:[],volume:0,grains:[]});
+    const m=bodies.get(id),p=tri.map(i=>verts[i]);
+    m.tris.push(p);
+    for(const v of p)for(let k=0;k<3;k++){m.lo[k]=Math.min(m.lo[k],v[k]);m.hi[k]=Math.max(m.hi[k],v[k])}
+    const [a,b,c]=p;
+    m.volume+=a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]);
+  }
+  // A disconnected shell nested inside another shell is an air cavity.
+  // Fold odd-depth boundaries into their immediate parent for the parity
+  // scan. Deeper solid islands get independent glue and skin bindings.
+  const shells=[...bodies.values()];
+  for(const m of shells){
+    const point=m.tris[0][0],containers=[];
+    for(const b of shells)if(b!==m&&b.lo.every((v,k)=>v<m.lo[k]&&b.hi[k]>m.hi[k])){
+      const ray=[1,.178381797,.08237653];
+      let crossings=0;
+      for(const [a,y,z] of b.tris){
+        const u=y.map((q,k)=>q-a[k]),v=z.map((q,k)=>q-a[k]),t=point.map((q,k)=>q-a[k]);
+        const det=(r,s,p)=>r[0]*(s[1]*p[2]-s[2]*p[1])+r[1]*(s[2]*p[0]-s[0]*p[2])+r[2]*(s[0]*p[1]-s[1]*p[0]);
+        const f=det(ray,u,v);
+        if(!f)continue;
+        const i=det(ray,t,v)/f,j=det(ray,u,t)/f;
+        if(i>=0&&j>=0&&i+j<=1&&det(t,u,v)/f<0)crossings++;
+      }
+      if(crossings%2)containers.push(b);
+    }
+    if(containers.length%2){
+      const volume=b=>b.hi.reduce((a,q,k)=>a*(q-b.lo[k]),1);
+      m.outer=containers.sort((a,b)=>volume(a)-volume(b))[0];
+    }
+  }
+  for(let [a,b,c] of faces){
+    const m=bodies.get(ids[a]);
+    if(((m.volume<0)!==!!m.outer)!==!!flip)[b,c]=[c,b];
+    stars[a].push(b,c);stars[b].push(c,a);stars[c].push(a,b);
+  }
+  if(!bodies.size||ids.some(id=>!bodies.has(id)))throw Error('Empty mesh or unused vertices');
+  for(let i=0;i<n;i++)ids[i]=bodies.get(ids[i]).outer?.id??ids[i];
+  for(const m of shells)if(m.outer){
+    for(const tri of m.tris)m.outer.tris.push(tri);
+    bodies.delete(m.id);
+  }
+  return {verts,bodies,ids,weld,stars};
+}
+// Rasterise triangles in the YZ plane and fill odd/even X intervals. A
+// jittered body-centred cubic lattice keeps nearest distances close to h.
+// Perturb scanlines BEFORE intersection testing so samples stay inside.
+function scatter(m,h,rand,points){
+  const step=h*2/Math.sqrt(3),limit=1<<18;
+  const nx=Math.ceil((m.hi[0]-m.lo[0])/step)+2;
+  const ny=Math.ceil((m.hi[1]-m.lo[1])/step)+2,nz=Math.ceil((m.hi[2]-m.lo[2])/step)+2;
+  if(nx*ny*nz>8e6||ny*nz>1e6)throw Error('Increase grain spacing for this mesh');
+  const phase=m.lo.map(x=>x+step*(rand()-.75));
+  for(let half=0;half<2;half++){
+    const [ox,oy,oz]=phase.map(x=>x+half*.5*step),rows=[];
+    for(let k=0;k<nz;k++)for(let j=0;j<ny;j++){
+      rows.push({y:oy+step*(j+(rand()-.5)*.034),z:oz+step*(k+(rand()-.5)*.034),cuts:[]});
+    }
+    for(const [a,b,c] of m.tris){
+      const y1=b[1]-a[1],y2=c[1]-a[1],z1=b[2]-a[2],z2=c[2]-a[2];
+      const det=y1*z2-z1*y2;
+      if(Math.abs(det)<1e-14*h*h)continue;
+      const u0=Math.max(0,Math.ceil((Math.min(a[1],b[1],c[1])-oy)/step-.018));
+      const u1=Math.min(ny-1,Math.floor((Math.max(a[1],b[1],c[1])-oy)/step+.018));
+      const v0=Math.max(0,Math.ceil((Math.min(a[2],b[2],c[2])-oz)/step-.018));
+      const v1=Math.min(nz-1,Math.floor((Math.max(a[2],b[2],c[2])-oz)/step+.018));
+      for(let k=v0;k<=v1;k++)for(let j=u0;j<=u1;j++){
+        const row=rows[k*ny+j],dy=row.y-a[1],dz=row.z-a[2];
+        const u=(dy*z2-dz*y2)/det,v=(dz*y1-dy*z1)/det;
+        if(u>=0&&v>=0&&u+v<=1)row.cuts.push(a[0]+u*(b[0]-a[0])+v*(c[0]-a[0]));
+      }
+    }
+    for(const {cuts,y,z} of rows){
+      cuts.sort((a,b)=>a-b);
+      if(cuts.length%2)throw Error('Volume scan encountered an open mesh. Supply watertight triangles.');
+      for(let t=0;t<cuts.length;t+=2){
+        const left=cuts[t],right=cuts[t+1];
+        for(let i=Math.ceil((left-ox)/step-.018);i<=(right-ox)/step+.018;i++){
+          const x=ox+step*(i+(rand()-.5)*.034);
+          if(x<=left||x>=right)continue;
+          if(points.length>=limit)throw Error('Increase grain spacing (particle limit reached)');
+          m.grains.push(points.length);points.push([x,y,z]);
+        }
+      }
+    }
+  }
+  if(m.grains.length<4)throw Error('Mesh component is under-sampled. Reduce the grain spacing.');
+}
+// Uniform selects well separated seeds followed by two centroid relaxations.
+// Seeds do not define rigid transforms. They only select glue compliance.
+function partition(m,points,size,distribution,rand,labels,offset){
+  const ids=m.grains,seeds=[];
+  if(distribution==='grid'){
+    const cells=new Map();
+    for(const i of ids){
+      const key=points[i].map((x,k)=>Math.floor((x-m.lo[k])/size)).join(',');
+      if(!cells.has(key))cells.set(key,cells.size);
+      labels[i]=cells.get(key)+offset;
+    }
+    return cells.size;
+  }
+  const density=1.5*Math.sqrt(3)/2;
+  const count=Math.min(ids.length,Math.max(1,Math.round(ids.length/density*(m.spacing/size)**3)));
+  if(ids.length*count>4e7)throw Error('Increase cluster size or spacing for this mesh');
+  const pool=[...ids],best=new Float64Array(ids.length).fill(Infinity);
+  let next=Math.floor(rand()*ids.length);
+  for(let n=0;n<count;n++){
+    if(distribution==='random'){
+      const i=Math.floor(rand()*pool.length);
+      seeds.push(points[pool[i]]);pool[i]=pool[pool.length-1];pool.pop();
+    }else{
+      const p=points[ids[next]];seeds.push(p);let max=-1;
+      for(let j=0;j<ids.length;j++){
+        const d=best[j]=Math.min(best[j],distance(p,points[ids[j]]));
+        if(d>max){max=d;next=j}
+      }
+    }
+  }
+  const rounds=distribution==='random'?1:3;
+  for(let round=0;round<rounds;round++){
+    const sums=seeds.map(()=>[0,0,0,0]);
+    for(const i of ids){
+      const p=points[i];let choice=0,min=Infinity;
+      for(let j=0;j<seeds.length;j++){const d=distance(p,seeds[j]);if(d<min){min=d;choice=j}}
+      labels[i]=choice+offset;
+      const s=sums[choice];s[0]+=p[0];s[1]+=p[1];s[2]+=p[2];s[3]++;
+    }
+    if(round+1<rounds)for(let j=0;j<sums.length;j++)if(sums[j][3])seeds[j]=sums[j].slice(0,3).map(x=>x/sums[j][3]);
+  }
+  return seeds.length;
+}
+// Build a local search index once for rest links and the render binding.
+function indexBody(m,points,cell){
+  const hash=new Map(),key=(x,y,z)=>(z*65536+y)*65536+x;
+  for(const i of m.grains){
+    const [x,y,z]=points[i].map((v,k)=>Math.floor((v-m.lo[k])/cell)),id=key(x,y,z);
+    if(!hash.has(id))hash.set(id,[]);
+    hash.get(id).push(i);
+  }
+  const cache=new Map();
+  m.near=(p,r)=>{
+    const result=[],[x,y,z]=p.map((v,k)=>Math.floor((v-m.lo[k])/cell));
+    const id=key(x,y,z);
+    if(r===1&&cache.has(id))return cache.get(id);
+    for(let k=z-r;k<=z+r;k++)for(let j=y-r;j<=y+r;j++)for(let i=x-r;i<=x+r;i++){
+      const group=hash.get(key(i,j,k));
+      if(group)for(const id of group)result.push(id);
+    }
+    if(r===1)cache.set(id,result);
+    return result;
+  };
+}
+// Moving least squares. Fit the rest-to-current displacement in a local
+// affine basis. Only scalar coefficients survive into the render loop.
+function bindVertex(p,m,points,h,regularity){
+  const need=Math.min(K,m.grains.length);
+  let list;
+  for(let r=1;r<=3;r++){
+    list=m.near(p,r);
+    if(list.length>=need)break;
+  }
+  if(list.length<need)list=m.grains;
+  const ids=Array.from({length:need},()=>[0,Infinity]);
+  for(let i=0;i<list.length;i++){
+    const j=list[i],d=distance(p,points[j]);
+    if(d>=ids[need-1][1])continue;
+    const entry=ids[need-1];let k=need-1;
+    while(k>0&&d<ids[k-1][1]){ids[k]=ids[k-1];k--}
+    entry[0]=j;entry[1]=d;ids[k]=entry;
+  }
+  const sigma=Math.max(h*h*.8,ids[need-1][1]*.36);
+  // Taper the outermost influences to zero on slender appendages.
+  // They otherwise jump when the last slot switches to another particle.
+  const outer=Math.max(ids[need-1][1],1e-10);
+  const weights=ids.map(([,d])=>Math.exp(-d/sigma)*(1-regularity*(d/outer)**2));
+  const basis=ids.map(([i])=>[1,(points[i][0]-p[0])/h,(points[i][1]-p[1])/h,(points[i][2]-p[2])/h]);
+  const A=new Float64Array(20);A[4]=1;
+  for(let j=0;j<4;j++){
+    if(j)A[j*5+j]=.002+regularity*.62;
+    for(let i=0;i<need;i++)for(let k=0;k<4;k++)A[5*j+k]+=weights[i]*basis[i][j]*basis[i][k];
+  }
+  for(let j=0;j<4;j++){
+    const pivot=A[6*j];
+    for(let k=j;k<5;k++)A[5*j+k]/=pivot;
+    for(let i=0;i<4;i++)if(i!==j){
+      const v=A[5*i+j];
+      for(let k=j;k<5;k++)A[5*i+k]-=v*A[5*j+k];
+    }
+  }
+  let gain=0,total=0;
+  for(let i=0;i<need;i++){
+    const v=basis[i];total+=weights[i];
+    gain+=Math.abs(ids[i][1]=weights[i]*(A[4]+A[9]*v[1]+A[14]*v[2]+A[19]*v[3]));
+  }
+  // Reduce extrapolation only where the volume is too thin to span 3D.
+  if(gain>2.2){
+    const t=1.2/(gain-1);
+    for(let i=0;i<need;i++)ids[i][1]=t*ids[i][1]+(1-t)*weights[i]/total;
+  }
+  return ids;
+}
+function prepare(mesh,options={}){
+  const cfg={...defaults,...options},h=Number(cfg.spacing);
+  if(!(h>0&&Number.isFinite(h)))throw Error('Spacing must be positive.');
+  const size=Math.max(h*1.45,Number(cfg.clusterSize));
+  if(!Number.isFinite(size))throw Error('Invalid cluster size');
+  if(mesh.capture!=null&&(!(mesh.capture instanceof Float32Array)||
+     mesh.capture.length!==mesh.positions.length||!mesh.capture.every(Number.isFinite)))
+    throw Error('Expected one finite xyz capture position per surface vertex.');
+  const {verts,bodies,ids,weld,stars}=geometry(mesh,h,cfg.flipNormals);
+  const points=[],rand=randomGenerator(cfg.seed);
+  for(const m of bodies.values()){
+    scatter(m,h,rand,points);m.spacing=h;indexBody(m,points,h*radius);
+  }
+  const count=points.length,clusters=new Uint32Array(count);
+  let clusterCount=0;
+  for(const m of bodies.values())clusterCount+=partition(m,points,size,cfg.distribution,rand,clusters,clusterCount);
+  const rest=new Float32Array(count*4),meta=new Float32Array(count*4),graph=[];
+  const range2=(radius*h)**2;
+  for(const m of bodies.values())for(const i of m.grains){
+    const p=points[i],start=graph.length/4;
+    let rho=0;
+    rest.set([...p,clusters[i]],4*i);
+    for(const j of m.near(p,1))if(i!==j){
+      const d2=distance(p,points[j]);
+      if(d2>=range2)continue;
+      const w=1-d2/range2;rho+=w*w*w;
+      graph.push(j,Math.sqrt(d2),0,1);
+    }
+    meta.set([start,graph.length/4,rho,m.id],4*i);
+  }
+  // Two directed entries share the same initial state and update law.
+  const links=new Float32Array(graph),surfaceRest=new Float32Array(4*verts.length);
+  const regularity=clamp(Number(cfg.bindingDamping)||0,0,.98);
+  const binding=new Float32Array(2*K*verts.length),fans=[],heads=new Uint32Array(2*verts.length);
+  for(let i=0;i<verts.length;i++)if(weld[i]===i){
+    const p=verts[i];
+    // Optional material guide positions transfer motion from a cable
+    // centreline, while retaining the original high resolution rest shape.
+    const q=mesh.capture?Array.from(mesh.capture.subarray(i*3,i*3+3)):p;
+    const list=bindVertex(q,bodies.get(ids[i]),points,h,regularity);
+    surfaceRest.set([...p,clusters[list[0][0]]],i*4);
+    for(let j=0;j<list.length;j++)binding.set(list[j],(i*K+j)*2);
+    heads.set([fans.length/2,stars[i].length/2],i*2);
+    for(const v of stars[i])fans.push(v);
+  }else{
+    const j=weld[i];
+    binding.copyWithin(2*K*i,2*K*j,2*K*(j+1));
+    surfaceRest.copyWithin(4*i,4*j,4*(j+1));heads.copyWithin(2*i,2*j,2*(j+1));
+  }
+  return {spacing:h,count,clusterCount,clusters,rest,meta,links,surfaceRest,binding,heads,fans:new Uint32Array(fans),vertexCount:verts.length};
+}
+
+const wgsl=`
+struct Interaction { centre:vec4f, flow:vec4f, gesture:vec4f }
+struct Controls {
+  tick:vec4f,                // dt, field phase, spacing, buckets
+  spring:vec4f,              // intra, inter, break, reform
+  material:vec4f,            // attraction, friction, volume, recovery
+  motion:vec4f,              // damping, force, angular density, iterations
+  gravity:vec4f,             // gravity xyz, interaction count
+  bounds:vec4f,              // wall half-extents, padding and restitution
+  hands:array<Interaction,32>
+}
+struct Vertex { p:vec4f, n:vec4f }
+@group(0) @binding(0) var<uniform> ctl:Controls;
+@group(0) @binding(1) var<storage,read> rest:array<vec4f>;
+@group(0) @binding(2) var<storage,read> rowData:array<vec4f>;
+@group(0) @binding(3) var<storage,read_write> pos:array<vec4f>;
+@group(0) @binding(4) var<storage,read_write> vel:array<vec4f>;
+@group(0) @binding(5) var<storage,read_write> glue:array<vec4f>;
+@group(0) @binding(6) var<storage,read> src:array<vec4f>;
+@group(0) @binding(7) var<storage,read_write> dst:array<vec4f>;
+@group(0) @binding(8) var<storage,read_write> grid:array<atomic<u32>>;
+@group(0) @binding(9) var<storage,read_write> pressure:array<f32>;
+@group(0) @binding(10) var<storage,read> skin:array<vec4f>;
+@group(0) @binding(11) var<storage,read> weights:array<vec2f>;
+@group(0) @binding(12) var<storage,read_write> warped:array<vec4f>;
+@group(0) @binding(13) var<storage,read> heads:array<vec2u>;
+@group(0) @binding(14) var<storage,read> fans:array<vec2u>;
+@group(0) @binding(15) var<storage,read_write> surface:array<Vertex>;
+@group(0) @binding(16) var<storage,read_write> near:array<u32>;
+const R:f32=1.72;
+const PADDED:f32=2.081;
+const STRIDE:u32=80u;
+fn limit(v:vec3f,r:f32)->vec3f{
+  return v*min(1.,r*inverseSqrt(max(dot(v,v),1e-18)));
+}
+// Each transverse Fourier mode has k dot velocity = 0. Their sum is
+// divergence-free, excites shear and applies no direct mesh displacement.
+fn curl(q:vec3f,t:f32)->vec3f{
+  let a=sin(q.y+q.z+t)*vec3f(.8,.4,-.4);
+  let b=cos(q.x-q.y+.71*t)*vec3f(.5,.5,.7);
+  let c=sin(q.x+q.z-.82*t)*vec3f(.5,-.7,-.5);
+  let d=cos(1.93*q.x+.44*q.y-1.63*t)*vec3f(-.088,.386,.21);
+  let e=sin(2.15*q.z-.63*q.y+1.22*t)*vec3f(-.23,.43,.126);
+  return a+b+c+d+e;
+}
+@compute @workgroup_size(64) fn predict(@builtin(global_invocation_id) g:vec3u){
+  let i=g.x;if(i>=arrayLength(&pos)){return;}
+  let x=pos[i].xyz; let r=rest[i].xyz; let h=ctl.tick.z; let dt=ctl.tick.x;
+  var a=ctl.gravity.xyz+(r-x)*ctl.material.w;
+  a+=ctl.motion.y*curl(mix(r,x,.6)*ctl.motion.z,ctl.tick.y);
+  // Progressive pressure before a wall. Leave tangential travel free.
+  let room=ctl.bounds.xy;
+  let live=select(vec2f(0.),vec2f(1.),room>vec2f(0.));
+  let depth=max(vec2f(0.),abs(x.xy)+ctl.bounds.z-room);
+  a-=vec3f(sign(x.xy)*live*depth*400.,0.);
+  for(var k=0u;k<u32(ctl.gravity.w);k++){
+    let pointer=ctl.hands[k];
+    var d=x-pointer.centre.xyz;
+    if(pointer.centre.z>1e10){d.z=0.;}
+    let l=length(d);
+    // Expanding bipolar pressure wave. Front travel is controlled by
+    // the caller. The trailing lobe lets strained glue pull back.
+    if(pointer.gesture.w>=0.){
+      let u=(l-pointer.gesture.w)/pointer.centre.w;
+      let envelope=1.-smoothstep(0.,1.,abs(u));
+      a+=pointer.flow.w*envelope*clamp(4.*u+.3,-1.,1.)*d/max(.045,l);
+      continue;
+    }
+    // Capture a patch in material space, so the same mass follows
+    // the visitor when the handle moves outside the capture radius.
+    if(pointer.gesture.z>0.){
+      let grip=1.-smoothstep(0.,pointer.centre.w,distance(r.xy,pointer.gesture.xy));
+      let delta=pointer.centre.xy-pointer.gesture.xy+r.xy-x.xy;
+      let f=limit(vec3f(delta,.09),.85)*pointer.gesture.z;
+      a+=grip*(f-vel[i].xyz*sqrt(pointer.gesture.z)*.85);
+      continue;
+    }
+    let w=1.-smoothstep(0.,pointer.centre.w,l);
+    a+=w*(pointer.flow.w*d/max(l,.001*h)+8.*pointer.flow.xyz);
+  }
+  let v=(vel[i].xyz+a*dt)*exp(-dt*ctl.motion.x);
+  dst[i]=vec4f(x+limit(v*dt,.36*h),pos[i].w);
+  for(var k=u32(rowData[i].x);k<u32(rowData[i].y);k++){
+    let link=glue[k];
+    var live=link.w;
+    if(ctl.spring.z>0.||ctl.spring.w>0.){
+      let strain=distance(x,pos[u32(link.x)].xyz)/link.y-1.;
+      if(live>.5&&ctl.spring.z>0.&&strain>ctl.spring.z){live=0.;}
+      else if(live<.5&&ctl.spring.w>0.&&abs(strain)<ctl.spring.w){live=1.;}
+    }
+    glue[k]=vec4f(link.xy,0.,live);
+  }
+}
+fn cell(p:vec3f)->vec3i{return vec3i(floor(p/(PADDED*ctl.tick.z)));}
+fn bucket(c:vec3i)->u32{
+  let u=bitcast<vec3u>(c);
+  return ((u.x*73856093u)^(u.y*19349663u)^(u.z*83492791u))&(u32(ctl.tick.w)-1u);
+}
+// One linked list per hash bucket. Cell coordinates are compared after
+// hashing. Coincident keys cannot cause duplicate contacts or overflow.
+@compute @workgroup_size(64) fn clearGrid(@builtin(global_invocation_id) g:vec3u){
+  if(g.x<u32(ctl.tick.w)){atomicStore(&grid[g.x],0u);}
+}
+@compute @workgroup_size(64) fn scatter(@builtin(global_invocation_id) g:vec3u){
+  if(g.x>=arrayLength(&src)){return;}
+  let prev=atomicExchange(&grid[bucket(cell(src[g.x].xyz))],g.x+1u);
+  atomicStore(&grid[u32(ctl.tick.w)+g.x],prev);
+}
+fn offset(k:i32)->vec3i{return vec3i(k%3,(k/3)%3,k/9)-vec3i(1);}
+// Reuse the candidate list for two Jacobi iterations. The support
+// includes 2 * .18h, the maximum relative displacement in one projection.
+// Abnormally dense particles fall back to a full search, never a truncation.
+@compute @workgroup_size(64) fn neighbours(@builtin(global_invocation_id) g:vec3u){
+  let i=g.x;if(i>=arrayLength(&src)){return;}
+  let p=src[i].xyz;let c=cell(p);let h=ctl.tick.z;var count=0u;
+  for(var k=0;k<27;k++){
+    let ck=c+offset(k);var it=atomicLoad(&grid[bucket(ck)]);
+    while(it!=0u){
+      let j=it-1u;it=atomicLoad(&grid[u32(ctl.tick.w)+j]);
+      if(j==i||any(cell(src[j].xyz)!=ck)){continue;}
+      let d=(p-src[j].xyz)/h;
+      if(dot(d,d)<PADDED*PADDED){
+        count++;
+        if(count<STRIDE){near[STRIDE*i+count]=j;}
+      }
+    }
+  }
+  near[STRIDE*i]=count;
+}
+// Position-based fluids density projection with an individual rest target.
+// This avoids an artificial inward pull on the free surface.
+@compute @workgroup_size(64) fn density(@builtin(global_invocation_id) g:vec3u){
+  let i=g.x;if(i>=arrayLength(&src)){return;}
+  let p=src[i].xyz;let c=cell(p);let h=ctl.tick.z;
+  var rho=0.;var sq=0.;var grad=vec3f(0.);
+  let size=near[STRIDE*i];let fallback=size>=STRIDE;
+  for(var k=0u;k<select(size,arrayLength(&src),fallback);k++){
+      var j=k;
+      if(!fallback){j=near[STRIDE*i+1u+k];}
+      if(j==i||rowData[i].w!=rowData[j].w){continue;}
+      let d=(p-src[j].xyz)/h;let w=1.-dot(d,d)/(R*R);
+      if(w<=0.){continue;}
+      let dr=(-6./(R*R))*w*w*d;rho+=w*w*w;sq+=dot(dr,dr);grad+=dr;
+  }
+  pressure[i]=clamp((rowData[i].z-rho)/(.5+sq+dot(grad,grad)),-.17,.17);
+}
+@compute @workgroup_size(64) fn solve(@builtin(global_invocation_id) g:vec3u){
+  let i=g.x;if(i>=arrayLength(&src)){return;}
+  let h=ctl.tick.z;let dt=ctl.tick.x;
+  let p=src[i].xyz;let c=cell(p);let begin=u32(rowData[i].x);let end=u32(rowData[i].y);
+  var elastic=vec3f(0.);
+  for(var k=begin;k<end;k++){
+    let link=glue[k];if(link.w<.5){continue;}
+    let j=u32(link.x);let d=p-src[j].xyz;
+    let strength=select(ctl.spring.y,ctl.spring.x,src[i].w==src[j].w);
+    if(strength<=0.){continue;}
+    let l=max(length(d),1e-7*h);
+    let alpha=.006*(1.-strength)*(1.-strength)*h*h/(.0196*strength*dt*dt);
+    let degree=max(f32(end-begin),rowData[j].y-rowData[j].x);
+    // Relax both directed multipliers identically. No atomic float updates.
+    let relax=min(1.,2./max(1.,degree));
+    let dl=relax*(link.y-l-alpha*link.z)/(2.+alpha);
+    glue[k].z=link.z+dl;elastic+=d*(dl/l);
+  }
+  var contact=vec3f(0.);var volume=vec3f(0.);var count=0.;
+  var attraction=vec3f(0.);
+  let size=near[STRIDE*i];let fallback=size>=STRIDE;
+  for(var k=0u;k<select(size,arrayLength(&src),fallback);k++){
+      var j=k;
+      if(!fallback){j=near[STRIDE*i+1u+k];}
+      if(j==i){continue;}
+      let d=(p-src[j].xyz)/h;let r2=dot(d,d);
+      if(r2>=R*R){continue;}
+      let l=sqrt(r2);
+      let n=select(d/max(l,1e-6),vec3f(select(-1.,1.,j<i),0.,0.),l<1e-6);
+      if(ctl.material.z>0.&&rowData[i].w==rowData[j].w){
+        let w=1.-r2/(R*R);
+        volume+=(-6./(R*R))*(pressure[i]+pressure[j])*w*w*d;
+      }
+      if(l<.94){
+        let dp=(p-pos[i].xyz)-(src[j].xyz-pos[j].xyz);
+        let overlap=(.94-l)*h;
+        contact+=.5*(n*overlap-limit(dp-n*dot(n,dp),ctl.material.y*overlap));
+        count+=1.;
+      }else{
+        let w=max(0.,1.-abs(l-1.33)/.39);
+        attraction-=n*w*w;
+      }
+  }
+  let pull=attraction*(ctl.material.x*3.*dt*dt/ctl.motion.w);
+  let corr=elastic+pull+contact/max(1.,count*.6)+volume*(h*.38*ctl.material.z);
+  dst[i]=vec4f(p+limit(corr,.18*h),src[i].w);
+}
+@compute @workgroup_size(64) fn finish(@builtin(global_invocation_id) g:vec3u){
+  let i=g.x;if(i>=arrayLength(&pos)){return;}
+  let q=src[i];let room=ctl.bounds.xy;
+  let xy=select(q.xy,clamp(q.xy,-room,room),room>vec2f(0.));
+  let v=limit(q.xyz-pos[i].xyz,.42*ctl.tick.z)/ctl.tick.x;
+  let hit=(xy!=q.xy)&(q.xy*v.xy>vec2f(0.));
+  vel[i]=vec4f(select(v.xy,-v.xy*ctl.bounds.w,hit),v.z,0.);
+  pos[i]=vec4f(xy,q.zw);
+}
+@compute @workgroup_size(64) fn deform(@builtin(global_invocation_id) g:vec3u){
+  let i=g.x;if(i>=arrayLength(&skin)){return;}
+  var v=skin[i].xyz;
+  for(var k=0u;k<16u;k++){
+    let link=weights[i*16u+k];let j=u32(link.x);
+    v+=link.y*(pos[j].xyz-rest[j].xyz);
+  }
+  // A thin shell can extrapolate beyond its supporting particles.
+  // Project the actual render vertices before rebuilding the normals.
+  let room=ctl.bounds.xy+vec2f(ctl.bounds.z*.63);
+  let xy=select(v.xy,clamp(v.xy,-room,room),ctl.bounds.xy>vec2f(0.));
+  warped[i]=vec4f(xy,v.z,skin[i].w);
+}
+@compute @workgroup_size(64) fn normals(@builtin(global_invocation_id) g:vec3u){
+  let i=g.x;if(i>=arrayLength(&warped)){return;}
+  let start=heads[i].x;let n=heads[i].y;let p=warped[i].xyz;
+  var area=vec3f(0.);var stretch=0.;var before=0.;
+  for(var k=0u;k<n;k++){
+    let edge=fans[start+k];let a=warped[edge.x].xyz-p;let b=warped[edge.y].xyz-p;
+    area+=cross(a,b);stretch+=length(a);before+=distance(skin[edge.x].xyz,skin[i].xyz);
+  }
+  surface[i].p=warped[i];
+  surface[i].n=vec4f(area/max(length(area),1e-14),stretch/max(before,1e-12)-1.);
+}
+`;
+
+const pipelines=new WeakMap();
+function getPipelines(device){
+  if(pipelines.has(device))return pipelines.get(device);
+  const module=device.createShaderModule({label:'Rheon Grains',code:wgsl}),out={};
+  for(const entryPoint of ['predict','clearGrid','scatter','neighbours','density','solve','finish','deform','normals'])
+    out[entryPoint]=device.createComputePipeline({label:'Grains '+entryPoint,layout:'auto',compute:{module,entryPoint}});
+  pipelines.set(device,out);
+  return out;
+}
+function create(device,mesh,options={}){
+  const cfg={...defaults,...options},prepared=mesh.binding?mesh:prepare(mesh,cfg);
+  const {rest,meta,links,surfaceRest,binding,heads,fans,count,clusters,clusterCount,spacing,vertexCount}=prepared;
+  const buckets=2**Math.ceil(Math.log2(count*2));
+  const U=GPUBufferUsage,B=[],params=new Float32Array(24+12*maxHands);
+  const init=(id,data,extra=0)=>{
+    const size=Math.max(16,typeof data==='number'?data:data.byteLength);
+    const usage=U.COPY_DST|extra|(id===0?U.UNIFORM:U.STORAGE);
+    if(size>device.limits.maxStorageBufferBindingSize)throw Error('Grains buffer exceeds device limits');
+    const buffer=device.createBuffer({label:'Grains buffer '+id,size,usage});
+    if(typeof data!=='number')device.queue.writeBuffer(buffer,0,data);
+    return B[id]=buffer;
+  };
+  const pipe=getPipelines(device);
+  init(0,params.byteLength);init(1,rest);init(2,meta);
+  const particles=init(3,rest,U.VERTEX|U.COPY_SRC);
+  init(4,rest.byteLength);const constraints=init(5,links,U.COPY_SRC);
+  init(6,rest.byteLength);init(7,rest.byteLength);init(8,4*(buckets+count));init(9,count*4);
+  init(10,surfaceRest);init(11,binding);init(12,surfaceRest.byteLength);init(13,heads);init(14,fans);
+  const surface=init(15,vertexCount*32,U.VERTEX|U.COPY_SRC);
+  init(16,count*80*4);
+  function command(name,slots,n=count,swap=false){
+    const pipeline=pipe[name];
+    const entries=slots.map(binding=>({binding,resource:{buffer:B[swap&&(binding===6||binding===7)?13-binding:binding]}}));
+    const group=device.createBindGroup({label:'Grains '+name,layout:pipeline.getBindGroupLayout(0),entries});
+    return pass=>{pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(Math.ceil(n/64))};
+  }
+  const pair=(name,slots)=>[command(name,slots),command(name,slots,count,true)];
+  const predict=command('predict',[0,1,2,3,4,5,7]);
+  const clear=command('clearGrid',[0,8],buckets);
+  const scatter=pair('scatter',[0,6,8]),neighbours=pair('neighbours',[0,6,8,16]),density=pair('density',[0,2,6,9,16]);
+  const solve=pair('solve',[0,2,3,5,6,7,9,16]),finish=pair('finish',[0,3,4,6]);
+  const deform=command('deform',[0,1,3,10,11,12],vertexCount);
+  const normals=command('normals',[10,12,13,14,15],vertexCount);
+  let phase=0,disposed=false;
+  function step(encoder,dt,controls={}){
+    if(disposed)throw Error('Destroyed Grains instance');
+    const value=(key,lo,hi)=>{
+      const n=Number(controls[key]??cfg[key]);return clamp(Number.isFinite(n)?n:defaults[key],lo,hi);
+    };
+    // One frame of controls per submitted command buffer. A tab returning
+    // from sleep never requests an unbounded catch-up simulation.
+    const elapsed=clamp((Number(dt)||0)*value('timeScale',0,4),0,1/15);
+    const steps=Math.max(Math.round(value('substeps',1,12)),Math.ceil(elapsed*120));
+    const it=Math.round(value('iterations',1,12)),vol=value('volume',0,1);
+    phase+=elapsed*value('speed',0,24);
+    const gravity=controls.gravity||cfg.gravity,ptr=controls.pointers||cfg.pointers;
+    const finite=x=>Number.isFinite(x)?x:0;
+    const handCount=Math.min(ptr.length,maxHands);
+    params.set([elapsed/steps,phase,spacing,buckets,
+      value('glue',0,1),value('bridge',0,1),value('breaking',0,5),value('reform',0,5),
+      value('attraction',0,1),value('friction',0,1),vol,value('recovery',0,300),
+      value('damping',0,60),value('force',0,100),value('frequency',0,50),it,
+      finite(gravity[0]),finite(gravity[1]),finite(gravity[2]),handCount]);
+    const bounds=controls.bounds??cfg.bounds??{};
+    const pad=Math.max(0,finite(bounds.padding??spacing));
+    const inset=extent=>extent>0&&Number.isFinite(extent)?Math.max(.5*extent,extent-pad):0;
+    params.set([inset(bounds.x),inset(bounds.y),Math.min(pad,
+      bounds.x>0?bounds.x*.5:pad,bounds.y>0?bounds.y*.5:pad),
+      clamp(finite(bounds.rebound??.46),0,1)],20);
+    for(let i=0;i<handCount;i++){
+      const p=ptr[i];
+      params.set([finite(p.x),finite(p.y),Number.isFinite(p.z)?p.z:1e12,Math.max(.001,finite(p.radius??.5)),
+        finite(p.vx),finite(p.vy),finite(p.vz),finite(p.strength??8),
+        finite(p.anchorX),finite(p.anchorY),clamp(finite(p.grip),0,300),
+        Number.isFinite(p.front)?Math.max(0,p.front):-1],24+12*i);
+    }
+    device.queue.writeBuffer(B[0],0,params);
+    const pass=encoder.beginComputePass({label:'Rheon Grains'});
+    if(elapsed>1e-5)for(let j=0;j<steps;j++){
+      predict(pass);let read=1;
+      for(let k=0;k<it;k++){
+        if(k%2===0){clear(pass);scatter[read](pass);neighbours[read](pass)}
+        if(vol>0)density[read](pass);
+        solve[read](pass);read^=1;
+      }
+      finish[read](pass);
+    }
+    deform(pass);normals(pass);pass.end();
+  }
+  function refresh(){
+    const encoder=device.createCommandEncoder();step(encoder,0);device.queue.submit([encoder.finish()]);
+  }
+  function reset(){
+    if(disposed)return;
+    phase=0;
+    device.queue.writeBuffer(particles,0,rest);
+    device.queue.writeBuffer(B[4],0,new Float32Array(rest.length));
+    if(links.length)device.queue.writeBuffer(constraints,0,links);
+    refresh();
+  }
+  function destroy(){if(!disposed)for(const buffer of B)buffer.destroy();disposed=true}
+  refresh();
+  return {step,reset,destroy,particles,surface,constraints,vertexCount,spacing,count,clusterCount,clusters,linkCount:links.length/8,rest};
+}
+root.RheonGrains=Object.freeze({version:'0.2.0',defaults,prepare,create});
+})(globalThis);

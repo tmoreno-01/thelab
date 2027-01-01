@@ -13,6 +13,7 @@ button{color:inherit;cursor:pointer}#bar{display:flex;gap:10px;align-items:cente
 #status,#counts,.note{font-size:12px;color:#bcb9c4;line-height:1.5}
 #status{margin-left:auto;font-variant-numeric:tabular-nums}#notice{color:#ffb494}
 .versions{margin-top:32px}.versions a{padding:13px 22px;background:#e6ddea;color:#19141d;display:inline-block;border-radius:5px}
+.versions a:not([aria-current]){background:none;color:inherit;margin-left:8px;border:1px solid #746d7a}
 input[type=file]{min-width:0;max-width:100%;font-size:12px}.matter-tracking{margin-block:0!important}
 @media(max-width:600px){#status{margin:0}#full{right:4px;bottom:4px;padding:5px;font-size:10px}}
 </style></head>
@@ -84,6 +85,6 @@ input[type=file]{min-width:0;max-width:100%;font-size:12px}.matter-tracking{marg
 </div></section>
 <p class="note">Zero break strain keeps bonds intact. Zero reform strain leaves broken bonds open. Reset motion restores all bonds. The surface stays connected.</p>
 <p class="note">Import a closed, triangulated OBJ with consistent face winding. The file stays in this browser. Finer spacing captures thinner parts and needs more GPU time.</p></div>
-<nav class="versions" aria-label="Versions"><h2>Versions</h2><a aria-current="page" href="./versions/v.01/">V.01 — Current</a><p class="note">WebGPU grains, deformable clusters and surface binding. Fine spacing and complex meshes can be slow.</p></nav>
+<nav class="versions" aria-label="Versions"><h2>Versions</h2><a aria-current="page" href="./versions/v.01/">V.01 — Current</a><a href="./versions/v.02/">V.02</a><p class="note">V.01 — WebGPU grains, deformable clusters and surface binding. Fine spacing and complex meshes can be slow.</p><p class="note">V.02 — Moon jelly, pinch and drag, luminous pressure waves and soft borders. Requires WebGPU.</p></nav>
 </main><script src="./versions/v.01/rheon-grains.js"></script><script src="./versions/v.01/matter.js"></script>
 </body></html>
