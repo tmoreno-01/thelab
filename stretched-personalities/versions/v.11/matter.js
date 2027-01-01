@@ -640,13 +640,41 @@ struct Layers { @location(0) scatter:vec4f, @location(1) surface:vec4f }
  // Unglazed plaster, including the eyes, with a single fired-red bust.
  // Do not let iris colour, photographic pigmentation or skin scattering
  // affect the sculptural finish. Leave the grain and stress views intact.
+ if(style>=10.&&style<=13.&&mode==0.){
+   let seed=fract(sin(id*19.73+3.1)*43758.5);
+   let seed2=fract(sin(id*43.17+8.2)*17317.3);
+   let uv=q.xy;
+   let angle=seed*6.28318;
+   let p=vec2f(cos(angle)*uv.x-sin(angle)*uv.y,sin(angle)*uv.x+cos(angle)*uv.y);
+   let wave=sin(p.x*(18.+seed*24.)+sin(p.y*21.+seed2*9.)*1.7);
+   let ink=1.-smoothstep(.06,.19,abs(wave));
+   let rings=1.-smoothstep(.08,.23,abs(sin(length(p-vec2f(seed*.24-.12,seed2*.22-.11))*55.)));
+   let patch=smoothstep(-.2,.5,sin(p.x*13.+seed*8.)*cos(p.y*17.+seed2*6.));
+   if(style==10.&&o.data.z>=0.){
+     let mask=select(ink,rings,seed>.5)*smoothstep(.15,.35,q.z)*smoothstep(.03,.15,abs(q.x));
+     diffuse*=mix(vec3f(1.),vec3f(.045,.095,.105),mask*.88*select(.35,1.,seed2>.25));
+     surface*=1.-mask*.3;
+     tag=-1.;
+   }
+   if(style>=11.){
+     var paint=mix(vec3f(.12,.25,.48),vec3f(.72,.25,.12),seed);
+     var roughness=.43;
+     if(style==11.){paint=mix(paint,vec3f(.85,.76,.48),patch);roughness=.3;}
+     if(style==12.){paint=mix(vec3f(.07,.08,.095),vec3f(.72,.73,.68),smoothstep(-.12,.12,wave));roughness=.65;}
+     if(style==13.){paint=mix(vec3f(.14,.075,.035),vec3f(.69,.45,.23),smoothstep(-.4,.7,sin(p.x*38.+sin(p.y*11.)*2.+seed*9.)));roughness=.57;}
+     let ao=select(cavity,select(.65,.12,o.data.z< -2.5),o.data.z<-.5);
+     diffuse=paint*ao*(.09+.78*max(ndl,0.)*lit+.2*skylight)*view.light.w;
+     surface=key*brdf(normal,l,roughness,.045)*lit*ao*view.material.x*view.light.w;
+     tag=-1.;
+   }
+ }
  if(style>=5.&&style<=9.&&mode==0.){
    var paint=vec3f(.55,.28,.12);var roughness=.32;var metal=.0;
    if(style==5.){paint=vec3f(.62,.32,.12);roughness=.31;metal=.85;}
    if(style==6.){paint=vec3f(.045,.29,.24);roughness=.52;}
    if(style==7.){paint=vec3f(.62,.68,.75);roughness=.16;metal=.96;}
    if(style==8.){paint=vec3f(.54,.32,.21);roughness=.86;}
-   if(style==9.){paint=mix(vec3f(.12,.19,.52),vec3f(.68,.19,.37),fract(sin(id*17.31+2.)*43758.5));roughness=.24;}
+   if(style==9.){let hue=fract(sin(id*17.31+2.)*43758.5);paint=.12+.58*(.5+.5*cos(6.28318*(vec3f(hue)+vec3f(0.,.333,.667))));roughness=.17+.37*fract(sin(id*37.1)*9173.);paint*=.82+.18*sin(q.x*27.+sin(q.y*19.+hue*8.));}
    let ao=select(cavity,select(.65,.12,o.data.z< -2.5),o.data.z<-.5);
    let reflected=reflection(studioUV(reflect(vec3f(0.,0.,-1.),normal)),roughness,nv);
    diffuse=paint*(1.-metal)*ao*(.08+.74*max(ndl,0.)*lit+.23*skylight)*view.light.w;
