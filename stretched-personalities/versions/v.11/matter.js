@@ -640,6 +640,19 @@ struct Layers { @location(0) scatter:vec4f, @location(1) surface:vec4f }
  // Unglazed plaster, including the eyes, with a single fired-red bust.
  // Do not let iris colour, photographic pigmentation or skin scattering
  // affect the sculptural finish. Leave the grain and stress views intact.
+ if(style>=5.&&style<=9.&&mode==0.){
+   var paint=vec3f(.55,.28,.12);var roughness=.32;var metal=.0;
+   if(style==5.){paint=vec3f(.62,.32,.12);roughness=.31;metal=.85;}
+   if(style==6.){paint=vec3f(.045,.29,.24);roughness=.52;}
+   if(style==7.){paint=vec3f(.62,.68,.75);roughness=.16;metal=.96;}
+   if(style==8.){paint=vec3f(.54,.32,.21);roughness=.86;}
+   if(style==9.){paint=mix(vec3f(.12,.19,.52),vec3f(.68,.19,.37),fract(sin(id*17.31+2.)*43758.5));roughness=.24;}
+   let ao=select(cavity,select(.65,.12,o.data.z< -2.5),o.data.z<-.5);
+   let reflected=reflection(studioUV(reflect(vec3f(0.,0.,-1.),normal)),roughness,nv);
+   diffuse=paint*(1.-metal)*ao*(.08+.74*max(ndl,0.)*lit+.23*skylight)*view.light.w;
+   surface=(key*brdf(normal,l,roughness,mix(.035,.65,metal))*lit+reflected*mix(vec3f(.12),paint,metal)*(.35+.65*metal)*view.photo.y)*ao*view.material.x*view.light.w;
+   tag=-1.;
+ }
  if(style==4.&&mode==0.){
    let accent=id==view.performance.y;
    let paint=select(vec3f(.866,.86,.847),vec3f(.81,.006,.003),accent);
