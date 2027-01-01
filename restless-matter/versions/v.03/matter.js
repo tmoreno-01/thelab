@@ -588,12 +588,12 @@ function tick(now){
    const screen=context.getCurrentTexture().createView();
    if(liquid)renderLiquid(encoder,screen);
    else{
-   const pass=encoder.beginRenderPass({colorAttachments:[{view:msaa?msaa.createView():screen,...(msaa?{resolveTarget:screen}:{}),clearValue:[.003,.008,.036,1],loadOp:'clear',storeOp:'store'}],
+     const pass=encoder.beginRenderPass({colorAttachments:[{view:msaa?msaa.createView():screen,...(msaa?{resolveTarget:screen}:{}),clearValue:[.003,.008,.036,1],loadOp:'clear',storeOp:'store'}],
      depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}});
-   pass.setPipeline(pipeline(dots));pass.setBindGroup(0,bind);
-   if(dots)pass.draw(6,sim.count);
-   else{pass.setVertexBuffer(0,colors);pass.setVertexBuffer(1,details);pass.setIndexBuffer(triangles,'uint32');pass.drawIndexed(count);}
-   pass.end();
+     pass.setPipeline(pipeline(dots));pass.setBindGroup(0,bind);
+     if(dots)pass.draw(6,sim.count);
+     else{pass.setVertexBuffer(0,colors);pass.setVertexBuffer(1,details);pass.setIndexBuffer(triangles,'uint32');pass.drawIndexed(count);}
+     pass.end();
    }
    device.queue.submit([encoder.finish()]);pending++;
    device.queue.onSubmittedWorkDone().catch(fault).finally(()=>pending--);
