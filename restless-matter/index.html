@@ -16,14 +16,14 @@ button{color:inherit;cursor:pointer}#bar{display:flex;gap:10px;align-items:cente
 .versions a:not([aria-current]){background:none;color:inherit}
 input[type=file]{min-width:0;max-width:100%;font-size:12px}.matter-tracking{margin-block:0!important}
 @media(max-width:600px){#status{margin:0}#full{right:4px;bottom:4px;padding:5px;font-size:10px}}
-body:not(:has(#shape option[value="alloy"]:checked)) .liquid{display:none}</style></head>
+</style></head>
 <body class="screens-ui" data-artwork="restless-matter"><header><a href="../">lab</a><a href="https://lifeafterlogic.com/">LifeAfterLogic</a></header>
-<main><div class="eyebrow">Rheon Grains / V.03</div><h1>Restless Matter</h1>
-<div id="stage" class="stage" data-format="3"><canvas id="view" aria-label="Deform the moving sculpture with your hands or pointer"></canvas><button type="button" id="full" class="full">Fullscreen</button></div>
+<main><div class="eyebrow">Rheon Grains / V.04</div><h1>Restless Matter</h1>
+<div id="stage" class="stage" data-format="3"><canvas id="view" aria-label="Move and stretch floating faces with hands, touch or pointer"></canvas><button type="button" id="full" class="full">Fullscreen</button></div>
 <div class="controls"><div id="bar"><button id="pause">Pause</button><button id="reset">Reset motion</button><button id="pulse">Shockwave</button><button id="retry" hidden>Retry WebGPU</button>
 <div id="status" role="status">Preparing Rheon Grains…</div></div>
 <p id="notice" role="alert" hidden></p>
-<p class="note">Sweep to split the metal. Pinch or press and drag to draw a strand between pools. Release to send a shockwave across the screen. Try two hands to stretch the liquid apart.</p>
+<p class="note">Sweep past a face to turn it. Press or pinch a cheek, drag the head across the screen and let go. Pull with two hands to stretch one face. Release to send a wave of expressions through the crowd.</p>
 <div class="matter-tracking">
   <button type="button" id="cam" aria-pressed="false">Enable tracking</button>
   <button type="button" id="mirror" aria-pressed="true">Mirror on</button>
@@ -46,53 +46,54 @@ body:not(:has(#shape option[value="alloy"]:checked)) .liquid{display:none}</styl
 </style>
 <script src="../interactive-screens/crowd-tracking.js?v=3"></script>
 <script src="../interactive-screens/presence-tracking.js?v=6"></script>
-<script src="./versions/v.03/restless-tracking.js"></script>
+<script src="./versions/v.04/restless-tracking.js"></script>
 
 <p id="counts" class="note"></p>
 <section class="control-group"><h2>Display</h2><div class="control-grid"><label>Lighting<select id="lighting"><option value="studio">Studio</option><option value="soft">Soft</option><option value="contrast">Contrast</option><option value="edge">Edge</option><option value="low">Low light</option></select></label>
 <label>Render quality<select id="renderQuality"><option value="low">Low</option><option value="default" selected>Default</option><option value="high">High</option><option value="super">Super high</option></select></label>
 <label>Display format<select id="screenFormat"><option value="3">3:1</option><option value="4">4:1</option><option value="fill">Fill display</option></select></label>
 <label>View<select id="mode"><option value="0">Surface</option><option value="1">Clusters</option><option value="2">Strain</option><option value="3">Volume grains</option></select></label>
-<label>Palette<select id="palette"><option value="chrome">Oil slick</option><option value="deep">Bioluminescence</option><option value="coral">Fire coral</option><option value="bloom">Orchid</option><option value="amber">Tangerine</option><option value="tidal">Lagoon</option><option value="pearl">Pearl</option></select></label>
-<label class="liquid"><span class="control-label">Two-hand thread <output id="threadOut"></output></span><input type="range" id="thread" min="0" max="3" value="1.6" step="0.1"></label>
-<label class="liquid"><span class="control-label">Fusion radius <output id="fusionOut"></output></span><input type="range" id="fusion" min="0.19" max="0.49" value="0.31" step="0.01"></label>
-<label class="liquid"><span class="control-label">Droplet threshold <output id="tensionOut"></output></span><input type="range" id="tension" min="0.35" max="4" value="2.65" step="0.05"></label>
+<label>Finish<select id="palette"><option value="0">Skin</option><option value="1">Porcelain</option><option value="2">Obsidian</option><option value="3">Vermilion</option></select></label>
 <label><span class="control-label">Gloss <output id="glossOut"></output></span><input type="range" id="gloss" min="0" max="2" value="1" step="0.02"></label>
 <label><span class="control-label">Zoom <output id="zoomOut"></output></span><input type="range" id="zoom" min="0.45" max="1.1" value="1" step="0.01"></label>
 </div></section>
-<section class="control-group"><h2>Rest shape & scatter</h2><div class="control-grid"><label>Sculpture<select id="shape"><option value="alloy">Magnetic chrome</option><option value="medusa">Moon jelly</option><option value="ribbon">Double helix</option><option value="knot">Trefoil</option><option value="trio">Triplets</option><option value="custom" id="custom" disabled>Imported mesh</option></select></label>
-<label>Closed mesh · OBJ<input type="file" accept=".obj" id="import"></label><label>Grain spacing<select id="spacing"><option value=".145">Coarse</option><option value=".108" selected>Medium</option><option value=".085">Fine</option><option value=".07">Dense</option></select></label>
+<section class="control-group"><h2>Faces & scatter</h2><div class="control-grid"><label><span class="control-label">Faces <output id="populationOut"></output></span><input type="range" id="population" min="1" max="32" value="15" step="1"></label>
+<label>Grain spacing<select id="spacing"><option value=".166">Coarse</option><option value=".135" selected>Medium</option><option value=".11">Fine</option><option value=".09">Dense</option></select></label>
 <label>Cluster seeds<select id="distribution"><option value="uniform">Even</option><option value="random">Random</option><option value="grid">Grid</option></select></label>
-<label><span class="control-label">Cluster size <output id="sizeOut"></output></span><input type="range" id="size" min="0.2" max="1.1" value="0.46" step="0.02"></label>
+<label><span class="control-label">Cluster size <output id="sizeOut"></output></span><input type="range" id="size" min="0.2" max="1.1" value="0.32" step="0.02"></label>
 <label><span class="control-label">Seed <output id="seedOut"></output></span><input type="range" id="seed" min="1" max="300" value="42" step="1"></label>
 </div></section>
 <section class="control-group"><h2>Flow & touch</h2><div class="control-grid">
-<label>Gesture<select id="response"><option value="push">Part the surface</option><option value="gather">Magnetic pull</option></select></label>
-<label><span class="control-label">Pulse strength <output id="pulseForceOut"></output></span><input type="range" id="pulseForce" min="0" max="140" value="85" step="1"></label>
-<label><span class="control-label">Beats per minute <output id="beatOut"></output></span><input type="range" id="beat" min="0" max="60" value="15" step="1"></label>
-<label><span class="control-label">Border rebound <output id="bounceOut"></output></span><input type="range" id="bounce" min="0" max="1" value=".48" step=".01"></label>
-<label><span class="control-label">Internal force <output id="forceOut"></output></span><input type="range" id="force" min="0" max="30" value="5.8" step="0.1"></label>
-<label><span class="control-label">Frequency <output id="frequencyOut"></output></span><input type="range" id="frequency" min="0" max="12" value="3.3" step="0.1"></label>
+<label><span class="control-label">Drift <output id="driftOut"></output></span><input type="range" id="drift" min="0" max="1.5" value="0.31" step="0.01"></label>
+<label><span class="control-label">Drag response <output id="followOut"></output></span><input type="range" id="follow" min="10" max="170" value="73" step="1"></label>
+<label><span class="control-label">Feature pull <output id="pinchOut"></output></span><input type="range" id="pinch" min="0" max="450" value="245" step="5"></label>
+<label><span class="control-label">Expression echo <output id="echoOut"></output></span><input type="range" id="echo" min="0" max="2.5" value="1" step="0.05"></label>
+<label>Gesture<select id="response"><option value="push">Push</option><option value="gather">Draw closer</option></select></label>
+<label><span class="control-label">Pulse strength <output id="pulseForceOut"></output></span><input type="range" id="pulseForce" min="0" max="140" value="44" step="1"></label>
+<label><span class="control-label">Beats per minute <output id="beatOut"></output></span><input type="range" id="beat" min="0" max="60" value="0" step="1"></label>
+<label><span class="control-label">Border rebound <output id="bounceOut"></output></span><input type="range" id="bounce" min="0" max="1" value="0.72" step=".01"></label>
+<label><span class="control-label">Internal force <output id="forceOut"></output></span><input type="range" id="force" min="0" max="30" value="1.35" step="0.1"></label>
+<label><span class="control-label">Frequency <output id="frequencyOut"></output></span><input type="range" id="frequency" min="0" max="12" value="4.4" step="0.1"></label>
 <label><span class="control-label">Flow rate <output id="speedOut"></output></span><input type="range" id="speed" min="0" max="6" value="1.32" step="0.01"></label>
-<label><span class="control-label">Gesture reach <output id="reachOut"></output></span><input type="range" id="reach" min="0.12" max="1.5" value="0.76" step="0.01"></label>
-<label><span class="control-label">Gesture force <output id="pushOut"></output></span><input type="range" id="push" min="0" max="65" value="36" step="0.5"></label>
+<label><span class="control-label">Gesture reach <output id="reachOut"></output></span><input type="range" id="reach" min="0.12" max="1.5" value="0.58" step="0.01"></label>
+<label><span class="control-label">Gesture force <output id="pushOut"></output></span><input type="range" id="push" min="0" max="65" value="19" step="0.5"></label>
 <label><span class="control-label">Time scale <output id="timeScaleOut"></output></span><input type="range" id="timeScale" min="0.1" max="2" value="1" step="0.05"></label>
 </div></section>
-<section class="control-group"><h2>Material</h2><div class="control-grid"><label><span class="control-label">Inside clusters <output id="glueOut"></output></span><input type="range" id="glue" min="0" max="1" value="0.68" step="0.01"></label>
-<label><span class="control-label">Between clusters <output id="bridgeOut"></output></span><input type="range" id="bridge" min="0" max="1" value="0.28" step="0.01"></label>
+<section class="control-group"><h2>Material</h2><div class="control-grid"><label><span class="control-label">Inside clusters <output id="glueOut"></output></span><input type="range" id="glue" min="0" max="1" value="0.59" step="0.01"></label>
+<label><span class="control-label">Between clusters <output id="bridgeOut"></output></span><input type="range" id="bridge" min="0" max="1" value="0.32" step="0.01"></label>
 <label><span class="control-label">Attraction <output id="attractionOut"></output></span><input type="range" id="attraction" min="0" max="1" value="0.18" step="0.01"></label>
 <label><span class="control-label">Friction <output id="frictionOut"></output></span><input type="range" id="friction" min="0" max="1" value="0.24" step="0.01"></label>
-<label><span class="control-label">Damping <output id="dampingOut"></output></span><input type="range" id="damping" min="0" max="20" value="3.1" step="0.1"></label>
-<label><span class="control-label">Volume retention <output id="volumeOut"></output></span><input type="range" id="volume" min="0" max="1" value="0.21" step="0.01"></label>
-<label><span class="control-label">Shape recovery <output id="recoveryOut"></output></span><input type="range" id="recovery" min="0" max="80" value="10" step="0.5"></label>
+<label><span class="control-label">Damping <output id="dampingOut"></output></span><input type="range" id="damping" min="0" max="20" value="2.2" step="0.1"></label>
+<label><span class="control-label">Volume retention <output id="volumeOut"></output></span><input type="range" id="volume" min="0" max="1" value="0.16" step="0.01"></label>
+<label><span class="control-label">Shape recovery <output id="recoveryOut"></output></span><input type="range" id="recovery" min="0" max="80" value="41" step="0.5"></label>
 </div></section>
-<section class="control-group"><h2>Bonds & integration</h2><div class="control-grid"><label><span class="control-label">Break strain <output id="breakingOut"></output></span><input type="range" id="breaking" min="0" max="1.5" value="0.39" step="0.01"></label>
-<label><span class="control-label">Reform strain <output id="reformOut"></output></span><input type="range" id="reform" min="0" max="0.75" value="0.25" step="0.01"></label>
+<section class="control-group"><h2>Bonds & integration</h2><div class="control-grid"><label><span class="control-label">Break strain <output id="breakingOut"></output></span><input type="range" id="breaking" min="0" max="1.5" value="0" step="0.01"></label>
+<label><span class="control-label">Reform strain <output id="reformOut"></output></span><input type="range" id="reform" min="0" max="0.75" value="0.17" step="0.01"></label>
 <label><span class="control-label">Iterations <output id="iterationsOut"></output></span><input type="range" id="iterations" min="1" max="10" value="3" step="1"></label>
 <label><span class="control-label">Minimum substeps <output id="substepsOut"></output></span><input type="range" id="substeps" min="1" max="8" value="2" step="1"></label>
 </div></section>
-<p class="note">Zero break strain keeps bonds intact. Zero reform strain leaves broken bonds open. Reset motion restores all bonds. Magnetic chrome can separate into droplets. Mesh sculptures keep their original connectivity.</p>
-<p class="note">Import a closed, triangulated OBJ with consistent face winding. The file stays in this browser. Finer spacing captures thinner parts and needs more GPU time.</p></div>
-<nav class="versions" aria-label="Versions"><h2>Versions</h2><a href="./versions/v.01/">V.01</a><a href="./versions/v.02/">V.02</a><a aria-current="page" href="./versions/v.03/">V.03 — Current</a><p class="note">V.01 — WebGPU grains, deformable clusters and surface binding. Fine spacing and complex meshes can be slow.</p><p class="note">V.02 — Moon jelly, pinch and drag, luminous pressure waves and soft borders. Requires WebGPU.</p><p class="note">V.03 — Magnetic chrome. Pull the liquid into threads, split it and let it flow back together. Requires WebGPU.</p></nav>
-</main><script src="./versions/v.03/rheon-grains.js"></script><script src="./versions/v.03/matter.js"></script>
+<p class="note">Zero break strain keeps bonds intact. Zero reform strain leaves broken bonds open. Reset motion restores all bonds. The skin stays connected as broken bonds reform.</p>
+<p class="note">Adapted from <a href="https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/LeePerrySmith">Infinite, 3D Head Scan by Lee Perry-Smith</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Cropped, sealed and reshaped for Rheon Grains. <a href="./versions/v.03/">Earlier sculptures and OBJ import</a></p></div>
+<nav class="versions" aria-label="Versions"><h2>Versions</h2><a href="./versions/v.01/">V.01</a><a href="./versions/v.02/">V.02</a><a href="./versions/v.03/">V.03</a><a aria-current="page" href="./versions/v.04/">V.04 — Current</a><p class="note">V.01 — WebGPU grains, deformable clusters and surface binding. Fine spacing and complex meshes can be slow.</p><p class="note">V.02 — Moon jelly, pinch and drag, luminous pressure waves and soft borders. Requires WebGPU.</p><p class="note">V.03 — Magnetic chrome. Pull the liquid into threads, split it and let it flow back together. Requires WebGPU.</p><p class="note">V.04 — Floating portraits with grain-driven skin. Requires WebGPU. High populations and fine spacing demand more GPU time.</p></nav>
+</main><script src="./versions/v.04/rheon-grains.js"></script><script src="./versions/v.04/matter.js"></script>
 </body></html>
