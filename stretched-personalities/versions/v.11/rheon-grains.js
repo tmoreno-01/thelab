@@ -486,7 +486,7 @@ fn rotate2(p:vec2f,a:f32)->vec2f{
  }
  v=limit(vec3f(v+force*dt,0.),3.55).xy;
  p+=v*dt;
- let room=max(vec2f(.03),ctl.bounds.xy-radius*vec2f(1.12,1.18));
+ let room=max(vec2f(.03),ctl.bounds.xy-radius*vec2f(.96,.97));
  let hit=(abs(p)>room)&(p*v>vec2f(0.));
  v=select(v,-v*ctl.bounds.w,hit);p=clamp(p,-room,room);
  // Free roll, variable angular momentum and short tumbling bouts.
@@ -566,7 +566,7 @@ fn rotate2(p:vec2f,a:f32)->vec2f{
   let reach=radius*(.48+.55*body.centre.w);
   a+=(goal-x)*smoothstep(reach,reach+radius*.78,stretch)*180.;
   a+=ctl.motion.y*curl(mix(r,x,.6)*ctl.motion.z,ctl.tick.y);
-  let room=max(vec2f(.03),ctl.bounds.xy-vec2f(radius*.16));
+  let room=ctl.bounds.xy;
   let depth=max(vec2f(0.),abs(x.xy)+ctl.bounds.z-room);
   a-=vec3f(sign(x.xy)*depth*400.,0.);
   for(var k=0u;k<u32(ctl.gravity.w);k++){
@@ -738,7 +738,7 @@ fn offset(k:i32)->vec3i{return vec3i(k%3,(k/3)%3,k/9)-vec3i(1);}
 }
 @compute @workgroup_size(64) fn finish(@builtin(global_invocation_id) g:vec3u){
   let i=g.x;if(i>=arrayLength(&pos)){return;}
-  let q=src[i];let radius=ensemble.poses[u32(rowData[i].w)].home.w;let room=max(vec2f(.03),ctl.bounds.xy-vec2f(radius*.16));
+  let q=src[i];let room=ctl.bounds.xy;
   let xy=select(q.xy,clamp(q.xy,-room,room),room>vec2f(0.));
   let v=limit(q.xyz-pos[i].xyz,.42*ctl.tick.z)/ctl.tick.x;
   let hit=(xy!=q.xy)&(q.xy*v.xy>vec2f(0.));
