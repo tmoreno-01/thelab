@@ -649,7 +649,7 @@ struct Layers { @location(0) scatter:vec4f, @location(1) surface:vec4f }
    let wave=sin(p.x*(18.+seed*24.)+sin(p.y*21.+seed2*9.)*1.7);
    let ink=1.-smoothstep(.06,.19,abs(wave));
    let rings=1.-smoothstep(.08,.23,abs(sin(length(p-vec2f(seed*.24-.12,seed2*.22-.11))*55.)));
-   let patch=smoothstep(-.2,.5,sin(p.x*13.+seed*8.)*cos(p.y*17.+seed2*6.));
+   let paintMask=smoothstep(-.2,.5,sin(p.x*13.+seed*8.)*cos(p.y*17.+seed2*6.));
    if(style==10.&&o.data.z>=0.){
      let mask=select(ink,rings,seed>.5)*smoothstep(.15,.35,q.z)*smoothstep(.03,.15,abs(q.x));
      diffuse*=mix(vec3f(1.),vec3f(.045,.095,.105),mask*.88*select(.35,1.,seed2>.25));
@@ -659,7 +659,7 @@ struct Layers { @location(0) scatter:vec4f, @location(1) surface:vec4f }
    if(style>=11.){
      var paint=mix(vec3f(.12,.25,.48),vec3f(.72,.25,.12),seed);
      var roughness=.43;
-     if(style==11.){paint=mix(paint,vec3f(.85,.76,.48),patch);roughness=.3;}
+     if(style==11.){paint=mix(paint,vec3f(.85,.76,.48),paintMask);roughness=.3;}
      if(style==12.){paint=mix(vec3f(.07,.08,.095),vec3f(.72,.73,.68),smoothstep(-.12,.12,wave));roughness=.65;}
      if(style==13.){paint=mix(vec3f(.14,.075,.035),vec3f(.69,.45,.23),smoothstep(-.4,.7,sin(p.x*38.+sin(p.y*11.)*2.+seed*9.)));roughness=.57;}
      let ao=select(cavity,select(.65,.12,o.data.z< -2.5),o.data.z<-.5);
