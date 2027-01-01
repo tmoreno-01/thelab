@@ -111,12 +111,26 @@ body:has(#mount.expanded){overflow:hidden}
  .screens-ui .actions #camera{grid-column:3}
  .screens-ui .actions button,.screens-ui .actions a{width:100%;min-height:38px}
 }
+#rheonTools{margin:0 0 9px;border-top:1px solid var(--ui-line);font-size:13px}
+#rheonTools summary{display:flex;align-items:center;gap:9px;min-height:38px;cursor:pointer;width:fit-content;color:#eee}
+#rheonTools summary::-webkit-details-marker{display:none}
+#rheonTools summary svg,#rheonTools[open] summary{color:var(--ui-accent)}
+#rheonTools summary::after{content:"";width:6px;height:6px;border:solid #b6b7bc;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg);margin-inline:3px}
+#rheonTools[open] summary::after{transform:translateY(1px) rotate(225deg)}
+#cageSummary,#cageTotals{color:#b6b7bc;font-size:12px;line-height:1.45;font-variant-numeric:tabular-nums}
+#cageSummary{padding-left:9px;border-left:1px solid var(--ui-line)}
+.cage-grid{display:grid;grid-template-columns:190px 130px 220px minmax(0,1fr);align-items:end;gap:12px;padding:4px 0 10px}
+.cage-grid label{display:grid;gap:5px;color:#b6b7bc;text-transform:uppercase;letter-spacing:.1em;font-size:10px;min-width:0}
+.cage-grid select{border:1px solid #3c3e44;border-radius:6px;padding:0 9px;color:#f3f3f3;background:#202226;width:100%;height:44px;font-size:13px}
+#cageTotals{align-self:center;margin-top:14px;text-wrap:balance}
+@media(max-width:850px){.cage-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.5fr)}#cageTotals{grid-column:1/-1;margin:0}}
+@media(max-width:550px){#rheonTools summary{min-height:44px}.cage-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:8px}.cage-grid label:last-of-type{grid-column:1/-1}.cage-grid select{font-size:12px;padding-inline:5px}}
 </style>
 </head>
 <body class="screens-ui" data-hub>
 <main>
 <div class="top">
-<div class="brand"><a href="../" aria-label="Back to Lab">lab</a><h1>Aiming to Present</h1><span class="edition">V.38</span></div>
+<div class="brand"><a href="../" aria-label="Back to Lab">lab</a><h1>Aiming to Present</h1><span class="edition">V.39</span></div>
 <p id="guide">Move your pointer or enable camera tracking.</p>
 <span id="version" role="status">Latest releases</span>
 </div>
@@ -128,15 +142,17 @@ body:has(#mount.expanded){overflow:hidden}
 <button data-key="ruffled" title="Brush a floating cluster of furry bodies." type="button" style="--shade:#c4abff"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><circle cx="11" cy="14" r="8"/><circle cx="23" cy="8" r="5"/><circle cx="22" cy="22" r="6"/></svg>Ruffled</button>
 <button data-key="pressure-field" title="Move through shapes that swell and collapse on their own." type="button" style="--shade:#62d6e6"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><rect x="3" y="8" width="14" height="20" rx="6" transform="rotate(-18 10 18)"/><rect x="19" y="3" width="10" height="19" rx="5" transform="rotate(18 24 12)"/></svg>Pressure Field</button>
 <button data-key="chain-reaction" title="Hold near a shape to inflate it and push its neighbours." type="button" style="--shade:#ff9d70"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M11 4Q16 0 21 4L22 10L28 11Q32 16 28 21L22 22L21 28Q16 32 11 28L10 22L4 21Q0 16 4 11L10 10Z" transform="rotate(23 16 16)"/></svg>Chain Reaction</button>
+<button data-key="restless-matter" title="Press and drag a soft form moving from within." type="button" style="--shade:#72ebbb"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><circle cx="8" cy="11" r="4.5"/><circle cx="19" cy="7" r="5"/><circle cx="24" cy="18" r="5.5"/><circle cx="12" cy="23" r="6"/></svg>Restless Matter</button>
 <button data-key="unbound" title="Scatter and tumble stacks of books." type="button" style="--shade:#ecc372"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M2 5L14 9V29L2 25ZM17 9L29 5V25L17 29Z"/></svg>Unbound</button>
 <button data-key="tidal-bloom" title="Sweep through a field of curling coral." type="button" style="--shade:#f286b5"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M16 27V12M16 19Q6 19 6 11M16 23Q26 23 26 14M16 13Q20 12 20 5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5"/></svg>Tidal Bloom</button>
 <button data-key="against-the-grain" title="Bend a bed of fine tendrils with a gesture." type="button" style="--shade:#d7dade"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M4 26Q4 6 12 5M11 26Q11 9 19 6M18 26Q18 11 26 7M25 26Q25 16 30 13" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.4"/></svg>Against the Grain</button>
 </div>
 <select id="work" aria-labelledby="workLabel">
     <option value="signal-drift" data-name="Signal Drift" data-version="v3-29">Signal Drift</option>
-    <option value="ruffled" data-name="Ruffled" data-version="v.66">Ruffled</option>
-    <option value="pressure-field" data-name="Pressure Field" data-version="v.51">Pressure Field</option>
-    <option value="chain-reaction" data-name="Chain Reaction" data-version="v.68">Chain Reaction</option>
+    <option value="ruffled" data-name="Ruffled" data-version="v.67">Ruffled</option>
+    <option value="pressure-field" data-name="Pressure Field" data-version="v.52">Pressure Field</option>
+    <option value="chain-reaction" data-name="Chain Reaction" data-version="v.69">Chain Reaction</option>
+    <option value="restless-matter" data-name="Restless Matter" data-version="v.01">Restless Matter</option>
     <option value="unbound" data-name="Unbound" data-version="v.44">Unbound</option>
     <option value="tidal-bloom" data-name="Tidal Bloom" data-version="v.18">Tidal Bloom</option>
     <option value="against-the-grain" data-name="Against the Grain" data-version="v.17">Against the Grain</option>
@@ -167,13 +183,22 @@ body:has(#mount.expanded){overflow:hidden}
     <button type="button" id="present" disabled><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 5V1h4m4 0h4v4m0 4v4H9m-4 0H1V9"/></svg>Fullscreen</button>
   </div>
 </div>
+<details id="rheonTools" hidden>
+  <summary><svg aria-hidden="true" width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M10 1 18 5.5V14L10 19 2 14V5.5ZM2 5.5H18L10 19ZM2 14 10 1 18 14Z"/></svg>Rheon <span id="cageSummary"></span></summary>
+  <div class="cage-grid">
+    <label>Rheon simulation<select id="simulation"></select></label>
+    <label>Physical cage<select id="resolution"></select></label>
+    <label>Show Rheon cage<select id="inspection"></select></label>
+    <output id="cageTotals" aria-live="polite"></output>
+  </div>
+</details>
 <div id="mount">
   <div id="loading" class="lal-loader" role="status" aria-label="Loading artwork" hidden>
     <img src="https://lifeafterlogic.com/loader-logo-dark-v5.gif" width="76" height="76" alt="" decoding="sync" fetchpriority="high" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
     <span class="lal-loader-fallback" hidden>Loading artwork</span>
   </div>
 </div>
-<noscript><p><a href="../signal-drift/">Signal Drift</a></p><p><a href="../ruffled/">Ruffled</a></p><p><a href="../pressure-field/">Pressure Field</a></p><p><a href="../chain-reaction/">Chain Reaction</a></p><p><a href="../unbound/">Unbound</a></p><p><a href="../tidal-bloom/">Tidal Bloom</a></p><p><a href="../against-the-grain/">Against the Grain</a></p></noscript>
+<noscript><p><a href="../signal-drift/">Signal Drift</a></p><p><a href="../ruffled/">Ruffled</a></p><p><a href="../pressure-field/">Pressure Field</a></p><p><a href="../chain-reaction/">Chain Reaction</a></p><p><a href="../restless-matter/">Restless Matter</a></p><p><a href="../unbound/">Unbound</a></p><p><a href="../tidal-bloom/">Tidal Bloom</a></p><p><a href="../against-the-grain/">Against the Grain</a></p></noscript>
 <section class="versions">
 <div class="eyebrow">Playable versions</div>
 <nav aria-label="Presentation versions">
@@ -189,15 +214,15 @@ body:has(#mount.expanded){overflow:hidden}
   <a class="version" href="versions/v.12/">V.12 — shared Rheon materials</a>
   <a class="version" href="versions/v.13/">V.13 — presentation controls</a>
   <a class="version" href="versions/v.14/">V.14 — seven new titles</a>
-  <a class="version" href="versions/v.15/">V.15 — lighting &amp; render quality</a> <a class="version" href="versions/v.16/">V.16 — Tracking beside camera controls</a> <a class="version" href="versions/v.17/">V.17 — Smooth pressure and recovery</a> <a class="version" href="versions/v.18/">V.18 — Rheon material controls and pressure redistribution</a> <a class="version" href="versions/v.19/">V.19 — Softer Super Squishy jelly and ten Rheon materials.</a> <a class="version" href="versions/v.20/">V.20 — Local impact bending, differential drag and compression-driven folds.</a> <a class="version" href="versions/v.21/">V.21 — Steadier simulation timing, tighter surface contact and sharper rendering.</a> <a class="version" href="versions/v.22/">V.22 — Curved contact surfaces and local damping during inflation.</a> <a class="version" href="versions/v.23/">V.23 — Continuous pressure transfer, steadier hand tracking and smoother contact motion.</a> <a class="version" href="versions/v.24/">V.24 — Deeper gel compression, softer wall contact and smoother pressure recovery.</a> <a class="version" href="versions/v.25/">V.25 — Softer gel deformation and contact-aware surface clearance.</a> <a class="version" href="versions/v.26/">V.26 — Steadier contact, improved surface separation and consistent step timing.</a> <a class="version" href="versions/v.27/">V.27 — Super Squishy yields further during a push and rebounds on release.</a> <a class="version" href="versions/v.28/">V.28 — Smoother inflated surfaces, softer rebounds and steadier clusters.</a> <a class="version" href="versions/v.29/">V.29 — Stable free flight and smoother impact recovery.</a> <a class="version" href="versions/v.30/">V.30 — Smoother pressure transitions and rolling contact.</a> <a class="version" href="versions/v.31/">V.31 — Softer compression and smoother pressure recovery.</a> <a class="version" href="versions/v.32/">V.32 — Mutual compression and release on contact.</a> <a class="version" href="versions/v.33/">V.33 — Directional contact, softer material response and improved silhouettes.</a> <a class="version" href="versions/v.34/">V.34 — Deeper compression between neighbours and mass-sensitive rebound.</a> <a class="version" href="versions/v.35/">V.35 — Faster gestures and deeper Super Squishy compression on slow contact.</a> <a class="version" href="versions/v.36/">V.36 — Smoother sustained contact and release across soft materials.</a> <a class="version" href="versions/v.37/">V.37 — Ruffled v.66 with local fur contact and brushing.</a> <a class="version" aria-current="page" href="versions/v.38/">V.38 — Exhibition refinement and artwork defaults. · Selected</a>
+  <a class="version" href="versions/v.15/">V.15 — lighting &amp; render quality</a> <a class="version" href="versions/v.16/">V.16 — Tracking beside camera controls</a> <a class="version" href="versions/v.17/">V.17 — Smooth pressure and recovery</a> <a class="version" href="versions/v.18/">V.18 — Rheon material controls and pressure redistribution</a> <a class="version" href="versions/v.19/">V.19 — Softer Super Squishy jelly and ten Rheon materials.</a> <a class="version" href="versions/v.20/">V.20 — Local impact bending, differential drag and compression-driven folds.</a> <a class="version" href="versions/v.21/">V.21 — Steadier simulation timing, tighter surface contact and sharper rendering.</a> <a class="version" href="versions/v.22/">V.22 — Curved contact surfaces and local damping during inflation.</a> <a class="version" href="versions/v.23/">V.23 — Continuous pressure transfer, steadier hand tracking and smoother contact motion.</a> <a class="version" href="versions/v.24/">V.24 — Deeper gel compression, softer wall contact and smoother pressure recovery.</a> <a class="version" href="versions/v.25/">V.25 — Softer gel deformation and contact-aware surface clearance.</a> <a class="version" href="versions/v.26/">V.26 — Steadier contact, improved surface separation and consistent step timing.</a> <a class="version" href="versions/v.27/">V.27 — Super Squishy yields further during a push and rebounds on release.</a> <a class="version" href="versions/v.28/">V.28 — Smoother inflated surfaces, softer rebounds and steadier clusters.</a> <a class="version" href="versions/v.29/">V.29 — Stable free flight and smoother impact recovery.</a> <a class="version" href="versions/v.30/">V.30 — Smoother pressure transitions and rolling contact.</a> <a class="version" href="versions/v.31/">V.31 — Softer compression and smoother pressure recovery.</a> <a class="version" href="versions/v.32/">V.32 — Mutual compression and release on contact.</a> <a class="version" href="versions/v.33/">V.33 — Directional contact, softer material response and improved silhouettes.</a> <a class="version" href="versions/v.34/">V.34 — Deeper compression between neighbours and mass-sensitive rebound.</a> <a class="version" href="versions/v.35/">V.35 — Faster gestures and deeper Super Squishy compression on slow contact.</a> <a class="version" href="versions/v.36/">V.36 — Smoother sustained contact and release across soft materials.</a> <a class="version" href="versions/v.37/">V.37 — Ruffled v.66 with local fur contact and brushing.</a> <a class="version" href="versions/v.38/">V.38 — Exhibition refinement and artwork defaults.</a> <a class="version" aria-current="page" href="versions/v.39/">V.39 — Restless Matter, experimental Rheon cages and live topology views. Requires WebGPU for these features. · Selected</a>
 </nav>
-<p>Choose a tracking mode before starting the camera. Stop tracking to switch modes.</p><p>V.15 shares lighting and render quality across seven works. Default uses each artwork’s original settings. Super High increases detail at a higher GPU cost. The main page follows new releases. This archive keeps a fixed selection. Ruffled, Chain Reaction and Pressure Field require WebGPU.</p>
+<p>Choose a tracking mode before starting the camera. Stop tracking to switch modes.</p><p>Lighting and render quality apply to all eight works. Default uses each artwork’s original settings. Super High increases detail at a higher GPU cost. The main page follows new releases. This archive keeps a fixed selection. Ruffled, Chain Reaction, Pressure Field and Restless Matter require WebGPU.</p>
 </section>
 </main>
 <script type="module">
 import {materials, populateMaterials} from './rheon-materials-0.28.js?v=1';
 
-import {prepareFrame, attachRuntime, setQuality, connectLighting, canonicalWork} from './presentation-runtime-0.3.js?v=4';
+import {prepareFrame, attachRuntime, setQuality, connectLighting, canonicalWork} from './presentation-runtime-0.4.js';
 const archived = Boolean(document.querySelector('base'));
 const byId = id => document.getElementById(id);
 const work = byId('work'), material = byId('material'), format = byId('format');
@@ -245,6 +270,57 @@ function resizeFrame() {
 }
 window.addEventListener('resize', resizeFrame);
 new ResizeObserver(resizeFrame).observe(document.querySelector('.switch'));
+
+// Mirror the active artwork's options. Only an explicit user change triggers a rebuild.
+const rheonTools = byId('rheonTools');
+new ResizeObserver(resizeFrame).observe(rheonTools);
+function connectCage(child) {
+  const doc = child.contentDocument;
+  const source = id => doc.getElementById(id);
+  const counts = source('cageStats');
+  const links = [
+    [byId('simulation'), source('rheonMode')],
+    [byId('resolution'), source('topology') || source('meshQuality')],
+    [byId('inspection'), source('cageMode')]
+  ];
+  if (!counts || links.some(([,el]) => !el?.options)) return;
+  const sync = () => {
+    if (frame !== child) return;
+    for (const [menu, field] of links) {
+      menu.disabled = field.disabled;
+      menu.value = field.value;
+    }
+    const summary = links.map(([,el]) => el.selectedOptions[0]?.text || '');
+    summary[0] = summary[0].replace(/ Rheon$/, '');
+    if (links[2][1].value === '0') summary.pop();
+    byId('cageSummary').textContent = summary.join(' · ');
+    byId('cageTotals').textContent = counts.textContent;
+  };
+  const watcher = new MutationObserver(sync);
+  watcher.observe(counts, {childList:true,subtree:true,characterData:true});
+  for (const [menu, field] of links) {
+    menu.replaceChildren(...Array.from(field.options, opt => new Option(opt.text,opt.value)));
+    menu.onchange = () => {
+      if (frame !== child || field.disabled || field.value === menu.value) return;
+      field.value = menu.value;
+      field.dispatchEvent(new child.contentWindow.Event('change',{bubbles:true}));
+      sync();
+    };
+    field.addEventListener('change', sync);
+    watcher.observe(field,{attributes:true,attributeFilter:['disabled']});
+  }
+  sync();
+  rheonTools.hidden = false;
+  const previous = dispose;
+  dispose = () => {
+    watcher.disconnect();
+    for (const [menu, field] of links) {
+      menu.onchange = null;
+      field.removeEventListener('change',sync);
+    }
+    previous();
+  };
+}
 
 function target(key) {
   const version = archived && works.get(key).dataset.version;
@@ -318,6 +394,8 @@ function openWork(key) {
   trackingField.hidden = trackingMode.disabled = true;
   trackingMode.onchange = null;
   dispose?.();
+  rheonTools.hidden = true;
+  rheonTools.open = false;
   standalone.href = target(key);
   ready = false;
   present.disabled = true;
@@ -341,6 +419,7 @@ function openWork(key) {
     if (!stage) { byId("version").textContent = "Artwork unavailable"; return; }
     const full = doc.getElementById('full');
     dispose = attachRuntime(child);
+    if (shared) connectCage(child);
     selectLight = connectLighting(child, byId('sceneLight'), value => {
       lighting = value;
       syncURL();
@@ -400,6 +479,7 @@ function openWork(key) {
       .screens-ui .control-grid label{font-size:13px}
       .screens-ui .control-grid output{font-variant-numeric:tabular-nums;color:#b6b7bc}
       #stage{isolation:isolate}
+      .lal-tracking-mode:has(#lal-tracking-mode){display:none!important}
     `;
     doc.head.append(style);
     // Earlier artwork versions are standalone pages, outside this fixed set.
@@ -437,10 +517,11 @@ function restore() {
   preset = material.value;
   format.value = ['3','4','fill'].includes(params.get('format')) ? params.get('format') : '3';
   const requestedQuality = params.get('quality');
-  quality.value = ['low','high','super'].includes(requestedQuality) ? requestedQuality
+  const restoredQuality = ['low','high','super'].includes(requestedQuality) ? requestedQuality
     : requestedQuality === 'responsive' ? 'low' : requestedQuality === 'detail' ? 'high' : 'default';
   const requested = params.get('work');
   openWork(canonicalWork(requested));
+  quality.value = restoredQuality;
   lighting = params.get('lighting') || 'default';
   selectLight?.(lighting);
   if (requested && active !== requested) syncURL();
