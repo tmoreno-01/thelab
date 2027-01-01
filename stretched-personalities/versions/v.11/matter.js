@@ -211,7 +211,7 @@ function portraits(opts){
    if(pigment.length!==32*bytes)throw Error('Incomplete skin material');
    out.pigment.set(pigment.subarray(person*bytes,(person+1)*bytes),nv*4);
    const range=settings.sizeVariance*.01;
-   const scale=1+range*(2*random()-1),radius=.49*scale;
+   const scale=1.30*(1+range*(2*random()-1))*(j%7===0?1.38:1),radius=.49*scale;
    // Distribute independent features across the cast. Coprime sequences
    // keep an identity stable when population or grain density changes.
    const trait=k=>2*((((j+1)*k+opts.seed*7)%37)/36)-1;
