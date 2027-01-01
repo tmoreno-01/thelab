@@ -37,13 +37,14 @@ class PresenceTracking{
   if(handEnabled){const h=new window.Hands(this.config);this.hands=h;h.setOptions({...this.options,maxNumHands:this.mode==="combined"?6:8});h.onResults(r=>{if(!this.closed)this.assignHands(r,now())});await h.initialize();if(this.closed)return}
   if(bodyEnabled){
    const cdn="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
-   const {FilesetResolver,PoseLandmarker}=await import(cdn+"/vision_bundle.mjs").catch(()=>import("https://unpkg.com/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"));
+   const {FilesetResolver,PoseLandmarker,FaceLandmarker}=await import(cdn+"/vision_bundle.mjs").catch(()=>import("https://unpkg.com/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"));
    if(this.closed)return;
    const files=await FilesetResolver.forVisionTasks(cdn+"/wasm");
    const modelAssetPath="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
    const options={baseOptions:{modelAssetPath,delegate:"CPU"},runningMode:"VIDEO",numPoses:6,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5,outputSegmentationMasks:this.mode==="silhouette"};
    let pose;try{pose=await PoseLandmarker.createFromOptions(files,options)}catch(e){pose=await PoseLandmarker.createFromOptions(files,{...options,baseOptions:{modelAssetPath,delegate:"GPU"}})}
    if(this.closed){pose.close();return}this.pose=pose;
+   if(this.mode==="body"){this.facePoints=[];this.lastFace=-Infinity;this.faceLoading=FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",delegate:"CPU"},runningMode:"VIDEO",numFaces:2}).then(face=>{if(this.closed){face.close();return}this.face=face;this.faceEdges=FaceLandmarker.FACE_LANDMARKS_TESSELATION;}).catch(()=>{});}
   }
   }finally{this.initializing=false;if(this.closed)await this.release()}
  }
@@ -97,6 +98,7 @@ class PresenceTracking{
   const t=now();if(this.crowd){this.crowd.tick(image,t);if(this.crowdRevision!==this.crowd.revision){this.crowdRevision=this.crowd.revision;this.oldContacts.clear();this.lastMappedPose=-Infinity}this.bodyPoints=this.crowd.contacts;this.lastPose=this.crowd.stamp;this.poseHz=this.crowd.hz;}if(this.pose&&t-this.lastPose>=(this.mode==="combined"?100:67)){
    const prev=this.lastPose;this.lastPose=t;const result=this.pose.detectForVideo(image,t);try{this.assign(result.landmarks||[],t,result.segmentationMasks||[])}finally{for(const m of result.segmentationMasks||[])m.close()}if(Number.isFinite(prev))this.poseHz=this.poseHz*.8+1000/Math.max(1,t-prev)*.2;
   }
+  if(this.face&&t-this.lastFace>=100){this.lastFace=t;try{this.facePoints=this.face.detectForVideo(image,t).faceLandmarks||[]}catch{this.facePoints=[]}}
   if(this.mode==="motion"&&t-this.lastPose>=67){const prev=this.lastPose;this.lastPose=t;this.motion(image,t);if(Number.isFinite(prev))this.poseHz=this.poseHz*.8+1000/Math.max(1,t-prev)*.2;}if(this.closed)return;this.cb?.({multiHandLandmarks:this.lastHands,multiHandedness:this.lastHandedness,handIds:this.handIds});
   if(this.crowd){this.draw();const s=document.getElementById("trackingState"),stats=document.getElementById("trackingStats"),n=this.crowd.visible.length;if(s){s.textContent=this.crowd.error?"Crowd tracking error: "+this.crowd.error:(this.crowd.source==="simulation"?"SIMULATED · ":"")+n+" / "+window.LALCrowd.limit()+" visitors · "+this.crowd.detail+" poses";s.dataset.active=String(n>0)}if(stats)stats.textContent=this.crowd.backend+" · "+Math.round(this.crowd.hz)+" updates/s";}else if(this.pose||this.mode==="motion"){this.draw();const state=document.getElementById("trackingState"),stats=document.getElementById("trackingStats");const n=this.poses.length,h=this.lastHands.length;const label=n+" "+(n===1?"person":"people")+(this.hands?" · "+h+" hands":"");if(state){state.textContent=this.mode==="motion"?(this.bodyPoints.length?this.bodyPoints.length+" motion zones active":"Camera active — waiting for movement"):n||h?label+" tracked":"Camera active — enter the frame";state.dataset.active=String(!!(n||h||this.bodyPoints.length))}if(stats)stats.textContent=(this.mode==="motion"?"Motion field":"Up to 6 people")+" · "+Math.round(this.poseHz)+" tracking fps · local processing";}
   else{const stats=document.getElementById("trackingStats");if(stats)stats.textContent=stats.textContent.replace("/ 2 hands","/ 8 hands")}
@@ -110,11 +112,12 @@ class PresenceTracking{
   const canvas=document.getElementById("landmarks"),video=document.getElementById("camera");if(!canvas||!video)return;const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;if(!w||!h)return;
   const mirror=!video.classList.contains("unmirrored");if(this.crowd){ctx.clearRect(0,0,w,h);this.crowd.draw(ctx,w,h,mirror);return}const x=p=>(mirror?1-p.x:p.x)*w,y=p=>p.y*h;
   ctx.save();ctx.strokeStyle="#39ff88";ctx.fillStyle="#b2ffb9";ctx.lineWidth=Math.max(1.4,w/280);ctx.lineCap="round";ctx.shadowBlur=0;
-  for(const s of this.poses){const p=s.points;ctx.beginPath();for(const [a,b] of links)if(valid(p[a])&&valid(p[b])){ctx.moveTo(x(p[a]),y(p[a]));ctx.lineTo(x(p[b]),y(p[b]))}ctx.stroke();for(const q of p)if(valid(q)){ctx.beginPath();ctx.arc(x(q),y(q),Math.max(1.8,w/240),0,Math.PI*2);ctx.fill()}ctx.font=Math.max(9,w/45)+"px monospace";ctx.fillText("P"+String(s.id+1).padStart(2,"0"),x(s),y(s)-10)}
+  for(const s of this.poses){const p=s.points;ctx.beginPath();for(const [a,b] of links)if(valid(p[a])&&valid(p[b])){ctx.moveTo(x(p[a]),y(p[a]));ctx.lineTo(x(p[b]),y(p[b]))}ctx.stroke();for(const [index,q] of p.entries())if(valid(q)&&(!(this.facePoints?.length)||index>10)){ctx.beginPath();ctx.arc(x(q),y(q),Math.max(1.8,w/240),0,Math.PI*2);ctx.fill()}ctx.font=Math.max(9,w/45)+"px monospace";ctx.fillText("P"+String(s.id+1).padStart(2,"0"),x(s),y(s)-10)}
+  if(this.facePoints?.length&&this.faceEdges){ctx.lineWidth=Math.max(.55,w/700);ctx.strokeStyle="#39ff88aa";for(const face of this.facePoints){ctx.beginPath();for(const edge of this.faceEdges){const a=face[edge.start],b=face[edge.end];if(a&&b){ctx.moveTo(x(a),y(a));ctx.lineTo(x(b),y(b));}}ctx.stroke();}}
   if(this.mode==="motion"||this.mode==="silhouette"){ctx.strokeStyle="#39ff88";ctx.fillStyle="#39ff8833";for(const q of this.bodyPoints){const r=clamp(q.r*9,5,20);ctx.beginPath();ctx.arc(x(q),y(q),r,0,Math.PI*2);ctx.fill();ctx.stroke()}}
   ctx.restore();
  }
- async release(){const crowd=this.crowd;this.crowd=null;if(crowd)await crowd.close();const h=this.hands,p=this.pose;this.hands=null;this.pose=null;try{if(p)p.close()}finally{if(h)await h.close()}}
+ async release(){if(this.face){this.face.close();this.face=null;}const crowd=this.crowd;this.crowd=null;if(crowd)await crowd.close();const h=this.hands,p=this.pose;this.hands=null;this.pose=null;try{if(p)p.close()}finally{if(h)await h.close()}}
  async close(){if(this.closed)return;this.closed=true;this.oldContacts.clear();this.bodyPoints=[];this.poses=[];this.handSlots=[];this.lastHands=[];this.motionFrame=null;if(!this.initializing)await this.release()}
 }
 window.LALTracking=PresenceTracking;
