@@ -856,9 +856,8 @@ struct Detail { residual:vec4f, scan:vec4f }
   }
   // A thin shell can extrapolate beyond its supporting particles.
   // Project the actual render vertices before rebuilding the normals.
-  let room=ctl.bounds.xy+vec2f(ctl.bounds.z*.63);
-  let xy=select(v.xy,clamp(v.xy,-room,room),ctl.bounds.xy>vec2f(0.));
-  warped[i]=vec4f(xy,v.z,skin[i].w);
+  // Preserve the continuous skin surface; the physical particles resolve wall contacts.
+  warped[i]=vec4f(v,skin[i].w);
 }
 @compute @workgroup_size(64) fn normals(@builtin(global_invocation_id) g:vec3u){
   let i=g.x;if(i>=arrayLength(&warped)){return;}
