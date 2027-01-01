@@ -230,8 +230,8 @@ function portraits(opts){
    // Best candidate sampling spreads faces without fixed rows or columns.
    let x,y,best=-1;
    for(let q=0;q<160;q++){
-     const a=(random()*2-1)*(scaleX*.952-radius*.97);
-     const b=(random()*2-1)*(scaleY*.938-radius*1.1);
+     const a=(random()*2-1)*(scaleX*.995-radius*.97);
+     const b=(random()*2-1)*(scaleY*.995-radius*1.1);
      let space=10;
      for(const [i,k,r] of centres)space=Math.min(space,Math.hypot(1.23*(a-i),b-k)/(r+radius));
      if(space>best){best=space;x=a;y=b}
@@ -1016,7 +1016,7 @@ function tick(now){
    const {active}=contacts(now);
    setActions(dt);
    sim.step(encoder,paused?0:dt,{...settings,pointers:active,
-     bounds:{x:scaleX*.90,y:scaleY*.90,padding:sim.spacing*.62,rebound:settings.bounce}});
+     bounds:{x:scaleX*.995,y:scaleY*.995,padding:sim.spacing*.62,rebound:settings.bounce}});
 
    const view=+$('mode').value,dots=view===3;
    device.queue.writeBuffer(uniform,0,new Float32Array([scaleX,scaleY,sim.spacing,view,...lamps[$('lighting').value],
