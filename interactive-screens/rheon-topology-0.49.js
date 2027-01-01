@@ -234,22 +234,32 @@
   function tube(sides,rings,experimental){
     const key='tube:'+sides+':'+rings+':'+experimental;
     if(templates.has(key))return templates.get(key);
-    const p=[[-1,0,0]],cells=[];
-    for(let i=0;i<rings;i++){
-      const x=2*i/(rings-1)-1;
+    const p=[[-3.5,0,0]],cells=[];
+    const profile=[];
+    const capSteps=experimental?Math.max(2,Math.round(sides/6)):1;
+    for(let k=1;k<capSteps;k++){
+      const angle=k*Math.PI/(2*capSteps);
+      profile.push([-2.8-.7*Math.cos(angle),Math.sin(angle)]);
+    }
+    for(let i=0;i<rings;i++)profile.push([2.8*(2*i/(rings-1)-1),1]);
+    for(let k=capSteps-1;k>=1;k--){
+      const angle=k*Math.PI/(2*capSteps);
+      profile.push([2.8+.7*Math.cos(angle),Math.sin(angle)]);
+    }
+    const rows=profile.length;
+    for(let i=0;i<rows;i++){
+      const [x,r]=profile[i];
       for(let j=0;j<sides;j++){
         const a=Math.PI*(2*j-(experimental?i:0))/sides;
-        p.push([x,Math.cos(a),Math.sin(a)]);
+        p.push([x,r*Math.cos(a),r*Math.sin(a)]);
       }
     }
-    const end=p.push([1,0,0])-1;
-    for(let i=0;i<rings;i++)p.push([2*i/(rings-1)-1,0,0]);
-    // Reference length 3.5 radii either side, with hemispherical caps.
-    for(let i=0;i<p.length;i++)p[i][0]*=i===0||i===end?3.5:2.8;
+    const end=p.push([3.5,0,0])-1;
+    for(const [x] of profile)p.push([x,0,0]);
     for(let j=0;j<sides;j++){
       const a=j+1,b=1+(j+1)%sides;
-      cells.push([0,a,b,end+1],[end,a+sides*(rings-1),b+sides*(rings-1),end+rings]);
-      for(let i=0;i<rings-1;i++){
+      cells.push([0,a,b,end+1],[end,a+sides*(rows-1),b+sides*(rows-1),end+rows]);
+      for(let i=0;i<rows-1;i++){
         const A=a+i*sides,B=b+i*sides,C=end+1+i;
         cells.push([C,A,B,C+1],[C+1,A,B,B+sides],[C+1,A,A+sides,B+sides]);
       }
@@ -268,7 +278,7 @@
       :tube([7,9,experimental?18:12,14][level],[6,8,experimental?19:11,14][level],experimental);
     const ref=shape.points.map(p=>mul(p,L/3.5));
     const points=shape.points.map(([t,y,z])=>{
-      const x=Math.abs(t)>3?Math.sign(t)*L:axial*t/2.8;
+      const x=Math.abs(t)>2.8?Math.sign(t)*(axial+(L-axial)*(Math.abs(t)-2.8)/.7):axial*t/2.8;
       const r=R*(1-.12*(Math.abs(t)/2.8)**8);
       const bend=tip*(x*x/(L*L)-.45)/.55;
       return [x,y*r+bend,z*r];
