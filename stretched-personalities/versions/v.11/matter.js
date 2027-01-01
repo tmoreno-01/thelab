@@ -211,7 +211,7 @@ function portraits(opts){
    if(pigment.length!==32*bytes)throw Error('Incomplete skin material');
    out.pigment.set(pigment.subarray(person*bytes,(person+1)*bytes),nv*4);
    const range=settings.sizeVariance*.01;
-   const variationDraw=random(),hero=j<3;const scale=1.30*(hero?[1.30,1.40,1.50][j]*(1+range):1+range*(2*variationDraw-1)),radius=.49*scale;
+   const variationDraw=random(),hero=j<3,large=(settings.largeVariance??50)*.01;const scale=1.30*(hero&&large>0?(1+large*[.6,.8,1][j])*(1+range):1+range*(2*variationDraw-1)),radius=.49*scale;
    // Distribute independent features across the cast. Coprime sequences
    // keep an identity stable when population or grain density changes.
    const trait=k=>2*((((j+1)*k+opts.seed*7)%37)/36)-1;
@@ -1066,11 +1066,11 @@ async function run(){
  build();start=performance.now();say('Rheon Grains · warming up');requestAnimationFrame(tick);
 }
 for(const el of document.querySelectorAll('.control-group input[type=range]')){
- const update=()=>{settings[el.id]=+el.value;$(el.id+'Out').textContent=el.value+(el.id==='sizeVariance'?'%':'');changed=true};
+ const update=()=>{settings[el.id]=+el.value;$(el.id+'Out').textContent=el.value+(['sizeVariance','largeVariance'].includes(el.id)?'%':'');changed=true};
  el.oninput=update;update();
 }
 for(const el of document.querySelectorAll('select'))el.addEventListener('change',()=>{changed=true});
-for(const id of ['population','sizeVariance','spacing','size','distribution','seed'])$(id).onchange=rebuild;
+for(const id of ['population','sizeVariance','largeVariance','spacing','size','distribution','seed'])if($(id))$(id).onchange=rebuild;
 $('screenFormat').onchange=()=>stage.dataset.format=$('screenFormat').value;
 $('full').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else if(stage.requestFullscreen)await stage.requestFullscreen();else stage.classList.toggle('expanded')};
 $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';changed=true;stamp=0;};
