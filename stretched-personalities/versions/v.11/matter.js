@@ -211,7 +211,7 @@ function portraits(opts){
    if(pigment.length!==32*bytes)throw Error('Incomplete skin material');
    out.pigment.set(pigment.subarray(person*bytes,(person+1)*bytes),nv*4);
    const range=settings.sizeVariance*.01;
-   const variationDraw=random(),hero=j<3,large=(settings.largeVariance??50)*.01;const scale=1.30*(hero&&large>0?(1+large*[.6,.8,1][j])*(1+range):1+range*(2*variationDraw-1)),radius=.49*scale;
+   const variationDraw=random(),hero=j<3,large=(settings.largeVariance??50)*.01;const scale=1.12*(hero&&large>0?(1+large*[.6,.8,1][j])*(1+range):1+range*(2*variationDraw-1)),radius=.49*scale;
    // Distribute independent features across the cast. Coprime sequences
    // keep an identity stable when population or grain density changes.
    const trait=k=>2*((((j+1)*k+opts.seed*7)%37)/36)-1;
@@ -412,7 +412,7 @@ fn visibility(p:vec3f,n:vec3f)->f32{
 struct V{@location(12) dye:vec4f,@location(11) portrait:vec4f,@location(10) resting:vec4f,@location(8) response:vec4f,@location(9) lid:f32,@location(7) under:f32,@location(4) q:vec3f,@location(5) look:vec4f,@location(6) traits:vec4f,@builtin(position) clip:vec4f,@location(0) n:vec3f,@location(1) world:vec3f,
  @location(2) info:vec2f,@location(3) data:vec4f}
 fn project(p:vec3f)->vec4f{
- return vec4f(clamp(p.xy/view.extent.xy,vec2f(-.976),vec2f(.976)),.5-clamp(p.z*.16,-.48,.48),1.);
+ return vec4f(p.xy/view.extent.xy,.5-clamp(p.z*.16,-.48,.48),1.);
 }
 @vertex fn vert(@builtin(vertex_index) i:u32,@location(0) data:vec4f,@location(1) portrait:vec4f)->V{
  let s=skin[i];var o:V;o.clip=project(s.p.xyz);o.world=s.p.xyz;o.n=s.n.xyz;
@@ -772,7 +772,7 @@ function fill(data,usage){
 function frameSize(){
  const a=canvas.clientWidth/Math.max(1,canvas.clientHeight)||3;
  const target=Math.max(.85,Math.sqrt(settings.population*.39/a)*(1+.000033*settings.sizeVariance**2));
- scaleY=Math.max(.73,.67/a,target)/settings.zoom;
+ scaleY=Math.max(.73,.67/a,target)*1.08/settings.zoom;
  scaleX=scaleY*a;
 }
 // Keep identity, gesture, and changing muscle targets separate. Only the last
@@ -1016,7 +1016,7 @@ function tick(now){
    const {active}=contacts(now);
    setActions(dt);
    sim.step(encoder,paused?0:dt,{...settings,pointers:active,
-     bounds:{x:scaleX*.96,y:scaleY*.96,padding:sim.spacing*.62,rebound:settings.bounce}});
+     bounds:{x:scaleX*.90,y:scaleY*.90,padding:sim.spacing*.62,rebound:settings.bounce}});
 
    const view=+$('mode').value,dots=view===3;
    device.queue.writeBuffer(uniform,0,new Float32Array([scaleX,scaleY,sim.spacing,view,...lamps[$('lighting').value],
