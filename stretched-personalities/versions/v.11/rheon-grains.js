@@ -423,7 +423,7 @@ fn rotate2(p:vec2f,a:f32)->vec2f{
  var focus=vec2f(0.);var twist=0.;var contactSpin=0.;var startle=0.;
  // Left and right cheek lift, protective squint, jaw opening.
  var response=vec4f(0.);
- var weight=0.;var held=0.;var impact=0.;
+ var weight=0.;var held=0.;var impact=0.;var touching=false;
  for(var j=0u;j<n;j++){
    if(j==i){continue;}
    let o=old[j];let axis=vec2f(1.08,1.);
@@ -438,7 +438,7 @@ fn rotate2(p:vec2f,a:f32)->vec2f{
    }
  }
  for(var k=0u;k<u32(ctl.gravity.w);k++){
-   let h=ctl.hands[k];let d=h.centre.xy-p;let l=length(d);
+   let h=ctl.hands[k];let d=h.centre.xy-p;let l=length(d);touching=touching||(h.gesture.w<0.&&l<radius+h.centre.w)||(h.gesture.w>=0.&&l<radius+.21);
    if(h.gesture.w>=0.){
      let u=(l-h.gesture.w)/h.centre.w;
      // A quick tap injects torque close to the strike. The wave itself
@@ -495,7 +495,9 @@ fn rotate2(p:vec2f,a:f32)->vec2f{
  let rollDrive=(.5*sin(wind*.93)+.31*cos(1.46*wind+phase)+
    (random01(floor(bout)+seed)-.5)*7.*pow(sin(fract(bout)*3.14159),2.))*ctl.response.y;
  let wallSpin=select(0.,-v.y*sign(p.x),hit.x)+select(0.,v.x*sign(p.y),hit.y);
- let omega=select(0.,clamp(state.x+(rollDrive+contactSpin*min(1.,ctl.response.y)+twist*ctl.behaviour.x-state.x*(1.53+held*.8))*dt+wallSpin*.44*min(1.,ctl.response.y),-3.15,3.15),ctl.response.y>0.||ctl.behaviour.x>0.);
+ let spinChoice=select(0.,select(select(-1.,1.,random01(seed+t*13.7)>.5),0.,random01(seed+t*71.3)>=ctl.behaviour.z),touching);
+ let contactChoice=select(spinChoice,state.w,touching&&state.z>0.);
+ let omega=select(0.,clamp(state.x+(rollDrive+contactSpin*min(1.,ctl.response.y)+twist*ctl.behaviour.x*abs(contactChoice)-state.x*(1.53+held*.8))*dt+wallSpin*.44*min(1.,ctl.response.y),-3.15,3.15),ctl.response.y>0.||ctl.behaviour.x>0.);
  let targetAngles=clamp(gaze/(1.+weight*.42),vec2f(-.80,-.41),vec2f(.80,.41));
  // Keep the same patch under the fingers during a hold.
  let angles=vec3f(mix(a.angles.xy,targetAngles,1.-exp(-dt*5.*(1.-held))),roll+omega*dt);
@@ -534,7 +536,7 @@ fn rotate2(p:vec2f,a:f32)->vec2f{
  // A small resting asymmetry. Larger smiles come from cheek motion.
  let expression=.044*sin(.89*age+seed)+.38*a.velocity.w*sin(phase);
  ensemble.eyes[i]=vec4f(mix(e.xy,looking,1.-exp(-dt*19.)),mix(e.z,openness,1.-exp(-dt*55.)),mix(e.w,clamp(expression,-1.,1.),1.-exp(-dt*9.)));
- ensemble.spin[i]=vec4f(omega,alarm,held,min(1.,weight));
+ ensemble.spin[i]=vec4f(omega,alarm,select(0.,1.,touching),contactChoice);
  ensemble.poses[i].centre=vec4f(p,a.home.z,held);
  // A damped response travels with each skull. A pressure front, pinch
  // or wall impact excites it. This impulse decays after release.
@@ -955,7 +957,7 @@ function create(device,mesh,options={}){
         Number.isFinite(p.front)?Math.max(0,p.front):-1],24+12*i);
     }
     params.set([mesh.population,controls.drift??.3,controls.follow??65,controls.pinch??190,controls.echo??1,controls.tumble??0,controls.eyes??1,controls.expression??1],24+12*maxHands);
-    params.set([controls.touchSpin??0,age,0,0],32+12*maxHands);
+    params.set([controls.touchSpin??0,age,(controls.touchSpinChance??25)*.01,0],32+12*maxHands);
     device.queue.writeBuffer(B[0],0,params);
     const pass=encoder.beginComputePass({label:'Rheon Grains'});
     if(elapsed>1e-5)for(let j=0;j<steps;j++){
